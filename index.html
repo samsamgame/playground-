@@ -777,7 +777,7 @@
       })[char]);
     }
 
-    function coverFor(game) {
+    function fallbackCover(game) {
       let hash = 0;
       for (const char of game.name) hash = (hash * 31 + char.charCodeAt(0)) | 0;
       const hue = Math.abs(hash) % 360;
@@ -807,6 +807,11 @@
         <text x="56" y="348" fill="#eaf0e2" font-size="15" font-weight="700" letter-spacing="3" font-family="sans-serif">${label}</text>
       </svg>`;
       return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
+    }
+
+    function coverFor(game) {
+      const slug = game.name.replace(/\.html?$/i, "").toLowerCase();
+      return `img/webp/${encodeURIComponent(slug)}.webp`;
     }
 
     // Single-request Git Trees fetch with automatic fallback to Contents API
@@ -1022,6 +1027,10 @@
         image.src = coverFor(game);
         image.alt = `Illustration de ${game.title}`;
         image.loading = "lazy";
+        image.onerror = () => {
+          image.onerror = null;
+          image.src = fallbackCover(game);
+        };
         coverWrap.appendChild(image);
 
         if (recentPaths[0] === game.relativePath) {
