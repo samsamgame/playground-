@@ -1,2 +1,6 @@
 # playground-
-game web création 
+Jeux web créés dans ce dépôt.
+
+## Jeux
+
+- [Ski Jump Rush](game/ski2d.html)
