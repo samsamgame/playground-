@@ -741,24 +741,28 @@
       const host = window.location.hostname;
       const pathParts = window.location.pathname.split("/").filter(Boolean);
       const isGithubPages = host.endsWith(".github.io");
+      const isLocalPreview = host === "localhost" || host === "127.0.0.1" || host === "[::1]";
 
       if (savedRepo && savedRepo.includes("/")) {
         const [owner, repo] = savedRepo.split("/");
-        return { owner, repo, folder: savedFolder, isCustomRepo: true, isGithubPages };
+        return { owner, repo, folder: savedFolder, isCustomRepo: true, isGithubPages, isLocalPreview };
       }
       if (isGithubPages) {
         const owner = host.replace(".github.io", "");
         const repo = pathParts[0] || `${owner}.github.io`;
-        return { owner, repo, folder: savedFolder, isCustomRepo: false, isGithubPages: true };
+        return { owner, repo, folder: savedFolder, isCustomRepo: false, isGithubPages: true, isLocalPreview: false };
       }
-      return { owner: "", repo: "", folder: savedFolder, isCustomRepo: false, isGithubPages: false };
+      if (isLocalPreview) {
+        return { owner: "samsamgame", repo: "playground-", folder: savedFolder, isCustomRepo: false, isGithubPages: false, isLocalPreview: true };
+      }
+      return { owner: "", repo: "", folder: savedFolder, isCustomRepo: false, isGithubPages: false, isLocalPreview: false };
     }
 
     function formatTitle(filename) {
       return filename
         .replace(/\.html?$/i, "")
         .replace(/[-_]+/g, " ")
-        .replace(/\w/g, (letter) => letter.toLocaleUpperCase("fr"));
+        .replace(/\b\w/g, (letter) => letter.toLocaleUpperCase("fr"));
     }
 
     function iconFor(name) {
@@ -769,7 +773,7 @@
 
     function escapeXml(value) {
       return value.replace(/[<>&'"]/g, (char) => ({
-        "<": "&lt;", ">": "&gt;", "&": "&amp;", "'": "&apos;", """: "&quot;"
+        "<": "&lt;", ">": "&gt;", "&": "&amp;", "'": "&apos;", '"': "&quot;"
       })[char]);
     }
 
@@ -887,6 +891,10 @@
       const host = window.location.hostname;
       const pathParts = window.location.pathname.split("/").filter(Boolean);
 
+      // Local previews must open the files from this server, not the remote Pages URL.
+      if (config.isLocalPreview) {
+        return `/${game.relativePath}`;
+      }
       // If hosted on the matching GitHub Pages site, use relative path
       if (config.isGithubPages && host.toLowerCase() === `${config.owner.toLowerCase()}.github.io`) {
         const projectBase = pathParts.length ? `/${pathParts[0]}/` : "/";
