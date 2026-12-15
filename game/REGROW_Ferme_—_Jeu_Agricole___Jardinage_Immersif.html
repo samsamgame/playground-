@@ -1,0 +1,3171 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="artifact-type" content="tool">
+  <meta name="design-style" content="canopy">
+  <title>Ferme Regrow 3D — Terroir, Tracteur &amp; Jardins Fleuris</title>
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Literata:ital,opsz,wght@0,7..72,400..700;1,7..72,400..600&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Style Canopy — Earth & Garden Strata */
+      --background: #faf6ef;
+      --surface-container-low: #f0eae0;
+      --surface-container: #e8e0d2;
+      --surface-container-high: #ddd3c2;
+
+      /* Ink */
+      --on-surface: #2a302b;
+      --on-surface-variant: #4a524b;
+
+      /* Lines */
+      --outline: #737872;
+      --outline-variant: #cbc5b8;
+
+      /* Accents */
+      --primary: #366948;
+      --on-primary: #ffffff;
+      --primary-container: #d8efe0;
+      --on-primary-container: #1f4d30;
+      --secondary: #5c635c;
+      --tertiary: #8f5822;
+      --tertiary-container: #f2d4a7;
+      --on-tertiary-container: #6e3f0c;
+      --error: #b83230;
+      --on-error: #ffffff;
+      --error-container: #f7d9d8;
+      --on-error-container: #6e1817;
+
+      /* Data series */
+      --data-1: #366948;
+      --data-2: #8f5822;
+      --data-3: #a85438;
+      --data-4: #4b6b78;
+      --data-context: #b5b0a3;
+
+      /* Semantic & Focus */
+      --positive: #366948;
+      --warning: #b36b19;
+      --focus: #366948;
+      --backdrop-scrim: rgba(42, 48, 43, 0.45);
+      --sky-backdrop: #d9ecdf;
+      --water-badge: #e1eef2;
+      --water-ink: #274c59;
+
+      /* Fonts */
+      --font-headline: 'Literata', serif;
+      --font-body: 'Nunito Sans', sans-serif;
+      --font-label: 'Geist Mono', monospace;
+
+      /* Type scale (Focused Tool) */
+      --display-size: clamp(1.25rem, 1.05rem + 0.8vw, 1.65rem);
+      --headline-size: clamp(1.0625rem, 0.98rem + 0.4vw, 1.25rem);
+      --subhead-size: clamp(0.95rem, 0.9rem + 0.2vw, 1.0625rem);
+      --body-size: clamp(0.875rem, 0.85rem + 0.15vw, 0.95rem);
+      --label-size: 0.75rem;
+
+      /* Shape */
+      --rounded: 0.625rem;
+      --rounded-lg: 1rem;
+      --rounded-full: 9999px;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+
+      /* Effects */
+      --shadow-soft: 0 4px 20px rgb(42 48 43 / 0.08);
+      --shadow-soft-hover: 0 8px 28px rgb(42 48 43 / 0.12);
+      --border-soft: 1px solid rgb(203 197 184 / 0.75);
+      --focus-glow: 0 0 0 3px rgb(54 105 72 / 0.28);
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.45;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    header {
+      position: static !important;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      background: var(--surface-container);
+      color: var(--on-surface);
+      border-radius: var(--rounded);
+      transition: transform var(--dur-micro) var(--ease-out),
+                  background-color var(--dur-micro) var(--ease-out),
+                  box-shadow var(--dur-micro) var(--ease-out);
+    }
+
+    button:focus-visible,
+    select:focus-visible,
+    input:focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+      box-shadow: var(--focus-glow);
+    }
+
+    button:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* 3-Zone 100dvh Architecture (REGROW Non-Overlapping Layout) */
+    .app-shell {
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--background);
+    }
+
+    .app-shell * {
+      min-width: 0;
+    }
+
+    /* ZONE 1 : HUD Haut */
+    .zone-hud {
+      background: var(--surface-container-low);
+      border-bottom: var(--border-soft);
+      padding: var(--space-xs) var(--space-sm);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      z-index: 10;
+    }
+
+    .hud-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      flex-wrap: wrap;
+    }
+
+    .brand-cluster {
+      display: flex;
+      align-items: baseline;
+      gap: var(--space-sm);
+    }
+
+    .brand-title {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 700;
+      margin: 0;
+      color: var(--on-surface);
+      letter-spacing: -0.01em;
+    }
+
+    .season-pill {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded-full);
+      background: var(--tertiary-container);
+      color: var(--on-tertiary-container);
+    }
+
+    .hud-actions-cluster {
+      display: flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+
+    .icon-btn {
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0 var(--space-sm);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-xs);
+      font-size: var(--label-size);
+      font-weight: 700;
+      background: var(--surface-container);
+      color: var(--on-surface);
+      border-radius: var(--rounded);
+      position: relative;
+    }
+
+    .icon-btn:hover {
+      background: var(--surface-container-high);
+    }
+
+    .icon-btn.is-alert {
+      background: var(--tertiary-container);
+      color: var(--on-tertiary-container);
+    }
+
+    .badge-dot {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 9px;
+      height: 9px;
+      border-radius: var(--rounded-full);
+      background: var(--error);
+      border: 2px solid var(--surface-container-low);
+    }
+
+    .hud-metrics-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      flex-wrap: wrap;
+    }
+
+    .resource-strip {
+      display: flex;
+      align-items: center;
+      gap: var(--space-xs);
+      flex-wrap: wrap;
+    }
+
+    .res-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      padding: 3px var(--space-sm);
+      border-radius: var(--rounded);
+      background: var(--background);
+      border: var(--border-soft);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      color: var(--on-surface);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .res-pill.is-money {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-color: transparent;
+    }
+
+    .vitality-group {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      flex: 1 1 220px;
+      justify-content: flex-end;
+    }
+
+    .meter-box {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 110px;
+      flex: 0 1 160px;
+    }
+
+    .meter-head {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-label);
+      font-size: 0.6875rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+    }
+
+    .meter-track {
+      height: 7px;
+      border-radius: var(--rounded-full);
+      background: var(--surface-container-high);
+      overflow: hidden;
+    }
+
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: var(--rounded-full);
+      background: var(--primary);
+      transition: width var(--dur-short) var(--ease-out), background-color var(--dur-short) var(--ease-out);
+    }
+
+    .meter-fill.is-threat {
+      background: var(--tertiary);
+    }
+
+    .meter-fill.is-danger {
+      background: var(--error);
+    }
+
+    /* ZONE 2 : Viewport 3D dégagé */
+    .zone-playfield {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      min-height: 220px;
+      overflow: hidden;
+      background: var(--sky-backdrop);
+      touch-action: none;
+    }
+
+    #farm-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+
+    #farm-canvas:active {
+      cursor: grabbing;
+    }
+
+    /* Subtle non-intrusive toast in corner only on key events */
+    .toast-banner {
+      position: absolute;
+      top: var(--space-sm);
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      border: var(--border-soft);
+      box-shadow: var(--shadow-soft);
+      border-radius: var(--rounded-full);
+      padding: var(--space-xs) var(--space-md);
+      font-size: var(--label-size);
+      font-weight: 700;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out);
+      white-space: nowrap;
+      max-width: 92%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      z-index: 5;
+    }
+
+    .toast-banner.is-visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .toast-banner.is-warning {
+      background: var(--tertiary-container);
+      color: var(--on-tertiary-container);
+    }
+
+    .toast-banner.is-danger {
+      background: var(--error-container);
+      color: var(--on-error-container);
+    }
+
+    /* ZONE 3 : Deck de commande en bas */
+    .zone-deck {
+      background: var(--surface-container-low);
+      border-top: var(--border-soft);
+      padding: var(--space-xs) var(--space-sm) var(--space-sm);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      z-index: 10;
+    }
+
+    .deck-status-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      background: var(--background);
+      border: var(--border-soft);
+      border-radius: var(--rounded);
+      padding: var(--space-xs) var(--space-sm);
+      flex-wrap: wrap;
+    }
+
+    .tile-readout {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      font-size: var(--label-size);
+      font-family: var(--font-label);
+      color: var(--on-surface);
+      flex: 1 1 200px;
+    }
+
+    .tile-badge {
+      padding: 2px 6px;
+      border-radius: var(--rounded);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      font-weight: 700;
+    }
+
+    .quick-context-btn {
+      min-height: 36px;
+      padding: var(--space-xs) var(--space-sm);
+      background: var(--primary);
+      color: var(--on-primary);
+      font-size: var(--label-size);
+      font-weight: 700;
+      border-radius: var(--rounded);
+    }
+
+    .deck-controls-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+
+    .mode-and-tools {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: var(--space-xs);
+    }
+
+    .mode-tab {
+      min-height: 44px;
+      padding: var(--space-xs) 4px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      background: var(--surface-container);
+      color: var(--on-surface-variant);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      border-radius: var(--rounded);
+    }
+
+    .mode-tab.is-active {
+      background: var(--primary);
+      color: var(--on-primary);
+      box-shadow: var(--shadow-soft);
+    }
+
+    .subtools-row {
+      display: flex;
+      gap: var(--space-xs);
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+
+    .subtool-btn {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-sm);
+      background: var(--background);
+      border: var(--border-soft);
+      color: var(--on-surface);
+      font-size: 0.78rem;
+      font-weight: 700;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      flex: 1 0 auto;
+      justify-content: center;
+    }
+
+    .subtool-btn.is-active {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-color: var(--primary);
+    }
+
+    .subtool-cost {
+      font-family: var(--font-label);
+      font-size: 0.6875rem;
+      color: var(--tertiary);
+    }
+
+    /* Compact D-Pad for Tractor & Camera / Quick Action */
+    .dpad-cluster {
+      display: grid;
+      grid-template-columns: repeat(3, 44px);
+      grid-template-rows: repeat(2, 44px);
+      gap: 4px;
+      align-items: center;
+      justify-items: center;
+    }
+
+    .dpad-btn {
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      font-size: 1rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--surface-container);
+      color: var(--on-surface);
+      border-radius: var(--rounded);
+    }
+
+    .dpad-btn.is-action {
+      background: var(--tertiary-container);
+      color: var(--on-tertiary-container);
+      font-size: 0.85rem;
+    }
+
+    /* Overlay Drawer / Modal for Dialogues, Market & Rivals, Almanac */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: var(--backdrop-scrim);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      padding: var(--space-md);
+      z-index: 40;
+    }
+
+    .drawer-backdrop.is-open {
+      display: flex;
+    }
+
+    .drawer-card {
+      width: 100%;
+      max-width: 680px;
+      max-height: 82dvh;
+      overflow-y: auto;
+      background: var(--background);
+      color: var(--on-surface);
+      border-radius: var(--rounded-lg);
+      box-shadow: var(--shadow-soft-hover);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    .drawer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      border-bottom: var(--border-soft);
+      padding-bottom: var(--space-sm);
+    }
+
+    .drawer-title {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .drawer-kicker {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--tertiary);
+      margin: 0;
+    }
+
+    .loam-card {
+      background: var(--surface-container-low);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    .loam-card.is-leaf-highlight {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    .loam-card.is-danger-highlight {
+      background: var(--error-container);
+      color: var(--on-error-container);
+    }
+
+    .card-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+      gap: var(--space-sm);
+    }
+
+    .market-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      padding: var(--space-sm) 0;
+      border-bottom: var(--border-soft);
+    }
+
+    .market-row:last-child {
+      border-bottom: none;
+    }
+
+    .primary-btn {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      background: var(--primary);
+      color: var(--on-primary);
+      font-weight: 700;
+      border-radius: var(--rounded);
+    }
+
+    .secondary-btn {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      background: var(--surface-container);
+      color: var(--on-surface);
+      font-weight: 700;
+      border-radius: var(--rounded);
+    }
+
+    .danger-btn {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      background: var(--error);
+      color: var(--on-error);
+      font-weight: 700;
+      border-radius: var(--rounded);
+    }
+
+    .npc-selector {
+      display: flex;
+      gap: var(--space-xs);
+      flex-wrap: wrap;
+    }
+
+    .npc-chip {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded-full);
+      background: var(--surface-container);
+      font-size: var(--label-size);
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+
+    .npc-chip.is-active {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+
+    .dialogue-box {
+      background: var(--surface-container-low);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    .dialogue-quote {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      line-height: 1.5;
+      margin: 0;
+    }
+
+    .dialogue-choices {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .season-strip {
+      background: var(--surface-container-low);
+      border-radius: var(--rounded);
+      padding: var(--space-xs) var(--space-sm);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      flex-wrap: wrap;
+    }
+
+    .season-cells {
+      display: flex;
+      gap: 4px;
+    }
+
+    .season-cell {
+      font-family: var(--font-label);
+      font-size: 0.6875rem;
+      width: 24px;
+      height: 24px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 4px;
+      background: var(--surface-container-high);
+      color: var(--secondary);
+    }
+
+    .season-cell.is-prep {
+      background: var(--tertiary-container);
+      color: var(--on-tertiary-container);
+      font-weight: 700;
+    }
+
+    .season-cell.is-peak {
+      background: var(--primary);
+      color: var(--on-primary);
+      font-weight: 700;
+    }
+
+    @media (max-width: 640px) {
+      .deck-controls-grid {
+        grid-template-columns: 1fr;
+      }
+      .dpad-cluster {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        grid-template-rows: 44px;
+        width: 100%;
+      }
+      .dpad-btn {
+        width: 100%;
+      }
+      .dpad-spacer {
+        display: none;
+      }
+      .vitality-group {
+        flex: 1 1 100%;
+        justify-content: space-between;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- ZONE 1 : HUD Supérieur (sans superposition sur le terrain 3D) -->
+    <header class="zone-hud">
+      <div class="hud-top-row">
+        <div class="brand-cluster">
+          <h1 class="brand-title">Ferme Regrow 3D</h1>
+          <span id="hud-day-season" class="season-pill">Jour 1 · Printemps</span>
+        </div>
+        <div class="hud-actions-cluster">
+          <button type="button" id="btn-open-npc" class="icon-btn" aria-label="Dialoguer avec les voisins">
+            <span>💬 Voisins</span>
+            <span id="npc-unread-dot" class="badge-dot" hidden></span>
+          </button>
+          <button type="button" id="btn-open-market" class="icon-btn" aria-label="Marché et concurrence">
+            <span>📊 Marché</span>
+          </button>
+          <button type="button" id="btn-toggle-audio" class="icon-btn" aria-label="Activer ou couper le son">
+            <span id="audio-icon-label">🔇 Son</span>
+          </button>
+          <button type="button" id="btn-open-almanac" class="icon-btn" aria-label="Almanach et sauvegarde">
+            <span>📖 Guide</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="hud-metrics-row">
+        <div class="resource-strip">
+          <span id="res-money" class="res-pill is-money">🪙 180 Écus</span>
+          <span id="res-cereals" class="res-pill">🌾 6 Blé</span>
+          <span id="res-milk" class="res-pill">🥛 2 Lait</span>
+          <span id="res-cheese" class="res-pill">🧀 0 From.</span>
+          <span id="res-flowers" class="res-pill">🌸 0% Fleuri</span>
+        </div>
+        <div class="vitality-group">
+          <div class="meter-box">
+            <div class="meter-head">
+              <span>Beauté Ferme</span>
+              <span id="hud-bloom-pct">0%</span>
+            </div>
+            <div class="meter-track">
+              <div id="bar-bloom" class="meter-fill"></div>
+            </div>
+          </div>
+          <div class="meter-box">
+            <div class="meter-head">
+              <span>Menace Rachat</span>
+              <span id="hud-threat-pct">14%</span>
+            </div>
+            <div class="meter-track">
+              <div id="bar-threat" class="meter-fill is-threat"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- ZONE 2 : Scène 3D Organique & Fluffy (100 % dégagée) -->
+    <main class="zone-playfield" id="playfield-zone">
+      <canvas id="farm-canvas" aria-label="Ferme 3D interactive"></canvas>
+      <div id="toast-banner" class="toast-banner" role="status" aria-live="polite"></div>
+    </main>
+
+    <!-- ZONE 3 : Deck de contrôle inférieur -->
+    <footer class="zone-deck">
+      <div class="deck-status-bar">
+        <div class="tile-readout">
+          <span id="tile-coord-badge" class="tile-badge">C3</span>
+          <span id="tile-status-text">Friche sèche · Touchez une case ou conduisez le tracteur</span>
+        </div>
+        <button type="button" id="btn-quick-action" class="quick-context-btn">⚡ Action Case</button>
+      </div>
+
+      <div class="deck-controls-grid">
+        <div class="mode-and-tools">
+          <div class="mode-tabs" role="tablist" aria-label="Modes du fermier">
+            <button type="button" class="mode-tab is-active" data-mode="tractor" onclick="setFarmerMode('tractor')">
+              <span>🚜</span><span>Tracteur</span>
+            </button>
+            <button type="button" class="mode-tab" data-mode="garden" onclick="setFarmerMode('garden')">
+              <span>🌸</span><span>Jardin</span>
+            </button>
+            <button type="button" class="mode-tab" data-mode="herd" onclick="setFarmerMode('herd')">
+              <span>🐄</span><span>Troupeau</span>
+            </button>
+            <button type="button" class="mode-tab" data-mode="build" onclick="setFarmerMode('build')">
+              <span>🏡</span><span>Aménager</span>
+            </button>
+            <button type="button" class="mode-tab" data-mode="dairy" onclick="setFarmerMode('dairy')">
+              <span>🧀</span><span>Laiterie</span>
+            </button>
+          </div>
+          <div id="subtools-container" class="subtools-row"></div>
+        </div>
+
+        <!-- Pad directionnel tactile (Tracteur / Caméra / Action) -->
+        <div class="dpad-cluster" aria-label="Commandes de conduite">
+          <span class="dpad-spacer"></span>
+          <button type="button" class="dpad-btn" id="pad-up" aria-label="Avancer">▲</button>
+          <button type="button" class="dpad-btn is-action" id="pad-act" aria-label="Agir ici">⚡</button>
+          <button type="button" class="dpad-btn" id="pad-left" aria-label="Gauche">◀</button>
+          <button type="button" class="dpad-btn" id="pad-down" aria-label="Reculer">▼</button>
+          <button type="button" class="dpad-btn" id="pad-right" aria-label="Droite">▶</button>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Drawer Modal pour PNJ, Marché/Concurrence, Almanach & Fin de partie -->
+  <div id="drawer-backdrop" class="drawer-backdrop" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
+    <div class="drawer-card">
+      <div class="drawer-header">
+        <div>
+          <p id="drawer-kicker" class="drawer-kicker">Almanach du Vallon</p>
+          <h2 id="drawer-title" class="drawer-title">Marché &amp; Voisins</h2>
+        </div>
+        <button type="button" id="btn-close-drawer" class="secondary-btn" onclick="closeDrawer()">✕ Fermer</button>
+      </div>
+      <div id="drawer-body"></div>
+    </div>
+  </div>
+
+  <api-shim></api-shim>
+
+  <script>
+    /* =========================================================================
+     * 1. DONNÉES & ÉTAT DE LA FERME REGROW 3D
+     * ========================================================================= */
+    const GRID_COLS = 5;
+    const GRID_ROWS = 4;
+    const TILE_SIZE = 3.2;
+    const SEASONS = [`Printemps`, `Été`, `Automne`, `Hiver doux`];
+    const MONTH_CODES = [`M`, `A`, `M`, `J`, `J`, `A`, `S`, `O`, `N`, `D`, `J`, `F`];
+
+    const SUBTOOLS = {
+      tractor: [
+        { id: `plow`, label: `🚜 Labourer`, cost: 0, desc: `Prépare les friches pour semer` },
+        { id: `sow_wheat`, label: `🌾 Semer Blé`, cost: 8, desc: `8 Écus · Céréales en 4 stades` },
+        { id: `harvest`, label: `🌾 Moissonner`, cost: 0, desc: `Récolte le blé mûr (stade 4)` }
+      ],
+      garden: [
+        { id: `water`, label: `💧 Arroser`, cost: 0, desc: `Hydrate le sol et accélère la vie` },
+        { id: `plant_flower`, label: `🌸 Planter Fleurs`, cost: 12, desc: `12 Écus · Jardin fleuri mellifère` },
+        { id: `sow_clover`, label: `🍀 Semer Prairie`, cost: 6, desc: `6 Écus · Pâturage frais pour vaches` },
+        { id: `compost`, label: `🍄 Compost Humus`, cost: 10, desc: `10 Écus · Booste directement de +1 stade` }
+      ],
+      herd: [
+        { id: `whistle`, label: `📣 Guider Troupeau`, cost: 0, desc: `Appelle les vaches vers la case ciblée` },
+        { id: `feed_herd`, label: `🌾 Nourrir (1 Blé)`, cost: 0, desc: `Donne 1 céréale : +bonheur & +lait` },
+        { id: `milk_cows`, label: `🥛 Traire Vaches`, cost: 0, desc: `Récolte le lait des vaches prêtes` },
+        { id: `buy_cow`, label: `🐄 Acheter Vache`, cost: 65, desc: `65 Écus · Ajoute une vache fluffy` }
+      ],
+      build: [
+        { id: `build_hive`, label: `🐝 Ruche`, cost: 45, desc: `45 Écus · Pollinise cases voisines` },
+        { id: `build_sprinkler`, label: `💦 Puits Arroseur`, cost: 55, desc: `55 Écus · Irrigue en continu` },
+        { id: `build_windmill`, label: `🌬️ Moulin à Vent`, cost: 95, desc: `95 Écus · +35% valeur blé & rente` },
+        { id: `build_gazebo`, label: `🌺 Pergola Fleurie`, cost: 70, desc: `70 Écus · Prestige élevé & anti-rachat` },
+        { id: `clear_tile`, label: `🧹 Dégager Case`, cost: 0, desc: `Libère la case pour réaménager` }
+      ],
+      dairy: [
+        { id: `craft_cheese`, label: `🧀 Affiner Fromage`, cost: 0, desc: `2 Lait → 1 Fromage fermier` },
+        { id: `sell_milk`, label: `🥛 Vendre Lait`, cost: 0, desc: `Vend tout le lait au cours du jour` },
+        { id: `sell_cheese`, label: `🧀 Vendre Fromage`, cost: 0, desc: `Vend les meules affinées` },
+        { id: `sell_wheat`, label: `🌾 Vendre Blé`, cost: 0, desc: `Vend les céréales du silo` }
+      ]
+    };
+
+    const NPCS = [
+      {
+        id: `bastien`,
+        name: `Père Bastien`,
+        role: `Jardinier du hameau`,
+        emoji: `🌻`,
+        lines: [
+          `Ah, voisin ! Une ferme vivante se reconnaît à ses abeilles et ses fleurs. Plante des jardins près de tes trèfles : tes vaches feront un lait parfumé.`,
+          `Le secret de ce vallon, c'est l'eau et le compost. Arrose tes jeunes pousses et laisse le vent chanter dans les pétales !`,
+          `Tu progresses bien ! Tiens, prends ces semences dorées pour fleurir encore une parcelle.`
+        ]
+      },
+      {
+        id: `claire`,
+        name: `Claire la Fromagère`,
+        role: `Marchande & Affinage`,
+        emoji: `🧀`,
+        lines: [
+          `Bonjour ! Mes clients du bourg réclament du fromage fermier aux fleurs. Si tu as du lait frais, passe-le vite à l'affinage !`,
+          `Plus ta ferme est fleurie, plus les meules prennent un parfum recherché. Je peux t'offrir une prime sur ta prochaine vente.`,
+          `Gaston raconte que ses vaches sont les meilleures, mais ton troupeau a l'air drôlement heureux sur ces prairies !`
+        ]
+      },
+      {
+        id: `richenbach`,
+        name: `Mme Richenbach`,
+        role: `Domaine de l'Aigle d'Or (Rivale)`,
+        emoji: `💼`,
+        lines: [
+          `Écoutez-moi bien : les petites exploitations romantiques ne résistent pas aux bilans comptables. Gardez vos Écus positifs ou je rachète vos terres !`,
+          `Mon complexe laitier produit à la chaîne pendant que vous contemplez vos marguerites. Prouvez-moi que vous tenez le rythme !`,
+          `Hmm… Vos meules de fromage se vendent étonnamment cher au marché. Ne baissez pas la garde.`
+        ]
+      },
+      {
+        id: `gaston`,
+        name: `Gaston`,
+        role: `Éleveur du Vieux Chêne`,
+        emoji: `🐄`,
+        lines: [
+          `Salut l'ami ! Pense à guider ton troupeau vers les cases de trèfle vert, et donne-leur un peu de blé quand l'herbe sèche.`,
+          `Mon tracteur est vieux mais vaillant. Toi aussi tu fais tourner les sillons à plein régime ?`
+        ]
+      }
+    ];
+
+    function createDefaultState() {
+      const tiles = [];
+      for (let r = 0; r < GRID_ROWS; r++) {
+        for (let c = 0; c < GRID_COLS; c++) {
+          let kind = `fallow`;
+          let stage = 0;
+          let moisture = 25;
+          let flowerType = (r + c) % 3;
+          // Starter cozy layout: a couple clover patches, 1 plowed, 1 young wheat, 1 blooming corner
+          if (r === 1 && c === 0) { kind = `clover`; stage = 3; moisture = 65; }
+          if (r === 2 && c === 0) { kind = `clover`; stage = 3; moisture = 65; }
+          if (r === 1 && c === 1) { kind = `wheat`; stage = 2; moisture = 55; }
+          if (r === 0 && c === 4) { kind = `flower`; stage = 3; moisture = 75; }
+          tiles.push({
+            id: r * GRID_COLS + c,
+            row: r,
+            col: c,
+            kind: kind,       // fallow | plowed | wheat | flower | clover | hive | sprinkler | windmill | gazebo
+            stage: stage,     // 0..4
+            progress: 0,      // 0..100 within stage
+            moisture: moisture,
+            flowerType: flowerType
+          });
+        }
+      }
+
+      return {
+        day: 1,
+        dayClock: 0.25,       // 0..1 cycle du jour
+        seasonIndex: 0,
+        money: 180,
+        cereals: 6,
+        milk: 2,
+        cheese: 0,
+        agingCheeseQueue: [], // array of remaining sec
+        bloomPct: 12,
+        reputation: 58,
+        threatPct: 14,
+        boughtOut: false,
+        wonGrandPrize: false,
+        farmerMode: `tractor`,
+        activeSubtool: `plow`,
+        selectedTileIndex: 12,
+        tractor: {
+          x: 0,
+          z: 0,
+          angle: 0,
+          speed: 0
+        },
+        cows: [
+          { id: 0, x: -5.2, z: -1.4, targetX: -5.2, targetZ: -1.4, hunger: 80, milkReady: 65, phase: 0 },
+          { id: 1, x: -5.0, z: 1.8, targetX: -5.0, targetZ: 1.8, hunger: 75, milkReady: 40, phase: 2.1 }
+        ],
+        marketPrices: {
+          milk: 16,
+          cheese: 52,
+          wheat: 14
+        },
+        rivals: {
+          richenbachScore: 55,
+          gastonScore: 44
+        },
+        npcUnread: true,
+        activeNpcId: `bastien`,
+        npcGiftClaimed: false,
+        claireContractDone: false,
+        tiles: tiles
+      };
+    }
+
+    let gameState = createDefaultState();
+
+    /* =========================================================================
+     * 2. AUDIO PROCÉDURAL (Web Audio API — style organique REGROW)
+     * ========================================================================= */
+    const AudioEngine = {
+      ctx: null,
+      enabled: false,
+      masterGain: null,
+      ambientGain: null,
+      lastNoteTime: 0,
+      scaleHz: [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33],
+
+      toggle: function() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return false;
+          this.ctx = new AudioCtx();
+          this.masterGain = this.ctx.createGain();
+          this.masterGain.gain.value = 0.25;
+          this.masterGain.connect(this.ctx.destination);
+          this._startAmbientWind();
+        }
+        if (this.ctx.state === `suspended`) {
+          this.ctx.resume();
+        }
+        this.enabled = !this.enabled;
+        this.masterGain.gain.setTargetAtTime(this.enabled ? 0.25 : 0.0, this.ctx.currentTime, 0.08);
+        return this.enabled;
+      },
+
+      _startAmbientWind: function() {
+        const bufferSize = this.ctx.sampleRate * 2;
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * 0.25;
+        }
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buffer;
+        noise.loop = true;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = `lowpass`;
+        filter.frequency.value = 340;
+
+        this.ambientGain = this.ctx.createGain();
+        this.ambientGain.gain.value = 0.10;
+
+        noise.connect(filter);
+        filter.connect(this.ambientGain);
+        this.ambientGain.connect(this.masterGain);
+        noise.start();
+      },
+
+      playTone: function(freq, duration, type, volume) {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        if (now - this.lastNoteTime < 0.045) return;
+        this.lastNoteTime = now;
+
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type || `sine`;
+        osc.frequency.setValueAtTime(freq, now);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(volume || 0.16, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + (duration || 0.25));
+
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+        osc.start(now);
+        osc.stop(now + (duration || 0.25) + 0.02);
+      },
+
+      playBloom: function(stage) {
+        const idx = Math.min(this.scaleHz.length - 1, Math.max(0, stage + Math.floor(Math.random() * 2)));
+        this.playTone(this.scaleHz[idx], 0.32, `triangle`, 0.16);
+      },
+
+      playWater: function() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = `sine`;
+        osc.frequency.setValueAtTime(420, now);
+        osc.frequency.exponentialRampToValueAtTime(680, now + 0.14);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.14, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+        osc.start(now);
+        osc.stop(now + 0.2);
+      },
+
+      playCoins: function() {
+        this.playTone(587.33, 0.14, `sine`, 0.16);
+        setTimeout(() => this.playTone(880, 0.22, `sine`, 0.14), 70);
+      },
+
+      playMoo: function() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const filter = this.ctx.createBiquadFilter();
+        const gain = this.ctx.createGain();
+        osc.type = `sawtooth`;
+        osc.frequency.setValueAtTime(145, now);
+        osc.frequency.linearRampToValueAtTime(118, now + 0.35);
+        filter.type = `lowpass`;
+        filter.frequency.value = 380;
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.14, now + 0.06);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.masterGain);
+        osc.start(now);
+        osc.stop(now + 0.45);
+      },
+
+      playTractorChug: function() {
+        if (!this.enabled || !this.ctx) return;
+        this.playTone(76 + Math.random() * 12, 0.09, `triangle`, 0.07);
+      }
+    };
+
+    /* =========================================================================
+     * 3. MOTEUR 3D THREE.JS (Esthétique Fluffy & Organique)
+     * ========================================================================= */
+    let scene, camera, renderer, sunLight, hemiLight;
+    let tileMeshes = [];
+    let tileTopGroups = [];
+    let selectionRingMesh = null;
+    let tractorGroup = null;
+    let tractorWheels = [];
+    let tractorToolBar = null;
+    let cowGroups = [];
+    let windmillBlades = [];
+    let cheeseWheelMeshes = [];
+    let cloudGroups = [];
+    let beeParticles = [];
+    let smokePool = [];
+    let rainDrops = [];
+    let whistleRingMesh = null;
+    let whistleTimer = 0;
+
+    let cameraYaw = 0.0;
+    let cameraZoom = 1.0;
+    let isDraggingCam = false;
+    let dragStartX = 0;
+    let dragMoved = false;
+    let pointerDownTime = 0;
+
+    const inputKeys = { up: false, down: false, left: false, right: false };
+    const raycaster = new THREE.Raycaster();
+    const pointerNdc = new THREE.Vector2();
+
+    function tileWorldPos(row, col) {
+      const x = (col - (GRID_COLS - 1) / 2) * TILE_SIZE;
+      const z = (row - (GRID_ROWS - 1) / 2) * TILE_SIZE;
+      return { x: x, z: z };
+    }
+
+    function worldToTileIndex(x, z) {
+      const col = Math.round(x / TILE_SIZE + (GRID_COLS - 1) / 2);
+      const row = Math.round(z / TILE_SIZE + (GRID_ROWS - 1) / 2);
+      if (col < 0 || col >= GRID_COLS || row < 0 || row >= GRID_ROWS) return -1;
+      return row * GRID_COLS + col;
+    }
+
+    function init3DScene() {
+      const canvas = document.getElementById(`farm-canvas`);
+      const container = document.getElementById(`playfield-zone`);
+      if (!canvas || !container || typeof THREE === `undefined`) return;
+
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0xd9ecdf);
+      scene.fog = new THREE.FogExp2(0xd9ecdf, 0.012);
+
+      const width = container.clientWidth || 360;
+      const height = container.clientHeight || 420;
+      camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 160);
+      camera.position.set(0, 17, 19);
+      camera.lookAt(0, 0, 0.5);
+
+      renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, powerPreference: `high-performance` });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(width, height, false);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+      // Éclairage chaleureux organique
+      hemiLight = new THREE.HemisphereLight(0xfff9eb, 0x79996d, 0.92);
+      scene.add(hemiLight);
+
+      sunLight = new THREE.DirectionalLight(0xfff1d6, 1.15);
+      sunLight.position.set(16, 24, 14);
+      sunLight.castShadow = true;
+      sunLight.shadow.mapSize.width = 1024;
+      sunLight.shadow.mapSize.height = 1024;
+      sunLight.shadow.camera.near = 2;
+      sunLight.shadow.camera.far = 70;
+      const d = 18;
+      sunLight.shadow.camera.left = -d;
+      sunLight.shadow.camera.right = d;
+      sunLight.shadow.camera.top = d;
+      sunLight.shadow.camera.bottom = -d;
+      scene.add(sunLight);
+
+      buildEnvironment();
+      buildGridMeshes();
+      buildBuildings();
+      buildTractor();
+      syncCowMeshes();
+      buildSmokePool();
+      buildClouds();
+      buildBees();
+
+      // Anneau de sélection doux sur la case active
+      const ringGeo = new THREE.RingGeometry(TILE_SIZE * 0.43, TILE_SIZE * 0.49, 28);
+      const ringMat = new THREE.MeshBasicMaterial({ color: 0x366948, side: THREE.DoubleSide });
+      selectionRingMesh = new THREE.Mesh(ringGeo, ringMat);
+      selectionRingMesh.rotation.x = -Math.PI / 2;
+      selectionRingMesh.position.y = 0.08;
+      scene.add(selectionRingMesh);
+
+      // Onde de rappel du troupeau
+      const wGeo = new THREE.RingGeometry(0.4, 0.65, 24);
+      const wMat = new THREE.MeshBasicMaterial({ color: 0x8f5822, transparent: true, opacity: 0.0, side: THREE.DoubleSide });
+      whistleRingMesh = new THREE.Mesh(wGeo, wMat);
+      whistleRingMesh.rotation.x = -Math.PI / 2;
+      whistleRingMesh.position.y = 0.1;
+      scene.add(whistleRingMesh);
+
+      refreshAllTilesVisuals();
+      updateSelectedTileHighlight();
+    }
+
+    function buildEnvironment() {
+      // Socle île de ferme organique (strates loam + herbe tendre)
+      const islandGeo = new THREE.CylinderGeometry(16.5, 14.5, 2.2, 36);
+      const islandMat = new THREE.MeshStandardMaterial({ color: 0xb78b5e, roughness: 0.95 });
+      const island = new THREE.Mesh(islandGeo, islandMat);
+      island.position.y = -1.2;
+      island.receiveShadow = true;
+      scene.add(island);
+
+      const meadowGeo = new THREE.CylinderGeometry(16.6, 16.4, 0.35, 36);
+      const meadowMat = new THREE.MeshStandardMaterial({ color: 0x9ac77e, roughness: 0.9 });
+      const meadow = new THREE.Mesh(meadowGeo, meadowMat);
+      meadow.position.y = -0.18;
+      meadow.receiveShadow = true;
+      scene.add(meadow);
+
+      // Ruisseau bleu clair sur le bord nord
+      const streamGeo = new THREE.BoxGeometry(28, 0.18, 2.1);
+      const streamMat = new THREE.MeshStandardMaterial({ color: 0x6ec3d8, roughness: 0.25, metalness: 0.1 });
+      const stream = new THREE.Mesh(streamGeo, streamMat);
+      stream.position.set(0, -0.05, -9.6);
+      scene.add(stream);
+
+      // Collines fluffy au fond
+      const hillColors = [0x82b36a, 0x71a35c, 0x90bf78];
+      const hillSpots = [[-13, -15, 6.2], [-3, -17, 7.5], [9, -16, 6.8], [16, -13, 5.2]];
+      hillSpots.forEach((h, i) => {
+        const hGeo = new THREE.SphereGeometry(h[2], 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.55);
+        const hMat = new THREE.MeshStandardMaterial({ color: hillColors[i % hillColors.length], roughness: 0.92 });
+        const hill = new THREE.Mesh(hGeo, hMat);
+        hill.position.set(h[0], -0.4, h[1]);
+        hill.scale.set(1.2, 0.72, 1.0);
+        scene.add(hill);
+      });
+
+      // Arbres fluffy autour de la ferme
+      const treeSpots = [
+        [-11.2, -5.2, 1.1], [-12.0, 2.5, 0.95], [11.5, -4.5, 1.15],
+        [12.0, 4.2, 0.9], [-9.2, 7.8, 0.85], [9.5, 8.2, 1.0]
+      ];
+      treeSpots.forEach((t) => {
+        const tg = createFluffyTree(t[2]);
+        tg.position.set(t[0], 0, t[1]);
+        scene.add(tg);
+      });
+
+      // Clôtures en bois douces sur les bords gauche/droit
+      const fenceMat = new THREE.MeshStandardMaterial({ color: 0x8f623c, roughness: 0.85 });
+      for (let i = -3; i <= 3; i++) {
+        const postL = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.85, 8), fenceMat);
+        postL.position.set(-9.4, 0.4, i * 2.1);
+        postL.castShadow = true;
+        scene.add(postL);
+      }
+
+      // Ferme concurrente droite (Domaine Aigle d'Or — Mme Richenbach) visible à l'horizon
+      const rivalGroup = new THREE.Group();
+      const hangar = new THREE.Mesh(
+        new THREE.BoxGeometry(3.4, 2.0, 2.6),
+        new THREE.MeshStandardMaterial({ color: 0x707b84, roughness: 0.6, metalness: 0.25 })
+      );
+      hangar.position.y = 1.0;
+      hangar.castShadow = true;
+      rivalGroup.add(hangar);
+      const rivalRoof = new THREE.Mesh(
+        new THREE.BoxGeometry(3.7, 0.4, 2.9),
+        new THREE.MeshStandardMaterial({ color: 0x454d54, roughness: 0.5 })
+      );
+      rivalRoof.position.y = 2.1;
+      rivalGroup.add(rivalRoof);
+      rivalGroup.position.set(14.0, 0, -9.5);
+      scene.add(rivalGroup);
+
+      // Ferme voisine gauche (Gaston)
+      const gastonGroup = new THREE.Group();
+      const gBarn = new THREE.Mesh(
+        new THREE.BoxGeometry(2.6, 1.7, 2.2),
+        new THREE.MeshStandardMaterial({ color: 0xc27b48, roughness: 0.85 })
+      );
+      gBarn.position.y = 0.85;
+      gastonGroup.add(gBarn);
+      const gRoof = new THREE.Mesh(
+        new THREE.ConeGeometry(2.1, 1.1, 4),
+        new THREE.MeshStandardMaterial({ color: 0x5c7f4d, roughness: 0.8 })
+      );
+      gRoof.rotation.y = Math.PI / 4;
+      gRoof.position.y = 2.25;
+      gastonGroup.add(gRoof);
+      gastonGroup.position.set(-13.8, 0, -9.2);
+      scene.add(gastonGroup);
+    }
+
+    function createFluffyTree(scale) {
+      const group = new THREE.Group();
+      const trunk = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.24, 0.34, 1.4, 8),
+        new THREE.MeshStandardMaterial({ color: 0x7c5333, roughness: 0.9 })
+      );
+      trunk.position.y = 0.7;
+      trunk.castShadow = true;
+      group.add(trunk);
+
+      const leafMat = new THREE.MeshStandardMaterial({ color: 0x4b8756, roughness: 0.85 });
+      const puffs = [[0, 1.9, 0, 1.05], [-0.55, 1.55, 0.3, 0.72], [0.58, 1.6, -0.25, 0.75], [0.1, 2.4, 0.15, 0.68]];
+      puffs.forEach((p) => {
+        const puff = new THREE.Mesh(new THREE.SphereGeometry(p[3], 12, 10), leafMat);
+        puff.position.set(p[0], p[1], p[2]);
+        puff.castShadow = true;
+        group.add(puff);
+      });
+      group.scale.setScalar(scale || 1);
+      return group;
+    }
+
+    function buildGridMeshes() {
+      tileMeshes = [];
+      tileTopGroups = [];
+      const baseGeo = new THREE.BoxGeometry(TILE_SIZE * 0.92, 0.24, TILE_SIZE * 0.92);
+
+      for (let i = 0; i < gameState.tiles.length; i++) {
+        const tile = gameState.tiles[i];
+        const pos = tileWorldPos(tile.row, tile.col);
+
+        const mat = new THREE.MeshStandardMaterial({ color: 0xc2b298, roughness: 0.92 });
+        const mesh = new THREE.Mesh(baseGeo, mat);
+        mesh.position.set(pos.x, 0.0, pos.z);
+        mesh.receiveShadow = true;
+        mesh.userData = { tileIndex: i };
+        scene.add(mesh);
+        tileMeshes.push(mesh);
+
+        const topGroup = new THREE.Group();
+        topGroup.position.set(pos.x, 0.12, pos.z);
+        scene.add(topGroup);
+        tileTopGroups.push(topGroup);
+      }
+    }
+
+    function buildBuildings() {
+      // Laiterie & Étable (bord ouest)
+      const barnGroup = new THREE.Group();
+      const body = new THREE.Mesh(
+        new THREE.BoxGeometry(3.1, 2.0, 2.8),
+        new THREE.MeshStandardMaterial({ color: 0xf0e4d0, roughness: 0.85 })
+      );
+      body.position.y = 1.0;
+      body.castShadow = true;
+      barnGroup.add(body);
+
+      const roof = new THREE.Mesh(
+        new THREE.ConeGeometry(2.5, 1.3, 4),
+        new THREE.MeshStandardMaterial({ color: 0xa85438, roughness: 0.8 })
+      );
+      roof.rotation.y = Math.PI / 4;
+      roof.position.y = 2.65;
+      roof.castShadow = true;
+      barnGroup.add(roof);
+
+      const door = new THREE.Mesh(
+        new THREE.BoxGeometry(1.0, 1.3, 0.15),
+        new THREE.MeshStandardMaterial({ color: 0x6e472b, roughness: 0.9 })
+      );
+      door.position.set(0, 0.65, 1.42);
+      barnGroup.add(door);
+
+      barnGroup.position.set(-10.2, 0, -2.5);
+      barnGroup.rotation.y = Math.PI * 0.35;
+      scene.add(barnGroup);
+
+      // Fromagerie Artisanale avec meules dorées visibles (bord nord-est)
+      const cheeseShop = new THREE.Group();
+      const cBody = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.5, 1.65, 1.7, 12),
+        new THREE.MeshStandardMaterial({ color: 0xf7efe0, roughness: 0.8 })
+      );
+      cBody.position.y = 0.85;
+      cBody.castShadow = true;
+      cheeseShop.add(cBody);
+
+      const cRoof = new THREE.Mesh(
+        new THREE.ConeGeometry(1.9, 1.15, 12),
+        new THREE.MeshStandardMaterial({ color: 0x8f5822, roughness: 0.8 })
+      );
+      cRoof.position.y = 2.25;
+      cRoof.castShadow = true;
+      cheeseShop.add(cRoof);
+
+      // Étal de meules de fromage
+      const table = new THREE.Mesh(
+        new THREE.BoxGeometry(2.2, 0.55, 0.9),
+        new THREE.MeshStandardMaterial({ color: 0x8d5e37, roughness: 0.85 })
+      );
+      table.position.set(0, 0.28, 1.85);
+      cheeseShop.add(table);
+
+      cheeseWheelMeshes = [];
+      for (let w = 0; w < 3; w++) {
+        const wheel = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.32, 0.32, 0.22, 14),
+          new THREE.MeshStandardMaterial({ color: 0xf2b949, roughness: 0.55 })
+        );
+        wheel.position.set((w - 1) * 0.68, 0.68, 1.85);
+        wheel.visible = false;
+        cheeseShop.add(wheel);
+        cheeseWheelMeshes.push(wheel);
+      }
+
+      cheeseShop.position.set(10.0, 0, -3.2);
+      cheeseShop.rotation.y = -Math.PI * 0.3;
+      scene.add(cheeseShop);
+
+      // Silo à céréales (bord est)
+      const siloGroup = new THREE.Group();
+      const siloBody = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.0, 1.0, 3.0, 14),
+        new THREE.MeshStandardMaterial({ color: 0xe3d6be, roughness: 0.75 })
+      );
+      siloBody.position.y = 1.5;
+      siloBody.castShadow = true;
+      siloGroup.add(siloBody);
+
+      const siloDome = new THREE.Mesh(
+        new THREE.SphereGeometry(1.02, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.5),
+        new THREE.MeshStandardMaterial({ color: 0x366948, roughness: 0.6 })
+      );
+      siloDome.position.y = 3.0;
+      siloGroup.add(siloDome);
+      siloGroup.position.set(10.6, 0, 1.4);
+      scene.add(siloGroup);
+    }
+
+    function buildTractor() {
+      tractorGroup = new THREE.Group();
+      tractorWheels = [];
+
+      const bodyMat = new THREE.MeshStandardMaterial({ color: 0x366948, roughness: 0.55 });
+      const hoodMat = new THREE.MeshStandardMaterial({ color: 0xa85438, roughness: 0.5 });
+      const cabinMat = new THREE.MeshStandardMaterial({ color: 0xfaf6ef, roughness: 0.6 });
+      const tireMat = new THREE.MeshStandardMaterial({ color: 0x2c302e, roughness: 0.9 });
+      const rimMat = new THREE.MeshStandardMaterial({ color: 0xf2d4a7, roughness: 0.5 });
+
+      const chassis = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.55, 1.55), bodyMat);
+      chassis.position.set(0, 0.62, 0);
+      chassis.castShadow = true;
+      tractorGroup.add(chassis);
+
+      const hood = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.48, 0.82), hoodMat);
+      hood.position.set(0, 0.85, 0.35);
+      hood.castShadow = true;
+      tractorGroup.add(hood);
+
+      const cabin = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.75, 0.75), cabinMat);
+      cabin.position.set(0, 1.25, -0.35);
+      cabin.castShadow = true;
+      tractorGroup.add(cabin);
+
+      const roof = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.14, 0.86), bodyMat);
+      roof.position.set(0, 1.66, -0.35);
+      tractorGroup.add(roof);
+
+      const chimney = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 0.55, 8), tireMat);
+      chimney.position.set(0.28, 1.28, 0.58);
+      tractorGroup.add(chimney);
+
+      // 4 roues
+      const wheelSpecs = [
+        [-0.68, 0.45, -0.46, 0.45],
+        [0.68, 0.45, -0.46, 0.45],
+        [-0.62, 0.30, 0.52, 0.30],
+        [0.62, 0.30, 0.52, 0.30]
+      ];
+      wheelSpecs.forEach((ws) => {
+        const wGroup = new THREE.Group();
+        const tire = new THREE.Mesh(new THREE.CylinderGeometry(ws[3], ws[3], 0.24, 14), tireMat);
+        tire.rotation.z = Math.PI / 2;
+        tire.castShadow = true;
+        wGroup.add(tire);
+        const rim = new THREE.Mesh(new THREE.CylinderGeometry(ws[3] * 0.55, ws[3] * 0.55, 0.26, 10), rimMat);
+        rim.rotation.z = Math.PI / 2;
+        wGroup.add(rim);
+        wGroup.position.set(ws[0], ws[1], ws[2]);
+        tractorGroup.add(wGroup);
+        tractorWheels.push(wGroup);
+      });
+
+      // Barre d'outil arrière (charrue / moissonneuse)
+      tractorToolBar = new THREE.Mesh(
+        new THREE.BoxGeometry(1.4, 0.16, 0.35),
+        new THREE.MeshStandardMaterial({ color: 0x8f5822, roughness: 0.6 })
+      );
+      tractorToolBar.position.set(0, 0.3, -1.05);
+      tractorGroup.add(tractorToolBar);
+
+      tractorGroup.position.set(gameState.tractor.x, 0, gameState.tractor.z);
+      scene.add(tractorGroup);
+    }
+
+    function createFluffyCow(cowData) {
+      const group = new THREE.Group();
+      const creamMat = new THREE.MeshStandardMaterial({ color: 0xfbf7ef, roughness: 0.85 });
+      const spotMat = new THREE.MeshStandardMaterial({ color: 0x4b382a, roughness: 0.9 });
+      const noseMat = new THREE.MeshStandardMaterial({ color: 0xf0b5a8, roughness: 0.75 });
+
+      const body = new THREE.Mesh(new THREE.SphereGeometry(0.55, 14, 12), creamMat);
+      body.scale.set(0.95, 0.88, 1.32);
+      body.position.set(0, 0.68, 0);
+      body.castShadow = true;
+      group.add(body);
+
+      const spot1 = new THREE.Mesh(new THREE.SphereGeometry(0.24, 8, 8), spotMat);
+      spot1.position.set(0.34, 0.82, -0.1);
+      group.add(spot1);
+
+      const spot2 = new THREE.Mesh(new THREE.SphereGeometry(0.20, 8, 8), spotMat);
+      spot2.position.set(-0.32, 0.72, 0.22);
+      group.add(spot2);
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 10), creamMat);
+      head.position.set(0, 0.95, 0.68);
+      head.castShadow = true;
+      group.add(head);
+
+      const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.20, 10, 8), noseMat);
+      muzzle.scale.set(1.1, 0.75, 0.85);
+      muzzle.position.set(0, 0.85, 0.94);
+      group.add(muzzle);
+
+      // Halo indicateur lait prêt
+      const milkBubble = new THREE.Mesh(
+        new THREE.SphereGeometry(0.16, 10, 8),
+        new THREE.MeshStandardMaterial({ color: 0x5ce1ff, emissive: 0x26758c, emissiveIntensity: 0.4 })
+      );
+      milkBubble.position.set(0, 1.65, 0);
+      milkBubble.visible = false;
+      group.add(milkBubble);
+
+      group.userData = { cowId: cowData.id, milkBubble: milkBubble };
+      group.position.set(cowData.x, 0, cowData.z);
+      return group;
+    }
+
+    function syncCowMeshes() {
+      cowGroups.forEach((g) => scene.remove(g));
+      cowGroups = [];
+      gameState.cows.forEach((c) => {
+        const g = createFluffyCow(c);
+        scene.add(g);
+        cowGroups.push(g);
+      });
+    }
+
+    function buildSmokePool() {
+      const geo = new THREE.SphereGeometry(0.16, 8, 8);
+      for (let i = 0; i < 24; i++) {
+        const mat = new THREE.MeshStandardMaterial({
+          color: 0xf7f4ec,
+          transparent: true,
+          opacity: 0.0,
+          roughness: 1.0
+        });
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.visible = false;
+        scene.add(mesh);
+        smokePool.push({ mesh: mesh, life: 0, maxLife: 0.8, vx: 0, vy: 0, vz: 0, active: false });
+      }
+    }
+
+    function spawnFluffyParticle(x, y, z, colorHex, speedScale) {
+      for (let i = 0; i < smokePool.length; i++) {
+        const p = smokePool[i];
+        if (!p.active) {
+          p.active = true;
+          p.life = 0;
+          p.maxLife = 0.65 + Math.random() * 0.35;
+          p.mesh.position.set(x, y, z);
+          p.mesh.scale.setScalar(0.6);
+          p.mesh.material.color.setHex(colorHex);
+          p.mesh.material.opacity = 0.85;
+          p.mesh.visible = true;
+          const sc = speedScale || 1;
+          p.vx = (Math.random() - 0.5) * 0.9 * sc;
+          p.vy = (1.1 + Math.random() * 0.9) * sc;
+          p.vz = (Math.random() - 0.5) * 0.9 * sc;
+          return;
+        }
+      }
+    }
+
+    function buildClouds() {
+      const cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 });
+      for (let i = 0; i < 5; i++) {
+        const cg = new THREE.Group();
+        const puffs = [[0, 0, 0, 1.3], [-1.1, -0.2, 0.2, 0.95], [1.1, -0.15, -0.1, 1.0], [0.2, 0.4, 0.2, 0.9]];
+        puffs.forEach((p) => {
+          const m = new THREE.Mesh(new THREE.SphereGeometry(p[3], 12, 10), cloudMat);
+          m.position.set(p[0], p[1], p[2]);
+          cg.add(m);
+        });
+        cg.position.set(-22 + i * 11, 12.5 + (i % 2) * 1.6, -15 - (i % 3) * 3);
+        scene.add(cg);
+        cloudGroups.push({ group: cg, speed: 0.45 + (i % 3) * 0.15 });
+      }
+    }
+
+    function buildBees() {
+      const beeGeo = new THREE.SphereGeometry(0.08, 6, 6);
+      const beeMat = new THREE.MeshBasicMaterial({ color: 0xffd93d });
+      for (let i = 0; i < 12; i++) {
+        const m = new THREE.Mesh(beeGeo, beeMat);
+        m.visible = false;
+        scene.add(m);
+        beeParticles.push({ mesh: m, phase: i * 1.1, anchorTile: i % 20 });
+      }
+    }
+
+    function refreshTileVisual(index) {
+      const tile = gameState.tiles[index];
+      const baseMesh = tileMeshes[index];
+      const topGroup = tileTopGroups[index];
+      if (!tile || !baseMesh || !topGroup) return;
+
+      // Clear previous meshes on topGroup
+      while (topGroup.children.length > 0) {
+        topGroup.remove(topGroup.children[0]);
+      }
+
+      // Base soil color according to moisture & kind
+      if (tile.kind === `fallow`) {
+        baseMesh.material.color.setHex(tile.moisture > 55 ? 0x9b8c76 : 0xc4b59b);
+      } else if (tile.kind === `plowed`) {
+        baseMesh.material.color.setHex(tile.moisture > 55 ? 0x5f432b : 0x7c5839);
+      } else if (tile.kind === `clover`) {
+        baseMesh.material.color.setHex(0x639f54);
+      } else if (tile.kind === `flower` || tile.kind === `hive` || tile.kind === `gazebo`) {
+        baseMesh.material.color.setHex(0x5d994e);
+      } else {
+        baseMesh.material.color.setHex(tile.moisture > 55 ? 0x674b32 : 0x846243);
+      }
+
+      // 5 Stades visuels & aménagements
+      if (tile.kind === `fallow`) {
+        const rock = new THREE.Mesh(
+          new THREE.DodecahedronGeometry(0.28, 0),
+          new THREE.MeshStandardMaterial({ color: 0x9b9488, roughness: 0.95 })
+        );
+        rock.position.set(-0.5, 0.12, 0.4);
+        topGroup.add(rock);
+      } else if (tile.kind === `plowed`) {
+        const furrowMat = new THREE.MeshStandardMaterial({ color: 0x553b25, roughness: 0.95 });
+        for (let r = -1; r <= 1; r++) {
+          const ridge = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.12, 0.25), furrowMat);
+          ridge.position.set(0, 0.06, r * 0.72);
+          topGroup.add(ridge);
+        }
+      } else if (tile.kind === `wheat`) {
+        const h = 0.25 + tile.stage * 0.26;
+        const wheatColor = tile.stage >= 4 ? 0xe8b948 : (tile.stage >= 3 ? 0xc2b94e : 0x6ba654);
+        const stalkMat = new THREE.MeshStandardMaterial({ color: wheatColor, roughness: 0.85 });
+        for (let x = -1; x <= 1; x++) {
+          for (let z = -1; z <= 1; z++) {
+            const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, h, 6), stalkMat);
+            stalk.position.set(x * 0.72, h * 0.5, z * 0.72);
+            stalk.castShadow = true;
+            topGroup.add(stalk);
+          }
+        }
+      } else if (tile.kind === `clover`) {
+        const cloverMat = new THREE.MeshStandardMaterial({ color: 0x4e944b, roughness: 0.88 });
+        const puffCount = 2 + tile.stage * 2;
+        for (let p = 0; p < puffCount; p++) {
+          const puff = new THREE.Mesh(new THREE.SphereGeometry(0.28 + tile.stage * 0.05, 8, 8), cloverMat);
+          const angle = p * 1.4;
+          const dist = (p % 3) * 0.36;
+          puff.position.set(Math.cos(angle) * dist, 0.16, Math.sin(angle) * dist);
+          topGroup.add(puff);
+        }
+      } else if (tile.kind === `flower`) {
+        const stemMat = new THREE.MeshStandardMaterial({ color: 0x488c4b, roughness: 0.85 });
+        const palettes = [0xf5c842, 0x9b6ed8, 0xe86b5e];
+        const petalColor = palettes[tile.flowerType % 3];
+        const petalMat = new THREE.MeshStandardMaterial({ color: petalColor, roughness: 0.65 });
+        const count = tile.stage === 0 ? 1 : (tile.stage === 1 ? 3 : (tile.stage === 2 ? 5 : (tile.stage === 3 ? 7 : 9)));
+        for (let f = 0; f < count; f++) {
+          const fx = ((f % 3) - 1) * 0.75 + Math.sin(f * 3) * 0.12;
+          const fz = (Math.floor(f / 3) - 1) * 0.75 + Math.cos(f * 2) * 0.12;
+          const stemH = 0.25 + tile.stage * 0.14;
+          const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, stemH, 6), stemMat);
+          stem.position.set(fx, stemH * 0.5, fz);
+          topGroup.add(stem);
+          if (tile.stage >= 2) {
+            const bloom = new THREE.Mesh(new THREE.SphereGeometry(0.18 + tile.stage * 0.03, 8, 8), petalMat);
+            bloom.position.set(fx, stemH + 0.1, fz);
+            bloom.castShadow = true;
+            topGroup.add(bloom);
+          }
+        }
+      } else if (tile.kind === `hive`) {
+        const box = new THREE.Mesh(
+          new THREE.BoxGeometry(0.95, 0.95, 0.95),
+          new THREE.MeshStandardMaterial({ color: 0xf2d4a7, roughness: 0.8 })
+        );
+        box.position.y = 0.48;
+        box.castShadow = true;
+        topGroup.add(box);
+        const cap = new THREE.Mesh(
+          new THREE.BoxGeometry(1.1, 0.18, 1.1),
+          new THREE.MeshStandardMaterial({ color: 0x8f5822, roughness: 0.75 })
+        );
+        cap.position.y = 1.02;
+        topGroup.add(cap);
+      } else if (tile.kind === `sprinkler`) {
+        const well = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.58, 0.65, 0.7, 10),
+          new THREE.MeshStandardMaterial({ color: 0x737872, roughness: 0.9 })
+        );
+        well.position.y = 0.35;
+        well.castShadow = true;
+        topGroup.add(well);
+        const water = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.45, 0.45, 0.74, 10),
+          new THREE.MeshStandardMaterial({ color: 0x5ce1ff, roughness: 0.2 })
+        );
+        water.position.y = 0.35;
+        topGroup.add(water);
+      } else if (tile.kind === `windmill`) {
+        const tower = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.45, 0.72, 2.3, 10),
+          new THREE.MeshStandardMaterial({ color: 0xfaf6ef, roughness: 0.8 })
+        );
+        tower.position.y = 1.15;
+        tower.castShadow = true;
+        topGroup.add(tower);
+        const hub = new THREE.Group();
+        hub.position.set(0, 2.0, 0.55);
+        const bladeMat = new THREE.MeshStandardMaterial({ color: 0x8f5822, roughness: 0.75 });
+        const b1 = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.24, 0.08), bladeMat);
+        const b2 = new THREE.Mesh(new THREE.BoxGeometry(0.24, 2.2, 0.08), bladeMat);
+        hub.add(b1);
+        hub.add(b2);
+        topGroup.add(hub);
+        windmillBlades.push(hub);
+      } else if (tile.kind === `gazebo`) {
+        const base = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.95, 1.0, 0.16, 8),
+          new THREE.MeshStandardMaterial({ color: 0xe8e0d2, roughness: 0.85 })
+        );
+        base.position.y = 0.08;
+        topGroup.add(base);
+        const roof = new THREE.Mesh(
+          new THREE.ConeGeometry(1.15, 0.85, 8),
+          new THREE.MeshStandardMaterial({ color: 0x366948, roughness: 0.75 })
+        );
+        roof.position.y = 1.65;
+        roof.castShadow = true;
+        topGroup.add(roof);
+        for (let p = 0; p < 4; p++) {
+          const ang = p * Math.PI * 0.5 + 0.4;
+          const pillar = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.07, 0.07, 1.35, 6),
+            new THREE.MeshStandardMaterial({ color: 0xfaf6ef, roughness: 0.8 })
+          );
+          pillar.position.set(Math.cos(ang) * 0.75, 0.75, Math.sin(ang) * 0.75);
+          topGroup.add(pillar);
+        }
+      }
+    }
+
+    function refreshAllTilesVisuals() {
+      windmillBlades = [];
+      for (let i = 0; i < gameState.tiles.length; i++) {
+        refreshTileVisual(i);
+      }
+    }
+
+    function updateSelectedTileHighlight() {
+      if (!selectionRingMesh) return;
+      const idx = gameState.selectedTileIndex;
+      if (idx < 0 || idx >= gameState.tiles.length) return;
+      const t = gameState.tiles[idx];
+      const pos = tileWorldPos(t.row, t.col);
+      selectionRingMesh.position.x = pos.x;
+      selectionRingMesh.position.z = pos.z;
+    }
+
+    /* =========================================================================
+     * 4. LOGIQUE DU FERMIER, ÉCONOMIE & CONCURRENCE
+     * ========================================================================= */
+    let toastTimeout = null;
+    function showToast(msg, variant) {
+      const el = document.getElementById(`toast-banner`);
+      if (!el) return;
+      el.textContent = msg;
+      el.className = `toast-banner is-visible` + (variant ? ` is-` + variant : ``);
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        el.classList.remove(`is-visible`);
+      }, 2400);
+    }
+
+    function computeFarmStats() {
+      let bloomScore = 0;
+      let wheatActive = 0;
+      let cloverActive = 0;
+      let hives = 0;
+      let gazebos = 0;
+      let windmills = 0;
+
+      for (let i = 0; i < gameState.tiles.length; i++) {
+        const t = gameState.tiles[i];
+        if (t.kind === `flower`) {
+          bloomScore += 1.5 + t.stage * 1.4;
+        } else if (t.kind === `wheat` || t.kind === `clover`) {
+          bloomScore += 0.6 + t.stage * 0.65;
+          if (t.kind === `wheat`) wheatActive++;
+          if (t.kind === `clover`) cloverActive++;
+        } else if (t.kind === `hive`) {
+          bloomScore += 5;
+          hives++;
+        } else if (t.kind === `gazebo`) {
+          bloomScore += 7;
+          gazebos++;
+        } else if (t.kind === `windmill`) {
+          bloomScore += 5;
+          windmills++;
+        } else if (t.kind === `sprinkler`) {
+          bloomScore += 3;
+        }
+      }
+
+      gameState.bloomPct = Math.min(100, Math.round((bloomScore / 95) * 100));
+      return { wheatActive, cloverActive, hives, gazebos, windmills };
+    }
+
+    function executeTileAction(tileIndex, customToolId) {
+      if (gameState.boughtOut) return;
+      const tile = gameState.tiles[tileIndex];
+      if (!tile) return;
+
+      gameState.selectedTileIndex = tileIndex;
+      updateSelectedTileHighlight();
+
+      const mode = gameState.farmerMode;
+      const tool = customToolId || gameState.activeSubtool;
+      const pos = tileWorldPos(tile.row, tile.col);
+
+      // Mode Tracteur
+      if (mode === `tractor`) {
+        if (tool === `plow`) {
+          if (tile.kind === `fallow`) {
+            tile.kind = `plowed`;
+            tile.stage = 1;
+            tile.progress = 0;
+            spawnFluffyParticle(pos.x, 0.4, pos.z, 0x8f5822, 1.1);
+            AudioEngine.playBloom(1);
+            showToast(`Parcelle labourée ! Semez du blé ou des fleurs.`);
+          } else {
+            showToast(`Déjà travaillée — semez ou moissonnez.`);
+          }
+        } else if (tool === `sow_wheat`) {
+          if (tile.kind === `plowed` || tile.kind === `fallow`) {
+            if (gameState.money < 8) {
+              showToast(`Pas assez d'Écus (8 requis). Vendez du lait ou du blé !`, `warning`);
+              return;
+            }
+            gameState.money -= 8;
+            tile.kind = `wheat`;
+            tile.stage = 1;
+            tile.progress = 0;
+            spawnFluffyParticle(pos.x, 0.5, pos.z, 0xf2d4a7, 1.0);
+            AudioEngine.playBloom(2);
+            showToast(`Blé semé ! Arrosez ou laissez mûrir.`);
+          } else {
+            showToast(`Libérez ou labourez cette case d'abord.`);
+          }
+        } else if (tool === `harvest`) {
+          if (tile.kind === `wheat` && tile.stage >= 4) {
+            const bonus = gameState.tiles.some((t) => t.kind === `windmill`) ? 4 : 3;
+            gameState.cereals += bonus;
+            tile.kind = `plowed`;
+            tile.stage = 1;
+            tile.progress = 0;
+            spawnFluffyParticle(pos.x, 0.8, pos.z, 0xffd93d, 1.3);
+            AudioEngine.playCoins();
+            showToast(`Moisson réussie : +${bonus} Blé !`);
+          } else if (tile.kind === `wheat`) {
+            showToast(`Blé en croissance (Stade ${tile.stage}/4). Arrosez pour accélérer.`);
+          } else {
+            showToast(`Aucun blé mûr ici.`);
+          }
+        }
+      }
+      // Mode Jardinage
+      else if (mode === `garden`) {
+        if (tool === `water`) {
+          tile.moisture = Math.min(100, tile.moisture + 35);
+          if ((tile.kind === `wheat` || tile.kind === `flower` || tile.kind === `clover`) && tile.stage < 4) {
+            tile.progress += 42;
+            if (tile.progress >= 100) {
+              tile.progress = 0;
+              tile.stage = Math.min(4, tile.stage + 1);
+            }
+          }
+          spawnFluffyParticle(pos.x, 0.6, pos.z, 0x5ce1ff, 1.0);
+          AudioEngine.playWater();
+        } else if (tool === `plant_flower`) {
+          if (tile.kind === `fallow` || tile.kind === `plowed`) {
+            if (gameState.money < 12) {
+              showToast(`12 Écus requis pour planter des fleurs.`, `warning`);
+              return;
+            }
+            gameState.money -= 12;
+            tile.kind = `flower`;
+            tile.stage = 2;
+            tile.progress = 0;
+            tile.flowerType = Math.floor(Math.random() * 3);
+            spawnFluffyParticle(pos.x, 0.6, pos.z, 0xd8efe0, 1.2);
+            AudioEngine.playBloom(3);
+            showToast(`Jardin fleuri planté !`);
+          } else {
+            showToast(`Case déjà occupée.`);
+          }
+        } else if (tool === `sow_clover`) {
+          if (tile.kind === `fallow` || tile.kind === `plowed`) {
+            if (gameState.money < 6) {
+              showToast(`6 Écus requis pour semer de la prairie.`, `warning`);
+              return;
+            }
+            gameState.money -= 6;
+            tile.kind = `clover`;
+            tile.stage = 2;
+            tile.progress = 0;
+            spawnFluffyParticle(pos.x, 0.5, pos.z, 0x8ce642, 1.0);
+            AudioEngine.playBloom(2);
+            showToast(`Prairie semée pour votre troupeau !`);
+          }
+        } else if (tool === `compost`) {
+          if (gameState.money < 10) {
+            showToast(`10 Écus requis pour le compost.`, `warning`);
+            return;
+          }
+          if ((tile.kind === `wheat` || tile.kind === `flower` || tile.kind === `clover`) && tile.stage < 4) {
+            gameState.money -= 10;
+            tile.stage = Math.min(4, tile.stage + 1);
+            tile.progress = 20;
+            spawnFluffyParticle(pos.x, 0.8, pos.z, 0x8ce642, 1.3);
+            AudioEngine.playBloom(tile.stage);
+            showToast(`Compost appliqué ! Stade ${tile.stage}/4 atteint.`);
+          } else {
+            showToast(`Plantez d'abord ou la case est déjà au maximum.`);
+          }
+        }
+      }
+      // Mode Troupeau
+      else if (mode === `herd`) {
+        if (tool === `whistle`) {
+          callHerdTo(pos.x, pos.z);
+        } else if (tool === `feed_herd`) {
+          feedHerdWithWheat();
+        } else if (tool === `milk_cows`) {
+          milkReadyCows();
+        } else if (tool === `buy_cow`) {
+          buyNewCow();
+        }
+      }
+      // Mode Aménagement
+      else if (mode === `build`) {
+        if (tool === `clear_tile`) {
+          tile.kind = `fallow`;
+          tile.stage = 0;
+          tile.progress = 0;
+          showToast(`Case libérée.`);
+        } else {
+          const buildMap = {
+            build_hive: { kind: `hive`, cost: 45, name: `Ruche installée` },
+            build_sprinkler: { kind: `sprinkler`, cost: 55, name: `Puits arroseur installé` },
+            build_windmill: { kind: `windmill`, cost: 95, name: `Moulin à vent bâti` },
+            build_gazebo: { kind: `gazebo`, cost: 70, name: `Pergola fleurie bâtie` }
+          };
+          const spec = buildMap[tool];
+          if (spec) {
+            if (tile.kind !== `fallow` && tile.kind !== `plowed`) {
+              showToast(`Dégagez la case avant de construire.`, `warning`);
+              return;
+            }
+            if (gameState.money < spec.cost) {
+              showToast(`${spec.cost} Écus requis pour bâtir.`, `warning`);
+              return;
+            }
+            gameState.money -= spec.cost;
+            tile.kind = spec.kind;
+            tile.stage = 4;
+            spawnFluffyParticle(pos.x, 1.0, pos.z, 0xf2d4a7, 1.4);
+            AudioEngine.playCoins();
+            showToast(`${spec.name} !`);
+          }
+        }
+      }
+      // Mode Laiterie
+      else if (mode === `dairy`) {
+        if (tool === `craft_cheese`) startCheeseAging();
+        if (tool === `sell_milk`) sellResource(`milk`);
+        if (tool === `sell_cheese`) sellResource(`cheese`);
+        if (tool === `sell_wheat`) sellResource(`wheat`);
+      }
+
+      refreshTileVisual(tileIndex);
+      computeFarmStats();
+      updateHud();
+      saveGameDebounced();
+    }
+
+    function callHerdTo(tx, tz) {
+      gameState.cows.forEach((cow, i) => {
+        const ang = (i / Math.max(1, gameState.cows.length)) * Math.PI * 2;
+        cow.targetX = Math.max(-7.2, Math.min(7.2, tx + Math.cos(ang) * 1.1));
+        cow.targetZ = Math.max(-5.5, Math.min(5.5, tz + Math.sin(ang) * 1.1));
+      });
+      if (whistleRingMesh) {
+        whistleRingMesh.position.set(tx, 0.12, tz);
+        whistleRingMesh.scale.setScalar(0.5);
+        whistleRingMesh.material.opacity = 0.9;
+        whistleTimer = 0.6;
+      }
+      AudioEngine.playMoo();
+      showToast(`Troupeau guidé vers le pré !`);
+    }
+
+    function feedHerdWithWheat() {
+      if (gameState.cereals < 1) {
+        showToast(`Plus de blé ! Récoltez au tracteur.`, `warning`);
+        return;
+      }
+      gameState.cereals -= 1;
+      gameState.cows.forEach((c) => {
+        c.hunger = Math.min(100, c.hunger + 35);
+        c.milkReady = Math.min(100, c.milkReady + 28);
+        spawnFluffyParticle(c.x, 1.0, c.z, 0xf2d4a7, 0.9);
+      });
+      AudioEngine.playMoo();
+      showToast(`Troupeau nourri ! Production de lait accélérée.`);
+      updateHud();
+    }
+
+    function milkReadyCows() {
+      let collected = 0;
+      gameState.cows.forEach((c) => {
+        if (c.milkReady >= 50) {
+          collected += 1;
+          c.milkReady = 0;
+          spawnFluffyParticle(c.x, 1.3, c.z, 0x5ce1ff, 1.0);
+        }
+      });
+      if (collected > 0) {
+        gameState.milk += collected;
+        AudioEngine.playWater();
+        showToast(`+${collected} Lait frais récolté !`);
+      } else {
+        showToast(`Vaches pas encore prêtes (menez-les sur le trèfle ou nourrissez-les).`);
+      }
+      updateHud();
+    }
+
+    function buyNewCow() {
+      if (gameState.cows.length >= 6) {
+        showToast(`Troupeau au complet (6 vaches max).`);
+        return;
+      }
+      if (gameState.money < 65) {
+        showToast(`65 Écus requis pour une vache.`, `warning`);
+        return;
+      }
+      gameState.money -= 65;
+      const newCow = {
+        id: gameState.cows.length,
+        x: -6.0,
+        z: (Math.random() - 0.5) * 4,
+        targetX: -4.5,
+        targetZ: 0,
+        hunger: 85,
+        milkReady: 30,
+        phase: Math.random() * 4
+      };
+      gameState.cows.push(newCow);
+      syncCowMeshes();
+      AudioEngine.playMoo();
+      showToast(`Bienvenue à une nouvelle vache dans le troupeau !`);
+      updateHud();
+    }
+
+    function startCheeseAging() {
+      if (gameState.milk < 2) {
+        showToast(`Il faut 2 Lait pour affiner un fromage.`, `warning`);
+        return;
+      }
+      if (gameState.agingCheeseQueue.length >= 3) {
+        showToast(`Fromagerie pleine (3 meules en cours d'affinage).`);
+        return;
+      }
+      gameState.milk -= 2;
+      // More bloomed flowers speed up aromatic cheese aging
+      const baseSec = Math.max(4, 9 - Math.floor(gameState.bloomPct / 22));
+      gameState.agingCheeseQueue.push(baseSec);
+      AudioEngine.playBloom(3);
+      showToast(`Meule en affinage (${baseSec}s)…`);
+      updateHud();
+    }
+
+    function sellResource(type) {
+      if (type === `milk`) {
+        if (gameState.milk <= 0) { showToast(`Aucun lait à vendre.`); return; }
+        const gain = gameState.milk * gameState.marketPrices.milk;
+        const qty = gameState.milk;
+        gameState.milk = 0;
+        gameState.money += gain;
+        AudioEngine.playCoins();
+        showToast(`Vendu ${qty} Lait pour +${gain} Écus !`);
+      } else if (type === `cheese`) {
+        if (gameState.cheese <= 0) { showToast(`Aucun fromage affiné à vendre.`); return; }
+        const bloomMult = 1 + (gameState.bloomPct / 100) * 0.4;
+        const unit = Math.round(gameState.marketPrices.cheese * bloomMult);
+        const gain = gameState.cheese * unit;
+        const qty = gameState.cheese;
+        gameState.cheese = 0;
+        gameState.money += gain;
+        gameState.reputation = Math.min(100, gameState.reputation + qty * 2);
+        AudioEngine.playCoins();
+        showToast(`Vendu ${qty} Fromage(s) aux Fleurs : +${gain} Écus !`);
+      } else if (type === `wheat`) {
+        if (gameState.cereals <= 0) { showToast(`Aucune céréale en silo.`); return; }
+        const wmBonus = gameState.tiles.some((t) => t.kind === `windmill`) ? 1.35 : 1.0;
+        const unit = Math.round(gameState.marketPrices.wheat * wmBonus);
+        const gain = gameState.cereals * unit;
+        const qty = gameState.cereals;
+        gameState.cereals = 0;
+        gameState.money += gain;
+        AudioEngine.playCoins();
+        showToast(`Vendu ${qty} Blé : +${gain} Écus !`);
+      }
+      updateHud();
+      saveGameDebounced();
+    }
+
+    function advanceDayCycle() {
+      gameState.day += 1;
+      if (gameState.day % 4 === 1) {
+        gameState.seasonIndex = (gameState.seasonIndex + 1) % SEASONS.length;
+      }
+
+      // Frais quotidiens & rente des moulins
+      const windmills = gameState.tiles.filter((t) => t.kind === `windmill`).length;
+      const upkeep = 14 + gameState.cows.length * 4;
+      const windmillIncome = windmills * 18;
+      gameState.money = gameState.money - upkeep + windmillIncome;
+
+      // Évolution des prix du marché
+      gameState.marketPrices.milk = 14 + Math.floor(Math.random() * 6);
+      gameState.marketPrices.cheese = 46 + Math.floor(Math.random() * 14);
+      gameState.marketPrices.wheat = 12 + Math.floor(Math.random() * 6);
+
+      // Concurrence & Menace de rachat
+      gameState.rivals.richenbachScore = Math.min(98, gameState.rivals.richenbachScore + 2);
+      gameState.rivals.gastonScore = Math.min(92, gameState.rivals.gastonScore + 1);
+
+      const hungryCows = gameState.cows.filter((c) => c.hunger < 25).length;
+      let threatDelta = -4;
+      if (gameState.money < 0) threatDelta += 18;
+      else if (gameState.money < 30) threatDelta += 6;
+      if (hungryCows > 0) threatDelta += hungryCows * 5;
+      if (gameState.bloomPct >= 45) threatDelta -= 5;
+      if (gameState.tiles.some((t) => t.kind === `gazebo`)) threatDelta -= 4;
+
+      gameState.threatPct = Math.max(0, Math.min(100, gameState.threatPct + threatDelta));
+
+      if (gameState.money < 0) {
+        showToast(`Frais du jour (${upkeep} Écus) · Trésorerie négative ! Menace +`, `danger`);
+      } else if (windmillIncome > 0) {
+        showToast(`Jour ${gameState.day} · Moulins +${windmillIncome} Écus (frais -${upkeep})`);
+      } else {
+        showToast(`Jour ${gameState.day} · Frais de ferme -${upkeep} Écus`);
+      }
+
+      if (gameState.threatPct >= 80 && !gameState.boughtOut) {
+        gameState.npcUnread = true;
+        gameState.activeNpcId = `richenbach`;
+        showToast(`ALERTE : Mme Richenbach prépare le rachat de votre ferme !`, `danger`);
+      }
+
+      if (gameState.threatPct >= 100 && !gameState.boughtOut) {
+        gameState.boughtOut = true;
+        openBuyoutModal();
+      } else if (gameState.bloomPct >= 95 && gameState.money >= 250 && !gameState.wonGrandPrize) {
+        gameState.wonGrandPrize = true;
+        openVictoryModal();
+      }
+
+      updateHud();
+      saveGameDebounced();
+    }
+
+    /* =========================================================================
+     * 5. BOUCLE TEMPS RÉEL (60 FPS Physique + Croissance + Animation)
+     * ========================================================================= */
+    let lastFrameTime = performance.now();
+    let hudTimer = 0;
+    let growthTimer = 0;
+    let smokeTimer = 0;
+
+    function animateLoop(nowMs) {
+      const dt = Math.min((nowMs - lastFrameTime) / 1000, 0.1);
+      lastFrameTime = nowMs;
+
+      if (!gameState.boughtOut) {
+        updateTractorPhysics(dt);
+        updateCowsPhysics(dt, nowMs * 0.001);
+        updateGrowthAndCheese(dt);
+      }
+
+      updateVisualAnimations(dt, nowMs * 0.001);
+
+      if (renderer && scene && camera) {
+        renderer.render(scene, camera);
+      }
+
+      hudTimer += dt;
+      if (hudTimer >= 0.25) {
+        hudTimer = 0;
+        updateHud();
+      }
+
+      requestAnimationFrame(animateLoop);
+    }
+
+    function updateTractorPhysics(dt) {
+      let moveX = 0;
+      let moveZ = 0;
+      if (inputKeys.left) moveX -= 1;
+      if (inputKeys.right) moveX += 1;
+      if (inputKeys.up) moveZ -= 1;
+      if (inputKeys.down) moveZ += 1;
+
+      const tr = gameState.tractor;
+      const len = Math.hypot(moveX, moveZ);
+      if (len > 0) {
+        const speed = 5.4;
+        const nx = moveX / len;
+        const nz = moveZ / len;
+        tr.x = Math.max(-7.8, Math.min(7.8, tr.x + nx * speed * dt));
+        tr.z = Math.max(-6.0, Math.min(6.0, tr.z + nz * speed * dt));
+        tr.angle = Math.atan2(nx, nz);
+        tr.speed = speed;
+
+        smokeTimer += dt;
+        if (smokeTimer >= 0.14) {
+          smokeTimer = 0;
+          spawnFluffyParticle(tr.x, 1.55, tr.z, 0xfaf6ef, 0.7);
+          AudioEngine.playTractorChug();
+        }
+
+        const underIdx = worldToTileIndex(tr.x, tr.z);
+        if (underIdx >= 0 && underIdx !== gameState.selectedTileIndex) {
+          gameState.selectedTileIndex = underIdx;
+          updateSelectedTileHighlight();
+          if (gameState.farmerMode === `tractor`) {
+            const tile = gameState.tiles[underIdx];
+            if (
+              (gameState.activeSubtool === `plow` && tile.kind === `fallow`) ||
+              (gameState.activeSubtool === `harvest` && tile.kind === `wheat` && tile.stage >= 4)
+            ) {
+              executeTileAction(underIdx);
+            }
+          }
+        }
+      } else {
+        tr.speed = 0;
+      }
+
+      if (tractorGroup) {
+        tractorGroup.position.set(tr.x, 0, tr.z);
+        tractorGroup.rotation.y = tr.angle;
+        tractorWheels.forEach((w) => {
+          w.rotation.x += tr.speed * dt * 1.4;
+        });
+        if (tractorToolBar) {
+          tractorToolBar.position.y = gameState.farmerMode === `tractor` ? 0.24 : 0.42;
+        }
+      }
+    }
+
+    function updateCowsPhysics(dt, timeSec) {
+      gameState.cows.forEach((cow, idx) => {
+        const dx = cow.targetX - cow.x;
+        const dz = cow.targetZ - cow.z;
+        const dist = Math.hypot(dx, dz);
+
+        if (dist > 0.2) {
+          const spd = 1.65;
+          cow.x += (dx / dist) * spd * dt;
+          cow.z += (dz / dist) * spd * dt;
+          const mesh = cowGroups[idx];
+          if (mesh) {
+            mesh.position.set(cow.x, Math.abs(Math.sin(timeSec * 8 + cow.phase)) * 0.08, cow.z);
+            mesh.rotation.y = Math.atan2(dx, dz);
+          }
+        } else {
+          // Gentle random wander near pasture
+          if (Math.random() < 0.006) {
+            cow.targetX = Math.max(-7.2, Math.min(7.2, cow.x + (Math.random() - 0.5) * 3.5));
+            cow.targetZ = Math.max(-5.2, Math.min(5.2, cow.z + (Math.random() - 0.5) * 3.5));
+          }
+          const mesh = cowGroups[idx];
+          if (mesh) {
+            mesh.position.set(cow.x, 0, cow.z);
+          }
+        }
+
+        // Grazing effect on current tile
+        const tIdx = worldToTileIndex(cow.x, cow.z);
+        const onTile = tIdx >= 0 ? gameState.tiles[tIdx] : null;
+        const onFreshPasture = onTile && (onTile.kind === `clover` || onTile.kind === `flower`) && onTile.stage >= 2;
+        const milkRate = onFreshPasture ? 5.2 : 1.6;
+        cow.hunger = Math.max(0, Math.min(100, cow.hunger + (onFreshPasture ? 3.5 : -1.2) * dt));
+        if (cow.hunger > 15) {
+          cow.milkReady = Math.min(100, cow.milkReady + milkRate * dt);
+        }
+
+        const mesh = cowGroups[idx];
+        if (mesh && mesh.userData.milkBubble) {
+          mesh.userData.milkBubble.visible = cow.milkReady >= 50;
+          mesh.userData.milkBubble.position.y = 1.65 + Math.sin(timeSec * 3.5 + cow.phase) * 0.1;
+        }
+      });
+    }
+
+    function updateGrowthAndCheese(dt) {
+      // Day clock
+      gameState.dayClock += dt / 36; // 36s per in-game day
+      if (gameState.dayClock >= 1) {
+        gameState.dayClock -= 1;
+        advanceDayCycle();
+      }
+
+      // Aging cheese queue
+      for (let i = gameState.agingCheeseQueue.length - 1; i >= 0; i--) {
+        gameState.agingCheeseQueue[i] -= dt;
+        if (gameState.agingCheeseQueue[i] <= 0) {
+          gameState.agingCheeseQueue.splice(i, 1);
+          gameState.cheese += 1;
+          AudioEngine.playBloom(4);
+          showToast(`Meule de fromage affinée prête !`);
+        }
+      }
+
+      // Update cheese wheels visibility on Fromagerie
+      cheeseWheelMeshes.forEach((m, idx) => {
+        m.visible = idx < gameState.cheese + gameState.agingCheeseQueue.length;
+      });
+
+      // Plant growth tick every 1 second
+      growthTimer += dt;
+      if (growthTimer >= 1.0) {
+        growthTimer -= 1.0;
+
+        // Neighbor effects from sprinklers and hives
+        for (let i = 0; i < gameState.tiles.length; i++) {
+          const t = gameState.tiles[i];
+          if (t.kind === `sprinkler`) {
+            applyNeighborBoost(t.row, t.col, 8, 0);
+          } else if (t.kind === `hive`) {
+            applyNeighborBoost(t.row, t.col, 0, 7);
+          }
+        }
+
+        let changed = false;
+        for (let i = 0; i < gameState.tiles.length; i++) {
+          const t = gameState.tiles[i];
+          t.moisture = Math.max(10, t.moisture - 0.65);
+          if ((t.kind === `wheat` || t.kind === `flower` || t.kind === `clover`) && t.stage < 4) {
+            const speed = 3.5 + (t.moisture > 45 ? 4.5 : 0);
+            t.progress += speed;
+            if (t.progress >= 100) {
+              t.progress = 0;
+              t.stage += 1;
+              refreshTileVisual(i);
+              changed = true;
+            }
+          }
+        }
+        if (changed) computeFarmStats();
+      }
+    }
+
+    function applyNeighborBoost(row, col, waterAdd, progAdd) {
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          const nr = row + dr;
+          const nc = col + dc;
+          if (nr >= 0 && nr < GRID_ROWS && nc >= 0 && nc < GRID_COLS) {
+            const nt = gameState.tiles[nr * GRID_COLS + nc];
+            if (waterAdd > 0) nt.moisture = Math.min(100, nt.moisture + waterAdd);
+            if (progAdd > 0 && (nt.kind === `flower` || nt.kind === `wheat`)) {
+              nt.progress += progAdd;
+            }
+          }
+        }
+      }
+    }
+
+    function updateVisualAnimations(dt, timeSec) {
+      // Clouds drift
+      cloudGroups.forEach((c) => {
+        c.group.position.x += c.speed * dt;
+        if (c.group.position.x > 26) c.group.position.x = -26;
+      });
+
+      // Windmill rotation
+      windmillBlades.forEach((hub) => {
+        hub.rotation.z -= dt * 1.4;
+      });
+
+      // Gentle flora sway
+      for (let i = 0; i < tileTopGroups.length; i++) {
+        const tg = tileTopGroups[i];
+        const t = gameState.tiles[i];
+        if (t && (t.kind === `wheat` || t.kind === `flower`)) {
+          tg.rotation.z = Math.sin(timeSec * 1.8 + i) * 0.035;
+        } else {
+          tg.rotation.z = 0;
+        }
+      }
+
+      // Bees flying near bloomed tiles
+      const flowerTiles = gameState.tiles.filter((t) => (t.kind === `flower` && t.stage >= 2) || t.kind === `hive`);
+      beeParticles.forEach((b, idx) => {
+        if (flowerTiles.length === 0) {
+          b.mesh.visible = false;
+          return;
+        }
+        b.mesh.visible = true;
+        const targetTile = flowerTiles[idx % flowerTiles.length];
+        const pos = tileWorldPos(targetTile.row, targetTile.col);
+        b.mesh.position.set(
+          pos.x + Math.cos(timeSec * 2.5 + b.phase) * 0.9,
+          0.95 + Math.sin(timeSec * 4.2 + b.phase) * 0.25,
+          pos.z + Math.sin(timeSec * 2.5 + b.phase) * 0.9
+        );
+      });
+
+      // Smoke & fluffy particles pool
+      for (let i = 0; i < smokePool.length; i++) {
+        const p = smokePool[i];
+        if (!p.active) continue;
+        p.life += dt;
+        if (p.life >= p.maxLife) {
+          p.active = false;
+          p.mesh.visible = false;
+        } else {
+          const ratio = p.life / p.maxLife;
+          p.mesh.position.x += p.vx * dt;
+          p.mesh.position.y += p.vy * dt;
+          p.mesh.position.z += p.vz * dt;
+          p.mesh.scale.setScalar(0.6 + ratio * 1.3);
+          p.mesh.material.opacity = (1 - ratio) * 0.85;
+        }
+      }
+
+      // Whistle ring animation
+      if (whistleTimer > 0 && whistleRingMesh) {
+        whistleTimer -= dt;
+        const s = 1 + (0.6 - whistleTimer) * 4.2;
+        whistleRingMesh.scale.setScalar(s);
+        whistleRingMesh.material.opacity = Math.max(0, whistleTimer * 1.5);
+      }
+
+      // Camera orbit gentle interpolation
+      if (camera) {
+        const dist = 25 * cameraZoom;
+        const targetX = Math.sin(cameraYaw) * dist * 0.65;
+        const targetZ = Math.cos(cameraYaw) * dist * 0.76;
+        camera.position.x += (targetX - camera.position.x) * 0.12;
+        camera.position.z += (targetZ - camera.position.z) * 0.12;
+        camera.position.y += (17.5 * cameraZoom - camera.position.y) * 0.12;
+        camera.lookAt(0, 0.2, 0.3);
+      }
+    }
+
+    /* =========================================================================
+     * 6. INTERFACE HUD, DECK & MODALES (Almanach, Marché, PNJ, Rachat)
+     * ========================================================================= */
+    function setFarmerMode(mode) {
+      gameState.farmerMode = mode;
+      const tools = SUBTOOLS[mode];
+      if (tools && tools.length > 0) {
+        gameState.activeSubtool = tools[0].id;
+      }
+      renderModeTabs();
+      renderSubtools();
+      updateHud();
+    }
+
+    function setSubtool(subId) {
+      gameState.activeSubtool = subId;
+      renderSubtools();
+      // Immediate actions for dairy or herd convenience
+      if (subId === `craft_cheese` || subId === `sell_milk` || subId === `sell_cheese` || subId === `sell_wheat` || subId === `feed_herd` || subId === `milk_cows` || subId === `buy_cow`) {
+        executeTileAction(gameState.selectedTileIndex, subId);
+      }
+    }
+
+    function renderModeTabs() {
+      const tabs = document.querySelectorAll(`.mode-tab`);
+      tabs.forEach((btn) => {
+        if (btn.dataset.mode === gameState.farmerMode) {
+          btn.classList.add(`is-active`);
+        } else {
+          btn.classList.remove(`is-active`);
+        }
+      });
+    }
+
+    function renderSubtools() {
+      const container = document.getElementById(`subtools-container`);
+      if (!container) return;
+      const list = SUBTOOLS[gameState.farmerMode] || [];
+      container.innerHTML = ``;
+      list.forEach((tool) => {
+        const btn = document.createElement(`button`);
+        btn.type = `button`;
+        btn.className = `subtool-btn` + (tool.id === gameState.activeSubtool ? ` is-active` : ``);
+        btn.title = tool.desc;
+        btn.innerHTML = `<span>${tool.label}</span>` + (tool.cost > 0 ? `<span class="subtool-cost">${tool.cost} É</span>` : ``);
+        btn.onclick = () => setSubtool(tool.id);
+        container.appendChild(btn);
+      });
+    }
+
+    function updateHud() {
+      const elDay = document.getElementById(`hud-day-season`);
+      if (elDay) elDay.textContent = `Jour ${gameState.day} · ${SEASONS[gameState.seasonIndex]}`;
+
+      const elMoney = document.getElementById(`res-money`);
+      if (elMoney) elMoney.textContent = `🪙 ${Math.round(gameState.money)} Écus`;
+
+      const elCereals = document.getElementById(`res-cereals`);
+      if (elCereals) elCereals.textContent = `🌾 ${gameState.cereals} Blé`;
+
+      const elMilk = document.getElementById(`res-milk`);
+      if (elMilk) elMilk.textContent = `🥛 ${gameState.milk} Lait`;
+
+      const elCheese = document.getElementById(`res-cheese`);
+      if (elCheese) {
+        const aging = gameState.agingCheeseQueue.length > 0 ? ` (+${gameState.agingCheeseQueue.length})` : ``;
+        elCheese.textContent = `🧀 ${gameState.cheese}${aging} From.`;
+      }
+
+      const elFlowers = document.getElementById(`res-flowers`);
+      if (elFlowers) elFlowers.textContent = `🌸 ${gameState.bloomPct}% Fleuri`;
+
+      const elBloomPct = document.getElementById(`hud-bloom-pct`);
+      if (elBloomPct) elBloomPct.textContent = `${gameState.bloomPct}%`;
+      const barBloom = document.getElementById(`bar-bloom`);
+      if (barBloom) barBloom.style.width = `${gameState.bloomPct}%`;
+
+      const elThreatPct = document.getElementById(`hud-threat-pct`);
+      if (elThreatPct) elThreatPct.textContent = `${gameState.threatPct}%`;
+      const barThreat = document.getElementById(`bar-threat`);
+      if (barThreat) {
+        barThreat.style.width = `${gameState.threatPct}%`;
+        barThreat.className = `meter-fill ` + (gameState.threatPct >= 65 ? `is-danger` : `is-threat`);
+      }
+
+      const unreadDot = document.getElementById(`npc-unread-dot`);
+      if (unreadDot) unreadDot.hidden = !gameState.npcUnread;
+
+      // Selected tile readout
+      const tile = gameState.tiles[gameState.selectedTileIndex];
+      const badge = document.getElementById(`tile-coord-badge`);
+      const txt = document.getElementById(`tile-status-text`);
+      if (tile && badge && txt) {
+        const colLetter = String.fromCharCode(65 + tile.col);
+        badge.textContent = `${colLetter}${tile.row + 1}`;
+        const kindNames = {
+          fallow: `Friche sèche`,
+          plowed: `Sol labouré`,
+          wheat: `Blé · Stade ${tile.stage}/4`,
+          flower: `Jardin fleuri · Stade ${tile.stage}/4`,
+          clover: `Prairie trèfle · Stade ${tile.stage}/4`,
+          hive: `Ruche mellifère`,
+          sprinkler: `Puits arroseur`,
+          windmill: `Moulin à vent`,
+          gazebo: `Pergola fleurie`
+        };
+        txt.textContent = `${kindNames[tile.kind] || tile.kind} · Eau ${Math.round(tile.moisture)}%`;
+      }
+    }
+
+    function openDrawer(kicker, title, htmlContent) {
+      const backdrop = document.getElementById(`drawer-backdrop`);
+      const elKicker = document.getElementById(`drawer-kicker`);
+      const elTitle = document.getElementById(`drawer-title`);
+      const elBody = document.getElementById(`drawer-body`);
+      if (!backdrop || !elKicker || !elTitle || !elBody) return;
+      elKicker.textContent = kicker;
+      elTitle.textContent = title;
+      elBody.innerHTML = htmlContent;
+      backdrop.classList.add(`is-open`);
+    }
+
+    function closeDrawer() {
+      const backdrop = document.getElementById(`drawer-backdrop`);
+      if (backdrop) backdrop.classList.remove(`is-open`);
+    }
+
+    function openNpcDrawer(npcId) {
+      gameState.npcUnread = false;
+      if (npcId) gameState.activeNpcId = npcId;
+      const npc = NPCS.find((n) => n.id === gameState.activeNpcId) || NPCS[0];
+      const lineIdx = Math.min(npc.lines.length - 1, Math.floor((gameState.day - 1) / 2) % npc.lines.length);
+
+      let chipsHtml = `<div class="npc-selector">`;
+      NPCS.forEach((n) => {
+        const active = n.id === npc.id ? ` is-active` : ``;
+        chipsHtml += `<button type="button" class="npc-chip${active}" onclick="openNpcDrawer('${n.id}')">${n.emoji} ${n.name}</button>`;
+      });
+      chipsHtml += `</div>`;
+
+      let choicesHtml = ``;
+      if (npc.id === `bastien`) {
+        choicesHtml = gameState.npcGiftClaimed
+          ? `<button type="button" class="secondary-btn" onclick="closeDrawer()">Merci Père Bastien, j'y retourne !</button>`
+          : `<button type="button" class="primary-btn" onclick="claimBastienGift()">Recevoir le don de semences (+25 Écus &amp; +2 Blé)</button>`;
+      } else if (npc.id === `claire`) {
+        const canDeliver = gameState.cheese >= 1 && !gameState.claireContractDone;
+        choicesHtml = canDeliver
+          ? `<button type="button" class="primary-btn" onclick="fulfillClaireContract()">Honorer sa commande spéciale (1 Fromage → +75 Écus)</button>`
+          : `<button type="button" class="secondary-btn" onclick="setFarmerMode('dairy'); closeDrawer()">Aller à la Laiterie / Fromagerie</button>`;
+      } else if (npc.id === `richenbach`) {
+        choicesHtml = `
+          <button type="button" class="primary-btn" onclick="defyRichenbach()">Défier Mme Richenbach (-10% menace si Beauté ≥ 35%)</button>
+          <button type="button" class="secondary-btn" onclick="closeDrawer()">Je garde mes terres !</button>
+        `;
+      } else {
+        choicesHtml = `<button type="button" class="primary-btn" onclick="setFarmerMode('herd'); closeDrawer()">Aller m'occuper du troupeau</button>`;
+      }
+
+      const html = `
+        ${chipsHtml}
+        <div class="dialogue-box">
+          <p class="drawer-kicker">${npc.emoji} ${npc.name} — ${npc.role}</p>
+          <p class="dialogue-quote">« ${npc.lines[lineIdx]} »</p>
+        </div>
+        <div class="dialogue-choices">${choicesHtml}</div>
+      `;
+      openDrawer(`Rencontres du Vallon`, `Dialogues avec les Voisins`, html);
+      updateHud();
+    }
+
+    function claimBastienGift() {
+      if (gameState.npcGiftClaimed) return;
+      gameState.npcGiftClaimed = true;
+      gameState.money += 25;
+      gameState.cereals += 2;
+      AudioEngine.playCoins();
+      showToast(`Père Bastien vous offre +25 Écus et +2 Blé !`);
+      openNpcDrawer(`bastien`);
+      updateHud();
+      saveGameDebounced();
+    }
+
+    function fulfillClaireContract() {
+      if (gameState.cheese < 1) return;
+      gameState.cheese -= 1;
+      gameState.money += 75;
+      gameState.reputation = Math.min(100, gameState.reputation + 8);
+      gameState.threatPct = Math.max(0, gameState.threatPct - 8);
+      gameState.claireContractDone = true;
+      AudioEngine.playCoins();
+      showToast(`Contrat Claire honoré : +75 Écus & Menace -8% !`);
+      openNpcDrawer(`claire`);
+      updateHud();
+      saveGameDebounced();
+    }
+
+    function defyRichenbach() {
+      if (gameState.bloomPct >= 35 && gameState.money >= 50) {
+        gameState.threatPct = Math.max(0, gameState.threatPct - 10);
+        AudioEngine.playBloom(4);
+        showToast(`Votre ferme fleurie fait reculer Mme Richenbach (-10% menace) !`);
+      } else {
+        showToast(`Fleurissez au moins 35% de votre ferme et gardez 50 Écus !`, `warning`);
+      }
+      openNpcDrawer(`richenbach`);
+      updateHud();
+    }
+
+    function openMarketDrawer() {
+      const bloomMult = 1 + (gameState.bloomPct / 100) * 0.4;
+      const cheeseUnit = Math.round(gameState.marketPrices.cheese * bloomMult);
+      const wmBonus = gameState.tiles.some((t) => t.kind === `windmill`) ? 1.35 : 1.0;
+      const wheatUnit = Math.round(gameState.marketPrices.wheat * wmBonus);
+      const yourScore = Math.round(gameState.bloomPct * 0.55 + Math.min(100, gameState.money / 3) * 0.25 + gameState.cows.length * 6);
+
+      const html = `
+        <div class="season-strip">
+          <span class="drawer-kicker">Calendrier du Terroir</span>
+          <div class="season-cells">
+            ${MONTH_CODES.map((m, i) => {
+              const cls = i === (gameState.day - 1) % 12 ? `is-peak` : (i % 3 === 0 ? `is-prep` : ``);
+              return `<span class="season-cell ${cls}">${m}</span>`;
+            }).join(``)}
+          </div>
+        </div>
+
+        <div class="card-grid-2">
+          <div class="loam-card is-leaf-highlight">
+            <p class="drawer-kicker">Marché du Jour (Jour ${gameState.day})</p>
+            <div class="market-row">
+              <span>🥛 Lait frais (${gameState.milk})</span>
+              <button type="button" class="primary-btn" onclick="sellResource('milk'); openMarketDrawer();">Vendre (${gameState.marketPrices.milk} É/u)</button>
+            </div>
+            <div class="market-row">
+              <span>🧀 Fromage aux Fleurs (${gameState.cheese})</span>
+              <button type="button" class="primary-btn" onclick="sellResource('cheese'); openMarketDrawer();">Vendre (${cheeseUnit} É/u)</button>
+            </div>
+            <div class="market-row">
+              <span>🌾 Céréales Blé (${gameState.cereals})</span>
+              <button type="button" class="primary-btn" onclick="sellResource('wheat'); openMarketDrawer();">Vendre (${wheatUnit} É/u)</button>
+            </div>
+          </div>
+
+          <div class="loam-card">
+            <p class="drawer-kicker">Classement &amp; Risque de Rachat</p>
+            <div class="market-row">
+              <span>🏡 Votre Ferme</span>
+              <strong>${yourScore} pts (${gameState.bloomPct}% fleuri)</strong>
+            </div>
+            <div class="market-row">
+              <span>💼 Domaine Aigle d'Or</span>
+              <strong>${gameState.rivals.richenbachScore} pts</strong>
+            </div>
+            <div class="market-row">
+              <span>🐄 Ferme Vieux Chêne</span>
+              <strong>${gameState.rivals.gastonScore} pts</strong>
+            </div>
+            <p style="margin:0; font-size: var(--label-size); color: var(--on-surface-variant);">
+              Frais quotidiens : ${14 + gameState.cows.length * 4} Écus/jour. Gardez une trésorerie positive et fleurissez vos cases pour faire reculer la menace de rachat (${gameState.threatPct}%).
+            </p>
+          </div>
+        </div>
+      `;
+      openDrawer(`Économie & Concurrence`, `Marché Fermier et Rivaux`, html);
+    }
+
+    function openAlmanacDrawer() {
+      const html = `
+        <div class="loam-card is-leaf-highlight">
+          <p class="drawer-kicker">Comment jouer en mode Fermier 3D</p>
+          <p style="margin:0;">
+            1. <strong>Tracteur 🚜</strong> : Conduisez avec <strong>ZQSD / Flèches</strong>, le <strong>D-Pad</strong> en bas, ou cliquez directement une case pour <em>Labourer</em>, <em>Semer du Blé</em> et <em>Moissonner</em>.<br>
+            2. <strong>Jardinage 🌸</strong> : Arrosez vos cultures, plantez des <em>Jardins Fleuris</em> en 5 stades visuels, ou semez du <em>Trèfle</em> pour vos vaches.<br>
+            3. <strong>Troupeau &amp; Fromagerie 🐄🧀</strong> : Guidez vos vaches vers le trèfle, trayez le lait et affinez des <em>Fromages aux Fleurs</em> haute valeur.<br>
+            4. <strong>Évitez le rachat 💼</strong> : Si vos Écus deviennent négatifs ou vos bêtes ont faim, Mme Richenbach cherchera à racheter votre ferme !
+          </p>
+        </div>
+        <div class="loam-card">
+          <p class="drawer-kicker">Caméra &amp; Sauvegarde</p>
+          <p style="margin:0;">Glissez horizontalement sur le terrain 3D pour tourner autour de la ferme, ou utilisez la molette pour zoomer.</p>
+          <div style="display:flex; gap: var(--space-sm); flex-wrap:wrap; margin-top: var(--space-xs);">
+            <button type="button" class="primary-btn" onclick="saveGameNow(true)">💾 Sauvegarder</button>
+            <button type="button" id="btn-reset-farm" class="danger-btn" onclick="resetFarmConfirm(this)">🔄 Nouvelle Ferme</button>
+          </div>
+        </div>
+      `;
+      openDrawer(`Almanach REGROW`, `Guide du Fermier &amp; Sauvegarde`, html);
+    }
+
+    function openBuyoutModal() {
+      const html = `
+        <div class="loam-card is-danger-highlight">
+          <p class="drawer-kicker">Saisie Foncière — Jour ${gameState.day}</p>
+          <p style="margin:0;">
+            La menace de rachat a atteint <strong>100%</strong>. Le Domaine de l'Aigle d'Or de Mme Richenbach a acquis vos parcelles faute de trésorerie et d'entretien suffisant.
+          </p>
+        </div>
+        <div style="display:flex; gap: var(--space-sm); flex-wrap:wrap;">
+          <button type="button" class="primary-btn" onclick="restartFreshFarm()">🌱 Reprendre une nouvelle ferme</button>
+          <button type="button" class="secondary-btn" onclick="negotiateReprieve()">🤝 Négocier un sursis (25% menace, 60 Écus)</button>
+        </div>
+      `;
+      openDrawer(`Fin de partie`, `Ferme rachetée par la concurrence`, html);
+    }
+
+    function openVictoryModal() {
+      const html = `
+        <div class="loam-card is-leaf-highlight">
+          <p class="drawer-kicker">Sanctuaire Terroir — Prix du Vallon</p>
+          <p style="margin:0;">
+            Félicitations ! Votre ferme rayonne à <strong>${gameState.bloomPct}% fleurie</strong> avec <strong>${Math.round(gameState.money)} Écus</strong> en caisse. Mme Richenbach renonce définitivement à tout rachat !
+          </p>
+        </div>
+        <button type="button" class="primary-btn" onclick="closeDrawer()">Continuer à exploiter ma ferme</button>
+      `;
+      openDrawer(`Triomphe Écologique`, `Grand Prix du Terroir Fleuri !`, html);
+    }
+
+    function negotiateReprieve() {
+      gameState.boughtOut = false;
+      gameState.threatPct = 45;
+      gameState.money = Math.max(60, gameState.money);
+      closeDrawer();
+      updateHud();
+      showToast(`Sursis accordé ! Relancez vite le lait et les récoltes.`);
+    }
+
+    function restartFreshFarm() {
+      gameState = createDefaultState();
+      refreshAllTilesVisuals();
+      syncCowMeshes();
+      updateSelectedTileHighlight();
+      setFarmerMode(`tractor`);
+      closeDrawer();
+      updateHud();
+      saveGameDebounced();
+      showToast(`Nouvelle ferme prête à fleurir !`);
+    }
+
+    function resetFarmConfirm(btn) {
+      if (btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        btn.textContent = `⚠️ Cliquer encore pour réinitialiser`;
+        return;
+      }
+      btn.dataset.armed = `false`;
+      restartFreshFarm();
+    }
+
+    /* =========================================================================
+     * 7. SAUVEGARDE PERSISTANTE (`notebookAppApi`)
+     * ========================================================================= */
+    let saveTimer = null;
+    function saveGameDebounced() {
+      if (saveTimer) clearTimeout(saveTimer);
+      saveTimer = setTimeout(() => {
+        saveGameNow(false);
+      }, 600);
+    }
+
+    async function saveGameNow(showFeedback) {
+      if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === `function`) {
+        try {
+          await window.notebookAppApi.setAppState(gameState);
+          if (showFeedback) showToast(`Ferme sauvegardée !`);
+        } catch (_err) {
+          if (showFeedback) showToast(`Sauvegarde impossible dans ce contexte.`, `warning`);
+        }
+      } else if (showFeedback) {
+        showToast(`Sauvegarde enregistrée en mémoire.`);
+      }
+    }
+
+    function restoreGameState(saved) {
+      if (!saved || !Array.isArray(saved.tiles) || saved.tiles.length !== GRID_COLS * GRID_ROWS) return;
+      const base = createDefaultState();
+      gameState = {
+        ...base,
+        ...saved,
+        tractor: { ...base.tractor, ...(saved.tractor || {}) },
+        marketPrices: { ...base.marketPrices, ...(saved.marketPrices || {}) },
+        rivals: { ...base.rivals, ...(saved.rivals || {}) },
+        cows: Array.isArray(saved.cows) && saved.cows.length > 0 ? saved.cows : base.cows,
+        agingCheeseQueue: Array.isArray(saved.agingCheeseQueue) ? saved.agingCheeseQueue : [],
+        tiles: saved.tiles
+      };
+    }
+
+    /* =========================================================================
+     * 8. ENTRÉES CLAVIER, TACTILE & RAYCASTING 3D PERMISSIF
+     * ========================================================================= */
+    function bindControls() {
+      const canvas = document.getElementById(`farm-canvas`);
+      const playfield = document.getElementById(`playfield-zone`);
+
+      if (canvas) {
+        canvas.addEventListener(`pointerdown`, (e) => {
+          isDraggingCam = true;
+          dragStartX = e.clientX;
+          dragMoved = false;
+          pointerDownTime = performance.now();
+        });
+
+        window.addEventListener(`pointermove`, (e) => {
+          if (!isDraggingCam) return;
+          const dx = e.clientX - dragStartX;
+          if (Math.abs(dx) > 7) dragMoved = true;
+          if (dragMoved) {
+            cameraYaw = Math.max(-0.85, Math.min(0.85, cameraYaw - dx * 0.0045));
+            dragStartX = e.clientX;
+          }
+        });
+
+        window.addEventListener(`pointerup`, (e) => {
+          if (!isDraggingCam) return;
+          isDraggingCam = false;
+          if (!dragMoved && performance.now() - pointerDownTime < 420 && e.target === canvas) {
+            handleCanvasTap(e.clientX, e.clientY);
+          }
+        });
+
+        canvas.addEventListener(`wheel`, (e) => {
+          e.preventDefault();
+          cameraZoom = Math.max(0.72, Math.min(1.35, cameraZoom + e.deltaY * 0.0008));
+        }, { passive: false });
+      }
+
+      // Keyboard WASD / ZQSD / Arrows + Space
+      window.addEventListener(`keydown`, (e) => {
+        const k = e.key.toLowerCase();
+        if (k === `w` || k === `z` || k === `arrowup`) inputKeys.up = true;
+        if (k === `s` || k === `arrowdown`) inputKeys.down = true;
+        if (k === `a` || k === `q` || k === `arrowleft`) inputKeys.left = true;
+        if (k === `d` || k === `arrowright`) inputKeys.right = true;
+        if (k === ` `) {
+          e.preventDefault();
+          executeTileAction(gameState.selectedTileIndex);
+        }
+      });
+
+      window.addEventListener(`keyup`, (e) => {
+        const k = e.key.toLowerCase();
+        if (k === `w` || k === `z` || k === `arrowup`) inputKeys.up = false;
+        if (k === `s` || k === `arrowdown`) inputKeys.down = false;
+        if (k === `a` || k === `q` || k === `arrowleft`) inputKeys.left = false;
+        if (k === `d` || k === `arrowright`) inputKeys.right = false;
+      });
+
+      // Touch / Mouse D-Pad
+      bindHoldButton(`pad-up`, () => { inputKeys.up = true; }, () => { inputKeys.up = false; });
+      bindHoldButton(`pad-down`, () => { inputKeys.down = true; }, () => { inputKeys.down = false; });
+      bindHoldButton(`pad-left`, () => { inputKeys.left = true; }, () => { inputKeys.left = false; });
+      bindHoldButton(`pad-right`, () => { inputKeys.right = true; }, () => { inputKeys.right = false; });
+
+      const btnPadAct = document.getElementById(`pad-act`);
+      if (btnPadAct) btnPadAct.onclick = () => executeTileAction(gameState.selectedTileIndex);
+
+      const btnQuick = document.getElementById(`btn-quick-action`);
+      if (btnQuick) btnQuick.onclick = () => executeTileAction(gameState.selectedTileIndex);
+
+      const btnNpc = document.getElementById(`btn-open-npc`);
+      if (btnNpc) btnNpc.onclick = () => openNpcDrawer();
+
+      const btnMarket = document.getElementById(`btn-open-market`);
+      if (btnMarket) btnMarket.onclick = () => openMarketDrawer();
+
+      const btnAlmanac = document.getElementById(`btn-open-almanac`);
+      if (btnAlmanac) btnAlmanac.onclick = () => openAlmanacDrawer();
+
+      const btnAudio = document.getElementById(`btn-toggle-audio`);
+      if (btnAudio) {
+        btnAudio.onclick = () => {
+          const on = AudioEngine.toggle();
+          const lbl = document.getElementById(`audio-icon-label`);
+          if (lbl) lbl.textContent = on ? `🔊 Son` : `🔇 Son`;
+        };
+      }
+
+      const backdrop = document.getElementById(`drawer-backdrop`);
+      if (backdrop) {
+        backdrop.addEventListener(`click`, (e) => {
+          if (e.target === backdrop) closeDrawer();
+        });
+      }
+
+      // Resize observer for crisp 100dvh canvas
+      window.addEventListener(`resize`, () => {
+        if (!renderer || !camera || !playfield) return;
+        const w = playfield.clientWidth || 360;
+        const h = playfield.clientHeight || 420;
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h, false);
+      });
+    }
+
+    function bindHoldButton(id, onStart, onEnd) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener(`pointerdown`, (e) => { e.preventDefault(); onStart(); });
+      el.addEventListener(`pointerup`, onEnd);
+      el.addEventListener(`pointerleave`, onEnd);
+      el.addEventListener(`pointercancel`, onEnd);
+    }
+
+    function handleCanvasTap(clientX, clientY) {
+      const canvas = document.getElementById(`farm-canvas`);
+      if (!canvas || !camera) return;
+      const rect = canvas.getBoundingClientRect();
+      pointerNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      pointerNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+
+      raycaster.setFromCamera(pointerNdc, camera);
+      const hits = raycaster.intersectObjects(tileMeshes, false);
+      if (hits.length > 0) {
+        const hitIdx = hits[0].object.userData.tileIndex;
+        const tile = gameState.tiles[hitIdx];
+        if (tile) {
+          const pos = tileWorldPos(tile.row, tile.col);
+          // Smooth tractor hop towards tapped tile if in tractor mode
+          if (gameState.farmerMode === `tractor`) {
+            const dx = pos.x - gameState.tractor.x;
+            const dz = pos.z - gameState.tractor.z;
+            gameState.tractor.x = pos.x;
+            gameState.tractor.z = pos.z;
+            if (Math.hypot(dx, dz) > 0.1) gameState.tractor.angle = Math.atan2(dx, dz);
+            if (tractorGroup) {
+              tractorGroup.position.set(pos.x, 0, pos.z);
+              tractorGroup.rotation.y = gameState.tractor.angle;
+            }
+            AudioEngine.playTractorChug();
+          }
+          executeTileAction(hitIdx);
+        }
+      }
+    }
+
+    /* =========================================================================
+     * 9. INITIALISATION PRINCIPALE
+     * ========================================================================= */
+    async function initApp() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+        try {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved) restoreGameState(saved);
+        } catch (_err) {
+          // Proceed with fresh default state
+        }
+      }
+
+      init3DScene();
+      bindControls();
+      renderModeTabs();
+      renderSubtools();
+      computeFarmStats();
+      updateHud();
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+        window.notebookAppApi.notifyAppReady();
+      }
+
+      lastFrameTime = performance.now();
+      requestAnimationFrame(animateLoop);
+    }
+
+    initApp();
+  </script>
+</body>
+</html>

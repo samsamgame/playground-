@@ -1,0 +1,3207 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="tool">
+  <meta name="design-style" content="sticker">
+  <title>Poké-Gotchi 3D — Compagnon Pokémon Mobile</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..900;1,9..40,400..900&display=swap" rel="stylesheet">
+
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces (Sticker) */
+      --background: #fef7ff;
+      --surface-container-low: #ffffff;
+      --surface-container: #f8eef8;
+      --surface-container-high: #f2e8f2;
+
+      /* Ink */
+      --on-surface: #2e1a28;
+      --on-surface-variant: #604868;
+
+      /* Rules */
+      --outline: #907898;
+      --outline-variant: #dcc8e0;
+
+      /* Accents */
+      --primary: #c2207f;
+      --on-primary: #ffffff;
+      --primary-container: #f080c0;
+      --on-primary-container: #2e1a28;
+      --secondary: #7c52aa;
+      --on-secondary: #ffffff;
+      --tertiary: #0096cc;
+      --error: #c53030;
+      --on-error: #ffffff;
+
+      /* Semantic */
+      --positive: #15803d;
+      --positive-bg: #dcfce7;
+      --warning: #b45309;
+      --warning-bg: #fef3c7;
+      --focus: #c2207f;
+
+      /* Data series */
+      --data-1: #c2207f;
+      --data-2: #7c52aa;
+      --data-3: #0096cc;
+      --data-4: #d96a00;
+      --data-context: #c8b8d0;
+
+      /* Mobile Poké-console shell themes */
+      --shell-rose: #f060a8;
+      --shell-rose-edge: #c2207f;
+      --shell-sky: #38b6e6;
+      --shell-sky-edge: #0277a8;
+      --shell-grape: #9368c7;
+      --shell-grape-edge: #5f398e;
+      --shell-gold: #f5b727;
+      --shell-gold-edge: #b97c00;
+      --shell-active: var(--shell-rose);
+      --shell-active-edge: var(--shell-rose-edge);
+      --screen-bezel: #2e1a28;
+      --screen-glass: #eef8ff;
+      --lcd-bar-bg: #f8eef8;
+      --btn-hardware-face: #ffffff;
+      --btn-hardware-text: #2e1a28;
+      --overlay-scrim: rgb(46 26 40 / 0.72);
+      --toast-bg: rgb(255 255 255 / 0.94);
+
+      /* Fonts */
+      --font-headline: 'DM Sans', sans-serif;
+      --font-body: 'DM Sans', sans-serif;
+      --font-label: 'DM Sans', sans-serif;
+
+      /* Shape */
+      --rounded: 1rem;
+      --rounded-lg: 2rem;
+      --rounded-full: 9999px;
+
+      /* Effects */
+      --shadow-pink: 0 4px 16px rgb(224 64 160 / 0.2);
+      --shadow-pink-deep: 0 10px 28px rgb(224 64 160 / 0.32);
+      --shadow-grape: 0 4px 16px rgb(124 82 170 / 0.2);
+      --shadow-sky: 0 4px 16px rgb(0 150 204 / 0.2);
+      --shadow-hardware: 0 6px 0 var(--shell-active-edge);
+      --pop-scale: scale(1.03);
+      --lift: translateY(-4px);
+      --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+      /* Type scale (Focused Tool) */
+      --display-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.35rem);
+      --headline-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.6;
+      -webkit-tap-highlight-color: transparent;
+    }
+    header { position: static !important; }
+
+    button, input, select {
+      font-family: inherit;
+    }
+
+    :focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+      gap: var(--space-lg);
+      padding: var(--space-lg);
+      max-width: 1240px;
+      margin: 0 auto;
+      align-items: start;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Header */
+    .app-header {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: var(--space-lg) var(--space-lg) 0;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-md);
+    }
+
+    .brand-block {
+      max-width: 65ch;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+      margin-bottom: var(--space-xs);
+    }
+
+    .display {
+      font-family: var(--font-headline);
+      font-weight: 900;
+      font-size: var(--display-size);
+      letter-spacing: -0.03em;
+      line-height: 1.06;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .display em {
+      font-style: normal;
+      color: var(--primary);
+    }
+
+    .subtitle {
+      margin: var(--space-xs) 0 0;
+      color: var(--on-surface-variant);
+      font-size: var(--body-size);
+      max-width: 58ch;
+    }
+
+    .header-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    /* Segmented mode switch */
+    .segmented {
+      display: inline-flex;
+      background: var(--surface-container-high);
+      padding: var(--space-xs);
+      border-radius: var(--rounded-full);
+      gap: var(--space-xs);
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--on-surface-variant);
+      font-weight: 700;
+      font-size: 0.875rem;
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded-full);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      transition: background-color var(--dur-short) var(--ease-in-out),
+                  color var(--dur-short) var(--ease-in-out),
+                  transform var(--dur-short) var(--ease-bounce);
+    }
+    .seg-btn[aria-pressed="true"] {
+      background: var(--surface-container-low);
+      color: var(--primary);
+      box-shadow: var(--shadow-pink);
+    }
+    .seg-btn:hover { transform: var(--pop-scale); }
+
+    /* Pill buttons */
+    .btn {
+      border: none;
+      border-radius: var(--rounded-full);
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-lg);
+      font-weight: 700;
+      font-size: 0.9375rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-sm);
+      transition: transform var(--dur-short) var(--ease-bounce),
+                  box-shadow var(--dur-short) var(--ease-out),
+                  background-color var(--dur-short) var(--ease-in-out);
+    }
+    .btn:hover:not(:disabled) { transform: var(--pop-scale); }
+    .btn:active:not(:disabled) { transform: scale(0.97); }
+    .btn:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+      box-shadow: var(--shadow-pink);
+    }
+    .btn-primary:hover:not(:disabled) { box-shadow: var(--shadow-pink-deep); }
+
+    .btn-secondary {
+      background: var(--secondary);
+      color: var(--on-secondary);
+      box-shadow: var(--shadow-grape);
+    }
+
+    .btn-quiet {
+      background: var(--surface-container-low);
+      color: var(--primary);
+      box-shadow: var(--shadow-pink);
+    }
+
+    .btn-danger {
+      background: var(--error);
+      color: var(--on-error);
+      box-shadow: var(--shadow-pink);
+    }
+
+    .btn-icon {
+      min-width: 44px;
+      min-height: 44px;
+      padding: var(--space-sm);
+      border-radius: var(--rounded-full);
+      border: 2px solid var(--outline-variant);
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform var(--dur-short) var(--ease-bounce),
+                  box-shadow var(--dur-short) var(--ease-out);
+    }
+    .btn-icon:hover {
+      transform: var(--pop-scale);
+      box-shadow: var(--shadow-pink);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded-full);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      font-weight: 700;
+      font-size: var(--label-size);
+      letter-spacing: 0.04em;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded-full);
+      border: 1.5px solid var(--secondary);
+      color: var(--secondary);
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--surface-container-low);
+      border-radius: var(--rounded);
+      box-shadow: var(--shadow-pink);
+      padding: var(--space-lg);
+      container-type: inline-size;
+    }
+    .card.shadow-sky { box-shadow: var(--shadow-sky); }
+    .card.shadow-grape { box-shadow: var(--shadow-grape); }
+
+    .stack {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-lg);
+    }
+
+    .section-title {
+      font-family: var(--font-headline);
+      font-weight: 800;
+      font-size: var(--headline-size);
+      letter-spacing: -0.02em;
+      margin: 0 0 var(--space-sm);
+      color: var(--on-surface);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+
+    .label-caps {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--on-surface-variant);
+    }
+
+    /* Left Stage: Console Mobile & Diorama */
+    .stage-column {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    /* Handheld Mobile Console Frame */
+    .console-shell {
+      background: var(--shell-active);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      box-shadow: 0 12px 0 var(--shell-active-edge), var(--shadow-pink-deep);
+      transition: background-color var(--dur-short) var(--ease-in-out),
+                  border-radius var(--dur-short) var(--ease-in-out),
+                  padding var(--dur-short) var(--ease-in-out);
+      position: relative;
+    }
+
+    .console-shell.is-diorama {
+      background: var(--surface-container-low);
+      box-shadow: var(--shadow-sky);
+      padding: var(--space-md);
+      border-radius: var(--rounded-lg);
+    }
+
+    .console-top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-md);
+      color: var(--on-primary);
+    }
+    .console-shell.is-diorama .console-top-bar {
+      color: var(--on-surface);
+    }
+
+    .pokecrest {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+
+    .shell-swatches {
+      display: inline-flex;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+    .console-shell.is-diorama .shell-swatches {
+      display: none;
+    }
+
+    .swatch-btn {
+      width: 44px;
+      height: 44px;
+      min-width: 44px;
+      min-height: 44px;
+      border-radius: var(--rounded-full);
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform var(--dur-short) var(--ease-bounce);
+    }
+    .swatch-btn::after {
+      content: "";
+      width: 26px;
+      height: 26px;
+      border-radius: var(--rounded-full);
+      border: 3px solid var(--on-primary);
+      display: block;
+    }
+    .swatch-btn:hover { transform: scale(1.12); }
+    .swatch-btn[aria-pressed="true"]::after {
+      transform: scale(1.16);
+      box-shadow: 0 0 0 2px var(--on-surface);
+    }
+    .swatch-rose::after { background: var(--shell-rose); }
+    .swatch-sky::after { background: var(--shell-sky); }
+    .swatch-grape::after { background: var(--shell-grape); }
+    .swatch-gold::after { background: var(--shell-gold); }
+
+    /* Screen Bezel */
+    .screen-bezel {
+      background: var(--screen-bezel);
+      border-radius: 1.5rem;
+      padding: var(--space-sm);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .console-shell.is-diorama .screen-bezel {
+      background: transparent;
+      padding: 0;
+    }
+
+    /* LCD Icon Strips (visible in Console mode) */
+    .lcd-strip {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: var(--space-xs);
+      background: var(--surface-container);
+      border-radius: var(--rounded-full);
+      padding: var(--space-xs);
+    }
+    .console-shell.is-diorama .lcd-strip {
+      display: none;
+    }
+
+    .lcd-icon-btn {
+      border: none;
+      background: transparent;
+      color: var(--on-surface-variant);
+      border-radius: var(--rounded-full);
+      min-height: 44px;
+      padding: var(--space-xs);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-xs);
+      font-size: 0.65rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-in-out),
+                  color var(--dur-micro) var(--ease-in-out),
+                  transform var(--dur-short) var(--ease-bounce);
+    }
+    .lcd-icon-btn.is-selected {
+      background: var(--primary);
+      color: var(--on-primary);
+      transform: scale(1.04);
+    }
+    .lcd-icon-btn.is-alert {
+      background: var(--warning-bg);
+      color: var(--warning);
+    }
+
+    /* 3D Canvas Stage */
+    .canvas-stage {
+      position: relative;
+      width: 100%;
+      min-height: 340px;
+      height: clamp(340px, 48vh, 460px);
+      border-radius: 1.125rem;
+      overflow: hidden;
+      background: var(--screen-glass);
+      touch-action: none;
+      user-select: none;
+      cursor: grab;
+    }
+    .canvas-stage:active { cursor: grabbing; }
+    .console-shell.is-diorama .canvas-stage {
+      min-height: 400px;
+      height: clamp(400px, 56vh, 520px);
+      border-radius: 1.5rem;
+    }
+
+    #three-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Overlay HUD inside 3D stage */
+    .stage-hud-top {
+      position: absolute;
+      top: var(--space-sm);
+      left: var(--space-sm);
+      right: var(--space-sm);
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: var(--space-sm);
+      pointer-events: none;
+    }
+    .stage-hud-top > * { pointer-events: auto; }
+
+    .hud-pill {
+      background: var(--toast-bg);
+      color: var(--on-surface);
+      border-radius: var(--rounded-full);
+      padding: var(--space-xs) var(--space-md);
+      font-size: 0.8125rem;
+      font-weight: 700;
+      box-shadow: var(--shadow-pink);
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+
+    .hud-pill.is-alert {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+
+    .stage-hud-bottom {
+      position: absolute;
+      bottom: var(--space-sm);
+      left: var(--space-sm);
+      right: var(--space-sm);
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-sm);
+      pointer-events: none;
+    }
+    .stage-hud-bottom > * { pointer-events: auto; }
+
+    .speech-bubble {
+      background: var(--toast-bg);
+      color: var(--on-surface);
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded-full);
+      font-size: 0.85rem;
+      font-weight: 700;
+      box-shadow: var(--shadow-grape);
+      max-width: 85%;
+    }
+
+    /* Mini-game Overlay */
+    .minigame-overlay {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: var(--space-md);
+      pointer-events: none;
+    }
+    .minigame-overlay.is-active {
+      display: flex;
+      pointer-events: auto;
+    }
+
+    .minigame-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    .minigame-controls {
+      display: flex;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+    .minigame-pad {
+      flex: 1;
+      min-height: 54px;
+      border-radius: var(--rounded-full);
+      border: none;
+      background: var(--toast-bg);
+      color: var(--primary);
+      font-weight: 800;
+      font-size: 1rem;
+      box-shadow: var(--shadow-pink);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-xs);
+    }
+
+    /* Evolution Cinematic Overlay */
+    .evo-banner {
+      position: absolute;
+      inset-inline: var(--space-md);
+      bottom: var(--space-md);
+      background: var(--toast-bg);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      box-shadow: var(--shadow-pink-deep);
+      display: none;
+      flex-direction: column;
+      gap: var(--space-xs);
+      text-align: center;
+      z-index: 5;
+    }
+    .evo-banner.is-active { display: flex; }
+
+    /* Physical A B C Console Buttons */
+    .hardware-buttons {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-md);
+      margin-top: var(--space-md);
+      align-items: center;
+    }
+    .console-shell.is-diorama .hardware-buttons {
+      display: none;
+    }
+
+    .hw-btn-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+    .hw-btn-wrap:nth-child(2) {
+      transform: translateY(8px);
+    }
+
+    .hw-btn {
+      width: 60px;
+      height: 60px;
+      border-radius: var(--rounded-full);
+      border: none;
+      background: var(--btn-hardware-face);
+      color: var(--btn-hardware-text);
+      font-weight: 900;
+      font-size: 1.25rem;
+      box-shadow: 0 5px 0 var(--shell-active-edge), var(--shadow-pink);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform var(--dur-micro) var(--ease-bounce),
+                  box-shadow var(--dur-micro) var(--ease-out);
+    }
+    .hw-btn:hover { transform: translateY(-2px); }
+    .hw-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 var(--shell-active-edge);
+    }
+
+    .hw-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--on-primary);
+      text-align: center;
+    }
+
+    /* Mobile Touch Care Dock (Always accessible, primary in Diorama, quick-access in Console) */
+    .care-dock {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+
+    .care-btn {
+      border: none;
+      border-radius: var(--rounded);
+      min-height: 56px;
+      padding: var(--space-sm);
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      box-shadow: var(--shadow-pink);
+      font-weight: 700;
+      font-size: 0.875rem;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-xs);
+      transition: transform var(--dur-short) var(--ease-bounce),
+                  box-shadow var(--dur-short) var(--ease-out),
+                  background-color var(--dur-short) var(--ease-in-out);
+    }
+    .care-btn:hover:not(:disabled) {
+      transform: var(--lift);
+      box-shadow: var(--shadow-pink-deep);
+    }
+    .care-btn:active:not(:disabled) { transform: scale(0.96); }
+    .care-btn.is-needed {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .care-btn:nth-child(3n+2) { box-shadow: var(--shadow-sky); }
+    .care-btn:nth-child(3n+3) { box-shadow: var(--shadow-grape); }
+
+    /* Sub-menu for Food Choice */
+    .food-drawer {
+      display: none;
+      gap: var(--space-sm);
+      padding: var(--space-md);
+      background: var(--surface-container);
+      border-radius: var(--rounded);
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+    }
+    .food-drawer.is-open { display: flex; }
+
+    /* Vital Bars (Lollipop data marks) */
+    .pet-identity-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-md);
+    }
+
+    .pet-name {
+      font-family: var(--font-headline);
+      font-weight: 900;
+      font-size: 1.625rem;
+      letter-spacing: -0.02em;
+      margin: 0;
+      line-height: 1.1;
+    }
+
+    .pet-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+      margin-top: var(--space-xs);
+    }
+
+    .stats-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    .stat-row {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .stat-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 0.875rem;
+      font-weight: 700;
+    }
+    .stat-val {
+      font-variant-numeric: tabular-nums;
+      font-weight: 800;
+    }
+
+    .progress-track {
+      height: 12px;
+      border-radius: var(--rounded-full);
+      background: var(--surface-container-high);
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      border-radius: var(--rounded-full);
+      background: var(--tertiary);
+      transition: width var(--dur-short) var(--ease-out),
+                  background-color var(--dur-short) var(--ease-in-out);
+    }
+    .progress-fill.fill-pink { background: var(--data-1); }
+    .progress-fill.fill-grape { background: var(--data-2); }
+    .progress-fill.fill-sky { background: var(--data-3); }
+    .progress-fill.fill-tangerine { background: var(--data-4); }
+
+    .kpi-mini-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-sm);
+      margin-top: var(--space-md);
+    }
+    .kpi-tile {
+      background: var(--surface-container);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+    }
+    .kpi-num {
+      font-size: 1.375rem;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      color: var(--primary);
+      line-height: 1.1;
+    }
+
+    /* Evolution Tree Matrix */
+    .evo-matrix {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-sm);
+      margin-top: var(--space-sm);
+    }
+    .evo-node {
+      background: var(--surface-container);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      border: 2px solid transparent;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      cursor: pointer;
+      text-align: left;
+      transition: transform var(--dur-short) var(--ease-bounce),
+                  background-color var(--dur-short) var(--ease-in-out);
+    }
+    .evo-node:hover { transform: var(--pop-scale); }
+    .evo-node.is-predicted {
+      background: var(--surface-container-low);
+      border-color: var(--primary);
+      box-shadow: var(--shadow-pink);
+    }
+    .evo-node.is-current {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    /* Labo 3D Controls */
+    .lab-controls {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .lab-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+    .species-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+    }
+    .chip-btn {
+      border: 1.5px solid var(--outline-variant);
+      background: var(--surface-container);
+      color: var(--on-surface);
+      border-radius: var(--rounded-full);
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      font-size: 0.8125rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform var(--dur-short) var(--ease-bounce),
+                  background-color var(--dur-short) var(--ease-in-out);
+    }
+    .chip-btn:hover { transform: var(--pop-scale); }
+    .chip-btn[aria-pressed="true"] {
+      background: var(--secondary);
+      color: var(--on-secondary);
+      border-color: var(--secondary);
+    }
+
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      flex: 1;
+    }
+    .text-input {
+      border: 2px solid var(--outline);
+      background: var(--surface-container);
+      color: var(--on-surface);
+      border-radius: var(--rounded-full);
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      font-size: 0.9375rem;
+      font-weight: 600;
+    }
+    .text-input:focus {
+      border-color: var(--primary);
+      outline: none;
+      box-shadow: 0 0 0 3px var(--primary-container);
+    }
+
+    /* Container queries */
+    @container (max-width: 380px) {
+      .kpi-mini-grid { grid-template-columns: 1fr 1fr; }
+      .evo-matrix { grid-template-columns: 1fr; }
+    }
+
+    /* Mobile breakpoint */
+    @media (max-width: 860px) {
+      .page-grid {
+        grid-template-columns: 1fr;
+        padding: var(--space-md);
+      }
+    }
+
+    @media (max-width: 640px) {
+      .app-header {
+        padding: var(--space-md) var(--space-md) 0;
+      }
+      .page-grid {
+        padding: var(--space-sm);
+        gap: var(--space-md);
+      }
+      .console-shell {
+        padding: var(--space-md);
+      }
+      .canvas-stage {
+        min-height: 300px;
+        height: 44vh;
+      }
+      .care-dock {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    /* Reduced motion */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand-block">
+      <div class="eyebrow">
+        <i data-lucide="sparkles" aria-hidden="true" style="width: 14px; height: 14px;"></i>
+        Édition Cel-Shading Mobile · 9 Espèces 3D
+      </div>
+      <h1 class="display">Poké-Gotchi <em>3D</em></h1>
+      <p class="subtitle">Élevez votre compagnon Pokémon de l’œuf jusqu’à son stade adulte grâce aux soins quotidiens, à la discipline et aux mini-jeux tactiles.</p>
+    </div>
+
+    <div class="header-controls">
+      <div class="segmented" role="group" aria-label="Mode d'affichage">
+        <button type="button" class="seg-btn" id="btn-mode-handheld" aria-pressed="true" onclick="setDisplayMode('handheld')">
+          <i data-lucide="smartphone" aria-hidden="true" style="width: 16px; height: 16px;"></i>
+          Boîtier Mobile
+        </button>
+        <button type="button" class="seg-btn" id="btn-mode-diorama" aria-pressed="false" onclick="setDisplayMode('diorama')">
+          <i data-lucide="box" aria-hidden="true" style="width: 16px; height: 16px;"></i>
+          Diorama 360°
+        </button>
+      </div>
+
+      <button type="button" class="btn-icon" id="btn-sound-toggle" aria-label="Activer ou couper le son" aria-pressed="true" onclick="toggleSound()">
+        <i data-lucide="volume-2" id="icon-sound" aria-hidden="true" style="width: 20px; height: 20px;"></i>
+      </button>
+
+      <span class="badge" id="pokedex-badge">
+        <i data-lucide="book-open" aria-hidden="true" style="width: 14px; height: 14px;"></i>
+        <span id="pokedex-count">1 / 9</span> découverts
+      </span>
+    </div>
+  </header>
+
+  <main class="page-grid">
+    <!-- COLONNE GAUCHE : CONSOLE MOBILE / DIORAMA 3D -->
+    <section class="stage-column" aria-label="Scène interactive 3D">
+      <div class="console-shell" id="console-shell">
+        <div class="console-top-bar">
+          <div class="pokecrest">
+            <i data-lucide="disc" aria-hidden="true" style="width: 20px; height: 20px;"></i>
+            <span>POKÉ-POCKET 3D</span>
+          </div>
+
+          <div class="shell-swatches" role="group" aria-label="Coloris du boîtier">
+            <button type="button" class="swatch-btn swatch-rose" id="swatch-rose" aria-label="Boîtier Rose Pop" aria-pressed="true" onclick="setShellTheme('rose')"></button>
+            <button type="button" class="swatch-btn swatch-sky" id="swatch-sky" aria-label="Boîtier Bleu Azur" aria-pressed="false" onclick="setShellTheme('sky')"></button>
+            <button type="button" class="swatch-btn swatch-grape" id="swatch-grape" aria-label="Boîtier Violet Ectoplasma" aria-pressed="false" onclick="setShellTheme('grape')"></button>
+            <button type="button" class="swatch-btn swatch-gold" id="swatch-gold" aria-label="Boîtier Or Pikachu" aria-pressed="false" onclick="setShellTheme('gold')"></button>
+          </div>
+        </div>
+
+        <div class="screen-bezel">
+          <!-- Icônes LCD rétro du boîtier -->
+          <div class="lcd-strip" role="toolbar" aria-label="Actions du boîtier">
+            <button type="button" class="lcd-icon-btn is-selected" id="lcd-0" onclick="selectMenuIndex(0, true)">
+              <i data-lucide="apple" aria-hidden="true" style="width: 16px; height: 16px;"></i>
+              <span>Baies</span>
+            </button>
+            <button type="button" class="lcd-icon-btn" id="lcd-1" onclick="selectMenuIndex(1, true)">
+              <i data-lucide="gamepad-2" aria-hidden="true" style="width: 16px; height: 16px;"></i>
+              <span>Jouer</span>
+            </button>
+            <button type="button" class="lcd-icon-btn" id="lcd-2" onclick="selectMenuIndex(2, true)">
+              <i data-lucide="sparkles" aria-hidden="true" style="width: 16px; height: 16px;"></i>
+              <span>Nettoyer</span>
+            </button>
+            <button type="button" class="lcd-icon-btn" id="lcd-3" onclick="selectMenuIndex(3, true)">
+              <i data-lucide="heart-pulse" aria-hidden="true" style="width: 16px; height: 16px;"></i>
+              <span>Potion</span>
+            </button>
+            <button type="button" class="lcd-icon-btn" id="lcd-4" onclick="selectMenuIndex(4, true)">
+              <i data-lucide="moon" aria-hidden="true" style="width: 16px; height: 16px;"></i>
+              <span>Lumière</span>
+            </button>
+            <button type="button" class="lcd-icon-btn" id="lcd-5" onclick="selectMenuIndex(5, true)">
+              <i data-lucide="award" aria-hidden="true" style="width: 16px; height: 16px;"></i>
+              <span>Discipline</span>
+            </button>
+          </div>
+
+          <!-- Canvas 3D Three.js -->
+          <div class="canvas-stage" id="canvas-stage">
+            <canvas id="three-canvas" aria-label="Compagnon Pokémon en 3D"></canvas>
+
+            <div class="stage-hud-top">
+              <div class="hud-pill" id="hud-stage-pill">
+                <span id="hud-species-label">Œuf Pokémon</span>
+                <span>·</span>
+                <span id="hud-stage-label">ŒUF</span>
+              </div>
+
+              <div class="hud-pill" id="hud-attention-pill" style="display: none;">
+                <i data-lucide="bell-ring" aria-hidden="true" style="width: 14px; height: 14px;"></i>
+                <span>Appel d'attention !</span>
+              </div>
+
+              <button type="button" class="btn-icon" id="btn-reset-cam" title="Recentrer la caméra" aria-label="Recentrer la caméra 3D" onclick="resetCameraView()">
+                <i data-lucide="rotate-ccw" aria-hidden="true" style="width: 16px; height: 16px;"></i>
+              </button>
+            </div>
+
+            <div class="stage-hud-bottom">
+              <div class="speech-bubble" id="speech-bubble">Tapez sur votre Pokémon pour le caresser !</div>
+            </div>
+
+            <!-- Mini-jeu Attrape-Baies -->
+            <div class="minigame-overlay" id="minigame-overlay">
+              <div class="minigame-bar">
+                <span class="hud-pill">Baies attrapées : <strong id="mg-score">0</strong></span>
+                <span class="hud-pill">Temps : <strong id="mg-time">12s</strong></span>
+                <button type="button" class="btn btn-quiet" style="min-height: 36px; padding: var(--space-xs) var(--space-md);" onclick="stopMiniGame(false)">Quitter</button>
+              </div>
+              <div class="minigame-controls">
+                <button type="button" class="minigame-pad" onpointerdown="setMiniGameMove(-1)" onpointerup="setMiniGameMove(0)" onpointerleave="setMiniGameMove(0)">
+                  <i data-lucide="arrow-left" aria-hidden="true" style="width: 18px; height: 18px;"></i>
+                  Gauche
+                </button>
+                <button type="button" class="minigame-pad" onpointerdown="setMiniGameMove(1)" onpointerup="setMiniGameMove(0)" onpointerleave="setMiniGameMove(0)">
+                  Droite
+                  <i data-lucide="arrow-right" aria-hidden="true" style="width: 18px; height: 18px;"></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- Bannière Cinématique d'Évolution -->
+            <div class="evo-banner" id="evo-banner" role="status" aria-live="polite">
+              <span class="label-caps" id="evo-phase-label">Évolution en cours…</span>
+              <strong id="evo-title" style="font-size: 1.15rem;">Quoi ? Votre Pokémon évolue !</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Boutons physiques A B C -->
+        <div class="hardware-buttons">
+          <div class="hw-btn-wrap">
+            <button type="button" class="hw-btn" id="hw-btn-a" onclick="pressButtonA()" aria-label="Bouton A : Choisir une icône">A</button>
+            <span class="hw-label">Choisir (←/→)</span>
+          </div>
+          <div class="hw-btn-wrap">
+            <button type="button" class="hw-btn" id="hw-btn-b" onclick="pressButtonB()" aria-label="Bouton B : Valider l'action">B</button>
+            <span class="hw-label">Valider (Entrée)</span>
+          </div>
+          <div class="hw-btn-wrap">
+            <button type="button" class="hw-btn" id="hw-btn-c" onclick="pressButtonC()" aria-label="Bouton C : Caresser ou annuler">C</button>
+            <span class="hw-label">Caresser (Échap)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Menu rapide repas (Baie Oran vs Poké-Puff) -->
+      <div class="food-drawer" id="food-drawer">
+        <span class="label-caps">Choisir une friandise :</span>
+        <div class="lab-row">
+          <button type="button" class="btn btn-primary" onclick="feedPet('oran')">
+            <i data-lucide="cherry" aria-hidden="true" style="width: 16px; height: 16px;"></i>
+            Baie Oran (+Faim)
+          </button>
+          <button type="button" class="btn btn-secondary" onclick="feedPet('pokepuff')">
+            <i data-lucide="cake-slice" aria-hidden="true" style="width: 16px; height: 16px;"></i>
+            Poké-Puff (+Joie)
+          </button>
+          <button type="button" class="btn btn-quiet" onclick="toggleFoodDrawer(false)">Fermer</button>
+        </div>
+      </div>
+
+      <!-- Barre tactile de soins directs (idéale sur mobile et en Diorama) -->
+      <div class="care-dock" aria-label="Actions rapides de soins">
+        <button type="button" class="care-btn" id="care-btn-feed" onclick="toggleFoodDrawer()">
+          <i data-lucide="apple" aria-hidden="true" style="width: 20px; height: 20px;"></i>
+          <span>Nourrir</span>
+        </button>
+        <button type="button" class="care-btn" id="care-btn-play" onclick="startMiniGame()">
+          <i data-lucide="gamepad-2" aria-hidden="true" style="width: 20px; height: 20px;"></i>
+          <span>Attrape-Baies</span>
+        </button>
+        <button type="button" class="care-btn" id="care-btn-clean" onclick="cleanRoom()">
+          <i data-lucide="sparkles" aria-hidden="true" style="width: 20px; height: 20px;"></i>
+          <span>Nettoyer</span>
+        </button>
+        <button type="button" class="care-btn" id="care-btn-heal" onclick="healPet()">
+          <i data-lucide="heart-pulse" aria-hidden="true" style="width: 20px; height: 20px;"></i>
+          <span>Potion Soin</span>
+        </button>
+        <button type="button" class="care-btn" id="care-btn-light" onclick="toggleLights()">
+          <i data-lucide="moon" id="care-light-icon" aria-hidden="true" style="width: 20px; height: 20px;"></i>
+          <span id="care-light-label">Nuit / Dodo</span>
+        </button>
+        <button type="button" class="care-btn" id="care-btn-train" onclick="trainPet()">
+          <i data-lucide="award" aria-hidden="true" style="width: 20px; height: 20px;"></i>
+          <span>Discipline</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- COLONNE DROITE : CARNET DE SOINS, ARBRE ÉVOLUTIF & LABO 3D -->
+    <aside class="stack" aria-label="Tableau de bord et laboratoire">
+      <!-- Carte 1 : Constantes vitales -->
+      <article class="card">
+        <div class="pet-identity-row">
+          <div>
+            <span class="label-caps">Partenaire actif</span>
+            <h2 class="pet-name" id="card-species-name">Œuf Pokémon</h2>
+            <div class="pet-meta">
+              <span class="badge" id="card-stage-badge">Stade : Œuf</span>
+              <span class="tag" id="card-type-tag">Mystère</span>
+            </div>
+          </div>
+          <div style="text-align: right;">
+            <span class="label-caps">Âge simulé</span>
+            <div class="kpi-num" id="card-age-value">0 min</div>
+          </div>
+        </div>
+
+        <p id="card-species-desc" style="margin: 0 0 var(--space-md); color: var(--on-surface-variant); font-size: 0.92rem;">
+          Un œuf Pokémon chaleureux posé sur son nid. Gardez-le propre et attentif jusqu'à l'éclosion !
+        </p>
+
+        <div class="stats-list">
+          <div class="stat-row">
+            <div class="stat-head">
+              <span>Faim (Appétit)</span>
+              <span class="stat-val" id="val-hunger">80 %</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill fill-pink" id="bar-hunger" style="width: 80%;"></div></div>
+          </div>
+
+          <div class="stat-row">
+            <div class="stat-head">
+              <span>Bonheur (Amitié)</span>
+              <span class="stat-val" id="val-happiness">80 %</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill fill-sky" id="bar-happiness" style="width: 80%;"></div></div>
+          </div>
+
+          <div class="stat-row">
+            <div class="stat-head">
+              <span>Énergie (Sommeil)</span>
+              <span class="stat-val" id="val-energy">90 %</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill fill-tangerine" id="bar-energy" style="width: 90%;"></div></div>
+          </div>
+
+          <div class="stat-row">
+            <div class="stat-head">
+              <span>Discipline (Dressage)</span>
+              <span class="stat-val" id="val-discipline">50 %</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill fill-grape" id="bar-discipline" style="width: 50%;"></div></div>
+          </div>
+        </div>
+
+        <div class="kpi-mini-grid">
+          <div class="kpi-tile">
+            <div class="label-caps">Erreurs de soin</div>
+            <div class="kpi-num" id="kpi-mistakes">0</div>
+          </div>
+          <div class="kpi-tile">
+            <div class="label-caps">Saletés</div>
+            <div class="kpi-num" id="kpi-poop">0</div>
+          </div>
+          <div class="kpi-tile">
+            <div class="label-caps">Santé</div>
+            <div class="kpi-num" id="kpi-health" style="font-size: 1.05rem; padding-top: var(--space-xs);">En forme</div>
+          </div>
+        </div>
+      </article>
+
+      <!-- Carte 2 : Matrice & Arbre d'Évolution -->
+      <article class="card shadow-sky">
+        <div class="section-title">
+          <span>Arbre d'évolution</span>
+          <span class="tag" id="predicted-path-tag">Trajectoire : Raichu d'Alola</span>
+        </div>
+        <p style="margin: 0 0 var(--space-sm); font-size: 0.875rem; color: var(--on-surface-variant);">
+          L'évolution adulte dépend du duo <strong>Erreurs de soin × Discipline</strong>. Cliquez sur une forme pour l'aperçu 3D.
+        </p>
+
+        <div class="label-caps" style="margin-top: var(--space-sm);">Lignée de croissance</div>
+        <div class="species-pills" id="growth-pills" style="margin-top: var(--space-xs); margin-bottom: var(--space-md);"></div>
+
+        <div class="label-caps">4 Formes Adultes déblocables</div>
+        <div class="evo-matrix" id="adult-matrix"></div>
+      </article>
+
+      <!-- Carte 3 : Labo d'Évolution 3D -->
+      <article class="card shadow-grape">
+        <div class="section-title">
+          <span>Labo d'évolution 3D</span>
+          <span class="badge" id="speed-badge">Vitesse ×1</span>
+        </div>
+
+        <div class="lab-controls">
+          <div>
+            <span class="label-caps">Accélération du temps</span>
+            <div class="lab-row" style="margin-top: var(--space-xs);">
+              <button type="button" class="chip-btn" id="speed-1" aria-pressed="true" onclick="setTimeScale(1)">×1 Réel</button>
+              <button type="button" class="chip-btn" id="speed-15" aria-pressed="false" onclick="setTimeScale(15)">×15 Rapide</button>
+              <button type="button" class="chip-btn" id="speed-60" aria-pressed="false" onclick="setTimeScale(60)">×60 Turbo</button>
+              <button type="button" class="btn btn-primary" style="margin-left: auto;" onclick="triggerManualEvolution()">
+                <i data-lucide="zap" aria-hidden="true" style="width: 16px; height: 16px;"></i>
+                Évoluer
+              </button>
+            </div>
+          </div>
+
+          <div class="lab-row">
+            <div class="input-group">
+              <label for="pet-nickname-input" class="label-caps">Surnom du compagnon</label>
+              <input type="text" id="pet-nickname-input" class="text-input" maxlength="18" value="Pika-Copain" oninput="updateNickname(this.value)">
+            </div>
+          </div>
+
+          <div>
+            <span class="label-caps">Tests rapides d'état</span>
+            <div class="lab-row" style="margin-top: var(--space-xs);">
+              <button type="button" class="chip-btn" onclick="debugAddPoop()">+1 Saleté</button>
+              <button type="button" class="chip-btn" onclick="debugToggleSick()">Simuler maladie</button>
+              <button type="button" class="chip-btn" onclick="debugTriggerAttention()">Appel d'attention</button>
+              <button type="button" class="chip-btn" id="btn-reset-pet" onclick="resetPetInline(this)">Réinitialiser</button>
+            </div>
+          </div>
+        </div>
+      </article>
+    </aside>
+  </main>
+
+  <api-shim></api-shim>
+
+  <script>
+    /* =========================================================================
+       1. DONNÉES POKÉMON & RÈGLES D'ÉVOLUTION (9 ESPÈCES CEL-SHADING)
+       ========================================================================= */
+    const SPECIES_DB = {
+      oeuf: {
+        id: 'oeuf',
+        name: `Œuf Pokémon`,
+        stage: 'EGG',
+        stageLabel: `Œuf`,
+        type: `Mystère`,
+        nextThresholdMin: 2,
+        rule: `0 – 2 min · Éclosion imminente`,
+        desc: `Un œuf Pokémon chaleureux posé sur son nid. Gardez-le propre et rassuré avant l'éclosion !`
+      },
+      pichu: {
+        id: 'pichu',
+        name: `Pichu`,
+        stage: 'BABY',
+        stageLabel: `Bébé`,
+        type: `Électrik`,
+        nextThresholdMin: 60,
+        rule: `2 min – 1 h · Petits sauts rapides`,
+        desc: `Tout juste éclos ! Pichu stocke mal son électricité et réclame souvent des Baies Oran et des câlins.`
+      },
+      pikachu: {
+        id: 'pikachu',
+        name: `Pikachu`,
+        stage: 'CHILD',
+        stageLabel: `Enfant`,
+        type: `Électrik`,
+        nextThresholdMin: 1440,
+        rule: `1 h – 24 h · Marche sautillante`,
+        desc: `Vif et curieux, Pikachu tourne la tête vers vous et adore attraper des Baies dans le mini-jeu.`
+      },
+      raichu_sage: {
+        id: 'raichu_sage',
+        name: `Raichu`,
+        stage: 'TEEN',
+        stageLabel: `Adolescent Sage`,
+        type: `Électrik`,
+        nextThresholdMin: 2880,
+        rule: `Soins attentifs (≤ 2 erreurs)`,
+        desc: `Grâce à vos soins réguliers, il atteint le stade Adolescent Sage avec une queue-éclair fièrement dressée.`
+      },
+      mimiqui: {
+        id: 'mimiqui',
+        name: `Mimiqui`,
+        stage: 'TEEN',
+        stageLabel: `Adolescent Rebelle`,
+        type: `Spectre / Fée`,
+        nextThresholdMin: 2880,
+        rule: `Soins négligés (≥ 3 erreurs)`,
+        desc: `Délaissé trop souvent, ce timide Pokémon s'est caché sous un déguisement de Pikachu pour attirer votre attention.`
+      },
+      raichu_alola: {
+        id: 'raichu_alola',
+        name: `Raichu d'Alola`,
+        stage: 'ADULT',
+        stageLabel: `Adulte`,
+        type: `Électrik / Psy`,
+        nextThresholdMin: null,
+        rule: `≤ 1 erreur & Discipline > 70 %`,
+        desc: `Forme ultime d'harmonie ! Il lévite avec grâce sur sa queue psychique et salue son Dresseur avec fierté.`
+      },
+      ronflex: {
+        id: 'ronflex',
+        name: `Ronflex`,
+        stage: 'ADULT',
+        stageLabel: `Adulte`,
+        type: `Normal`,
+        nextThresholdMin: null,
+        rule: `≤ 1 erreur & Discipline ≤ 70 %`,
+        desc: `Choyé sans contrainte, ce grand gourmand adore les siestes au soleil et les festins de Poké-Puffs.`
+      },
+      ectoplasma: {
+        id: 'ectoplasma',
+        name: `Ectoplasma`,
+        stage: 'ADULT',
+        stageLabel: `Adulte`,
+        type: `Spectre / Poison`,
+        nextThresholdMin: null,
+        rule: `2 à 4 erreurs de soin`,
+        desc: `Espiègle et plein d'énergie, il flotte dans les airs avec un sourire malicieux et multiplie les pirouettes.`
+      },
+      tenefix: {
+        id: 'tenefix',
+        name: `Ténéfix`,
+        stage: 'ADULT',
+        stageLabel: `Adulte`,
+        type: `Ténèbres / Spectre`,
+        nextThresholdMin: null,
+        rule: `≥ 5 erreurs de soin`,
+        desc: `Un farceur atypique aux yeux de diamant. Boudeur en apparence, il reste profondément attaché à son Dresseur.`
+      }
+    };
+
+    const GROWTH_ORDER = ['oeuf', 'pichu', 'pikachu', 'raichu_sage', 'mimiqui'];
+    const ADULT_ORDER = ['raichu_alola', 'ronflex', 'ectoplasma', 'tenefix'];
+
+    const MENU_ITEMS = [
+      { id: 'feed', label: `Baies` },
+      { id: 'play', label: `Jouer` },
+      { id: 'clean', label: `Nettoyer` },
+      { id: 'heal', label: `Potion` },
+      { id: 'light', label: `Lumière` },
+      { id: 'train', label: `Discipline` }
+    ];
+
+    /* =========================================================================
+       2. ÉTAT PRINCIPAL (SOURCE UNIQUE DE VÉRITÉ) & PERSISTANCE
+       ========================================================================= */
+    const DEFAULT_STATE = {
+      nickname: `Pika-Copain`,
+      speciesId: 'oeuf',
+      stage: 'EGG',
+      ageMinutes: 0,
+      hunger: 82,
+      happiness: 84,
+      energy: 92,
+      discipline: 55,
+      careMistakes: 0,
+      poopCount: 0,
+      isSick: false,
+      isSleeping: false,
+      lightsOn: true,
+      attentionCall: false,
+      attentionTimer: 0,
+      displayMode: 'handheld',
+      shellTheme: 'rose',
+      soundEnabled: true,
+      timeScale: 1,
+      selectedMenu: 0,
+      unlockedSpecies: ['oeuf'],
+      lastSavedAt: Date.now()
+    };
+
+    let petState = Object.assign({}, DEFAULT_STATE);
+    let saveDebounceTimer = null;
+    let isEvolving = false;
+    let evoTime = 0;
+    let evoTargetSpecies = null;
+    let speechTimeout = null;
+
+    /* =========================================================================
+       3. SYNTHÉTISEUR AUDIO WEB AUDIO (CHIPTUNE POKÉ-RETRO)
+       ========================================================================= */
+    let audioCtx = null;
+
+    function ensureAudio() {
+      if (!petState.soundEnabled) return null;
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function playTone(freq, duration, type, delaySec, gainVal) {
+      const ctx = ensureAudio();
+      if (!ctx) return;
+      const now = ctx.currentTime + (delaySec || 0);
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type || 'square';
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(gainVal || 0.06, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + duration);
+    }
+
+    function sfxClick() { playTone(680, 0.06, 'square', 0, 0.045); }
+    function sfxCancel() { playTone(380, 0.08, 'triangle', 0, 0.05); }
+    function sfxPet() {
+      playTone(659, 0.08, 'triangle', 0, 0.07);
+      playTone(880, 0.12, 'triangle', 0.08, 0.07);
+    }
+    function sfxEat() {
+      playTone(440, 0.07, 'square', 0, 0.05);
+      playTone(554, 0.07, 'square', 0.09, 0.05);
+      playTone(659, 0.11, 'square', 0.18, 0.05);
+    }
+    function sfxHeal() {
+      playTone(523, 0.1, 'sine', 0, 0.07);
+      playTone(659, 0.1, 'sine', 0.1, 0.07);
+      playTone(784, 0.12, 'sine', 0.2, 0.07);
+      playTone(1046, 0.22, 'sine', 0.32, 0.08);
+    }
+    function sfxClean() {
+      playTone(740, 0.06, 'triangle', 0, 0.05);
+      playTone(987, 0.12, 'triangle', 0.06, 0.05);
+    }
+    function sfxAlert() {
+      playTone(880, 0.12, 'square', 0, 0.055);
+      playTone(880, 0.12, 'square', 0.18, 0.055);
+    }
+    function sfxEvoStart() {
+      playTone(523, 0.12, 'square', 0, 0.06);
+      playTone(659, 0.12, 'square', 0.14, 0.06);
+      playTone(784, 0.16, 'square', 0.28, 0.06);
+    }
+    function sfxEvoSweep() {
+      for (let i = 0; i < 8; i++) {
+        playTone(320 + i * 95, 0.14, 'sawtooth', i * 0.16, 0.04);
+      }
+    }
+    function sfxEvoFanfare() {
+      const notes = [
+        [523, 0.12, 0], [523, 0.12, 0.13], [523, 0.12, 0.26],
+        [659, 0.24, 0.40], [587, 0.14, 0.66], [659, 0.14, 0.82],
+        [784, 0.45, 0.98]
+      ];
+      notes.forEach(([f, d, t]) => playTone(f, d, 'square', t, 0.065));
+    }
+
+    /* =========================================================================
+       4. MOTEUR 3D THREE.JS (CEL-SHADING + CONTOURS INVERSÉS + 9 POKÉMON)
+       ========================================================================= */
+    let scene, camera, renderer, petRoot, propRoot, particleRoot;
+    let ambientLight, sunLight, rimLight, evoLight;
+    let floorMesh, auraRing, evoSphere;
+    let toonGradientTex = null;
+    let outlineMat = null;
+    let petRig = {};
+    let poopMeshes = [];
+    let confettiParticles = [];
+    let floatParticles = [];
+    let activePropTimer = 0;
+    let currentPropType = null;
+    let animBounceTime = 0;
+    let animBounceKind = 'idle';
+
+    // Caméra orbitale personnalisée (sans dépendance CDN supplémentaire)
+    const camState = {
+      theta: 0.25,
+      phi: 1.18,
+      radius: 4.9,
+      targetTheta: 0.25,
+      targetPhi: 1.18,
+      targetRadius: 4.9,
+      targetY: 0.65,
+      defaultTheta: 0.25,
+      defaultPhi: 1.18,
+      defaultRadius: 4.9,
+      dragging: false,
+      downX: 0,
+      downY: 0,
+      movedDist: 0,
+      locked: false
+    };
+
+    const raycaster = typeof THREE !== 'undefined' ? new THREE.Raycaster() : null;
+    const pointerNDC = typeof THREE !== 'undefined' ? new THREE.Vector2() : null;
+
+    function createToonGradientTexture() {
+      const colors = new Uint8Array([
+        85, 85, 95, 255,
+        155, 155, 165, 255,
+        215, 215, 222, 255,
+        255, 255, 255, 255
+      ]);
+      const tex = new THREE.DataTexture(colors, 4, 1, THREE.RGBAFormat);
+      tex.minFilter = THREE.NearestFilter;
+      tex.magFilter = THREE.NearestFilter;
+      tex.generateMipmaps = false;
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    function toonMat(hex) {
+      return new THREE.MeshToonMaterial({
+        color: hex,
+        gradientMap: toonGradientTex
+      });
+    }
+
+    function addCelMesh(parent, geometry, colorHex, outlineScale, pos, rot, scale) {
+      const group = new THREE.Group();
+      if (pos) group.position.set(pos[0], pos[1], pos[2]);
+      if (rot) group.rotation.set(rot[0], rot[1], rot[2]);
+      if (scale) group.scale.set(scale[0], scale[1], scale[2]);
+
+      const mesh = new THREE.Mesh(geometry, toonMat(colorHex));
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      group.add(mesh);
+
+      if (outlineScale && outlineScale > 1.0) {
+        const outline = new THREE.Mesh(geometry, outlineMat);
+        outline.scale.setScalar(outlineScale);
+        group.add(outline);
+      }
+      parent.add(group);
+      return group;
+    }
+
+    function addDetailMesh(parent, geometry, colorHex, pos, rot, scale) {
+      const mesh = new THREE.Mesh(geometry, toonMat(colorHex));
+      if (pos) mesh.position.set(pos[0], pos[1], pos[2]);
+      if (rot) mesh.rotation.set(rot[0], rot[1], rot[2]);
+      if (scale) mesh.scale.set(scale[0], scale[1], scale[2]);
+      parent.add(mesh);
+      return mesh;
+    }
+
+    function disposeHierarchy(obj) {
+      if (!obj) return;
+      obj.traverse((child) => {
+        if (child.geometry) child.geometry.dispose();
+        if (child.material) {
+          if (Array.isArray(child.material)) {
+            child.material.forEach((m) => { if (m !== outlineMat) m.dispose(); });
+          } else if (child.material !== outlineMat) {
+            child.material.dispose();
+          }
+        }
+      });
+      while (obj.children.length > 0) obj.remove(obj.children[0]);
+    }
+
+    /* Construction des 9 Pokémon 3D procéduraux */
+    function buildPokemonModel(speciesId) {
+      if (typeof THREE === 'undefined' || !petRoot) return;
+      disposeHierarchy(petRoot);
+      petRig = { root: new THREE.Group(), head: null, leftEar: null, rightEar: null, tail: null, leftArm: null, rightArm: null, cracks: [], auraRing: null };
+      const root = petRig.root;
+      petRoot.add(root);
+
+      const BLACK = 0x1e1624;
+      const WHITE = 0xffffff;
+
+      if (speciesId === 'oeuf') {
+        const nest = new THREE.Group();
+        addCelMesh(nest, new THREE.CylinderGeometry(0.95, 1.05, 0.25, 18), 0xc79246, 1.05, [0, 0.12, 0]);
+        addCelMesh(nest, new THREE.TorusGeometry(0.82, 0.16, 10, 22), 0xe0aa58, 1.06, [0, 0.26, 0], [Math.PI / 2, 0, 0]);
+        root.add(nest);
+
+        const eggBody = new THREE.Group();
+        eggBody.position.set(0, 0.85, 0);
+        addCelMesh(eggBody, new THREE.SphereGeometry(0.62, 22, 18), 0xfff8ec, 1.06, [0, 0, 0], [0, 0, 0], [0.92, 1.24, 0.92]);
+        // Taches Pokémon vert émeraude
+        const spots = [
+          [0.38, 0.22, 0.35, 0.16],
+          [-0.36, -0.1, 0.38, 0.18],
+          [0.12, -0.32, 0.45, 0.14],
+          [-0.22, 0.36, -0.35, 0.15]
+        ];
+        spots.forEach(([x, y, z, r]) => {
+          addDetailMesh(eggBody, new THREE.SphereGeometry(r, 12, 10), 0x45b870, [x, y, z], null, [1, 1, 0.45]);
+        });
+        // Fissure lumineuse (apparaît avant l'éclosion)
+        const crackMat = new THREE.MeshBasicMaterial({ color: 0xffd147, transparent: true, opacity: 0.0 });
+        const crack = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.05, 0.62), crackMat);
+        crack.position.set(0, 0.08, 0.22);
+        crack.rotation.z = 0.25;
+        eggBody.add(crack);
+        petRig.cracks.push(crackMat);
+        petRig.head = eggBody;
+        root.add(eggBody);
+      }
+
+      else if (speciesId === 'pichu') {
+        const body = addCelMesh(root, new THREE.SphereGeometry(0.45, 20, 16), 0xffe45e, 1.07, [0, 0.44, 0], null, [1, 0.95, 0.95]);
+        addDetailMesh(body, new THREE.SphereGeometry(0.14, 10, 10), BLACK, [0, 0.22, 0.32], null, [1.4, 0.6, 0.6]); // Col noir
+        const head = new THREE.Group();
+        head.position.set(0, 0.96, 0);
+        addCelMesh(head, new THREE.SphereGeometry(0.5, 22, 18), 0xffe45e, 1.07, [0, 0, 0], null, [1.06, 0.96, 0.98]);
+        // Grands yeux & joues roses
+        addDetailMesh(head, new THREE.SphereGeometry(0.085, 12, 10), BLACK, [-0.19, 0.04, 0.44]);
+        addDetailMesh(head, new THREE.SphereGeometry(0.085, 12, 10), BLACK, [0.19, 0.04, 0.44]);
+        addDetailMesh(head, new THREE.SphereGeometry(0.032, 8, 8), WHITE, [-0.17, 0.07, 0.51]);
+        addDetailMesh(head, new THREE.SphereGeometry(0.032, 8, 8), WHITE, [0.21, 0.07, 0.51]);
+        addDetailMesh(head, new THREE.SphereGeometry(0.095, 10, 10), 0xff6b9d, [-0.35, -0.1, 0.34], null, [1, 0.9, 0.5]);
+        addDetailMesh(head, new THREE.SphereGeometry(0.095, 10, 10), 0xff6b9d, [0.35, -0.1, 0.34], null, [1, 0.9, 0.5]);
+        // Grandes oreilles losanges à bord noir
+        const lEar = addCelMesh(head, new THREE.ConeGeometry(0.24, 0.62, 4), BLACK, 1.08, [-0.42, 0.48, 0], [0, 0.3, 0.52]);
+        addDetailMesh(lEar, new THREE.ConeGeometry(0.16, 0.42, 4), 0xffe45e, [0, -0.05, 0.04]);
+        const rEar = addCelMesh(head, new THREE.ConeGeometry(0.24, 0.62, 4), BLACK, 1.08, [0.42, 0.48, 0], [0, -0.3, -0.52]);
+        addDetailMesh(rEar, new THREE.ConeGeometry(0.16, 0.42, 4), 0xffe45e, [0, -0.05, 0.04]);
+        // Pieds & queue
+        addCelMesh(root, new THREE.SphereGeometry(0.14, 12, 10), 0xffe45e, 1.08, [-0.22, 0.1, 0.18], null, [1, 0.6, 1.4]);
+        addCelMesh(root, new THREE.SphereGeometry(0.14, 12, 10), 0xffe45e, 1.08, [0.22, 0.1, 0.18], null, [1, 0.6, 1.4]);
+        const tail = addCelMesh(root, new THREE.BoxGeometry(0.1, 0.36, 0.18), BLACK, 1.1, [0, 0.46, -0.45], [-0.4, 0, 0]);
+        petRig.head = head;
+        petRig.leftEar = lEar;
+        petRig.rightEar = rEar;
+        petRig.tail = tail;
+        root.add(head);
+      }
+
+      else if (speciesId === 'pikachu') {
+        // Corps articulé jaune vif
+        addCelMesh(root, new THREE.SphereGeometry(0.54, 22, 18), 0xffd426, 1.06, [0, 0.56, 0], null, [0.95, 1.12, 0.88]);
+        // Rayures brunes dos
+        addDetailMesh(root, new THREE.BoxGeometry(0.36, 0.1, 0.16), 0x7b4b22, [0, 0.7, -0.42]);
+        addDetailMesh(root, new THREE.BoxGeometry(0.32, 0.1, 0.16), 0x7b4b22, [0, 0.5, -0.44]);
+        // Tête
+        const head = new THREE.Group();
+        head.position.set(0, 1.18, 0.04);
+        addCelMesh(head, new THREE.SphereGeometry(0.5, 22, 18), 0xffd426, 1.06, [0, 0, 0], null, [1.05, 0.96, 0.98]);
+        // Yeux & joues rouges
+        addDetailMesh(head, new THREE.SphereGeometry(0.08, 12, 10), BLACK, [-0.2, 0.05, 0.44]);
+        addDetailMesh(head, new THREE.SphereGeometry(0.08, 12, 10), BLACK, [0.2, 0.05, 0.44]);
+        addDetailMesh(head, new THREE.SphereGeometry(0.03, 8, 8), WHITE, [-0.18, 0.08, 0.5]);
+        addDetailMesh(head, new THREE.SphereGeometry(0.03, 8, 8), WHITE, [0.22, 0.08, 0.5]);
+        addDetailMesh(head, new THREE.SphereGeometry(0.035, 8, 8), BLACK, [0, -0.02, 0.49]);
+        addDetailMesh(head, new THREE.SphereGeometry(0.11, 12, 10), 0xe63946, [-0.36, -0.1, 0.34], null, [1, 1, 0.5]);
+        addDetailMesh(head, new THREE.SphereGeometry(0.11, 12, 10), 0xe63946, [0.36, -0.1, 0.34], null, [1, 1, 0.5]);
+        // Oreilles pointues à bout noir
+        const lEar = new THREE.Group();
+        lEar.position.set(-0.3, 0.42, 0);
+        lEar.rotation.z = 0.45;
+        addCelMesh(lEar, new THREE.ConeGeometry(0.12, 0.56, 12), 0xffd426, 1.08, [0, 0.25, 0]);
+        addDetailMesh(lEar, new THREE.ConeGeometry(0.078, 0.24, 12), BLACK, [0, 0.44, 0]);
+        head.add(lEar);
+        const rEar = new THREE.Group();
+        rEar.position.set(0.3, 0.42, 0);
+        rEar.rotation.z = -0.45;
+        addCelMesh(rEar, new THREE.ConeGeometry(0.12, 0.56, 12), 0xffd426, 1.08, [0, 0.25, 0]);
+        addDetailMesh(rEar, new THREE.ConeGeometry(0.078, 0.24, 12), BLACK, [0, 0.44, 0]);
+        head.add(rEar);
+        // Bras & pieds
+        const lArm = addCelMesh(root, new THREE.CapsuleGeometry(0.09, 0.26, 6, 10), 0xffd426, 1.08, [-0.46, 0.72, 0.22], [0.5, 0, 0.6]);
+        const rArm = addCelMesh(root, new THREE.CapsuleGeometry(0.09, 0.26, 6, 10), 0xffd426, 1.08, [0.46, 0.72, 0.22], [0.5, 0, -0.6]);
+        addCelMesh(root, new THREE.SphereGeometry(0.13, 12, 10), 0xffd426, 1.08, [-0.24, 0.1, 0.22], null, [1, 0.55, 1.5]);
+        addCelMesh(root, new THREE.SphereGeometry(0.13, 12, 10), 0xffd426, 1.08, [0.24, 0.1, 0.22], null, [1, 0.55, 1.5]);
+        // Queue éclair
+        const tail = new THREE.Group();
+        tail.position.set(0, 0.42, -0.44);
+        addCelMesh(tail, new THREE.BoxGeometry(0.1, 0.36, 0.08), 0x7b4b22, 1.1, [0, 0.15, -0.05], [-0.45, 0, 0]);
+        addCelMesh(tail, new THREE.BoxGeometry(0.14, 0.42, 0.08), 0xffd426, 1.09, [0.06, 0.46, -0.2], [-0.25, 0, -0.35]);
+        addCelMesh(tail, new THREE.BoxGeometry(0.24, 0.46, 0.09), 0xffd426, 1.09, [0.16, 0.8, -0.32], [-0.15, 0, -0.1]);
+        root.add(tail);
+
+        petRig.head = head;
+        petRig.leftEar = lEar;
+        petRig.rightEar = rEar;
+        petRig.leftArm = lArm;
+        petRig.rightArm = rArm;
+        petRig.tail = tail;
+        root.add(head);
+      }
+
+      else if (speciesId === 'raichu_sage') {
+        addCelMesh(root, new THREE.SphereGeometry(0.62, 22, 18), 0xf49833, 1.06, [0, 0.66, 0], null, [0.95, 1.18, 0.92]);
+        addDetailMesh(root, new THREE.SphereGeometry(0.46, 16, 14), 0xfff3d1, [0, 0.62, 0.22], null, [0.9, 1.1, 0.72]);
+        const head = new THREE.Group();
+        head.position.set(0, 1.38, 0.05);
+        addCelMesh(head, new THREE.SphereGeometry(0.5, 22, 18), 0xf49833, 1.06, [0, 0, 0], null, [1.06, 0.94, 0.98]);
+        addDetailMesh(head, new THREE.SphereGeometry(0.08, 12, 10), BLACK, [-0.19, 0.05, 0.44]);
+        addDetailMesh(head, new THREE.SphereGeometry(0.08, 12, 10), BLACK, [0.19, 0.05, 0.44]);
+        addDetailMesh(head, new THREE.SphereGeometry(0.03, 8, 8), WHITE, [-0.17, 0.08, 0.5]);
+        addDetailMesh(head, new THREE.SphereGeometry(0.03, 8, 8), WHITE, [0.21, 0.08, 0.5]);
+        addDetailMesh(head, new THREE.SphereGeometry(0.11, 10, 10), 0xffd426, [-0.36, -0.1, 0.34], null, [1, 1, 0.5]);
+        addDetailMesh(head, new THREE.SphereGeometry(0.11, 10, 10), 0xffd426, [0.36, -0.1, 0.34], null, [1, 1, 0.5]);
+        const lEar = addCelMesh(head, new THREE.ConeGeometry(0.14, 0.58, 10), 0x5c3a21, 1.08, [-0.38, 0.42, 0], [0, 0, 0.7]);
+        const rEar = addCelMesh(head, new THREE.ConeGeometry(0.14, 0.58, 10), 0x5c3a21, 1.08, [0.38, 0.42, 0], [0, 0, -0.7]);
+        const lArm = addCelMesh(root, new THREE.CapsuleGeometry(0.1, 0.28, 6, 10), 0x5c3a21, 1.08, [-0.54, 0.84, 0.2], [0.4, 0, 0.6]);
+        const rArm = addCelMesh(root, new THREE.CapsuleGeometry(0.1, 0.28, 6, 10), 0x5c3a21, 1.08, [0.54, 0.84, 0.2], [0.4, 0, -0.6]);
+        addCelMesh(root, new THREE.SphereGeometry(0.15, 12, 10), 0xd8a860, [-0.28, 0.1, 0.22], null, [1, 0.55, 1.6]);
+        addCelMesh(root, new THREE.SphereGeometry(0.15, 12, 10), 0xd8a860, [0.28, 0.1, 0.22], null, [1, 0.55, 1.6]);
+        const tail = new THREE.Group();
+        tail.position.set(0, 0.4, -0.5);
+        addCelMesh(tail, new THREE.CylinderGeometry(0.04, 0.04, 0.95, 8), 0x5c3a21, 1.15, [0.2, 0.35, -0.25], [-0.45, 0, -0.4]);
+        addCelMesh(tail, new THREE.BoxGeometry(0.32, 0.42, 0.08), 0xffd426, 1.08, [0.42, 0.82, -0.45], [0, 0, -0.2]);
+        root.add(tail);
+
+        petRig.head = head;
+        petRig.leftEar = lEar;
+        petRig.rightEar = rEar;
+        petRig.leftArm = lArm;
+        petRig.rightArm = rArm;
+        petRig.tail = tail;
+        root.add(head);
+      }
+
+      else if (speciesId === 'mimiqui') {
+        // Corps drapé jaune pâle (Adolescent Rebelle)
+        addCelMesh(root, new THREE.ConeGeometry(0.62, 0.9, 14), 0xf2e49d, 1.06, [0, 0.45, 0]);
+        addDetailMesh(root, new THREE.CylinderGeometry(0.56, 0.64, 0.14, 14), 0x2c2433, [0, 0.08, 0]); // Ombre dessous
+        // Yeux brillants sur le ventre (vrais yeux)
+        addDetailMesh(root, new THREE.SphereGeometry(0.055, 10, 10), 0xff9f1c, [-0.14, 0.34, 0.48]);
+        addDetailMesh(root, new THREE.SphereGeometry(0.055, 10, 10), 0xff9f1c, [0.14, 0.34, 0.48]);
+        // Tête gribouillée penchée
+        const head = new THREE.Group();
+        head.position.set(0, 1.02, 0);
+        head.rotation.z = 0.22;
+        addCelMesh(head, new THREE.SphereGeometry(0.46, 18, 16), 0xf2e49d, 1.06, [0, 0, 0], null, [1.05, 0.95, 0.95]);
+        // Yeux et joues gribouillés
+        addDetailMesh(head, new THREE.SphereGeometry(0.075, 10, 10), 0x221b26, [-0.17, 0.04, 0.42]);
+        addDetailMesh(head, new THREE.SphereGeometry(0.075, 10, 10), 0x221b26, [0.17, 0.04, 0.42]);
+        addDetailMesh(head, new THREE.SphereGeometry(0.1, 10, 10), 0xe66a5c, [-0.32, -0.09, 0.34], null, [1, 1, 0.4]);
+        addDetailMesh(head, new THREE.SphereGeometry(0.1, 10, 10), 0xe66a5c, [0.32, -0.09, 0.34], null, [1, 1, 0.4]);
+        const lEar = addCelMesh(head, new THREE.ConeGeometry(0.12, 0.56, 10), 0xf2e49d, 1.08, [-0.28, 0.52, 0], [0.2, 0, 0.55]);
+        addDetailMesh(lEar, new THREE.ConeGeometry(0.08, 0.22, 10), 0x2c2433, [0, 0.18, 0]);
+        const rEar = addCelMesh(head, new THREE.ConeGeometry(0.12, 0.56, 10), 0xf2e49d, 1.08, [0.34, 0.45, 0], [-0.15, 0, -0.95]);
+        addDetailMesh(rEar, new THREE.ConeGeometry(0.08, 0.22, 10), 0x2c2433, [0, 0.18, 0]);
+        // Bâton queue en bois
+        const tail = addCelMesh(root, new THREE.BoxGeometry(0.09, 0.72, 0.09), 0x7b5230, 1.1, [0.26, 0.48, -0.45], [-0.3, 0, -0.4]);
+        petRig.head = head;
+        petRig.leftEar = lEar;
+        petRig.rightEar = rEar;
+        petRig.tail = tail;
+        root.add(head);
+      }
+
+      else if (speciesId === 'raichu_alola') {
+        // Adulte 1 : Harmonieux & Lévitation sur queue-surfboard psychique
+        const surf = new THREE.Group();
+        surf.position.set(0, 0.22, 0);
+        addCelMesh(surf, new THREE.BoxGeometry(0.68, 0.1, 1.45), 0xffd426, 1.06, [0, 0, 0], [0.06, 0, 0]);
+        const auraMat = new THREE.MeshBasicMaterial({ color: 0x38d9ff, transparent: true, opacity: 0.45 });
+        const aura = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.04, 10, 28), auraMat);
+        aura.rotation.x = Math.PI / 2;
+        aura.position.y = -0.06;
+        surf.add(aura);
+        petRig.tail = surf;
+        root.add(surf);
+
+        const bodyGroup = new THREE.Group();
+        bodyGroup.position.set(0, 0.3, 0);
+        addCelMesh(bodyGroup, new THREE.SphereGeometry(0.55, 22, 18), 0xd89242, 1.06, [0, 0.56, 0], null, [0.92, 1.15, 0.88]);
+        addDetailMesh(bodyGroup, new THREE.SphereGeometry(0.42, 16, 14), 0xfff5db, [0, 0.52, 0.2], null, [0.88, 1.08, 0.72]);
+        const head = new THREE.Group();
+        head.position.set(0, 1.24, 0.04);
+        addCelMesh(head, new THREE.SphereGeometry(0.48, 22, 18), 0xd89242, 1.06, [0, 0, 0], null, [1.04, 0.95, 0.96]);
+        addDetailMesh(head, new THREE.SphereGeometry(0.09, 12, 10), 0x26b7ff, [-0.18, 0.04, 0.42]); // Yeux Azur Psy
+        addDetailMesh(head, new THREE.SphereGeometry(0.09, 12, 10), 0x26b7ff, [0.18, 0.04, 0.42]);
+        addDetailMesh(head, new THREE.SphereGeometry(0.035, 8, 8), WHITE, [-0.16, 0.07, 0.49]);
+        addDetailMesh(head, new THREE.SphereGeometry(0.035, 8, 8), WHITE, [0.2, 0.07, 0.49]);
+        addDetailMesh(head, new THREE.SphereGeometry(0.11, 10, 10), 0xffe45e, [-0.35, -0.1, 0.34], null, [1, 1, 0.5]);
+        addDetailMesh(head, new THREE.SphereGeometry(0.11, 10, 10), 0xffe45e, [0.35, -0.1, 0.34], null, [1, 1, 0.5]);
+        const lEar = addCelMesh(head, new THREE.SphereGeometry(0.24, 14, 12), 0xffe45e, 1.07, [-0.42, 0.42, 0], [0, 0, 0.5], [0.85, 1.45, 0.45]);
+        const rEar = addCelMesh(head, new THREE.SphereGeometry(0.24, 14, 12), 0xffe45e, 1.07, [0.42, 0.42, 0], [0, 0, -0.5], [0.85, 1.45, 0.45]);
+        const lArm = addCelMesh(bodyGroup, new THREE.CapsuleGeometry(0.09, 0.26, 6, 10), 0xfff5db, 1.08, [-0.5, 0.72, 0.2], [0.3, 0, 0.8]);
+        const rArm = addCelMesh(bodyGroup, new THREE.CapsuleGeometry(0.09, 0.26, 6, 10), 0xfff5db, 1.08, [0.5, 0.72, 0.2], [0.3, 0, -0.8]);
+        bodyGroup.add(head);
+        root.add(bodyGroup);
+        petRig.head = head;
+        petRig.leftEar = lEar;
+        petRig.rightEar = rEar;
+        petRig.leftArm = lArm;
+        petRig.rightArm = rArm;
+      }
+
+      else if (speciesId === 'ronflex') {
+        // Adulte 2 : Ronflex dodu & décontracté
+        addCelMesh(root, new THREE.SphereGeometry(0.92, 24, 20), 0x2b6e78, 1.05, [0, 0.84, 0], null, [1.05, 1.0, 0.96]);
+        addDetailMesh(root, new THREE.SphereGeometry(0.76, 20, 16), 0xf6ebd2, [0, 0.78, 0.28], null, [0.98, 0.94, 0.82]);
+        const head = new THREE.Group();
+        head.position.set(0, 1.66, 0.14);
+        addCelMesh(head, new THREE.SphereGeometry(0.5, 20, 18), 0x2b6e78, 1.06, [0, 0, 0], null, [1.08, 0.92, 0.95]);
+        addDetailMesh(head, new THREE.SphereGeometry(0.4, 16, 14), 0xf6ebd2, [0, -0.05, 0.16], null, [1.02, 0.85, 0.86]);
+        // Yeux fermés apaisés
+        addDetailMesh(head, new THREE.BoxGeometry(0.14, 0.035, 0.05), BLACK, [-0.18, 0.04, 0.48]);
+        addDetailMesh(head, new THREE.BoxGeometry(0.14, 0.035, 0.05), BLACK, [0.18, 0.04, 0.48]);
+        addDetailMesh(head, new THREE.BoxGeometry(0.24, 0.035, 0.05), BLACK, [0, -0.14, 0.48]);
+        const lEar = addCelMesh(head, new THREE.ConeGeometry(0.14, 0.34, 8), 0x2b6e78, 1.08, [-0.36, 0.38, 0], [0, 0, 0.35]);
+        const rEar = addCelMesh(head, new THREE.ConeGeometry(0.14, 0.34, 8), 0x2b6e78, 1.08, [0.36, 0.38, 0], [0, 0, -0.35]);
+        const lArm = addCelMesh(root, new THREE.CapsuleGeometry(0.18, 0.34, 6, 10), 0x2b6e78, 1.07, [-0.88, 0.92, 0.22], [0.4, 0, 0.7]);
+        const rArm = addCelMesh(root, new THREE.CapsuleGeometry(0.18, 0.34, 6, 10), 0x2b6e78, 1.07, [0.88, 0.92, 0.22], [0.4, 0, -0.7]);
+        addCelMesh(root, new THREE.SphereGeometry(0.26, 14, 12), 0xf6ebd2, [-0.46, 0.18, 0.56], null, [1, 0.65, 1.3]);
+        addCelMesh(root, new THREE.SphereGeometry(0.26, 14, 12), 0xf6ebd2, [0.46, 0.18, 0.56], null, [1, 0.65, 1.3]);
+        petRig.head = head;
+        petRig.leftEar = lEar;
+        petRig.rightEar = rEar;
+        petRig.leftArm = lArm;
+        petRig.rightArm = rArm;
+        root.add(head);
+      }
+
+      else if (speciesId === 'ectoplasma') {
+        // Adulte 3 : Ectoplasma espiègle & flottant
+        const ghost = new THREE.Group();
+        ghost.position.set(0, 0.25, 0);
+        addCelMesh(ghost, new THREE.SphereGeometry(0.76, 22, 18), 0x6c4696, 1.06, [0, 0.78, 0], null, [1.05, 1.02, 0.95]);
+        // Oreilles pointues + piques dorsales
+        const lEar = addCelMesh(ghost, new THREE.ConeGeometry(0.22, 0.58, 6), 0x6c4696, 1.08, [-0.48, 1.44, 0], [0, 0, 0.55]);
+        const rEar = addCelMesh(ghost, new THREE.ConeGeometry(0.22, 0.58, 6), 0x6c4696, 1.08, [0.48, 1.44, 0], [0, 0, -0.55]);
+        addCelMesh(ghost, new THREE.ConeGeometry(0.14, 0.36, 6), 0x6c4696, 1.08, [0, 1.54, -0.15], [-0.3, 0, 0]);
+        addCelMesh(ghost, new THREE.ConeGeometry(0.14, 0.34, 6), 0x6c4696, 1.08, [0, 1.24, -0.62], [-0.9, 0, 0]);
+        // Yeux rouges malicieux & grand sourire blanc
+        addDetailMesh(ghost, new THREE.SphereGeometry(0.12, 12, 10), 0xe63946, [-0.24, 0.96, 0.68], [0, 0, -0.3], [1.2, 0.85, 0.4]);
+        addDetailMesh(ghost, new THREE.SphereGeometry(0.12, 12, 10), 0xe63946, [0.24, 0.96, 0.68], [0, 0, 0.3], [1.2, 0.85, 0.4]);
+        addDetailMesh(ghost, new THREE.BoxGeometry(0.62, 0.16, 0.12), WHITE, [0, 0.66, 0.72]);
+        const lArm = addCelMesh(ghost, new THREE.ConeGeometry(0.16, 0.48, 8), 0x6c4696, 1.08, [-0.74, 0.72, 0.2], [0.4, 0, 1.1]);
+        const rArm = addCelMesh(ghost, new THREE.ConeGeometry(0.16, 0.48, 8), 0x6c4696, 1.08, [0.74, 0.72, 0.2], [0.4, 0, -1.1]);
+        addCelMesh(ghost, new THREE.ConeGeometry(0.2, 0.45, 8), 0x6c4696, 1.07, [-0.36, 0.14, 0.1], [Math.PI, 0, 0]);
+        addCelMesh(ghost, new THREE.ConeGeometry(0.2, 0.45, 8), 0x6c4696, 1.07, [0.36, 0.14, 0.1], [Math.PI, 0, 0]);
+        petRig.head = ghost;
+        petRig.leftEar = lEar;
+        petRig.rightEar = rEar;
+        petRig.leftArm = lArm;
+        petRig.rightArm = rArm;
+        root.add(ghost);
+      }
+
+      else {
+        // Adulte 4 : Ténéfix (Soins négligés — atypique aux yeux de diamant)
+        addCelMesh(root, new THREE.SphereGeometry(0.46, 18, 16), 0x5c4a8c, 1.07, [0, 0.56, 0], null, [0.9, 1.15, 0.85]);
+        // Rubis rouge sur le torse
+        addDetailMesh(root, new THREE.OctahedronGeometry(0.18, 0), 0xe63946, [0, 0.58, 0.38], null, [1, 1.1, 0.6]);
+        const head = new THREE.Group();
+        head.position.set(0, 1.18, 0.04);
+        addCelMesh(head, new THREE.SphereGeometry(0.48, 20, 16), 0x5c4a8c, 1.07, [0, 0, 0], null, [1.14, 0.9, 0.92]);
+        // Yeux de diamant bleu glacier
+        addDetailMesh(head, new THREE.OctahedronGeometry(0.14, 0), 0x6ce5ff, [-0.22, 0.05, 0.42], null, [1, 0.9, 0.45]);
+        addDetailMesh(head, new THREE.OctahedronGeometry(0.14, 0), 0x6ce5ff, [0.22, 0.05, 0.42], null, [1, 0.9, 0.45]);
+        addDetailMesh(head, new THREE.BoxGeometry(0.32, 0.08, 0.08), WHITE, [0, -0.18, 0.44]);
+        const lEar = addCelMesh(head, new THREE.ConeGeometry(0.16, 0.62, 4), 0x5c4a8c, 1.08, [-0.52, 0.25, 0], [0, 0, 0.95]);
+        const rEar = addCelMesh(head, new THREE.ConeGeometry(0.16, 0.62, 4), 0x5c4a8c, 1.08, [0.52, 0.25, 0], [0, 0, -0.95]);
+        const lArm = addCelMesh(root, new THREE.CapsuleGeometry(0.08, 0.34, 6, 8), 0x5c4a8c, 1.08, [-0.54, 0.72, 0.16], [0.4, 0, 0.75]);
+        const rArm = addCelMesh(root, new THREE.CapsuleGeometry(0.08, 0.34, 6, 8), 0x5c4a8c, 1.08, [0.54, 0.72, 0.16], [0.4, 0, -0.75]);
+        addCelMesh(root, new THREE.SphereGeometry(0.15, 10, 10), 0x5c4a8c, 1.08, [-0.24, 0.1, 0.18], null, [1, 0.6, 1.4]);
+        addCelMesh(root, new THREE.SphereGeometry(0.15, 10, 10), 0x5c4a8c, 1.08, [0.24, 0.1, 0.18], null, [1, 0.6, 1.4]);
+        petRig.head = head;
+        petRig.leftEar = lEar;
+        petRig.rightEar = rEar;
+        petRig.leftArm = lArm;
+        petRig.rightArm = rArm;
+        root.add(head);
+      }
+    }
+
+    /* Accessoires 3D contextuels */
+    function spawnContextProp(kind) {
+      if (typeof THREE === 'undefined' || !propRoot) return;
+      disposeHierarchy(propRoot);
+      currentPropType = kind;
+      activePropTimer = 2.6;
+
+      if (kind === 'oran' || kind === 'pokepuff') {
+        // Bol + Baie Oran ou Poké-Puff
+        addCelMesh(propRoot, new THREE.CylinderGeometry(0.34, 0.24, 0.16, 14), 0xc2207f, 1.06, [0, 0.08, 1.15]);
+        if (kind === 'oran') {
+          addCelMesh(propRoot, new THREE.SphereGeometry(0.22, 14, 12), 0x0096cc, 1.08, [0, 0.26, 1.15]);
+          addDetailMesh(propRoot, new THREE.ConeGeometry(0.08, 0.14, 6), 0x2ea043, [0, 0.48, 1.15]);
+        } else {
+          addCelMesh(propRoot, new THREE.SphereGeometry(0.22, 14, 12), 0xf080c0, 1.08, [0, 0.24, 1.15], null, [1.1, 0.85, 1.1]);
+          addDetailMesh(propRoot, new THREE.SphereGeometry(0.08, 10, 10), 0xe63946, [0, 0.44, 1.15]);
+        }
+      } else if (kind === 'broom') {
+        const broom = new THREE.Group();
+        broom.position.set(0, 0.6, 0.8);
+        addCelMesh(broom, new THREE.CylinderGeometry(0.04, 0.04, 1.2, 8), 0x9b6b3e, 1.1, [0, 0.2, 0], [0.3, 0, 0]);
+        addCelMesh(broom, new THREE.ConeGeometry(0.24, 0.42, 10), 0xf5c542, 1.07, [0, -0.45, 0.15]);
+        propRoot.add(broom);
+      } else if (kind === 'potion') {
+        const bottle = new THREE.Group();
+        bottle.position.set(0.75, 0.75, 0.75);
+        addCelMesh(bottle, new THREE.CylinderGeometry(0.18, 0.22, 0.42, 12), 0x7c52aa, 1.07, [0, 0, 0], [0, 0, 0.5]);
+        addDetailMesh(bottle, new THREE.CylinderGeometry(0.08, 0.08, 0.15, 10), 0x38d9ff, [-0.14, 0.24, 0], [0, 0, 0.5]);
+        propRoot.add(bottle);
+      } else if (kind === 'cushion') {
+        activePropTimer = 999999; // Persiste pendant la nuit
+        addCelMesh(propRoot, new THREE.CylinderGeometry(0.95, 1.02, 0.16, 20), 0x7c52aa, 1.05, [0, 0.08, -0.05]);
+        addDetailMesh(propRoot, new THREE.BoxGeometry(1.92, 0.05, 0.18), 0xffffff, [0, 0.12, -0.05]);
+      }
+    }
+
+    function syncPoopMeshes() {
+      if (typeof THREE === 'undefined' || !scene) return;
+      poopMeshes.forEach((m) => scene.remove(m));
+      poopMeshes = [];
+      const spots = [[-1.35, 0.8], [1.3, 0.65], [-1.15, -0.9], [1.25, -0.85]];
+      for (let i = 0; i < Math.min(petState.poopCount, 4); i++) {
+        const g = new THREE.Group();
+        g.position.set(spots[i][0], 0, spots[i][1]);
+        addCelMesh(g, new THREE.ConeGeometry(0.24, 0.34, 12), 0x7a4b2a, 1.08, [0, 0.17, 0]);
+        addCelMesh(g, new THREE.SphereGeometry(0.14, 10, 10), 0x7a4b2a, 1.08, [0, 0.32, 0]);
+        scene.add(g);
+        poopMeshes.push(g);
+      }
+    }
+
+    function spawnFloatBurst(colorHex, count) {
+      if (typeof THREE === 'undefined' || !particleRoot) return;
+      for (let i = 0; i < count; i++) {
+        const mesh = new THREE.Mesh(
+          new THREE.OctahedronGeometry(0.09, 0),
+          new THREE.MeshBasicMaterial({ color: colorHex })
+        );
+        mesh.position.set((Math.random() - 0.5) * 1.4, 0.6 + Math.random() * 0.6, (Math.random() - 0.5) * 1.0);
+        particleRoot.add(mesh);
+        floatParticles.push({
+          mesh,
+          vy: 0.9 + Math.random() * 0.8,
+          vx: (Math.random() - 0.5) * 0.6,
+          life: 1.1 + Math.random() * 0.4
+        });
+      }
+    }
+
+    function spawnConfettiBurst() {
+      if (typeof THREE === 'undefined' || !particleRoot) return;
+      const palette = [0xff47a3, 0x00b4f0, 0xffd426, 0x7c52aa, 0x2ecc71];
+      for (let i = 0; i < 42; i++) {
+        const mesh = new THREE.Mesh(
+          new THREE.BoxGeometry(0.1, 0.1, 0.03),
+          new THREE.MeshBasicMaterial({ color: palette[i % palette.length] })
+        );
+        mesh.position.set((Math.random() - 0.5) * 1.2, 1.4 + Math.random() * 1.2, (Math.random() - 0.5) * 1.2);
+        particleRoot.add(mesh);
+        confettiParticles.push({
+          mesh,
+          vx: (Math.random() - 0.5) * 3.0,
+          vy: 1.2 + Math.random() * 2.5,
+          vz: (Math.random() - 0.5) * 3.0,
+          life: 2.0 + Math.random() * 0.8
+        });
+      }
+    }
+
+    function initThreeScene() {
+      if (typeof THREE === 'undefined') return;
+      const canvas = document.getElementById('three-canvas');
+      const stage = document.getElementById('canvas-stage');
+      if (!canvas || !stage) return;
+
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0xeef8ff);
+
+      const w = stage.clientWidth || 400;
+      const h = stage.clientHeight || 360;
+      camera = new THREE.PerspectiveCamera(40, w / h, 0.1, 50);
+
+      toonGradientTex = createToonGradientTexture();
+      outlineMat = new THREE.MeshBasicMaterial({ color: 0x1e1624, side: THREE.BackSide });
+
+      // Éclairage narratif
+      ambientLight = new THREE.AmbientLight(0xffffff, 0.82);
+      scene.add(ambientLight);
+
+      sunLight = new THREE.DirectionalLight(0xfff5e4, 1.15);
+      sunLight.position.set(3.5, 6.2, 4.2);
+      sunLight.castShadow = true;
+      sunLight.shadow.mapSize.set(1024, 1024);
+      scene.add(sunLight);
+
+      rimLight = new THREE.DirectionalLight(0x9ce2ff, 0.55);
+      rimLight.position.set(-4, 3, -3.5);
+      scene.add(rimLight);
+
+      evoLight = new THREE.PointLight(0xffffff, 0, 12);
+      evoLight.position.set(0, 1.4, 0.8);
+      scene.add(evoLight);
+
+      // Sol diorama prairie pastel
+      const floorGeo = new THREE.CylinderGeometry(2.7, 2.8, 0.25, 36);
+      floorMesh = new THREE.Mesh(floorGeo, toonMat(0x9ee6a8));
+      floorMesh.position.y = -0.125;
+      floorMesh.receiveShadow = true;
+      scene.add(floorMesh);
+
+      const ringFloor = new THREE.Mesh(new THREE.RingGeometry(2.1, 2.65, 36), new THREE.MeshBasicMaterial({ color: 0xc2f5c8, side: THREE.DoubleSide }));
+      ringFloor.rotation.x = -Math.PI / 2;
+      ringFloor.position.y = 0.005;
+      scene.add(ringFloor);
+
+      petRoot = new THREE.Group();
+      propRoot = new THREE.Group();
+      particleRoot = new THREE.Group();
+      scene.add(petRoot);
+      scene.add(propRoot);
+      scene.add(particleRoot);
+
+      // VFX d'évolution (anneau + flash blanc)
+      auraRing = new THREE.Mesh(
+        new THREE.TorusGeometry(1.0, 0.06, 12, 32),
+        new THREE.MeshBasicMaterial({ color: 0x38d9ff, transparent: true, opacity: 0 })
+      );
+      auraRing.rotation.x = Math.PI / 2;
+      auraRing.position.y = 0.2;
+      scene.add(auraRing);
+
+      evoSphere = new THREE.Mesh(
+        new THREE.SphereGeometry(0.8, 24, 20),
+        new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0 })
+      );
+      evoSphere.position.y = 0.9;
+      scene.add(evoSphere);
+
+      try {
+        renderer = new THREE.WebGLRenderer({
+          canvas,
+          antialias: true,
+          powerPreference: 'high-performance',
+          failIfMajorPerformanceCaveat: false
+        });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(w, h, false);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      } catch (err) {
+        renderer = null;
+      }
+
+      setupStagePointerControls(stage, canvas);
+      window.addEventListener('resize', handleResize);
+      buildPokemonModel(petState.speciesId);
+      applyLightingState();
+      syncPoopMeshes();
+    }
+
+    function handleResize() {
+      const stage = document.getElementById('canvas-stage');
+      if (!stage || !renderer || !camera) return;
+      const w = stage.clientWidth;
+      const h = stage.clientHeight;
+      if (w > 0 && h > 0) {
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h, false);
+      }
+    }
+
+    function setupStagePointerControls(stage, canvas) {
+      stage.addEventListener('pointerdown', (e) => {
+        if (camState.locked || isMiniGameActive) return;
+        camState.dragging = true;
+        camState.downX = e.clientX;
+        camState.downY = e.clientY;
+        camState.movedDist = 0;
+        stage.setPointerCapture(e.pointerId);
+      });
+
+      stage.addEventListener('pointermove', (e) => {
+        if (!camState.dragging || camState.locked) return;
+        const dx = e.clientX - camState.downX;
+        const dy = e.clientY - camState.downY;
+        camState.movedDist += Math.hypot(dx, dy);
+        camState.targetTheta -= dx * 0.009;
+        camState.targetPhi = Math.max(0.45, Math.min(1.42, camState.targetPhi - dy * 0.007));
+        camState.downX = e.clientX;
+        camState.downY = e.clientY;
+      });
+
+      stage.addEventListener('pointerup', (e) => {
+        if (!camState.dragging) return;
+        camState.dragging = false;
+        if (camState.movedDist < 10 && !isEvolving && !isMiniGameActive && camera && petRoot && raycaster) {
+          // Raycast direct sur le Pokémon pour caresser !
+          const rect = canvas.getBoundingClientRect();
+          pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+          pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+          raycaster.setFromCamera(pointerNDC, camera);
+          const hits = raycaster.intersectObjects(petRoot.children, true);
+          if (hits.length > 0) {
+            petPokemon();
+          }
+        }
+      });
+
+      stage.addEventListener('wheel', (e) => {
+        if (camState.locked) return;
+        e.preventDefault();
+        camState.targetRadius = Math.max(2.9, Math.min(7.2, camState.targetRadius + e.deltaY * 0.003));
+      }, { passive: false });
+    }
+
+    function resetCameraView() {
+      camState.targetTheta = camState.defaultTheta;
+      camState.targetPhi = camState.defaultPhi;
+      camState.targetRadius = camState.defaultRadius;
+      sfxClick();
+    }
+
+    function applyLightingState() {
+      if (!scene) return;
+      if (petState.lightsOn && !petState.isSleeping) {
+        scene.background.setHex(0xeef8ff);
+        ambientLight.intensity = 0.85;
+        sunLight.intensity = 1.15;
+        sunLight.color.setHex(0xfff5e4);
+        floorMesh.material.color.setHex(0x9ee6a8);
+        if (currentPropType === 'cushion') {
+          disposeHierarchy(propRoot);
+          currentPropType = null;
+        }
+      } else {
+        scene.background.setHex(0x1f193b);
+        ambientLight.intensity = 0.45;
+        sunLight.intensity = 0.55;
+        sunLight.color.setHex(0x94a8ff);
+        floorMesh.material.color.setHex(0x3a645a);
+        if (petState.isSleeping && currentPropType !== 'cushion') {
+          spawnContextProp('cushion');
+        }
+      }
+    }
+
+    /* =========================================================================
+       5. MINI-JEU MOBILE 3D « ATTRAPE-BAIES ! »
+       ========================================================================= */
+    let isMiniGameActive = false;
+    let mgScore = 0;
+    let mgTimeLeft = 12;
+    let mgMoveDir = 0;
+    let mgPlayerX = 0;
+    let mgBerries = [];
+    let mgSpawnCooldown = 0;
+
+    function startMiniGame() {
+      if (isEvolving || isMiniGameActive) return;
+      if (petState.speciesId === 'oeuf') {
+        showSpeech(`L'œuf ne peut pas encore jouer, attendez l'éclosion !`);
+        sfxCancel();
+        return;
+      }
+      if (petState.isSleeping) {
+        showSpeech(`Votre compagnon dort ! Allumez la lumière d'abord.`);
+        sfxCancel();
+        return;
+      }
+      isMiniGameActive = true;
+      mgScore = 0;
+      mgTimeLeft = 12;
+      mgMoveDir = 0;
+      mgPlayerX = 0;
+      mgBerries = [];
+      mgSpawnCooldown = 0.2;
+      camState.locked = true;
+      camState.targetTheta = 0;
+      camState.targetPhi = 1.24;
+      camState.targetRadius = 5.6;
+
+      const overlay = document.getElementById('minigame-overlay');
+      if (overlay) overlay.classList.add('is-active');
+      updateMiniGameHUD();
+      sfxEvoStart();
+    }
+
+    function setMiniGameMove(dir) {
+      mgMoveDir = dir;
+    }
+
+    function stopMiniGame(completed) {
+      if (!isMiniGameActive) return;
+      isMiniGameActive = false;
+      mgMoveDir = 0;
+      camState.locked = false;
+      camState.targetTheta = camState.defaultTheta;
+      camState.targetPhi = camState.defaultPhi;
+      camState.targetRadius = camState.defaultRadius;
+      if (petRoot) petRoot.position.x = 0;
+
+      if (particleRoot) {
+        mgBerries.forEach((b) => particleRoot.remove(b.mesh));
+      }
+      mgBerries = [];
+
+      const overlay = document.getElementById('minigame-overlay');
+      if (overlay) overlay.classList.remove('is-active');
+
+      if (completed) {
+        const gain = Math.min(35, 10 + mgScore * 4);
+        petState.happiness = Math.min(100, petState.happiness + gain);
+        petState.energy = Math.max(0, petState.energy - 8);
+        showSpeech(`Bravo ! ${mgScore} Baies attrapées (+${gain}% Joie) !`);
+        sfxEvoFanfare();
+        spawnConfettiBurst();
+        scheduleSave();
+        renderUI();
+      } else {
+        sfxCancel();
+      }
+    }
+
+    function updateMiniGameHUD() {
+      const s = document.getElementById('mg-score');
+      const t = document.getElementById('mg-time');
+      if (s) s.textContent = String(mgScore);
+      if (t) t.textContent = `${Math.ceil(mgTimeLeft)}s`;
+    }
+
+    function stepMiniGame(dt) {
+      mgTimeLeft -= dt;
+      if (mgTimeLeft <= 0) {
+        stopMiniGame(true);
+        return;
+      }
+      if (!petRoot || !particleRoot) return;
+
+      mgPlayerX = Math.max(-1.7, Math.min(1.7, mgPlayerX + mgMoveDir * 2.8 * dt));
+      petRoot.position.x = mgPlayerX;
+
+      mgSpawnCooldown -= dt;
+      if (mgSpawnCooldown <= 0) {
+        mgSpawnCooldown = 0.65;
+        const isGolden = Math.random() < 0.25;
+        const mesh = new THREE.Mesh(
+          new THREE.SphereGeometry(0.19, 12, 10),
+          toonMat(isGolden ? 0xffd426 : 0x0096cc)
+        );
+        mesh.position.set((Math.random() - 0.5) * 3.0, 2.9, 0);
+        particleRoot.add(mesh);
+        mgBerries.push({ mesh, speed: 1.65 + Math.random() * 0.7, points: isGolden ? 2 : 1 });
+      }
+
+      for (let i = mgBerries.length - 1; i >= 0; i--) {
+        const b = mgBerries[i];
+        b.mesh.position.y -= b.speed * dt;
+        b.mesh.rotation.y += dt * 3;
+        if (b.mesh.position.y < 1.15 && b.mesh.position.y > 0.1 && Math.abs(b.mesh.position.x - mgPlayerX) < 0.62) {
+          mgScore += b.points;
+          sfxPet();
+          spawnFloatBurst(0xffd426, 4);
+          particleRoot.remove(b.mesh);
+          mgBerries.splice(i, 1);
+        } else if (b.mesh.position.y < -0.1) {
+          particleRoot.remove(b.mesh);
+          mgBerries.splice(i, 1);
+        }
+      }
+      updateMiniGameHUD();
+    }
+
+    /* =========================================================================
+       6. CINÉMATIQUE D'ÉVOLUTION EN 4 TEMPS (~4,6 s)
+       ========================================================================= */
+    function predictAdultSpecies() {
+      if (petState.careMistakes <= 1) {
+        return petState.discipline > 70 ? 'raichu_alola' : 'ronflex';
+      } else if (petState.careMistakes <= 4) {
+        return 'ectoplasma';
+      }
+      return 'tenefix';
+    }
+
+    function getNextSpeciesForStage() {
+      if (petState.speciesId === 'oeuf') return 'pichu';
+      if (petState.speciesId === 'pichu') return 'pikachu';
+      if (petState.speciesId === 'pikachu') {
+        return petState.careMistakes <= 2 ? 'raichu_sage' : 'mimiqui';
+      }
+      if (petState.speciesId === 'raichu_sage' || petState.speciesId === 'mimiqui') {
+        return predictAdultSpecies();
+      }
+      return null;
+    }
+
+    function startEvolutionCinematic(targetSpeciesId) {
+      if (isEvolving || !targetSpeciesId) return;
+      if (isMiniGameActive) stopMiniGame(false);
+
+      isEvolving = true;
+      evoTime = 0;
+      evoTargetSpecies = targetSpeciesId;
+      camState.locked = true;
+      camState.targetTheta = 0.15;
+      camState.targetPhi = 1.2;
+      camState.targetRadius = 3.5;
+
+      const banner = document.getElementById('evo-banner');
+      const phaseLbl = document.getElementById('evo-phase-label');
+      const title = document.getElementById('evo-title');
+      if (banner) banner.classList.add('is-active');
+      if (phaseLbl) phaseLbl.textContent = `Phase 1 · Alarme & Cadrage`;
+      if (title) title.textContent = `Quoi ? ${SPECIES_DB[petState.speciesId].name} évolue !`;
+
+      sfxEvoStart();
+      setTimeout(() => { if (isEvolving) sfxEvoSweep(); }, 1000);
+    }
+
+    function stepEvolutionCinematic(dt) {
+      evoTime += dt;
+      const phaseLbl = document.getElementById('evo-phase-label');
+      const title = document.getElementById('evo-title');
+      if (!petRoot || !auraRing || !evoSphere || !evoLight) {
+        if (evoTime >= 4.6) {
+          isEvolving = false;
+          if (evoTargetSpecies) {
+            petState.speciesId = evoTargetSpecies;
+            petState.stage = SPECIES_DB[evoTargetSpecies].stage;
+            if (!petState.unlockedSpecies.includes(evoTargetSpecies)) {
+              petState.unlockedSpecies.push(evoTargetSpecies);
+            }
+          }
+          const banner = document.getElementById('evo-banner');
+          if (banner) banner.classList.remove('is-active');
+          scheduleSave();
+          renderUI();
+        }
+        return;
+      }
+
+      if (evoTime < 1.0) {
+        // Temps 1 : Alarme et cadrage
+        petRoot.scale.setScalar(1 + Math.sin(evoTime * 22) * 0.04);
+      } else if (evoTime < 2.5) {
+        // Temps 2 : Lévitation & anneau d'énergie
+        if (phaseLbl) phaseLbl.textContent = `Phase 2 · Accumulation d'énergie`;
+        const p = (evoTime - 1.0) / 1.5;
+        petRoot.position.y = p * 0.55;
+        petRoot.rotation.y += dt * (4 + p * 18);
+        auraRing.material.opacity = 0.85;
+        auraRing.position.y = 0.25 + p * 0.8;
+        auraRing.scale.setScalar(0.8 + p * 0.45);
+        evoLight.intensity = p * 3.5;
+        if (Math.random() < 0.35) spawnFloatBurst(0x38d9ff, 1);
+      } else if (evoTime < 3.2) {
+        // Temps 3 : Flash blanc & substitution de modèle avec rebond élastique
+        if (phaseLbl) phaseLbl.textContent = `Phase 3 · Métamorphose`;
+        const p = (evoTime - 2.5) / 0.7;
+        if (evoTargetSpecies && petState.speciesId !== evoTargetSpecies && p > 0.25) {
+          petState.speciesId = evoTargetSpecies;
+          petState.stage = SPECIES_DB[evoTargetSpecies].stage;
+          if (!petState.unlockedSpecies.includes(evoTargetSpecies)) {
+            petState.unlockedSpecies.push(evoTargetSpecies);
+          }
+          buildPokemonModel(evoTargetSpecies);
+          sfxEvoFanfare();
+          spawnConfettiBurst();
+          if (title) title.textContent = `Félicitations ! Voici ${SPECIES_DB[evoTargetSpecies].name} !`;
+        }
+        const flash = Math.sin(p * Math.PI);
+        evoSphere.material.opacity = flash * 0.92;
+        evoSphere.scale.setScalar(0.9 + flash * 1.3);
+        evoLight.intensity = 6 * flash;
+        auraRing.material.opacity = Math.max(0, 0.8 - p);
+
+        // Rebond élastique scale 0.1 -> 1.0
+        const bounce = p < 0.3 ? 0.1 : Math.min(1.0, 0.1 + Math.sin(((p - 0.3) / 0.7) * Math.PI * 0.65) * 1.08);
+        petRoot.scale.setScalar(bounce);
+        petRoot.position.y = Math.max(0, (1 - p) * 0.45);
+      } else if (evoTime < 4.6) {
+        // Temps 4 : Célébration
+        if (phaseLbl) phaseLbl.textContent = `Phase 4 · Célébration`;
+        evoSphere.material.opacity = 0;
+        evoLight.intensity = 0;
+        auraRing.material.opacity = 0;
+        petRoot.scale.setScalar(1);
+        petRoot.position.y = Math.abs(Math.sin((evoTime - 3.2) * 8)) * 0.25;
+        petRoot.rotation.y += dt * 1.5;
+      } else {
+        // Fin
+        isEvolving = false;
+        camState.locked = false;
+        camState.targetTheta = camState.defaultTheta;
+        camState.targetPhi = camState.defaultPhi;
+        camState.targetRadius = camState.defaultRadius;
+        petRoot.position.y = 0;
+        petRoot.rotation.y = 0;
+        petRoot.scale.setScalar(1);
+        const banner = document.getElementById('evo-banner');
+        if (banner) banner.classList.remove('is-active');
+        showSpeech(`Votre partenaire est maintenant un ${SPECIES_DB[petState.speciesId].name} !`);
+        scheduleSave();
+        renderUI();
+      }
+    }
+
+    /* =========================================================================
+       7. BOUCLE PRINCIPALE DE SIMULATION & D'ANIMATION 3D
+       ========================================================================= */
+    let lastFrameTime = performance.now();
+    let simAccumulator = 0;
+
+    function animateLoop(now) {
+      requestAnimationFrame(animateLoop);
+      const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+      lastFrameTime = now;
+
+      // Simulation logique (1 tick/sec * timeScale)
+      if (!isEvolving) {
+        simAccumulator += dt * petState.timeScale;
+        if (simAccumulator >= 1.0) {
+          const steps = Math.floor(simAccumulator);
+          simAccumulator -= steps;
+          stepSimulation(steps);
+        }
+      }
+
+      // Mise à jour Cinématique ou Mini-Jeu ou Idle Pokémon
+      if (isEvolving) {
+        stepEvolutionCinematic(dt);
+      } else if (isMiniGameActive) {
+        stepMiniGame(dt);
+      } else {
+        animatePokemonPose(now / 1000, dt);
+      }
+
+      // Animation des particules & accessoires contextuels
+      stepParticlesAndProps(dt);
+
+      // Caméra orbitale amortie
+      if (camera) {
+        camState.theta += (camState.targetTheta - camState.theta) * Math.min(1, dt * 8);
+        camState.phi += (camState.targetPhi - camState.phi) * Math.min(1, dt * 8);
+        camState.radius += (camState.targetRadius - camState.radius) * Math.min(1, dt * 8);
+
+        const sinPhi = Math.sin(camState.phi);
+        camera.position.set(
+          camState.radius * sinPhi * Math.sin(camState.theta),
+          camState.radius * Math.cos(camState.phi) + camState.targetY,
+          camState.radius * sinPhi * Math.cos(camState.theta)
+        );
+        camera.lookAt(0, camState.targetY, 0);
+      }
+
+      if (renderer && scene && camera) {
+        renderer.render(scene, camera);
+      }
+    }
+
+    function animatePokemonPose(t, dt) {
+      if (!petRig.root) return;
+
+      if (animBounceTime > 0) {
+        animBounceTime = Math.max(0, animBounceTime - dt);
+      }
+
+      // Réinitialisation douce
+      let yOffset = 0;
+      let rotY = 0;
+      let scaleY = 1;
+
+      if (petState.speciesId === 'oeuf') {
+        const wobble = petState.ageMinutes > 1.2 ? Math.sin(t * 14) * 0.14 : Math.sin(t * 2.5) * 0.04;
+        if (petRig.head) petRig.head.rotation.z = wobble;
+        if (petRig.cracks.length > 0) {
+          petRig.cracks[0].opacity = petState.ageMinutes > 1.3 ? 0.5 + Math.sin(t * 8) * 0.4 : 0;
+        }
+      } else if (petState.isSleeping) {
+        yOffset = 0.02;
+        scaleY = 0.94 + Math.sin(t * 2) * 0.03;
+        if (petRig.head) petRig.head.rotation.x = 0.25;
+      } else if (petState.isSick) {
+        petRoot.position.x = Math.sin(t * 28) * 0.03;
+        if (petRig.head) petRig.head.rotation.z = Math.sin(t * 6) * 0.12;
+      } else if (animBounceTime > 0 && animBounceKind === 'happy') {
+        yOffset = Math.abs(Math.sin(t * 12)) * 0.32;
+        rotY = Math.sin(t * 6) * 0.25;
+      } else if (animBounceTime > 0 && animBounceKind === 'eat') {
+        yOffset = Math.abs(Math.sin(t * 14)) * 0.1;
+        if (petRig.head) petRig.head.rotation.x = Math.sin(t * 14) * 0.22;
+      } else {
+        // Idle spécifique par espèce
+        if (petState.speciesId === 'raichu_alola' || petState.speciesId === 'ectoplasma') {
+          yOffset = 0.18 + Math.sin(t * 2.8) * 0.1;
+        } else if (petState.speciesId === 'pichu') {
+          yOffset = Math.abs(Math.sin(t * 4.5)) * 0.1;
+        } else {
+          scaleY = 1 + Math.sin(t * 3.2) * 0.03;
+        }
+        if (petRig.head) {
+          petRig.head.rotation.x = Math.sin(t * 1.6) * 0.05;
+          petRig.head.rotation.z = petState.speciesId === 'mimiqui' ? 0.22 + Math.sin(t * 2) * 0.05 : Math.sin(t * 1.2) * 0.04;
+        }
+        if (petRig.leftEar) petRig.leftEar.rotation.x = Math.sin(t * 4) * 0.06;
+        if (petRig.rightEar) petRig.rightEar.rotation.x = -Math.sin(t * 4) * 0.06;
+        if (petRig.tail) petRig.tail.rotation.y = Math.sin(t * 3.5) * 0.15;
+      }
+
+      if (!petState.isSick && !isMiniGameActive) petRoot.position.x = 0;
+      petRoot.position.y = yOffset;
+      petRoot.rotation.y = rotY;
+      petRoot.scale.set(1, scaleY, 1);
+    }
+
+    function stepParticlesAndProps(dt) {
+      if (activePropTimer > 0 && currentPropType && currentPropType !== 'cushion' && propRoot) {
+        activePropTimer -= dt;
+        if (currentPropType === 'broom' && propRoot.children[0]) {
+          propRoot.children[0].position.x = Math.sin(activePropTimer * 10) * 0.8;
+        }
+        if (activePropTimer <= 0) {
+          disposeHierarchy(propRoot);
+          currentPropType = null;
+        }
+      }
+
+      if (!particleRoot) return;
+
+      for (let i = floatParticles.length - 1; i >= 0; i--) {
+        const p = floatParticles[i];
+        p.life -= dt;
+        p.mesh.position.y += p.vy * dt;
+        p.mesh.position.x += p.vx * dt;
+        p.mesh.rotation.y += dt * 4;
+        p.mesh.scale.setScalar(Math.max(0.01, p.life));
+        if (p.life <= 0) {
+          particleRoot.remove(p.mesh);
+          floatParticles.splice(i, 1);
+        }
+      }
+
+      for (let i = confettiParticles.length - 1; i >= 0; i--) {
+        const c = confettiParticles[i];
+        c.life -= dt;
+        c.vy -= 4.2 * dt;
+        c.mesh.position.x += c.vx * dt;
+        c.mesh.position.y += c.vy * dt;
+        c.mesh.position.z += c.vz * dt;
+        c.mesh.rotation.x += dt * 5;
+        c.mesh.rotation.y += dt * 4;
+        if (c.life <= 0 || c.mesh.position.y < 0) {
+          particleRoot.remove(c.mesh);
+          confettiParticles.splice(i, 1);
+        }
+      }
+    }
+
+    /* =========================================================================
+       8. LOGIQUE DU JEU (SOINS, ERREURS, ÉVOLUTION AUTOMATIQUE)
+       ========================================================================= */
+    function stepSimulation(seconds) {
+      const mins = seconds / 60;
+      petState.ageMinutes += mins;
+
+      if (petState.speciesId !== 'oeuf') {
+        if (petState.isSleeping) {
+          petState.energy = Math.min(100, petState.energy + mins * 8);
+          petState.hunger = Math.max(0, petState.hunger - mins * 0.7);
+          if (petState.energy >= 99) {
+            petState.isSleeping = false;
+            petState.lightsOn = true;
+            applyLightingState();
+            showSpeech(`Bien reposé ! Prêt pour une nouvelle journée !`);
+          }
+        } else {
+          petState.hunger = Math.max(0, petState.hunger - mins * 1.4);
+          petState.happiness = Math.max(0, petState.happiness - mins * 1.1);
+          petState.energy = Math.max(0, petState.energy - mins * 0.9);
+
+          // Apparition aléatoire de saletés
+          if (petState.poopCount < 4 && Math.random() < mins * 0.08) {
+            petState.poopCount += 1;
+            syncPoopMeshes();
+            showSpeech(`Oups ! Il faut nettoyer l'habitat.`);
+          }
+
+          // Maladie si trop sale ou très affamé
+          if (!petState.isSick && (petState.poopCount >= 3 || petState.hunger <= 8)) {
+            petState.isSick = true;
+            petState.careMistakes += 1;
+            showSpeech(`Votre Pokémon est tombé malade ! Donnez-lui une Potion.`);
+            sfxAlert();
+          }
+
+          // Appel d'attention (besoin réel ou caprice)
+          if (!petState.attentionCall && (petState.hunger < 30 || petState.happiness < 30 || Math.random() < mins * 0.05)) {
+            petState.attentionCall = true;
+            petState.attentionTimer = 180; // 3 min avant erreur de soin
+            sfxAlert();
+          }
+
+          if (petState.attentionCall) {
+            petState.attentionTimer -= seconds;
+            if (petState.attentionTimer <= 0) {
+              petState.attentionCall = false;
+              petState.careMistakes += 1;
+              showSpeech(`Appel ignoré... (+1 erreur de soin)`);
+            }
+          }
+        }
+      }
+
+      // Vérification des seuils d'âge pour l'évolution automatique
+      const curSpec = SPECIES_DB[petState.speciesId];
+      if (curSpec && curSpec.nextThresholdMin !== null && petState.ageMinutes >= curSpec.nextThresholdMin) {
+        const nextId = getNextSpeciesForStage();
+        if (nextId) {
+          startEvolutionCinematic(nextId);
+        }
+      }
+
+      renderUI();
+    }
+
+    function showSpeech(msg) {
+      const el = document.getElementById('speech-bubble');
+      if (el) el.textContent = msg;
+      clearTimeout(speechTimeout);
+      speechTimeout = setTimeout(() => {
+        if (el) el.textContent = `Tapez sur votre Pokémon pour le caresser !`;
+      }, 4500);
+    }
+
+    /* Actions de soin */
+    function petPokemon() {
+      if (isEvolving) return;
+      animBounceKind = 'happy';
+      animBounceTime = 1.1;
+      petState.happiness = Math.min(100, petState.happiness + 6);
+      sfxPet();
+      spawnFloatBurst(0xff5aa5, 7);
+      showSpeech(`${SPECIES_DB[petState.speciesId].name} adore vos caresses ! (+6% Joie)`);
+      scheduleSave();
+      renderUI();
+    }
+
+    function toggleFoodDrawer(forceState) {
+      const drawer = document.getElementById('food-drawer');
+      if (!drawer) return;
+      const open = typeof forceState === 'boolean' ? forceState : !drawer.classList.contains('is-open');
+      drawer.classList.toggle('is-open', open);
+      sfxClick();
+    }
+
+    function feedPet(type) {
+      if (isEvolving) return;
+      if (petState.speciesId === 'oeuf') {
+        showSpeech(`Un œuf ne mange pas encore de Baies !`);
+        sfxCancel();
+        return;
+      }
+      if (petState.isSleeping) {
+        showSpeech(`Chut ! Votre compagnon dort.`);
+        sfxCancel();
+        return;
+      }
+      toggleFoodDrawer(false);
+      spawnContextProp(type);
+      animBounceKind = 'eat';
+      animBounceTime = 1.4;
+      sfxEat();
+
+      if (type === 'oran') {
+        petState.hunger = Math.min(100, petState.hunger + 26);
+        petState.happiness = Math.min(100, petState.happiness + 6);
+        spawnFloatBurst(0x0096cc, 6);
+        showSpeech(`Miam ! La Baie Oran restaure l'appétit (+26% Faim).`);
+      } else {
+        petState.hunger = Math.min(100, petState.hunger + 12);
+        petState.happiness = Math.min(100, petState.happiness + 24);
+        spawnFloatBurst(0xf080c0, 7);
+        showSpeech(`Délicieux ! Le Poké-Puff le rend rayonnant (+24% Joie).`);
+      }
+      if (petState.attentionCall && petState.hunger >= 50) petState.attentionCall = false;
+      scheduleSave();
+      renderUI();
+    }
+
+    function cleanRoom() {
+      if (isEvolving) return;
+      spawnContextProp('broom');
+      sfxClean();
+      if (petState.poopCount > 0) {
+        petState.poopCount = 0;
+        syncPoopMeshes();
+        petState.happiness = Math.min(100, petState.happiness + 10);
+        spawnFloatBurst(0x45d68a, 8);
+        showSpeech(`Tout est propre et étincelant ! (+10% Joie)`);
+      } else {
+        showSpeech(`Coup de balai préventif ! L'habitat est impeccable.`);
+      }
+      scheduleSave();
+      renderUI();
+    }
+
+    function healPet() {
+      if (isEvolving) return;
+      spawnContextProp('potion');
+      sfxHeal();
+      if (petState.isSick) {
+        petState.isSick = false;
+        petState.happiness = Math.min(100, petState.happiness + 12);
+        spawnFloatBurst(0x38d9ff, 10);
+        showSpeech(`La Potion fait effet ! Votre Pokémon est guéri !`);
+      } else {
+        petState.energy = Math.min(100, petState.energy + 8);
+        spawnFloatBurst(0x38d9ff, 5);
+        showSpeech(`Soin préventif administré (+8% Énergie).`);
+      }
+      scheduleSave();
+      renderUI();
+    }
+
+    function toggleLights() {
+      if (isEvolving) return;
+      petState.lightsOn = !petState.lightsOn;
+      if (petState.speciesId !== 'oeuf') {
+        petState.isSleeping = !petState.lightsOn;
+      }
+      applyLightingState();
+      sfxClick();
+      showSpeech(petState.lightsOn ? `Bonjour ! Lumière allumée.` : `Bonne nuit ! Mode sommeil activé.`);
+      scheduleSave();
+      renderUI();
+    }
+
+    function trainPet() {
+      if (isEvolving) return;
+      if (petState.speciesId === 'oeuf') {
+        showSpeech(`Attendez l'éclosion pour commencer le dressage !`);
+        sfxCancel();
+        return;
+      }
+      if (petState.isSleeping) {
+        showSpeech(`Réveillez votre partenaire avant l'entraînement.`);
+        sfxCancel();
+        return;
+      }
+      animBounceKind = 'happy';
+      animBounceTime = 1.0;
+      petState.discipline = Math.min(100, petState.discipline + 14);
+      petState.energy = Math.max(0, petState.energy - 5);
+      if (petState.attentionCall) {
+        petState.attentionCall = false;
+        showSpeech(`Appel géré avec brio ! (+14% Discipline)`);
+      } else {
+        showSpeech(`Séance de dressage réussie ! (+14% Discipline)`);
+      }
+      sfxHeal();
+      spawnFloatBurst(0x7c52aa, 7);
+      scheduleSave();
+      renderUI();
+    }
+
+    /* =========================================================================
+       9. CONTRÔLES BOÎTIER (A / B / C), MODES & LABO 3D
+       ========================================================================= */
+    function selectMenuIndex(idx, executeNow) {
+      petState.selectedMenu = (idx + MENU_ITEMS.length) % MENU_ITEMS.length;
+      sfxClick();
+      renderLCDMenu();
+      if (executeNow) {
+        executeSelectedMenu();
+      }
+    }
+
+    function pressButtonA() {
+      selectMenuIndex(petState.selectedMenu + 1, false);
+    }
+
+    function pressButtonB() {
+      executeSelectedMenu();
+    }
+
+    function pressButtonC() {
+      const drawer = document.getElementById('food-drawer');
+      if (drawer && drawer.classList.contains('is-open')) {
+        toggleFoodDrawer(false);
+      } else if (isMiniGameActive) {
+        stopMiniGame(false);
+      } else {
+        petPokemon();
+      }
+    }
+
+    function executeSelectedMenu() {
+      const action = MENU_ITEMS[petState.selectedMenu].id;
+      if (action === 'feed') toggleFoodDrawer(true);
+      else if (action === 'play') startMiniGame();
+      else if (action === 'clean') cleanRoom();
+      else if (action === 'heal') healPet();
+      else if (action === 'light') toggleLights();
+      else if (action === 'train') trainPet();
+    }
+
+    function setDisplayMode(mode) {
+      petState.displayMode = mode;
+      const shell = document.getElementById('console-shell');
+      const b1 = document.getElementById('btn-mode-handheld');
+      const b2 = document.getElementById('btn-mode-diorama');
+      if (shell) shell.classList.toggle('is-diorama', mode === 'diorama');
+      if (b1) b1.setAttribute('aria-pressed', mode === 'handheld' ? 'true' : 'false');
+      if (b2) b2.setAttribute('aria-pressed', mode === 'diorama' ? 'true' : 'false');
+      sfxClick();
+      setTimeout(handleResize, 60);
+      scheduleSave();
+    }
+
+    function setShellTheme(theme) {
+      petState.shellTheme = theme;
+      const rootStyle = document.documentElement.style;
+      rootStyle.setProperty('--shell-active', `var(--shell-${theme})`);
+      rootStyle.setProperty('--shell-active-edge', `var(--shell-${theme}-edge)`);
+      ['rose', 'sky', 'grape', 'gold'].forEach((t) => {
+        const btn = document.getElementById(`swatch-${t}`);
+        if (btn) btn.setAttribute('aria-pressed', t === theme ? 'true' : 'false');
+      });
+      sfxClick();
+      scheduleSave();
+    }
+
+    function toggleSound() {
+      petState.soundEnabled = !petState.soundEnabled;
+      const btn = document.getElementById('btn-sound-toggle');
+      const icon = document.getElementById('icon-sound');
+      if (btn) btn.setAttribute('aria-pressed', petState.soundEnabled ? 'true' : 'false');
+      if (icon) {
+        icon.setAttribute('data-lucide', petState.soundEnabled ? 'volume-2' : 'volume-x');
+        if (window.lucide) lucide.createIcons();
+      }
+      if (petState.soundEnabled) sfxClick();
+      scheduleSave();
+    }
+
+    function setTimeScale(scale) {
+      petState.timeScale = scale;
+      [1, 15, 60].forEach((s) => {
+        const b = document.getElementById(`speed-${s}`);
+        if (b) b.setAttribute('aria-pressed', s === scale ? 'true' : 'false');
+      });
+      const badge = document.getElementById('speed-badge');
+      if (badge) badge.textContent = `Vitesse ×${scale}`;
+      sfxClick();
+      scheduleSave();
+    }
+
+    function triggerManualEvolution() {
+      const nextId = getNextSpeciesForStage();
+      if (!nextId) {
+        showSpeech(`Stade Adulte atteint ! Utilisez l'Arbre pour tester d'autres formes.`);
+        sfxCancel();
+        return;
+      }
+      startEvolutionCinematic(nextId);
+    }
+
+    function previewSpecies(speciesId) {
+      if (isEvolving || !SPECIES_DB[speciesId]) return;
+      petState.speciesId = speciesId;
+      petState.stage = SPECIES_DB[speciesId].stage;
+      if (!petState.unlockedSpecies.includes(speciesId)) {
+        petState.unlockedSpecies.push(speciesId);
+      }
+      buildPokemonModel(speciesId);
+      sfxPet();
+      spawnFloatBurst(0xffd426, 8);
+      showSpeech(`Aperçu 3D : ${SPECIES_DB[speciesId].name} !`);
+      scheduleSave();
+      renderUI();
+    }
+
+    function updateNickname(val) {
+      petState.nickname = (val || '').trim() || `Pika-Copain`;
+      scheduleSave();
+      renderUI();
+    }
+
+    function debugAddPoop() {
+      petState.poopCount = Math.min(4, petState.poopCount + 1);
+      syncPoopMeshes();
+      sfxClick();
+      renderUI();
+    }
+
+    function debugToggleSick() {
+      petState.isSick = !petState.isSick;
+      if (petState.isSick) {
+        petState.careMistakes += 1;
+        sfxAlert();
+      } else {
+        sfxHeal();
+      }
+      renderUI();
+    }
+
+    function debugTriggerAttention() {
+      petState.attentionCall = true;
+      petState.attentionTimer = 180;
+      sfxAlert();
+      showSpeech(`Appel d'attention déclenché !`);
+      renderUI();
+    }
+
+    function resetPetInline(btn) {
+      if (btn.dataset.armed !== 'true') {
+        btn.dataset.armed = 'true';
+        btn.textContent = `Confirmer réinit. ?`;
+        setTimeout(() => {
+          btn.dataset.armed = 'false';
+          btn.textContent = `Réinitialiser`;
+        }, 3500);
+        return;
+      }
+      btn.dataset.armed = 'false';
+      btn.textContent = `Réinitialiser`;
+      petState = Object.assign({}, DEFAULT_STATE, {
+        displayMode: petState.displayMode,
+        shellTheme: petState.shellTheme,
+        soundEnabled: petState.soundEnabled,
+        unlockedSpecies: ['oeuf'],
+        lastSavedAt: Date.now()
+      });
+      const nickInput = document.getElementById('pet-nickname-input');
+      if (nickInput) nickInput.value = petState.nickname;
+      buildPokemonModel('oeuf');
+      syncPoopMeshes();
+      applyLightingState();
+      setTimeScale(1);
+      sfxClean();
+      showSpeech(`Nouvel œuf Pokémon déposé sur le nid !`);
+      scheduleSave();
+      renderUI();
+    }
+
+    /* =========================================================================
+       10. RENDU INTERFACE (DOM)
+       ========================================================================= */
+    function renderLCDMenu() {
+      for (let i = 0; i < MENU_ITEMS.length; i++) {
+        const el = document.getElementById(`lcd-${i}`);
+        if (!el) continue;
+        el.classList.toggle('is-selected', i === petState.selectedMenu);
+        const isAlert = (i === 2 && petState.poopCount > 0) ||
+                        (i === 3 && petState.isSick) ||
+                        (i === 5 && petState.attentionCall);
+        el.classList.toggle('is-alert', isAlert && i !== petState.selectedMenu);
+      }
+    }
+
+    function formatAge(mins) {
+      if (mins < 60) return `${Math.floor(mins)} min`;
+      const h = Math.floor(mins / 60);
+      const m = Math.floor(mins % 60);
+      return `${h} h ${m < 10 ? '0' : ''}${m}`;
+    }
+
+    function renderEvolutionTree() {
+      const growthWrap = document.getElementById('growth-pills');
+      const adultWrap = document.getElementById('adult-matrix');
+      const predId = predictAdultSpecies();
+
+      const predTag = document.getElementById('predicted-path-tag');
+      if (predTag) predTag.textContent = `Trajectoire : ${SPECIES_DB[predId].name}`;
+
+      if (growthWrap) {
+        growthWrap.innerHTML = GROWTH_ORDER.map((id) => {
+          const sp = SPECIES_DB[id];
+          const isCur = petState.speciesId === id;
+          return `<button type="button" class="chip-btn" aria-pressed="${isCur}" onclick="previewSpecies('${id}')">${sp.name}</button>`;
+        }).join('');
+      }
+
+      if (adultWrap) {
+        adultWrap.innerHTML = ADULT_ORDER.map((id) => {
+          const sp = SPECIES_DB[id];
+          const isCur = petState.speciesId === id;
+          const isPred = predId === id;
+          const unlocked = petState.unlockedSpecies.includes(id);
+          return `
+            <button type="button" class="evo-node ${isCur ? 'is-current' : isPred ? 'is-predicted' : ''}" onclick="previewSpecies('${id}')">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:4px;">
+                <strong>${sp.name}</strong>
+                <span class="label-caps" style="font-size:0.65rem;">${unlocked ? 'Découvert' : 'Test 3D'}</span>
+              </div>
+              <span style="font-size:0.78rem; color: var(--on-surface-variant);">${sp.rule}</span>
+            </button>
+          `;
+        }).join('');
+      }
+    }
+
+    function renderUI() {
+      const sp = SPECIES_DB[petState.speciesId] || SPECIES_DB.oeuf;
+      const setText = (id, txt) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = txt;
+      };
+
+      setText('hud-species-label', `${petState.nickname} (${sp.name})`);
+      setText('hud-stage-label', sp.stageLabel.toUpperCase());
+      setText('card-species-name', `${petState.nickname} — ${sp.name}`);
+      setText('card-stage-badge', `Stade : ${sp.stageLabel}`);
+      setText('card-type-tag', sp.type);
+      setText('card-age-value', formatAge(petState.ageMinutes));
+      setText('card-species-desc', sp.desc);
+      setText('pokedex-count', `${petState.unlockedSpecies.length} / 9`);
+
+      const setBar = (valId, barId, val) => {
+        const v = Math.round(val);
+        setText(valId, `${v} %`);
+        const b = document.getElementById(barId);
+        if (b) b.style.width = `${v}%`;
+      };
+      setBar('val-hunger', 'bar-hunger', petState.hunger);
+      setBar('val-happiness', 'bar-happiness', petState.happiness);
+      setBar('val-energy', 'bar-energy', petState.energy);
+      setBar('val-discipline', 'bar-discipline', petState.discipline);
+
+      setText('kpi-mistakes', String(petState.careMistakes));
+      setText('kpi-poop', String(petState.poopCount));
+      setText('kpi-health', petState.isSick ? `Malade !` : petState.isSleeping ? `Dort (Zzz)` : `En forme`);
+
+      const attPill = document.getElementById('hud-attention-pill');
+      if (attPill) attPill.style.display = petState.attentionCall ? 'inline-flex' : 'none';
+
+      // Mise en évidence des boutons tactiles si besoin urgent
+      const markNeeded = (id, cond) => {
+        const b = document.getElementById(id);
+        if (b) b.classList.toggle('is-needed', Boolean(cond));
+      };
+      markNeeded('care-btn-feed', petState.hunger < 35);
+      markNeeded('care-btn-clean', petState.poopCount > 0);
+      markNeeded('care-btn-heal', petState.isSick);
+      markNeeded('care-btn-train', petState.attentionCall);
+
+      const lightLbl = document.getElementById('care-light-label');
+      if (lightLbl) lightLbl.textContent = petState.lightsOn ? `Nuit / Dodo` : `Jour / Éveil`;
+
+      renderLCDMenu();
+      renderEvolutionTree();
+    }
+
+    /* =========================================================================
+       11. PERSISTANCE NOTEBOOKAPPAPI & RATTRAPAGE HORS LIGNE
+       ========================================================================= */
+    function scheduleSave() {
+      if (!window.notebookAppApi || typeof window.notebookAppApi.setAppState !== 'function') return;
+      clearTimeout(saveDebounceTimer);
+      saveDebounceTimer = setTimeout(() => {
+        petState.lastSavedAt = Date.now();
+        window.notebookAppApi.setAppState(petState).catch(() => {});
+      }, 300);
+    }
+
+    async function bootApplication() {
+      initThreeScene();
+
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === 'function') {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && typeof saved === 'object') {
+            petState = Object.assign({}, DEFAULT_STATE, saved);
+            if (!SPECIES_DB[petState.speciesId]) petState.speciesId = 'oeuf';
+            if (!Array.isArray(petState.unlockedSpecies)) petState.unlockedSpecies = [petState.speciesId];
+
+            // Rattrapage hors-ligne (plafonné pour préserver le plaisir de jeu)
+            const elapsedSec = Math.min(3600 * 4, Math.max(0, Math.floor((Date.now() - (petState.lastSavedAt || Date.now())) / 1000)));
+            if (elapsedSec > 10) {
+              stepSimulation(elapsedSec);
+            }
+          }
+        }
+      } catch (e) {
+        // Repli silencieux sur l'état initial
+      }
+
+      const nickInput = document.getElementById('pet-nickname-input');
+      if (nickInput) nickInput.value = petState.nickname;
+
+      setDisplayMode(petState.displayMode);
+      setShellTheme(petState.shellTheme);
+      setTimeScale(petState.timeScale);
+
+      buildPokemonModel(petState.speciesId);
+      applyLightingState();
+      syncPoopMeshes();
+      renderUI();
+      if (window.lucide) lucide.createIcons();
+
+      requestAnimationFrame(animateLoop);
+
+      // Raccourcis clavier (←/→, Entrée, Échap)
+      document.addEventListener('keydown', (e) => {
+        if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+        if (e.key === 'ArrowRight') {
+          if (isMiniGameActive) setMiniGameMove(1);
+          else selectMenuIndex(petState.selectedMenu + 1, false);
+        } else if (e.key === 'ArrowLeft') {
+          if (isMiniGameActive) setMiniGameMove(-1);
+          else selectMenuIndex(petState.selectedMenu - 1, false);
+        } else if (e.key === 'Enter') {
+          pressButtonB();
+        } else if (e.key === 'Escape') {
+          pressButtonC();
+        }
+      });
+
+      document.addEventListener('keyup', (e) => {
+        if (isMiniGameActive && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
+          setMiniGameMove(0);
+        }
+      });
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === 'function') {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', bootApplication);
+  </script>
+</body>
+</html>

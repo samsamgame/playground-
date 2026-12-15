@@ -1,0 +1,3799 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="tool">
+  <meta name="design-style" content="aurora">
+  <title>Monopoly 3D — Édition Officielle Interactive</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+
+      /* Page and surfaces: deep oceanic slate steps */
+      --background: #0c1214;
+      --surface-container-low: #111a1e;
+      --surface-container: #152024;
+      --surface-container-high: #1c2a30;
+
+      /* Text */
+      --on-surface: #edf3f5;
+      --on-surface-variant: #94a8b0;
+
+      /* Borders */
+      --outline: #38515c;
+      --outline-variant: #213138;
+
+      /* Accents */
+      --primary: #63c7d6;
+      --on-primary: #081214;
+      --primary-container: #163840;
+      --on-primary-container: #c7f0f7;
+      --secondary: #5d7882;
+      --tertiary: #87d69b;
+      --error: #f27474;
+      --on-error: #1a0606;
+
+      /* Data series */
+      --data-1: #63c7d6;
+      --data-2: #87d69b;
+      --data-3: #e8b954;
+      --data-4: #f08c70;
+      --data-context: #415861;
+
+      /* Semantic */
+      --positive: #87d69b;
+      --warning: #e8b954;
+      --focus: #63c7d6;
+
+      /* Monopoly group & card tokens */
+      --grp-brown: #8b4513;
+      --grp-lightblue: #6cc2e6;
+      --grp-pink: #d94c9a;
+      --grp-orange: #f08428;
+      --grp-red: #dc3535;
+      --grp-yellow: #eab308;
+      --grp-green: #1e9e5a;
+      --grp-darkblue: #2146a8;
+      --grp-station: #7d8f99;
+      --grp-utility: #b8a35c;
+      --chance-accent: #f08428;
+      --caisse-accent: #63c7d6;
+      --house-green: #22a85b;
+      --hotel-red: #dc3535;
+      --backdrop-scrim: rgba(8, 12, 14, 0.78);
+      --hud-glass: rgba(17, 26, 30, 0.88);
+      --hud-glass-strong: rgba(12, 18, 20, 0.94);
+
+      /* Fonts */
+      --font-headline: 'Instrument Sans', sans-serif;
+      --font-body: 'Plus Jakarta Sans', sans-serif;
+      --font-label: 'Geist Mono', monospace;
+
+      /* Type scale (Focused Tool) */
+      --display-size: clamp(1.4rem, 1.1rem + 1vw, 1.9rem);
+      --headline-size: clamp(1.125rem, 1rem + 0.45vw, 1.375rem);
+      --subhead-size: clamp(0.95rem, 0.9rem + 0.25vw, 1.1rem);
+      --body-size: clamp(0.875rem, 0.85rem + 0.15vw, 0.95rem);
+      --label-size: 0.75rem;
+
+      /* Shape */
+      --rounded: 0.5rem;
+      --rounded-lg: 0.75rem;
+      --rounded-full: 9999px;
+
+      /* Spacing scale */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+
+      /* Style effects */
+      --hairline: 1px solid var(--outline-variant);
+      --hairline-strong: 1px solid var(--outline);
+      --panel-gradient: linear-gradient(180deg, #162226 0%, #111a1e 100%);
+      --heading-tracking: -0.025em;
+      --label-tracking: 0.06em;
+      --sage-tint: color-mix(in srgb, var(--tertiary) 14%, transparent);
+      --cyan-tint: color-mix(in srgb, var(--primary) 14%, transparent);
+      --warn-tint: color-mix(in srgb, var(--warning) 16%, transparent);
+      --err-tint: color-mix(in srgb, var(--error) 16%, transparent);
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.45;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    header { position: static !important; }
+    button, input, select { font-family: inherit; }
+
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Fullscreen Mobile-First Game Shell */
+    .game-shell {
+      position: relative;
+      width: 100%;
+      height: 100dvh;
+      min-height: 540px;
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      overflow: hidden;
+      background: var(--background);
+    }
+
+    /* 3D Canvas Layer */
+    #board-stage {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      min-height: 400px;
+      z-index: 1;
+      touch-action: none;
+      cursor: grab;
+    }
+    #board-stage:active { cursor: grabbing; }
+
+    /* Top HUD */
+    .hud-top {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      padding: var(--space-sm) var(--space-sm) 0;
+      pointer-events: none;
+    }
+
+    .hud-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      background: var(--hud-glass);
+      backdrop-filter: blur(10px);
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-xs) var(--space-sm);
+      pointer-events: auto;
+    }
+
+    .brand-title {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      min-width: 0;
+    }
+    .brand-title h1 {
+      margin: 0;
+      font-family: var(--font-headline);
+      font-size: clamp(1rem, 0.9rem + 0.4vw, 1.2rem);
+      font-weight: 700;
+      letter-spacing: var(--heading-tracking);
+      color: var(--on-surface);
+      white-space: nowrap;
+    }
+    .bank-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      font-family: var(--font-label);
+      font-size: 0.7rem;
+      color: var(--on-surface-variant);
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: 2px var(--space-sm);
+      white-space: nowrap;
+    }
+
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+
+    .icon-btn {
+      min-width: 44px;
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-xs);
+      background: var(--surface-container);
+      color: var(--on-surface);
+      border: var(--hairline-strong);
+      border-radius: var(--rounded);
+      padding: 0 var(--space-sm);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+    }
+    .icon-btn:hover { background: var(--surface-container-high); }
+    .icon-btn:active { transform: scale(0.97); }
+    .icon-btn.primary {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+      font-weight: 600;
+    }
+    .icon-btn.primary:hover {
+      background: var(--on-primary-container);
+    }
+    .icon-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* Players Strip */
+    .players-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: var(--space-xs);
+      pointer-events: auto;
+    }
+    .player-chip {
+      background: var(--hud-glass);
+      backdrop-filter: blur(8px);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: 6px var(--space-sm);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-xs);
+      transition: background-color var(--dur-short) var(--ease-out), box-shadow var(--dur-short) var(--ease-out);
+      cursor: pointer;
+      min-height: 44px;
+    }
+    .player-chip.active {
+      background: var(--primary-container);
+      box-shadow: 0 0 0 1.5px var(--primary);
+    }
+    .player-chip.bankrupt {
+      opacity: 0.45;
+      text-decoration: line-through;
+    }
+    .player-id {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+    .token-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: var(--rounded-full);
+      flex-shrink: 0;
+      border: 1px solid var(--on-surface);
+    }
+    .player-name {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--on-surface);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .player-meta {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      flex-shrink: 0;
+    }
+    .player-cash {
+      font-family: var(--font-label);
+      font-size: 0.8rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--tertiary);
+    }
+    .player-props {
+      font-family: var(--font-label);
+      font-size: 0.65rem;
+      color: var(--on-surface-variant);
+    }
+
+    /* Middle Stage Overlays (Camera presets & Live Toast) */
+    .stage-overlay {
+      position: relative;
+      z-index: 8;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: var(--space-sm);
+    }
+
+    .top-subbar {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+
+    .camera-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      pointer-events: auto;
+    }
+    .cam-btn {
+      min-height: 36px;
+      padding: 4px 10px;
+      background: var(--hud-glass);
+      backdrop-filter: blur(8px);
+      color: var(--on-surface-variant);
+      border: var(--hairline);
+      border-radius: var(--rounded-full);
+      font-family: var(--font-label);
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: var(--label-tracking);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+    .cam-btn.active, .cam-btn:hover {
+      background: var(--primary-container);
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+
+    .status-banner {
+      align-self: center;
+      background: var(--hud-glass-strong);
+      backdrop-filter: blur(10px);
+      border: var(--hairline-strong);
+      border-radius: var(--rounded-lg);
+      padding: 8px 14px;
+      max-width: min(520px, 94vw);
+      text-align: center;
+      font-size: 0.85rem;
+      color: var(--on-surface);
+      pointer-events: auto;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      transition: opacity var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out);
+    }
+    .status-banner strong { color: var(--primary); }
+
+    .gesture-hint {
+      align-self: flex-end;
+      background: var(--hud-glass);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: 4px 8px;
+      font-family: var(--font-label);
+      font-size: 0.68rem;
+      color: var(--on-surface-variant);
+      pointer-events: none;
+    }
+
+    /* Bottom Ergonomic Action Dock */
+    .hud-bottom {
+      position: relative;
+      z-index: 12;
+      padding: 0 var(--space-sm) var(--space-sm);
+      pointer-events: none;
+    }
+    .dock-panel {
+      background: var(--hud-glass-strong);
+      backdrop-filter: blur(14px);
+      border: var(--hairline-strong);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-sm);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+      pointer-events: auto;
+      max-width: 780px;
+      margin: 0 auto;
+    }
+    .context-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      flex-wrap: wrap;
+    }
+    .turn-info {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      font-size: 0.85rem;
+      min-width: 0;
+    }
+    .dice-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-family: var(--font-label);
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: var(--rounded);
+      background: var(--background);
+      border: var(--hairline);
+      color: var(--primary);
+    }
+
+    .dock-buttons {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .action-btn {
+      min-height: 46px;
+      padding: 8px 10px;
+      border-radius: var(--rounded);
+      border: var(--hairline-strong);
+      background: var(--surface-container);
+      color: var(--on-surface);
+      font-family: var(--font-headline);
+      font-size: 0.84rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out), opacity var(--dur-micro) var(--ease-out);
+    }
+    .action-btn:hover:not(:disabled) { background: var(--surface-container-high); }
+    .action-btn:active:not(:disabled) { transform: scale(0.97); }
+    .action-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .action-btn.cta {
+      grid-column: span 2;
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+      font-size: 0.92rem;
+    }
+    .action-btn.cta:hover:not(:disabled) { background: var(--on-primary-container); }
+    .action-btn.warn {
+      background: var(--warn-tint);
+      color: var(--warning);
+      border-color: var(--warning);
+    }
+    .action-btn.danger {
+      background: var(--err-tint);
+      color: var(--error);
+      border-color: var(--error);
+    }
+    .action-btn.positive {
+      background: var(--sage-tint);
+      color: var(--tertiary);
+      border-color: var(--tertiary);
+    }
+
+    /* Dynamic Decision Bar (Buy / Auction / Jail / Bankruptcy) */
+    .decision-bar {
+      display: none;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-top: var(--space-xs);
+      border-top: var(--hairline);
+    }
+    .decision-bar.open { display: flex; }
+    .decision-bar .action-btn { flex: 1 1 135px; }
+
+    /* Bottom Sheet / Modal Overlay */
+    .sheet-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: var(--backdrop-scrim);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      padding: var(--space-sm);
+    }
+    .sheet-backdrop.open { display: flex; }
+
+    .sheet-card {
+      width: 100%;
+      max-width: 620px;
+      max-height: 86dvh;
+      background: var(--panel-gradient);
+      border: var(--hairline-strong);
+      border-radius: var(--rounded-lg);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      animation: sheetIn var(--dur-short) var(--ease-out);
+    }
+    @keyframes sheetIn {
+      from { opacity: 0; transform: translateY(18px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .sheet-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      padding: var(--space-md);
+      border-bottom: var(--hairline);
+      background: var(--surface-container-low);
+    }
+    .sheet-header h2 {
+      margin: 0;
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 600;
+      letter-spacing: var(--heading-tracking);
+    }
+    .sheet-body {
+      padding: var(--space-md);
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .sheet-footer {
+      padding: var(--space-sm) var(--space-md);
+      border-top: var(--hairline);
+      background: var(--surface-container-low);
+      display: flex;
+      gap: var(--space-sm);
+      flex-wrap: wrap;
+    }
+    .sheet-footer .action-btn { flex: 1 1 120px; }
+
+    /* Property Deed Card */
+    .deed-card {
+      background: var(--surface-container);
+      border: var(--hairline-strong);
+      border-radius: var(--rounded-lg);
+      overflow: hidden;
+    }
+    .deed-banner {
+      padding: var(--space-md);
+      color: var(--on-surface);
+      text-align: center;
+      border-bottom: var(--hairline);
+    }
+    .deed-banner .deed-cat {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: var(--label-tracking);
+      opacity: 0.92;
+    }
+    .deed-banner h3 {
+      margin: 4px 0 0;
+      font-family: var(--font-headline);
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+    .deed-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+    }
+    .deed-table tr + tr { border-top: var(--hairline); }
+    .deed-table td {
+      padding: 8px var(--space-md);
+    }
+    .deed-table td:last-child {
+      text-align: right;
+      font-family: var(--font-label);
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+      color: var(--primary);
+    }
+    .deed-table tr.active-rent {
+      background: var(--sage-tint);
+    }
+    .deed-table tr.active-rent td { color: var(--tertiary); font-weight: 600; }
+
+    /* Visual Chance / Caisse Card */
+    .event-card {
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      text-align: center;
+      border: 2px solid var(--outline);
+      background: var(--background);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .event-card.chance { border-color: var(--chance-accent); background: var(--warn-tint); }
+    .event-card.caisse { border-color: var(--caisse-accent); background: var(--cyan-tint); }
+    .event-card-badge {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: var(--label-tracking);
+      padding: 4px 10px;
+      border-radius: var(--rounded-full);
+      background: var(--background);
+      border: var(--hairline-strong);
+    }
+    .event-card p {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 600;
+      max-width: 36ch;
+    }
+
+    /* Portfolio / Manage List */
+    .group-block {
+      background: var(--surface-container);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      overflow: hidden;
+    }
+    .group-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px var(--space-sm);
+      background: var(--surface-container-high);
+      font-family: var(--font-label);
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: var(--label-tracking);
+    }
+    .prop-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      padding: 8px var(--space-sm);
+      border-top: var(--hairline);
+      flex-wrap: wrap;
+    }
+    .prop-row-info {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1 1 160px;
+    }
+    .prop-swatch {
+      width: 12px;
+      height: 26px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+    .prop-row-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .mini-btn {
+      min-height: 36px;
+      padding: 4px 10px;
+      border-radius: var(--rounded);
+      border: var(--hairline-strong);
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-size: 0.72rem;
+      cursor: pointer;
+    }
+    .mini-btn:hover:not(:disabled) { background: var(--surface-container-high); }
+    .mini-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .mini-btn.accent { border-color: var(--primary); color: var(--primary); }
+    .mini-btn.positive { border-color: var(--tertiary); color: var(--tertiary); }
+    .mini-btn.warn { border-color: var(--warning); color: var(--warning); }
+
+    /* Auction Panel */
+    .auction-box {
+      background: var(--background);
+      border: var(--hairline-strong);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+      text-align: center;
+    }
+    .auction-price {
+      font-family: var(--font-headline);
+      font-size: 2rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--tertiary);
+    }
+    .auction-bidders {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+      gap: 6px;
+    }
+    .bidder-pill {
+      padding: 6px;
+      border-radius: var(--rounded);
+      background: var(--surface-container);
+      border: var(--hairline);
+      font-size: 0.78rem;
+    }
+    .bidder-pill.leading {
+      border-color: var(--tertiary);
+      background: var(--sage-tint);
+      color: var(--tertiary);
+      font-weight: 600;
+    }
+    .bidder-pill.out { opacity: 0.45; }
+
+    /* Trade Builder */
+    .trade-cols {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+    .trade-col {
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-sm);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .field-group label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: var(--label-tracking);
+      color: var(--on-surface-variant);
+    }
+    .field-group select, .field-group input {
+      min-height: 44px;
+      padding: 8px 10px;
+      background: var(--surface-container);
+      color: var(--on-surface);
+      border: var(--hairline-strong);
+      border-radius: var(--rounded);
+      font-size: 0.9rem;
+    }
+    .check-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      max-height: 160px;
+      overflow-y: auto;
+    }
+    .check-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px;
+      border-radius: var(--rounded);
+      background: var(--surface-container);
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    .check-item input { width: 18px; height: 18px; accent-color: var(--primary); }
+
+    /* Log Feed */
+    .log-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .log-entry {
+      padding: 8px 10px;
+      border-radius: var(--rounded);
+      background: var(--background);
+      border-left: 3px solid var(--primary);
+      font-size: 0.84rem;
+    }
+    .log-entry.warn { border-left-color: var(--warning); }
+    .log-entry.err { border-left-color: var(--error); }
+    .log-entry.good { border-left-color: var(--tertiary); }
+
+    /* Setup Form */
+    .setup-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: var(--space-sm);
+    }
+    .rules-list {
+      margin: 0;
+      padding-left: 1.2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      color: var(--on-surface-variant);
+      font-size: 0.88rem;
+    }
+    .rules-list strong { color: var(--on-surface); }
+
+    /* Group Swatch Classes */
+    .bg-brown { background: var(--grp-brown); }
+    .bg-lightblue { background: var(--grp-lightblue); color: var(--on-primary); }
+    .bg-pink { background: var(--grp-pink); }
+    .bg-orange { background: var(--grp-orange); color: var(--on-primary); }
+    .bg-red { background: var(--grp-red); }
+    .bg-yellow { background: var(--grp-yellow); color: var(--on-primary); }
+    .bg-green { background: var(--grp-green); }
+    .bg-darkblue { background: var(--grp-darkblue); }
+    .bg-station { background: var(--grp-station); }
+    .bg-utility { background: var(--grp-utility); color: var(--on-primary); }
+
+    @media (max-width: 640px) {
+      .dock-buttons { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .action-btn.cta { grid-column: span 2; }
+      .trade-cols { grid-template-columns: 1fr; }
+      .gesture-hint { display: none; }
+      .bank-pill { display: none; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="game-shell">
+    <!-- 3D Interactive Stage -->
+    <div id="board-stage" aria-label="Plateau de Monopoly 3D interactif"></div>
+
+    <!-- Top HUD -->
+    <header class="hud-top">
+      <div class="hud-bar">
+        <div class="brand-title">
+          <h1>MONOPOLY 3D</h1>
+          <span class="bank-pill" id="bank-stock-pill">Maisons 32 · Hôtels 12</span>
+        </div>
+        <div class="hud-actions">
+          <button type="button" class="icon-btn" onclick="openRulesSheet()" aria-label="Règles officielles">Règles</button>
+          <button type="button" class="icon-btn" onclick="openSetupSheet()" aria-label="Configurer la partie">Partie</button>
+        </div>
+      </div>
+      <div class="players-strip" id="players-strip"></div>
+    </header>
+
+    <!-- Middle Overlay: Camera Controls & Status Banner -->
+    <div class="stage-overlay">
+      <div class="top-subbar">
+        <div class="camera-pills" role="group" aria-label="Angles de caméra">
+          <button type="button" class="cam-btn active" id="cam-overview" onclick="setCameraPreset('overview')">Vue globale</button>
+          <button type="button" class="cam-btn" id="cam-follow" onclick="setCameraPreset('follow')">Suivre pion</button>
+          <button type="button" class="cam-btn" id="cam-top" onclick="setCameraPreset('top')">Dessus</button>
+        </div>
+        <div class="gesture-hint">Glisser : pivoter · Pincer/Molette : zoomer · Toucher une case</div>
+      </div>
+      <div class="status-banner" id="status-banner">Bienvenue ! Touchez <strong>Lancer les dés</strong> pour commencer.</div>
+    </div>
+
+    <!-- Bottom Ergonomic Touch Dock -->
+    <footer class="hud-bottom">
+      <div class="dock-panel">
+        <div class="context-bar">
+          <div class="turn-info" id="turn-info">
+            <span class="dice-badge" id="dice-badge">Dés : —</span>
+            <span id="turn-label">Tour 1</span>
+          </div>
+          <span class="bank-pill" id="mobile-bank-pill">Banque : ∞ M</span>
+        </div>
+
+        <!-- Contextual Decision Row (Buy / Auction / Pay Debt / Jail) -->
+        <div class="decision-bar" id="decision-bar"></div>
+
+        <!-- Primary Navigation & Turn Actions -->
+        <div class="dock-buttons">
+          <button type="button" class="action-btn cta" id="btn-primary-turn" onclick="handlePrimaryTurnAction()">Lancer les dés</button>
+          <button type="button" class="action-btn" id="btn-manage" onclick="openManageSheet()">Biens</button>
+          <button type="button" class="action-btn" id="btn-trade" onclick="openTradeSheet()">Échanger</button>
+          <button type="button" class="action-btn" id="btn-log" onclick="openLogSheet()">Journal</button>
+          <button type="button" class="action-btn" id="btn-end-turn" onclick="endPlayerTurn()" disabled>Fin du tour</button>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Universal Bottom Sheet / Modal -->
+  <div class="sheet-backdrop" id="sheet-backdrop" onclick="handleBackdropClick(event)">
+    <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+      <div class="sheet-header">
+        <h2 id="sheet-title">Titre</h2>
+        <button type="button" class="icon-btn" id="sheet-close-btn" onclick="closeSheet()" aria-label="Fermer">Fermer</button>
+      </div>
+      <div class="sheet-body" id="sheet-body"></div>
+      <div class="sheet-footer" id="sheet-footer"></div>
+    </div>
+  </div>
+
+  <api-shim></api-shim>
+  <script>
+    /* =========================================================================
+       1. OFFICIAL FRENCH BOARD DATA (40 SPACES, M1 = 1 EURO MONOPOLY)
+       ========================================================================= */
+    const BOARD_SPACES = [
+      { id: 0, type: `go`, name: `DÉPART`, short: `DÉPART`, sub: `Recevez 200 M` },
+      { id: 1, type: `street`, group: `brown`, name: `Boulevard de Belleville`, short: `BELLEVILLE`, price: 60, mortgage: 30, houseCost: 50, rents: [2, 10, 30, 90, 160, 250] },
+      { id: 2, type: `caisse`, name: `Caisse de communauté`, short: `CAISSE` },
+      { id: 3, type: `street`, group: `brown`, name: `Rue Lecourbe`, short: `LECOURBE`, price: 60, mortgage: 30, houseCost: 50, rents: [4, 20, 60, 180, 320, 450] },
+      { id: 4, type: `tax`, name: `Impôts sur le revenu`, short: `IMPÔTS`, amount: 200 },
+      { id: 5, type: `station`, group: `station`, name: `Gare Montparnasse`, short: `MONTPARNASSE`, price: 200, mortgage: 100 },
+      { id: 6, type: `street`, group: `lightblue`, name: `Rue de Vaugirard`, short: `VAUGIRARD`, price: 100, mortgage: 50, houseCost: 50, rents: [6, 30, 90, 270, 400, 550] },
+      { id: 7, type: `chance`, name: `Chance`, short: `CHANCE` },
+      { id: 8, type: `street`, group: `lightblue`, name: `Rue de Courcelles`, short: `COURCELLES`, price: 100, mortgage: 50, houseCost: 50, rents: [6, 30, 90, 270, 400, 550] },
+      { id: 9, type: `street`, group: `lightblue`, name: `Avenue de la République`, short: `RÉPUBLIQUE`, price: 120, mortgage: 60, houseCost: 50, rents: [8, 40, 100, 300, 450, 600] },
+      { id: 10, type: `jail`, name: `Prison / Simple Visite`, short: `PRISON` },
+      { id: 11, type: `street`, group: `pink`, name: `Boulevard de la Villette`, short: `LA VILLETTE`, price: 140, mortgage: 70, houseCost: 100, rents: [10, 50, 150, 450, 625, 750] },
+      { id: 12, type: `utility`, group: `utility`, name: `Compagnie d'électricité`, short: `ÉLECTRICITÉ`, price: 150, mortgage: 75 },
+      { id: 13, type: `street`, group: `pink`, name: `Avenue de Neuilly`, short: `NEUILLY`, price: 140, mortgage: 70, houseCost: 100, rents: [10, 50, 150, 450, 625, 750] },
+      { id: 14, type: `street`, group: `pink`, name: `Rue de Paradis`, short: `PARADIS`, price: 160, mortgage: 80, houseCost: 100, rents: [12, 60, 180, 500, 700, 900] },
+      { id: 15, type: `station`, group: `station`, name: `Gare de Lyon`, short: `GARE DE LYON`, price: 200, mortgage: 100 },
+      { id: 16, type: `street`, group: `orange`, name: `Avenue Mozart`, short: `MOZART`, price: 180, mortgage: 90, houseCost: 100, rents: [14, 70, 200, 550, 750, 950] },
+      { id: 17, type: `caisse`, name: `Caisse de communauté`, short: `CAISSE` },
+      { id: 18, type: `street`, group: `orange`, name: `Boulevard Saint-Michel`, short: `ST-MICHEL`, price: 180, mortgage: 90, houseCost: 100, rents: [14, 70, 200, 550, 750, 950] },
+      { id: 19, type: `street`, group: `orange`, name: `Place Pigalle`, short: `PIGALLE`, price: 200, mortgage: 100, houseCost: 100, rents: [16, 80, 220, 600, 800, 1000] },
+      { id: 20, type: `parking`, name: `Parc Gratuit`, short: `PARC GRATUIT` },
+      { id: 21, type: `street`, group: `red`, name: `Avenue Matignon`, short: `MATIGNON`, price: 220, mortgage: 110, houseCost: 150, rents: [18, 90, 250, 700, 875, 1050] },
+      { id: 22, type: `chance`, name: `Chance`, short: `CHANCE` },
+      { id: 23, type: `street`, group: `red`, name: `Boulevard Malesherbes`, short: `MALESHERBES`, price: 220, mortgage: 110, houseCost: 150, rents: [18, 90, 250, 700, 875, 1050] },
+      { id: 24, type: `street`, group: `red`, name: `Avenue Henri-Martin`, short: `HENRI-MARTIN`, price: 240, mortgage: 120, houseCost: 150, rents: [20, 100, 300, 750, 925, 1100] },
+      { id: 25, type: `station`, group: `station`, name: `Gare du Nord`, short: `GARE DU NORD`, price: 200, mortgage: 100 },
+      { id: 26, type: `street`, group: `yellow`, name: `Faubourg Saint-Honoré`, short: `ST-HONORÉ`, price: 260, mortgage: 130, houseCost: 150, rents: [22, 110, 330, 800, 975, 1150] },
+      { id: 27, type: `street`, group: `yellow`, name: `Place de la Bourse`, short: `LA BOURSE`, price: 260, mortgage: 130, houseCost: 150, rents: [22, 110, 330, 800, 975, 1150] },
+      { id: 28, type: `utility`, group: `utility`, name: `Compagnie des eaux`, short: `EAUX`, price: 150, mortgage: 75 },
+      { id: 29, type: `street`, group: `yellow`, name: `Rue La Fayette`, short: `LA FAYETTE`, price: 280, mortgage: 140, houseCost: 150, rents: [24, 120, 360, 850, 1025, 1200] },
+      { id: 30, type: `gotojail`, name: `Allez en prison`, short: `ALLEZ PRISON` },
+      { id: 31, type: `street`, group: `green`, name: `Avenue de Breteuil`, short: `BRETEUIL`, price: 300, mortgage: 150, houseCost: 200, rents: [26, 130, 390, 900, 1100, 1275] },
+      { id: 32, type: `street`, group: `green`, name: `Avenue Foch`, short: `AVENUE FOCH`, price: 300, mortgage: 150, houseCost: 200, rents: [26, 130, 390, 900, 1100, 1275] },
+      { id: 33, type: `caisse`, name: `Caisse de communauté`, short: `CAISSE` },
+      { id: 34, type: `street`, group: `green`, name: `Boulevard des Capucines`, short: `CAPUCINES`, price: 320, mortgage: 160, houseCost: 200, rents: [28, 150, 450, 1000, 1200, 1400] },
+      { id: 35, type: `station`, group: `station`, name: `Gare Saint-Lazare`, short: `ST-LAZARE`, price: 200, mortgage: 100 },
+      { id: 36, type: `chance`, name: `Chance`, short: `CHANCE` },
+      { id: 37, type: `street`, group: `darkblue`, name: `Avenue des Champs-Élysées`, short: `CHAMPS-ÉLYSÉES`, price: 350, mortgage: 175, houseCost: 200, rents: [35, 175, 500, 1100, 1300, 1500] },
+      { id: 38, type: `tax`, name: `Taxe de luxe`, short: `TAXE LUXE`, amount: 100 },
+      { id: 39, type: `street`, group: `darkblue`, name: `Rue de la Paix`, short: `RUE DE LA PAIX`, price: 400, mortgage: 200, houseCost: 200, rents: [50, 200, 600, 1400, 1700, 2000] }
+    ];
+
+    const GROUP_INFO = {
+      brown: { label: `Marron`, color: `#8b4513`, ids: [1, 3], weight: 0.9 },
+      lightblue: { label: `Bleu clair`, color: `#6cc2e6`, ids: [6, 8, 9], weight: 1.15 },
+      pink: { label: `Rose`, color: `#d94c9a`, ids: [11, 13, 14], weight: 1.18 },
+      orange: { label: `Orange`, color: `#f08428`, ids: [16, 18, 19], weight: 1.35 },
+      red: { label: `Rouge`, color: `#dc3535`, ids: [21, 23, 24], weight: 1.3 },
+      yellow: { label: `Jaune`, color: `#eab308`, ids: [26, 27, 29], weight: 1.15 },
+      green: { label: `Vert`, color: `#1e9e5a`, ids: [31, 32, 34], weight: 1.05 },
+      darkblue: { label: `Bleu foncé`, color: `#2146a8`, ids: [37, 39], weight: 1.1 },
+      station: { label: `Gares`, color: `#7d8f99`, ids: [5, 15, 25, 35], weight: 1.2 },
+      utility: { label: `Services`, color: `#b8a35c`, ids: [12, 28], weight: 0.85 }
+    };
+
+    const CHANCE_CARDS = [
+      { id: `ch1`, text: `Rendez-vous à la Rue de la Paix.`, action: `move`, target: 39, passGo: true },
+      { id: `ch2`, text: `Avancez jusqu'à la case DÉPART. Recevez 200 M.`, action: `move`, target: 0, passGo: true },
+      { id: `ch3`, text: `Rendez-vous à l'Avenue Henri-Martin. Si vous passez par Départ, recevez 200 M.`, action: `move`, target: 24, passGo: true },
+      { id: `ch4`, text: `Avancez au Boulevard de la Villette. Si vous passez par Départ, recevez 200 M.`, action: `move`, target: 11, passGo: true },
+      { id: `ch5`, text: `Allez à la Gare de Lyon. Si vous passez par Départ, recevez 200 M.`, action: `move`, target: 15, passGo: true },
+      { id: `ch6`, text: `Reculez de trois cases.`, action: `rel`, delta: -3 },
+      { id: `ch7`, text: `Allez directement en prison sans passer par la case Départ.`, action: `jail` },
+      { id: `ch8`, text: `Vous êtes libéré de prison. Conservez cette carte jusqu'à utilisation ou vente.`, action: `jailfree` },
+      { id: `ch9`, text: `La Banque vous verse un dividende de 50 M.`, action: `cash`, amount: 50 },
+      { id: `ch10`, text: `Votre immeuble et votre prêt rapportent. Recevez 150 M.`, action: `cash`, amount: 150 },
+      { id: `ch11`, text: `Vous avez gagné le prix de mots croisés. Recevez 100 M.`, action: `cash`, amount: 100 },
+      { id: `ch12`, text: `Amende pour excès de vitesse : payez 15 M.`, action: `cash`, amount: -15 },
+      { id: `ch13`, text: `Frais de scolarité : payez 150 M à la Banque.`, action: `cash`, amount: -150 },
+      { id: `ch14`, text: `Amende pour ivresse : payez 20 M.`, action: `cash`, amount: -20 },
+      { id: `ch15`, text: `Faites des réparations dans toutes vos maisons : 25 M par maison, 100 M par hôtel.`, action: `repairs`, house: 25, hotel: 100 },
+      { id: `ch16`, text: `Vous êtes imposé pour les réparations de voirie : 40 M par maison, 115 M par hôtel.`, action: `repairs`, house: 40, hotel: 115 }
+    ];
+
+    const CAISSE_CARDS = [
+      { id: `cc1`, text: `Placez-vous sur la case DÉPART. Recevez 200 M.`, action: `move`, target: 0, passGo: true },
+      { id: `cc2`, text: `Erreur de la Banque en votre faveur : recevez 200 M.`, action: `cash`, amount: 200 },
+      { id: `cc3`, text: `Payez la note du médecin : 50 M.`, action: `cash`, amount: -50 },
+      { id: `cc4`, text: `La vente de votre stock vous rapporte 50 M.`, action: `cash`, amount: 50 },
+      { id: `cc5`, text: `Vous êtes libéré de prison. Conservez cette carte jusqu'à utilisation ou vente.`, action: `jailfree` },
+      { id: `cc6`, text: `Allez directement en prison sans passer par la case Départ.`, action: `jail` },
+      { id: `cc7`, text: `C'est votre anniversaire : chaque joueur doit vous donner 10 M.`, action: `fromall`, amount: 10 },
+      { id: `cc8`, text: `Les contributions vous remboursent la somme de 20 M.`, action: `cash`, amount: 20 },
+      { id: `cc9`, text: `Recevez votre revenu annuel : 100 M.`, action: `cash`, amount: 100 },
+      { id: `cc10`, text: `Payez votre police d'assurance : 50 M.`, action: `cash`, amount: -50 },
+      { id: `cc11`, text: `Frais d'hospitalisation : payez 100 M.`, action: `cash`, amount: -100 },
+      { id: `cc12`, text: `Vous héritez de 100 M.`, action: `cash`, amount: 100 },
+      { id: `cc13`, text: `Recevez votre intérêt sur l'emprunt à 7% : 25 M.`, action: `cash`, amount: 25 },
+      { id: `cc14`, text: `Vous avez gagné le deuxième prix de beauté. Recevez 10 M.`, action: `cash`, amount: 10 },
+      { id: `cc15`, text: `Retournez à Belleville sans passer par la case Départ.`, action: `move`, target: 1, passGo: false },
+      { id: `cc16`, text: `Payez à l'hôpital 100 M ou tirez une carte Chance.`, action: `cash`, amount: -100 }
+    ];
+
+    const TOKEN_DEFS = [
+      { id: `hat`, name: `Chapeau`, color: `#63c7d6`, metal: 0x63c7d6 },
+      { id: `car`, name: `Bolide`, color: `#e8b954`, metal: 0xe8b954 },
+      { id: `ship`, name: `Navire`, color: `#87d69b`, metal: 0x87d69b },
+      { id: `gem`, name: `Diamant`, color: `#f08c70`, metal: 0xf08c70 }
+    ];
+
+    /* =========================================================================
+       2. GAME STATE & PERSISTENCE
+       ========================================================================= */
+    let gameState = null;
+    let selectedTileId = null;
+    let isAnimating = false;
+    let auctionState = null;
+    let saveTimer = null;
+
+    function createShuffledDeck(list) {
+      const arr = list.map(function (c) { return c.id; });
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = arr[i];
+        arr[i] = arr[j];
+        arr[j] = tmp;
+      }
+      return arr;
+    }
+
+    function createInitialState(config) {
+      const cfg = config || { humanName: `Vous`, aiCount: 3, aiLevel: `expert` };
+      const aiNames = [`Baroness Léa`, `Banquier Victor`, `Stratège Camille`];
+      const players = [];
+      players.push({
+        id: 0,
+        name: cfg.humanName || `Vous`,
+        isAI: false,
+        tokenId: TOKEN_DEFS[0].id,
+        color: TOKEN_DEFS[0].color,
+        cash: 1500,
+        pos: 0,
+        inJail: false,
+        jailTurns: 0,
+        jailCards: 0,
+        bankrupt: false
+      });
+      const count = Math.min(3, Math.max(1, Number(cfg.aiCount) || 3));
+      for (let i = 0; i < count; i++) {
+        players.push({
+          id: i + 1,
+          name: aiNames[i],
+          isAI: true,
+          tokenId: TOKEN_DEFS[i + 1].id,
+          color: TOKEN_DEFS[i + 1].color,
+          cash: 1500,
+          pos: 0,
+          inJail: false,
+          jailTurns: 0,
+          jailCards: 0,
+          bankrupt: false
+        });
+      }
+
+      const props = {};
+      for (let s = 0; s < BOARD_SPACES.length; s++) {
+        const sp = BOARD_SPACES[s];
+        if (sp.price) {
+          props[sp.id] = { owner: null, houses: 0, mortgaged: false };
+        }
+      }
+
+      return {
+        version: 1,
+        turnNumber: 1,
+        currentPlayer: 0,
+        phase: `roll`, // 'roll' | 'decision' | 'debt' | 'end' | 'gameover'
+        doublesCount: 0,
+        lastDice: [0, 0],
+        pendingBuyId: null,
+        pendingDebt: null, // { amount, creditorId } (creditorId null = Bank)
+        bankHouses: 32,
+        bankHotels: 12,
+        aiLevel: cfg.aiLevel || `expert`,
+        players: players,
+        properties: props,
+        chanceDeck: createShuffledDeck(CHANCE_CARDS),
+        caisseDeck: createShuffledDeck(CAISSE_CARDS),
+        logs: [
+          { text: `Nouvelle partie officielle (capital 1 500 M, enchères actives, Parc Gratuit sans cagnotte).`, type: `good` }
+        ],
+        winnerId: null
+      };
+    }
+
+    gameState = createInitialState();
+
+    function scheduleSave() {
+      if (saveTimer) clearTimeout(saveTimer);
+      saveTimer = setTimeout(async function () {
+        if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === `function` && gameState) {
+          try {
+            await window.notebookAppApi.setAppState(gameState);
+          } catch (err) {
+            /* Ignore persistence errors in standalone preview */
+          }
+        }
+      }, 250);
+    }
+
+    function addLog(text, type) {
+      if (!gameState) return;
+      gameState.logs.unshift({ text: `T${gameState.turnNumber} · ${text}`, type: type || `info` });
+      if (gameState.logs.length > 60) gameState.logs.length = 60;
+    }
+
+    function setBanner(htmlText) {
+      const el = document.getElementById(`status-banner`);
+      if (el) el.innerHTML = htmlText;
+    }
+
+    /* =========================================================================
+       3. OFFICIAL RULES ENGINE
+       ========================================================================= */
+    function getOwner(spaceId) {
+      const p = gameState.properties[spaceId];
+      return p ? p.owner : null;
+    }
+
+    function ownsFullGroup(playerId, groupKey) {
+      const grp = GROUP_INFO[groupKey];
+      if (!grp) return false;
+      for (let i = 0; i < grp.ids.length; i++) {
+        const st = gameState.properties[grp.ids[i]];
+        if (!st || st.owner !== playerId) return false;
+      }
+      return true;
+    }
+
+    function groupHasMortgaged(groupKey) {
+      const grp = GROUP_INFO[groupKey];
+      if (!grp) return false;
+      for (let i = 0; i < grp.ids.length; i++) {
+        if (gameState.properties[grp.ids[i]].mortgaged) return true;
+      }
+      return false;
+    }
+
+    function groupHasBuildings(groupKey) {
+      const grp = GROUP_INFO[groupKey];
+      if (!grp) return false;
+      for (let i = 0; i < grp.ids.length; i++) {
+        if (gameState.properties[grp.ids[i]].houses > 0) return true;
+      }
+      return false;
+    }
+
+    function calculateRent(spaceId, diceTotal) {
+      const sp = BOARD_SPACES[spaceId];
+      const st = gameState.properties[spaceId];
+      if (!sp || !st || st.owner === null || st.mortgaged) return 0;
+
+      if (sp.type === `street`) {
+        if (st.houses > 0) {
+          return sp.rents[st.houses];
+        }
+        const base = sp.rents[0];
+        if (ownsFullGroup(st.owner, sp.group) && !groupHasMortgaged(sp.group)) {
+          return base * 2;
+        }
+        return base;
+      }
+
+      if (sp.type === `station`) {
+        let count = 0;
+        const ids = GROUP_INFO.station.ids;
+        for (let i = 0; i < ids.length; i++) {
+          const pst = gameState.properties[ids[i]];
+          if (pst && pst.owner === st.owner && !pst.mortgaged) count++;
+        }
+        const table = [0, 25, 50, 100, 200];
+        return table[count] || 25;
+      }
+
+      if (sp.type === `utility`) {
+        let count = 0;
+        const ids = GROUP_INFO.utility.ids;
+        for (let i = 0; i < ids.length; i++) {
+          const pst = gameState.properties[ids[i]];
+          if (pst && pst.owner === st.owner && !pst.mortgaged) count++;
+        }
+        const total = diceTotal || (gameState.lastDice[0] + gameState.lastDice[1]) || 7;
+        return count >= 2 ? total * 10 : total * 4;
+      }
+
+      return 0;
+    }
+
+    function canBuildHouse(playerId, spaceId) {
+      const sp = BOARD_SPACES[spaceId];
+      const st = gameState.properties[spaceId];
+      const pl = gameState.players[playerId];
+      if (!sp || sp.type !== `street` || !st || st.owner !== playerId) return false;
+      if (!ownsFullGroup(playerId, sp.group) || groupHasMortgaged(sp.group)) return false;
+      if (st.houses >= 5) return false;
+      if (pl.cash < sp.houseCost) return false;
+
+      // Bank supply check
+      if (st.houses < 4 && gameState.bankHouses <= 0) return false;
+      if (st.houses === 4 && gameState.bankHotels <= 0) return false;
+
+      // Uniform construction check
+      const ids = GROUP_INFO[sp.group].ids;
+      for (let i = 0; i < ids.length; i++) {
+        if (gameState.properties[ids[i]].houses < st.houses) return false;
+      }
+      return true;
+    }
+
+    function canSellHouse(playerId, spaceId) {
+      const sp = BOARD_SPACES[spaceId];
+      const st = gameState.properties[spaceId];
+      if (!sp || sp.type !== `street` || !st || st.owner !== playerId) return false;
+      if (st.houses <= 0) return false;
+      if (st.houses === 5 && gameState.bankHouses < 4) return false; // Need 4 houses in bank to downgrade hotel
+
+      const ids = GROUP_INFO[sp.group].ids;
+      for (let i = 0; i < ids.length; i++) {
+        if (gameState.properties[ids[i]].houses > st.houses) return false;
+      }
+      return true;
+    }
+
+    function buildHouse(playerId, spaceId) {
+      if (!canBuildHouse(playerId, spaceId)) return false;
+      const sp = BOARD_SPACES[spaceId];
+      const st = gameState.properties[spaceId];
+      const pl = gameState.players[playerId];
+      pl.cash -= sp.houseCost;
+      if (st.houses === 4) {
+        st.houses = 5;
+        gameState.bankHotels -= 1;
+        gameState.bankHouses += 4;
+        addLog(`${pl.name} construit un Hôtel sur ${sp.name} (-${sp.houseCost} M).`, `good`);
+      } else {
+        st.houses += 1;
+        gameState.bankHouses -= 1;
+        addLog(`${pl.name} construit une maison (${st.houses}/4) sur ${sp.name} (-${sp.houseCost} M).`, `info`);
+      }
+      syncBoardBuildings3D();
+      updateHUD();
+      scheduleSave();
+      return true;
+    }
+
+    function sellHouse(playerId, spaceId) {
+      if (!canSellHouse(playerId, spaceId)) return false;
+      const sp = BOARD_SPACES[spaceId];
+      const st = gameState.properties[spaceId];
+      const pl = gameState.players[playerId];
+      const refund = Math.floor(sp.houseCost / 2);
+      pl.cash += refund;
+      if (st.houses === 5) {
+        st.houses = 4;
+        gameState.bankHotels += 1;
+        gameState.bankHouses -= 4;
+        addLog(`${pl.name} revend l'Hôtel de ${sp.name} (+${refund} M).`, `warn`);
+      } else {
+        st.houses -= 1;
+        gameState.bankHouses += 1;
+        addLog(`${pl.name} revend une maison de ${sp.name} (+${refund} M).`, `warn`);
+      }
+      syncBoardBuildings3D();
+      checkPendingDebt();
+      updateHUD();
+      scheduleSave();
+      return true;
+    }
+
+    function canMortgage(playerId, spaceId) {
+      const sp = BOARD_SPACES[spaceId];
+      const st = gameState.properties[spaceId];
+      if (!sp || !st || st.owner !== playerId || st.mortgaged) return false;
+      if (sp.group && groupHasBuildings(sp.group)) return false;
+      return true;
+    }
+
+    function mortgageProperty(playerId, spaceId) {
+      if (!canMortgage(playerId, spaceId)) return false;
+      const sp = BOARD_SPACES[spaceId];
+      const st = gameState.properties[spaceId];
+      const pl = gameState.players[playerId];
+      st.mortgaged = true;
+      pl.cash += sp.mortgage;
+      addLog(`${pl.name} hypothèque ${sp.name} (+${sp.mortgage} M).`, `warn`);
+      syncPropertyOwnership3D();
+      checkPendingDebt();
+      updateHUD();
+      scheduleSave();
+      return true;
+    }
+
+    function getUnmortgageCost(spaceId) {
+      const sp = BOARD_SPACES[spaceId];
+      return Math.ceil(sp.mortgage * 1.1);
+    }
+
+    function unmortgageProperty(playerId, spaceId) {
+      const sp = BOARD_SPACES[spaceId];
+      const st = gameState.properties[spaceId];
+      const pl = gameState.players[playerId];
+      if (!sp || !st || st.owner !== playerId || !st.mortgaged) return false;
+      const cost = getUnmortgageCost(spaceId);
+      if (pl.cash < cost) return false;
+      pl.cash -= cost;
+      st.mortgaged = false;
+      addLog(`${pl.name} lève l'hypothèque sur ${sp.name} (-${cost} M, intérêts 10% inclus).`, `info`);
+      syncPropertyOwnership3D();
+      updateHUD();
+      scheduleSave();
+      return true;
+    }
+
+    function calculateNetWorth(playerId) {
+      const pl = gameState.players[playerId];
+      if (!pl || pl.bankrupt) return 0;
+      let total = pl.cash;
+      for (const idStr in gameState.properties) {
+        const st = gameState.properties[idStr];
+        if (st.owner === playerId) {
+          const sp = BOARD_SPACES[Number(idStr)];
+          total += st.mortgaged ? sp.mortgage : sp.price;
+          if (st.houses > 0 && sp.houseCost) {
+            total += st.houses * sp.houseCost;
+          }
+        }
+      }
+      return total;
+    }
+
+    function calculateLiquidationMax(playerId) {
+      const pl = gameState.players[playerId];
+      let avail = pl.cash;
+      for (const idStr in gameState.properties) {
+        const st = gameState.properties[idStr];
+        if (st.owner === playerId) {
+          const sp = BOARD_SPACES[Number(idStr)];
+          if (!st.mortgaged) avail += sp.mortgage;
+          if (st.houses > 0 && sp.houseCost) {
+            avail += st.houses * Math.floor(sp.houseCost / 2);
+          }
+        }
+      }
+      return avail;
+    }
+
+    /* =========================================================================
+       4. TURN FLOW, MOVEMENT, CARDS, JAIL & BANKRUPTCY
+       ========================================================================= */
+    function getActivePlayer() {
+      return gameState.players[gameState.currentPlayer];
+    }
+
+    function activePlayersCount() {
+      let c = 0;
+      for (let i = 0; i < gameState.players.length; i++) {
+        if (!gameState.players[i].bankrupt) c++;
+      }
+      return c;
+    }
+
+    function checkWinCondition() {
+      const alive = gameState.players.filter(function (p) { return !p.bankrupt; });
+      if (alive.length === 1) {
+        gameState.phase = `gameover`;
+        gameState.winnerId = alive[0].id;
+        addLog(`VICTOIRE ! ${alive[0].name} remporte la partie de Monopoly !`, `good`);
+        setBanner(`<strong>${alive[0].name}</strong> remporte la partie !`);
+        updateHUD();
+        scheduleSave();
+        showWinnerSheet(alive[0]);
+        return true;
+      }
+      return false;
+    }
+
+    function handlePrimaryTurnAction() {
+      if (!gameState || isAnimating || auctionState) return;
+      const pl = getActivePlayer();
+      if (pl.isAI || gameState.phase !== `roll`) return;
+      performRoll(pl);
+    }
+
+    async function performRoll(pl) {
+      if (isAnimating) return;
+      isAnimating = true;
+      updateHUD();
+
+      const d1 = 1 + Math.floor(Math.random() * 6);
+      const d2 = 1 + Math.floor(Math.random() * 6);
+      const isDouble = d1 === d2;
+      const total = d1 + d2;
+      gameState.lastDice = [d1, d2];
+
+      setBanner(`<strong>${pl.name}</strong> lance les dés…`);
+      await animateDiceRoll3D(d1, d2);
+
+      const badge = document.getElementById(`dice-badge`);
+      if (badge) badge.textContent = `Dés : ${d1} + ${d2} = ${total}${isDouble ? ` (Double)` : ``}`;
+
+      // Case 1: Player is in Jail
+      if (pl.inJail) {
+        if (isDouble) {
+          pl.inJail = false;
+          pl.jailTurns = 0;
+          gameState.doublesCount = 0;
+          addLog(`${pl.name} fait un double (${d1}+${d2}) et sort de Prison !`, `good`);
+          setBanner(`<strong>${pl.name}</strong> fait un double et sort de Prison !`);
+          await movePlayerBySteps(pl, total, true);
+          isAnimating = false;
+          await resolveLanding(pl, total, false);
+          return;
+        } else {
+          pl.jailTurns += 1;
+          if (pl.jailTurns >= 3) {
+            addLog(`${pl.name} n'a pas fait de double au 3e essai : amende obligatoire de 50 M.`, `warn`);
+            pl.inJail = false;
+            pl.jailTurns = 0;
+            const paid = await chargePlayer(pl, 50, null);
+            if (!paid) {
+              isAnimating = false;
+              return;
+            }
+            await movePlayerBySteps(pl, total, true);
+            isAnimating = false;
+            await resolveLanding(pl, total, false);
+            return;
+          } else {
+            addLog(`${pl.name} reste en Prison (essai ${pl.jailTurns}/3, dés ${d1}+${d2}).`, `info`);
+            setBanner(`<strong>${pl.name}</strong> reste en Prison (essai ${pl.jailTurns}/3).`);
+            gameState.phase = `end`;
+            isAnimating = false;
+            updateHUD();
+            scheduleSave();
+            if (pl.isAI) setTimeout(function () { endPlayerTurn(); }, 700);
+            return;
+          }
+        }
+      }
+
+      // Case 2: Normal turn
+      if (isDouble) {
+        gameState.doublesCount += 1;
+        if (gameState.doublesCount >= 3) {
+          addLog(`${pl.name} fait 3 doubles consécutifs (${d1}+${d2}) : direction la Prison !`, `err`);
+          setBanner(`3 doubles de suite ! <strong>${pl.name}</strong> va directement en Prison.`);
+          await sendToJail(pl);
+          isAnimating = false;
+          updateHUD();
+          scheduleSave();
+          if (pl.isAI) setTimeout(function () { endPlayerTurn(); }, 800);
+          return;
+        }
+      } else {
+        gameState.doublesCount = 0;
+      }
+
+      addLog(`${pl.name} lance ${d1} + ${d2} = ${total}${isDouble ? ` (Double !)` : ``}.`, `info`);
+      await movePlayerBySteps(pl, total, true);
+      isAnimating = false;
+      await resolveLanding(pl, total, isDouble);
+    }
+
+    async function movePlayerBySteps(pl, steps, collectGo) {
+      const dir = steps >= 0 ? 1 : -1;
+      const count = Math.abs(steps);
+      for (let i = 0; i < count; i++) {
+        const next = (pl.pos + dir + 40) % 40;
+        if (collectGo && dir > 0 && next === 0) {
+          pl.cash += 200;
+          addLog(`${pl.name} passe par DÉPART et reçoit 200 M.`, `good`);
+        }
+        pl.pos = next;
+        await animateTokenStep3D(pl.id, next);
+      }
+      updateHUD();
+    }
+
+    async function movePlayerDirectly(pl, targetId, passGo) {
+      const steps = (targetId - pl.pos + 40) % 40;
+      if (steps === 0 && !passGo) return;
+      await movePlayerBySteps(pl, steps, passGo);
+    }
+
+    async function sendToJail(pl) {
+      pl.inJail = true;
+      pl.jailTurns = 0;
+      pl.pos = 10;
+      gameState.doublesCount = 0;
+      gameState.phase = `end`;
+      await animateTokenStep3D(pl.id, 10);
+      updateHUD();
+      scheduleSave();
+    }
+
+    async function resolveLanding(pl, diceTotal, rolledDouble) {
+      const sp = BOARD_SPACES[pl.pos];
+      setBanner(`<strong>${pl.name}</strong> arrive sur <strong>${sp.name}</strong>.`);
+
+      if (sp.type === `go`) {
+        gameState.phase = rolledDouble ? `roll` : `end`;
+        finishStepAfterLanding(pl, rolledDouble);
+        return;
+      }
+
+      if (sp.type === `parking`) {
+        addLog(`${pl.name} s'arrête au Parc Gratuit (aucune cagnotte selon les règles officielles).`, `info`);
+        setBanner(`Parc Gratuit : pause sans bonus ni pénalité (règle officielle).`);
+        gameState.phase = rolledDouble ? `roll` : `end`;
+        finishStepAfterLanding(pl, rolledDouble);
+        return;
+      }
+
+      if (sp.type === `jail`) {
+        addLog(`${pl.name} est en Simple Visite à la Prison.`, `info`);
+        gameState.phase = rolledDouble ? `roll` : `end`;
+        finishStepAfterLanding(pl, rolledDouble);
+        return;
+      }
+
+      if (sp.type === `gotojail`) {
+        addLog(`${pl.name} tombe sur Allez en prison !`, `err`);
+        setBanner(`<strong>${pl.name}</strong> va directement en Prison sans toucher 200 M.`);
+        await sendToJail(pl);
+        if (pl.isAI) setTimeout(function () { endPlayerTurn(); }, 800);
+        return;
+      }
+
+      if (sp.type === `tax`) {
+        addLog(`${pl.name} doit payer ${sp.name} : ${sp.amount} M à la Banque.`, `warn`);
+        const ok = await chargePlayer(pl, sp.amount, null);
+        if (ok) {
+          gameState.phase = rolledDouble && !pl.inJail ? `roll` : `end`;
+          finishStepAfterLanding(pl, rolledDouble);
+        }
+        return;
+      }
+
+      if (sp.type === `chance` || sp.type === `caisse`) {
+        await triggerCardDraw(pl, sp.type, rolledDouble);
+        return;
+      }
+
+      // Property (street, station, utility)
+      if (sp.price) {
+        const st = gameState.properties[sp.id];
+        if (st.owner === null) {
+          gameState.pendingBuyId = sp.id;
+          gameState.pendingDoubleAfter = rolledDouble;
+          if (pl.isAI) {
+            await aiHandleUnownedProperty(pl, sp);
+          } else {
+            gameState.phase = `decision`;
+            setBanner(`<strong>${sp.name}</strong> est libre (${sp.price} M). Acheter ou mettre aux enchères ?`);
+            updateHUD();
+            scheduleSave();
+          }
+          return;
+        } else if (st.owner === pl.id) {
+          addLog(`${pl.name} est chez soi sur ${sp.name}.`, `info`);
+          gameState.phase = rolledDouble ? `roll` : `end`;
+          finishStepAfterLanding(pl, rolledDouble);
+          return;
+        } else {
+          const owner = gameState.players[st.owner];
+          if (st.mortgaged) {
+            addLog(`${sp.name} est hypothéqué : aucun loyer dû à ${owner.name}.`, `info`);
+            gameState.phase = rolledDouble ? `roll` : `end`;
+            finishStepAfterLanding(pl, rolledDouble);
+            return;
+          }
+          const rent = calculateRent(sp.id, diceTotal);
+          addLog(`${pl.name} paie ${rent} M de loyer à ${owner.name} (${sp.name}).`, `warn`);
+          setBanner(`<strong>${pl.name}</strong> doit <strong>${rent} M</strong> de loyer à ${owner.name}.`);
+          const paid = await chargePlayer(pl, rent, owner.id);
+          if (paid) {
+            gameState.phase = rolledDouble && !pl.inJail ? `roll` : `end`;
+            finishStepAfterLanding(pl, rolledDouble);
+          }
+          return;
+        }
+      }
+    }
+
+    function finishStepAfterLanding(pl, rolledDouble) {
+      updateHUD();
+      scheduleSave();
+      if (pl.bankrupt || gameState.phase === `gameover`) return;
+      if (pl.isAI) {
+        setTimeout(function () {
+          if (gameState.phase === `roll`) {
+            performRoll(pl);
+          } else if (gameState.phase === `end`) {
+            aiPostTurnManagement(pl);
+            endPlayerTurn();
+          }
+        }, 700);
+      }
+    }
+
+    async function triggerCardDraw(pl, deckType, rolledDouble) {
+      const deck = deckType === `chance` ? gameState.chanceDeck : gameState.caisseDeck;
+      const cardId = deck.shift();
+      deck.push(cardId);
+      const sourceList = deckType === `chance` ? CHANCE_CARDS : CAISSE_CARDS;
+      const card = sourceList.find(function (c) { return c.id === cardId; });
+      if (!card) return;
+
+      addLog(`${pl.name} tire ${deckType === `chance` ? `Chance` : `Caisse de communauté`} : "${card.text}"`, `info`);
+
+      if (!pl.isAI) {
+        await showCardModal(deckType, card);
+      } else {
+        setBanner(`${deckType === `chance` ? `Chance` : `Caisse`} : ${card.text}`);
+        await waitMs(850);
+      }
+
+      if (card.action === `jail`) {
+        await sendToJail(pl);
+        if (pl.isAI) setTimeout(function () { endPlayerTurn(); }, 700);
+        return;
+      }
+      if (card.action === `jailfree`) {
+        pl.jailCards += 1;
+        gameState.phase = rolledDouble ? `roll` : `end`;
+        finishStepAfterLanding(pl, rolledDouble);
+        return;
+      }
+      if (card.action === `cash`) {
+        if (card.amount >= 0) {
+          pl.cash += card.amount;
+          gameState.phase = rolledDouble ? `roll` : `end`;
+          finishStepAfterLanding(pl, rolledDouble);
+        } else {
+          const ok = await chargePlayer(pl, Math.abs(card.amount), null);
+          if (ok) {
+            gameState.phase = rolledDouble && !pl.inJail ? `roll` : `end`;
+            finishStepAfterLanding(pl, rolledDouble);
+          }
+        }
+        return;
+      }
+      if (card.action === `fromall`) {
+        let collected = 0;
+        for (let i = 0; i < gameState.players.length; i++) {
+          const other = gameState.players[i];
+          if (other.id !== pl.id && !other.bankrupt) {
+            const gift = Math.min(other.cash, card.amount);
+            other.cash -= gift;
+            collected += gift;
+          }
+        }
+        pl.cash += collected;
+        gameState.phase = rolledDouble ? `roll` : `end`;
+        finishStepAfterLanding(pl, rolledDouble);
+        return;
+      }
+      if (card.action === `repairs`) {
+        let totalRep = 0;
+        for (const idStr in gameState.properties) {
+          const st = gameState.properties[idStr];
+          if (st.owner === pl.id && st.houses > 0) {
+            if (st.houses === 5) totalRep += card.hotel;
+            else totalRep += st.houses * card.house;
+          }
+        }
+        if (totalRep > 0) {
+          addLog(`${pl.name} paie ${totalRep} M de réparations.`, `warn`);
+          const ok = await chargePlayer(pl, totalRep, null);
+          if (!ok) return;
+        }
+        gameState.phase = rolledDouble ? `roll` : `end`;
+        finishStepAfterLanding(pl, rolledDouble);
+        return;
+      }
+      if (card.action === `move`) {
+        await movePlayerDirectly(pl, card.target, card.passGo);
+        await resolveLanding(pl, gameState.lastDice[0] + gameState.lastDice[1], rolledDouble);
+        return;
+      }
+      if (card.action === `rel`) {
+        await movePlayerBySteps(pl, card.delta, false);
+        await resolveLanding(pl, gameState.lastDice[0] + gameState.lastDice[1], rolledDouble);
+      }
+    }
+
+    async function chargePlayer(pl, amount, creditorId) {
+      if (pl.cash >= amount) {
+        pl.cash -= amount;
+        if (creditorId !== null && creditorId !== undefined) {
+          gameState.players[creditorId].cash += amount;
+        }
+        updateHUD();
+        scheduleSave();
+        return true;
+      }
+
+      // Short on cash
+      if (pl.isAI) {
+        aiRaiseCash(pl, amount);
+        if (pl.cash >= amount) {
+          pl.cash -= amount;
+          if (creditorId !== null && creditorId !== undefined) {
+            gameState.players[creditorId].cash += amount;
+          }
+          updateHUD();
+          scheduleSave();
+          return true;
+        } else {
+          await executeBankruptcy(pl, creditorId);
+          return false;
+        }
+      } else {
+        gameState.pendingDebt = { amount: amount, creditorId: creditorId };
+        gameState.phase = `debt`;
+        setBanner(`Trésorerie insuffisante : trouvez <strong>${amount} M</strong> (vendez ou hypothéquez) ou déclarez faillite.`);
+        updateHUD();
+        scheduleSave();
+        return false;
+      }
+    }
+
+    function checkPendingDebt() {
+      if (!gameState || gameState.phase !== `debt` || !gameState.pendingDebt) return;
+      const pl = getActivePlayer();
+      if (pl.cash >= gameState.pendingDebt.amount) {
+        const debt = gameState.pendingDebt;
+        pl.cash -= debt.amount;
+        if (debt.creditorId !== null && debt.creditorId !== undefined) {
+          gameState.players[debt.creditorId].cash += debt.amount;
+        }
+        gameState.pendingDebt = null;
+        gameState.phase = gameState.doublesCount > 0 && !pl.inJail ? `roll` : `end`;
+        addLog(`${pl.name} règle sa dette de ${debt.amount} M.`, `good`);
+        setBanner(`Dette réglée !`);
+        updateHUD();
+        scheduleSave();
+      }
+    }
+
+    async function declareHumanBankruptcy() {
+      if (!gameState || gameState.phase !== `debt`) return;
+      const pl = getActivePlayer();
+      const debt = gameState.pendingDebt;
+      gameState.pendingDebt = null;
+      await executeBankruptcy(pl, debt ? debt.creditorId : null);
+    }
+
+    async function executeBankruptcy(pl, creditorId) {
+      pl.bankrupt = true;
+      addLog(`FAILLITE ! ${pl.name} est éliminé de la partie.`, `err`);
+      setBanner(`<strong>${pl.name}</strong> fait faillite et quitte la partie !`);
+
+      // Sell any remaining houses at half price first
+      for (const idStr in gameState.properties) {
+        const st = gameState.properties[idStr];
+        if (st.owner === pl.id && st.houses > 0) {
+          const sp = BOARD_SPACES[Number(idStr)];
+          if (st.houses === 5) {
+            gameState.bankHotels += 1;
+          } else {
+            gameState.bankHouses += st.houses;
+          }
+          pl.cash += st.houses * Math.floor(sp.houseCost / 2);
+          st.houses = 0;
+        }
+      }
+
+      if (creditorId !== null && creditorId !== undefined) {
+        const cred = gameState.players[creditorId];
+        cred.cash += pl.cash;
+        cred.jailCards += pl.jailCards;
+        pl.cash = 0;
+        pl.jailCards = 0;
+        for (const idStr in gameState.properties) {
+          const st = gameState.properties[idStr];
+          if (st.owner === pl.id) {
+            st.owner = cred.id;
+            if (st.mortgaged) {
+              const sp = BOARD_SPACES[Number(idStr)];
+              const interest = Math.ceil(sp.mortgage * 0.1);
+              cred.cash = Math.max(0, cred.cash - interest);
+              addLog(`${cred.name} récupère ${sp.name} (hypothèque maintenue, 10% payé : ${interest} M).`, `info`);
+            }
+          }
+        }
+      } else {
+        // Bankrupt to Bank: return properties unmortgaged and auction them
+        const toAuction = [];
+        pl.cash = 0;
+        pl.jailCards = 0;
+        for (const idStr in gameState.properties) {
+          const st = gameState.properties[idStr];
+          if (st.owner === pl.id) {
+            st.owner = null;
+            st.mortgaged = false;
+            st.houses = 0;
+            toAuction.push(Number(idStr));
+          }
+        }
+        syncBoardBuildings3D();
+        syncPropertyOwnership3D();
+        if (!checkWinCondition() && toAuction.length > 0 && !getActivePlayer().isAI) {
+          for (let i = 0; i < toAuction.length; i++) {
+            if (activePlayersCount() <= 1) break;
+            await runAuction(toAuction[i]);
+          }
+        }
+      }
+
+      syncBoardBuildings3D();
+      syncPropertyOwnership3D();
+      syncTokensVisibility3D();
+
+      if (!checkWinCondition()) {
+        endPlayerTurn(true);
+      }
+    }
+
+    function endPlayerTurn(fromBankruptcy) {
+      if (!gameState || gameState.phase === `gameover`) return;
+      if (!fromBankruptcy && gameState.phase !== `end`) return;
+
+      let next = (gameState.currentPlayer + 1) % gameState.players.length;
+      let guard = 0;
+      while (gameState.players[next].bankrupt && guard < 10) {
+        next = (next + 1) % gameState.players.length;
+        guard++;
+      }
+      if (next <= gameState.currentPlayer) {
+        gameState.turnNumber += 1;
+      }
+      gameState.currentPlayer = next;
+      gameState.doublesCount = 0;
+      gameState.pendingBuyId = null;
+      gameState.phase = `roll`;
+
+      const active = getActivePlayer();
+      setBanner(`Tour de <strong>${active.name}</strong>.`);
+      updateHUD();
+      scheduleSave();
+
+      if (active.isAI) {
+        setTimeout(function () {
+          aiPreTurnManagement(active);
+          performRoll(active);
+        }, 650);
+      }
+    }
+
+    /* =========================================================================
+       5. HUMAN DECISIONS: BUY, AUCTION, JAIL ACTIONS
+       ========================================================================= */
+    function buyPendingProperty() {
+      const pl = getActivePlayer();
+      const spId = gameState.pendingBuyId;
+      if (spId === null || pl.isAI) return;
+      const sp = BOARD_SPACES[spId];
+      if (pl.cash < sp.price) return;
+
+      pl.cash -= sp.price;
+      gameState.properties[spId].owner = pl.id;
+      gameState.pendingBuyId = null;
+      addLog(`${pl.name} achète ${sp.name} pour ${sp.price} M.`, `good`);
+      setBanner(`<strong>${pl.name}</strong> achète ${sp.name} !`);
+      syncPropertyOwnership3D();
+      gameState.phase = gameState.pendingDoubleAfter ? `roll` : `end`;
+      updateHUD();
+      scheduleSave();
+    }
+
+    async function auctionPendingProperty() {
+      const spId = gameState.pendingBuyId;
+      if (spId === null) return;
+      gameState.pendingBuyId = null;
+      await runAuction(spId);
+      const pl = getActivePlayer();
+      if (gameState.phase !== `gameover`) {
+        gameState.phase = gameState.pendingDoubleAfter ? `roll` : `end`;
+        finishStepAfterLanding(pl, gameState.pendingDoubleAfter);
+      }
+    }
+
+    function payJailFineHuman() {
+      const pl = getActivePlayer();
+      if (pl.isAI || !pl.inJail || gameState.phase !== `roll` || pl.cash < 50) return;
+      pl.cash -= 50;
+      pl.inJail = false;
+      pl.jailTurns = 0;
+      addLog(`${pl.name} paie la caution de 50 M et sort de Prison.`, `info`);
+      setBanner(`Caution payée ! Lancez les dés pour avancer.`);
+      updateHUD();
+      scheduleSave();
+    }
+
+    function useJailCardHuman() {
+      const pl = getActivePlayer();
+      if (pl.isAI || !pl.inJail || gameState.phase !== `roll` || pl.jailCards <= 0) return;
+      pl.jailCards -= 1;
+      pl.inJail = false;
+      pl.jailTurns = 0;
+      addLog(`${pl.name} utilise une carte "Vous êtes libéré de prison".`, `good`);
+      setBanner(`Carte utilisée ! Lancez les dés pour avancer.`);
+      updateHUD();
+      scheduleSave();
+    }
+
+    /* =========================================================================
+       6. MANDATORY AUCTION ENGINE (HUMAN + STRATEGIC AI BIDDERS)
+       ========================================================================= */
+    function runAuction(spaceId) {
+      return new Promise(function (resolve) {
+        const sp = BOARD_SPACES[spaceId];
+        const alive = gameState.players.filter(function (p) { return !p.bankrupt; });
+        const maxBids = {};
+        for (let i = 0; i < alive.length; i++) {
+          const p = alive[i];
+          if (p.isAI) {
+            maxBids[p.id] = aiEvaluateMaxBid(p, sp);
+          }
+        }
+
+        auctionState = {
+          spaceId: spaceId,
+          currentBid: 10,
+          leaderId: null,
+          passed: {},
+          maxBids: maxBids,
+          resolve: resolve
+        };
+
+        // Check if human exists & is alive
+        const humanAlive = !gameState.players[0].bankrupt;
+        if (!humanAlive) {
+          resolveInstantAIAuction();
+          return;
+        }
+
+        renderAuctionSheet();
+        triggerAIAuctionResponses();
+      });
+    }
+
+    function resolveInstantAIAuction() {
+      const st = auctionState;
+      const sp = BOARD_SPACES[st.spaceId];
+      let bestId = null;
+      let secondMax = 10;
+      let firstMax = 0;
+      for (const pidStr in st.maxBids) {
+        const val = st.maxBids[pidStr];
+        if (val > firstMax) {
+          secondMax = firstMax;
+          firstMax = val;
+          bestId = Number(pidStr);
+        } else if (val > secondMax) {
+          secondMax = val;
+        }
+      }
+      if (bestId !== null && firstMax >= 10) {
+        const finalPrice = Math.min(firstMax, Math.max(10, secondMax + 10));
+        const winner = gameState.players[bestId];
+        if (winner.cash >= finalPrice) {
+          winner.cash -= finalPrice;
+          gameState.properties[sp.id].owner = winner.id;
+          addLog(`Enchère : ${winner.name} remporte ${sp.name} pour ${finalPrice} M.`, `good`);
+          syncPropertyOwnership3D();
+        }
+      } else {
+        addLog(`Enchère pour ${sp.name} sans acquéreur.`, `info`);
+      }
+      const done = st.resolve;
+      auctionState = null;
+      updateHUD();
+      done();
+    }
+
+    function placeHumanBid(increment) {
+      if (!auctionState) return;
+      const human = gameState.players[0];
+      if (auctionState.passed[0]) return;
+      const nextBid = auctionState.leaderId === null ? 10 : auctionState.currentBid + increment;
+      if (human.cash < nextBid) return;
+      auctionState.currentBid = nextBid;
+      auctionState.leaderId = 0;
+      renderAuctionSheet();
+      triggerAIAuctionResponses();
+    }
+
+    function passHumanAuction() {
+      if (!auctionState) return;
+      auctionState.passed[0] = true;
+      renderAuctionSheet();
+      triggerAIAuctionResponses();
+    }
+
+    function triggerAIAuctionResponses() {
+      if (!auctionState) return;
+      setTimeout(function () {
+        if (!auctionState) return;
+        let someoneBid = false;
+        const alive = gameState.players.filter(function (p) { return !p.bankrupt && p.isAI; });
+        for (let i = 0; i < alive.length; i++) {
+          const ai = alive[i];
+          if (auctionState.passed[ai.id] || auctionState.leaderId === ai.id) continue;
+          const nextReq = auctionState.leaderId === null ? 10 : auctionState.currentBid + 10;
+          if (ai.cash >= nextReq && auctionState.maxBids[ai.id] >= nextReq) {
+            auctionState.currentBid = nextReq;
+            auctionState.leaderId = ai.id;
+            someoneBid = true;
+            break;
+          } else {
+            auctionState.passed[ai.id] = true;
+          }
+        }
+
+        // Check if auction ended
+        const remaining = gameState.players.filter(function (p) {
+          return !p.bankrupt && !auctionState.passed[p.id];
+        });
+
+        if (remaining.length === 0 || (remaining.length === 1 && auctionState.leaderId === remaining[0].id)) {
+          finalizeAuction();
+          return;
+        }
+
+        renderAuctionSheet();
+        if (someoneBid && auctionState.passed[0]) {
+          triggerAIAuctionResponses();
+        }
+      }, 420);
+    }
+
+    function finalizeAuction() {
+      if (!auctionState) return;
+      const st = auctionState;
+      const sp = BOARD_SPACES[st.spaceId];
+      if (st.leaderId !== null) {
+        const winner = gameState.players[st.leaderId];
+        winner.cash -= st.currentBid;
+        gameState.properties[sp.id].owner = winner.id;
+        addLog(`Enchère remportée par ${winner.name} : ${sp.name} pour ${st.currentBid} M.`, `good`);
+        setBanner(`<strong>${winner.name}</strong> remporte ${sp.name} aux enchères (${st.currentBid} M) !`);
+        syncPropertyOwnership3D();
+      } else {
+        addLog(`Enchère annulée : personne n'a enchéri sur ${sp.name}.`, `info`);
+      }
+      const done = st.resolve;
+      auctionState = null;
+      closeSheet();
+      updateHUD();
+      scheduleSave();
+      done();
+    }
+
+    function renderAuctionSheet() {
+      if (!auctionState) return;
+      const sp = BOARD_SPACES[auctionState.spaceId];
+      const leader = auctionState.leaderId !== null ? gameState.players[auctionState.leaderId].name : `Aucune offre`;
+      const human = gameState.players[0];
+      const next10 = auctionState.leaderId === null ? 10 : auctionState.currentBid + 10;
+      const next50 = auctionState.leaderId === null ? 50 : auctionState.currentBid + 50;
+
+      let biddersHtml = ``;
+      for (let i = 0; i < gameState.players.length; i++) {
+        const p = gameState.players[i];
+        if (p.bankrupt) continue;
+        const cls = auctionState.leaderId === p.id ? `leading` : (auctionState.passed[p.id] ? `out` : ``);
+        const tag = auctionState.leaderId === p.id ? `En tête` : (auctionState.passed[p.id] ? `Passé` : `En jeu`);
+        biddersHtml += `<div class="bidder-pill ${cls}"><strong>${p.name}</strong><br>${tag} (${p.cash} M)</div>`;
+      }
+
+      openSheet(
+        `Enchères : ${sp.name}`,
+        `<div class="deed-card">
+          <div class="deed-banner ${sp.group ? `bg-${sp.group}` : ``}">
+            <div class="deed-cat">Prix catalogue : ${sp.price} M</div>
+            <h3>${sp.name}</h3>
+          </div>
+        </div>
+        <div class="auction-box">
+          <div style="font-family: var(--font-label); font-size: var(--label-size); color: var(--on-surface-variant); text-transform: uppercase;">Offre actuelle</div>
+          <div class="auction-price">${auctionState.leaderId !== null ? `${auctionState.currentBid} M` : `Mise à prix 10 M`}</div>
+          <div>Meneur : <strong>${leader}</strong></div>
+          <div class="auction-bidders">${biddersHtml}</div>
+        </div>`,
+        `<button type="button" class="action-btn positive" onclick="placeHumanBid(10)" ${auctionState.passed[0] || human.cash < next10 ? `disabled` : ``}>Enchérir ${next10} M</button>
+         <button type="button" class="action-btn positive" onclick="placeHumanBid(50)" ${auctionState.passed[0] || human.cash < next50 ? `disabled` : ``}>Enchérir ${next50} M</button>
+         <button type="button" class="action-btn danger" onclick="passHumanAuction()" ${auctionState.passed[0] ? `disabled` : ``}>Passer</button>`,
+        true
+      );
+    }
+
+    /* =========================================================================
+       7. ADVANCED AI STRATEGY MODULE
+       ========================================================================= */
+    function aiCountGroupOwned(playerId, groupKey) {
+      const grp = GROUP_INFO[groupKey];
+      if (!grp) return { mine: 0, opponents: 0, free: 0, total: 0 };
+      let mine = 0;
+      let opp = 0;
+      let free = 0;
+      for (let i = 0; i < grp.ids.length; i++) {
+        const owner = gameState.properties[grp.ids[i]].owner;
+        if (owner === playerId) mine++;
+        else if (owner === null) free++;
+        else opp++;
+      }
+      return { mine: mine, opponents: opp, free: free, total: grp.ids.length };
+    }
+
+    function aiEvaluatePropertyValue(ai, sp) {
+      if (!sp || !sp.price) return 0;
+      const grpStat = aiCountGroupOwned(ai.id, sp.group);
+      const weight = GROUP_INFO[sp.group] ? GROUP_INFO[sp.group].weight : 1.0;
+      let mult = weight;
+
+      // Completes monopoly!
+      if (grpStat.mine === grpStat.total - 1 && grpStat.opponents === 0) {
+        mult *= 1.55;
+      } else if (grpStat.opponents === grpStat.total - 1) {
+        // Blocks opponent monopoly
+        mult *= 1.35;
+      } else if (grpStat.mine > 0) {
+        mult *= 1.15;
+      }
+      return Math.round(sp.price * mult);
+    }
+
+    function aiEvaluateMaxBid(ai, sp) {
+      const reserve = gameState.aiLevel === `expert` ? 120 : 80;
+      const strategicVal = aiEvaluatePropertyValue(ai, sp);
+      const maxAffordable = Math.max(0, ai.cash - reserve);
+      return Math.min(maxAffordable, strategicVal);
+    }
+
+    async function aiHandleUnownedProperty(ai, sp) {
+      const reserve = gameState.turnNumber < 4 ? 80 : 160;
+      const strategicVal = aiEvaluatePropertyValue(ai, sp);
+      const shouldBuy = ai.cash >= sp.price + reserve || (strategicVal >= sp.price * 1.25 && ai.cash >= sp.price + 40);
+
+      await waitMs(550);
+      if (shouldBuy && ai.cash >= sp.price) {
+        ai.cash -= sp.price;
+        gameState.properties[sp.id].owner = ai.id;
+        gameState.pendingBuyId = null;
+        addLog(`${ai.name} achète ${sp.name} (${sp.price} M).`, `good`);
+        setBanner(`<strong>${ai.name}</strong> achète ${sp.name}.`);
+        syncPropertyOwnership3D();
+        gameState.phase = gameState.pendingDoubleAfter ? `roll` : `end`;
+        finishStepAfterLanding(ai, gameState.pendingDoubleAfter);
+      } else {
+        addLog(`${ai.name} refuse d'acheter ${sp.name} : mise aux enchères !`, `warn`);
+        setBanner(`${ai.name} refuse ${sp.name} — <strong>Enchères obligatoires</strong> !`);
+        gameState.pendingBuyId = null;
+        await runAuction(sp.id);
+        if (gameState.phase !== `gameover`) {
+          gameState.phase = gameState.pendingDoubleAfter ? `roll` : `end`;
+          finishStepAfterLanding(ai, gameState.pendingDoubleAfter);
+        }
+      }
+    }
+
+    function aiPreTurnManagement(ai) {
+      if (ai.inJail) {
+        // Early game: get out fast to buy properties; late game with monopolies: stay in jail!
+        let oppMonopolies = 0;
+        for (const k in GROUP_INFO) {
+          if (k === `station` || k === `utility`) continue;
+          for (let p = 0; p < gameState.players.length; p++) {
+            if (p !== ai.id && ownsFullGroup(p, k)) oppMonopolies++;
+          }
+        }
+        if (oppMonopolies === 0) {
+          if (ai.jailCards > 0) {
+            ai.jailCards -= 1;
+            ai.inJail = false;
+            ai.jailTurns = 0;
+            addLog(`${ai.name} utilise sa carte Libéré de prison.`, `info`);
+          } else if (ai.cash >= 220) {
+            ai.cash -= 50;
+            ai.inJail = false;
+            ai.jailTurns = 0;
+            addLog(`${ai.name} paie 50 M pour sortir rapidement de Prison.`, `info`);
+          }
+        }
+      }
+    }
+
+    function aiPostTurnManagement(ai) {
+      // 1. Unmortgage high-value properties if cash-rich
+      const safety = 220;
+      for (const idStr in gameState.properties) {
+        const id = Number(idStr);
+        const st = gameState.properties[id];
+        if (st.owner === ai.id && st.mortgaged) {
+          const cost = getUnmortgageCost(id);
+          if (ai.cash - cost >= safety) {
+            unmortgageProperty(ai.id, id);
+          }
+        }
+      }
+
+      // 2. Build uniformly on owned monopolies (prioritize 3 houses sweet spot, then hotel)
+      let built = true;
+      let guard = 0;
+      while (built && guard < 12) {
+        built = false;
+        guard++;
+        const candidates = [];
+        for (const idStr in gameState.properties) {
+          const id = Number(idStr);
+          if (canBuildHouse(ai.id, id)) {
+            const sp = BOARD_SPACES[id];
+            const st = gameState.properties[id];
+            if (ai.cash - sp.houseCost >= safety) {
+              const prio = (st.houses < 3 ? 200 : 80) + (GROUP_INFO[sp.group].weight * 50) - st.houses * 10;
+              candidates.push({ id: id, prio: prio });
+            }
+          }
+        }
+        if (candidates.length > 0) {
+          candidates.sort(function (a, b) { return b.prio - a.prio; });
+          buildHouse(ai.id, candidates[0].id);
+          built = true;
+        }
+      }
+    }
+
+    function aiRaiseCash(ai, needed) {
+      // 1. Mortgage non-monopoly singletons first
+      for (const idStr in gameState.properties) {
+        if (ai.cash >= needed) return;
+        const id = Number(idStr);
+        const sp = BOARD_SPACES[id];
+        const st = gameState.properties[id];
+        if (st.owner === ai.id && !st.mortgaged && (!sp.group || !ownsFullGroup(ai.id, sp.group))) {
+          if (canMortgage(ai.id, id)) mortgageProperty(ai.id, id);
+        }
+      }
+      // 2. Sell houses uniformly
+      let sold = true;
+      while (ai.cash < needed && sold) {
+        sold = false;
+        for (const idStr in gameState.properties) {
+          if (ai.cash >= needed) return;
+          const id = Number(idStr);
+          if (canSellHouse(ai.id, id)) {
+            sellHouse(ai.id, id);
+            sold = true;
+          }
+        }
+      }
+      // 3. Mortgage remaining properties
+      for (const idStr in gameState.properties) {
+        if (ai.cash >= needed) return;
+        const id = Number(idStr);
+        if (canMortgage(ai.id, id)) mortgageProperty(ai.id, id);
+      }
+    }
+
+    function aiEvaluateTrade(ai, offerFromId, offerProps, offerCash, wantProps, wantCash) {
+      if (ai.cash < wantCash) return false;
+      // Check no buildings in offered/wanted color groups
+      for (let i = 0; i < offerProps.length; i++) {
+        const sp = BOARD_SPACES[offerProps[i]];
+        if (sp.group && groupHasBuildings(sp.group)) return false;
+      }
+      for (let i = 0; i < wantProps.length; i++) {
+        const sp = BOARD_SPACES[wantProps[i]];
+        if (sp.group && groupHasBuildings(sp.group)) return false;
+      }
+
+      let gainValue = offerCash - wantCash;
+      for (let i = 0; i < offerProps.length; i++) {
+        const sp = BOARD_SPACES[offerProps[i]];
+        gainValue += aiEvaluatePropertyValue(ai, sp);
+      }
+      for (let i = 0; i < wantProps.length; i++) {
+        const sp = BOARD_SPACES[wantProps[i]];
+        let loss = aiEvaluatePropertyValue(ai, sp);
+        // Reluctant to give away monopoly completion to human
+        const gStat = aiCountGroupOwned(offerFromId, sp.group);
+        if (gStat.mine === gStat.total - 1) loss *= 1.45;
+        gainValue -= loss;
+      }
+      return gainValue >= 20;
+    }
+
+    /* =========================================================================
+       8. UI RENDERING & SHEETS
+       ========================================================================= */
+    function updateHUD() {
+      if (!gameState) return;
+      const bankPill = document.getElementById(`bank-stock-pill`);
+      if (bankPill) bankPill.textContent = `Maisons ${gameState.bankHouses} · Hôtels ${gameState.bankHotels}`;
+
+      const strip = document.getElementById(`players-strip`);
+      if (strip) {
+        let html = ``;
+        for (let i = 0; i < gameState.players.length; i++) {
+          const p = gameState.players[i];
+          let propCount = 0;
+          for (const k in gameState.properties) {
+            if (gameState.properties[k].owner === p.id) propCount++;
+          }
+          const activeCls = i === gameState.currentPlayer && gameState.phase !== `gameover` ? `active` : ``;
+          const bankCls = p.bankrupt ? `bankrupt` : ``;
+          const jailTag = p.inJail ? ` · Prison` : ``;
+          html += `<button type="button" class="player-chip ${activeCls} ${bankCls}" onclick="openPlayerSummary(${p.id})">
+            <div class="player-id">
+              <span class="token-dot" style="background: ${p.color};"></span>
+              <span class="player-name">${p.name}</span>
+            </div>
+            <div class="player-meta">
+              <span class="player-cash">${p.cash} M</span>
+              <span class="player-props">${propCount} bien${propCount > 1 ? `s` : ``}${jailTag}</span>
+            </div>
+          </button>`;
+        }
+        strip.innerHTML = html;
+      }
+
+      const active = getActivePlayer();
+      const turnLbl = document.getElementById(`turn-label`);
+      if (turnLbl) turnLbl.textContent = `Tour ${gameState.turnNumber} · ${active.name}`;
+
+      const btnRoll = document.getElementById(`btn-primary-turn`);
+      const btnEnd = document.getElementById(`btn-end-turn`);
+      const btnManage = document.getElementById(`btn-manage`);
+      const btnTrade = document.getElementById(`btn-trade`);
+      const decBar = document.getElementById(`decision-bar`);
+
+      const humanTurn = !active.isAI && !isAnimating && !auctionState && gameState.phase !== `gameover`;
+      if (btnRoll) {
+        btnRoll.disabled = !(humanTurn && gameState.phase === `roll`);
+        btnRoll.textContent = active.inJail ? `Tenter un double` : `Lancer les dés`;
+      }
+      if (btnEnd) {
+        btnEnd.disabled = !(humanTurn && gameState.phase === `end`);
+      }
+      if (btnManage) btnManage.disabled = isAnimating || !!auctionState;
+      if (btnTrade) btnTrade.disabled = isAnimating || !!auctionState || gameState.players[0].bankrupt;
+
+      if (decBar) {
+        let decHtml = ``;
+        if (humanTurn && gameState.phase === `roll` && active.inJail) {
+          decHtml += `<button type="button" class="action-btn warn" onclick="payJailFineHuman()" ${active.cash < 50 ? `disabled` : ``}>Payer caution (50 M)</button>`;
+          if (active.jailCards > 0) {
+            decHtml += `<button type="button" class="action-btn positive" onclick="useJailCardHuman()">Utiliser carte Libéré</button>`;
+          }
+        } else if (humanTurn && gameState.phase === `decision` && gameState.pendingBuyId !== null) {
+          const sp = BOARD_SPACES[gameState.pendingBuyId];
+          decHtml += `<button type="button" class="action-btn positive" onclick="buyPendingProperty()" ${active.cash < sp.price ? `disabled` : ``}>Acheter (${sp.price} M)</button>`;
+          decHtml += `<button type="button" class="action-btn warn" onclick="auctionPendingProperty()">Mettre aux enchères</button>`;
+        } else if (humanTurn && gameState.phase === `debt` && gameState.pendingDebt) {
+          const needed = gameState.pendingDebt.amount;
+          decHtml += `<button type="button" class="action-btn warn" onclick="openManageSheet()">Vendre / Hypothéquer (${active.cash}/${needed} M)</button>`;
+          decHtml += `<button type="button" class="action-btn danger" onclick="declareHumanBankruptcy()">Déclarer faillite</button>`;
+        }
+
+        decBar.innerHTML = decHtml;
+        if (decHtml) decBar.classList.add(`open`);
+        else decBar.classList.remove(`open`);
+      }
+    }
+
+    function openSheet(title, bodyHtml, footerHtml, lockClose) {
+      const bd = document.getElementById(`sheet-backdrop`);
+      const t = document.getElementById(`sheet-title`);
+      const b = document.getElementById(`sheet-body`);
+      const f = document.getElementById(`sheet-footer`);
+      const cb = document.getElementById(`sheet-close-btn`);
+      if (!bd || !t || !b || !f) return;
+      t.textContent = title;
+      b.innerHTML = bodyHtml;
+      f.innerHTML = footerHtml || `<button type="button" class="action-btn" onclick="closeSheet()">Fermer</button>`;
+      if (cb) cb.style.display = lockClose ? `none` : `inline-flex`;
+      bd.dataset.locked = lockClose ? `true` : `false`;
+      bd.classList.add(`open`);
+    }
+
+    function closeSheet() {
+      const bd = document.getElementById(`sheet-backdrop`);
+      if (bd && bd.dataset.locked !== `true`) {
+        bd.classList.remove(`open`);
+      } else if (bd && !auctionState) {
+        bd.dataset.locked = `false`;
+        bd.classList.remove(`open`);
+      }
+    }
+
+    function handleBackdropClick(e) {
+      if (e.target && e.target.id === `sheet-backdrop`) {
+        closeSheet();
+      }
+    }
+
+    function showCardModal(deckType, card) {
+      return new Promise(function (resolve) {
+        const cls = deckType === `chance` ? `chance` : `caisse`;
+        const label = deckType === `chance` ? `Carte Chance` : `Caisse de communauté`;
+        window._cardResolve = function () {
+          window._cardResolve = null;
+          closeSheet();
+          resolve();
+        };
+        openSheet(
+          label,
+          `<div class="event-card ${cls}">
+            <span class="event-card-badge">${label}</span>
+            <p>${card.text}</p>
+          </div>`,
+          `<button type="button" class="action-btn cta" onclick="confirmCardModal()">Appliquer la carte</button>`,
+          true
+        );
+      });
+    }
+
+    function confirmCardModal() {
+      if (typeof window._cardResolve === `function`) {
+        window._cardResolve();
+      }
+    }
+
+    function inspectSpace(spaceId) {
+      const sp = BOARD_SPACES[spaceId];
+      if (!sp) return;
+      selectedTileId = spaceId;
+      highlightTile3D(spaceId);
+
+      if (!sp.price) {
+        let desc = `Case spéciale du plateau.`;
+        if (sp.type === `go`) desc = `Passez ou arrêtez-vous ici pour percevoir 200 M de la Banque.`;
+        if (sp.type === `parking`) desc = `Règle officielle : aucune cagnotte n'est accumulée ici. Simple pause !`;
+        if (sp.type === `jail`) desc = `Simple visite si vous y arrivez normalement. En prison : double, carte ou 50 M pour sortir.`;
+        if (sp.type === `gotojail`) desc = `Déplace immédiatement votre pion en Prison sans toucher les 200 M du Départ.`;
+        if (sp.type === `tax`) desc = `Versez ${sp.amount} M directement à la Banque.`;
+        if (sp.type === `chance` || sp.type === `caisse`) desc = `Piochez la carte du dessus du paquet et appliquez ses instructions.`;
+
+        openSheet(
+          sp.name,
+          `<div class="deed-card"><div class="deed-banner"><div class="deed-cat">Case n°${sp.id + 1}</div><h3>${sp.name}</h3></div><div style="padding: var(--space-md);">${desc}</div></div>`,
+          `<button type="button" class="action-btn" onclick="closeSheet()">Fermer</button>`
+        );
+        return;
+      }
+
+      const st = gameState.properties[sp.id];
+      const ownerName = st.owner !== null ? gameState.players[st.owner].name : `Disponible (Banque)`;
+      const statusText = st.mortgaged ? `Hypothéqué` : (st.houses === 5 ? `1 Hôtel` : (st.houses > 0 ? `${st.houses} maison(s)` : `Terrain nu`));
+      let rows = ``;
+
+      if (sp.type === `street`) {
+        const hasMono = st.owner !== null && ownsFullGroup(st.owner, sp.group) && !groupHasMortgaged(sp.group);
+        rows += `<tr class="${st.houses === 0 && !hasMono ? `active-rent` : ``}"><td>Loyer terrain nu</td><td>${sp.rents[0]} M</td></tr>`;
+        rows += `<tr class="${st.houses === 0 && hasMono ? `active-rent` : ``}"><td>Loyer avec monopole</td><td>${sp.rents[0] * 2} M</td></tr>`;
+        rows += `<tr class="${st.houses === 1 ? `active-rent` : ``}"><td>Avec 1 maison</td><td>${sp.rents[1]} M</td></tr>`;
+        rows += `<tr class="${st.houses === 2 ? `active-rent` : ``}"><td>Avec 2 maisons</td><td>${sp.rents[2]} M</td></tr>`;
+        rows += `<tr class="${st.houses === 3 ? `active-rent` : ``}"><td>Avec 3 maisons</td><td>${sp.rents[3]} M</td></tr>`;
+        rows += `<tr class="${st.houses === 4 ? `active-rent` : ``}"><td>Avec 4 maisons</td><td>${sp.rents[4]} M</td></tr>`;
+        rows += `<tr class="${st.houses === 5 ? `active-rent` : ``}"><td>Avec 1 hôtel</td><td>${sp.rents[5]} M</td></tr>`;
+        rows += `<tr><td>Coût d'une maison / hôtel</td><td>${sp.houseCost} M</td></tr>`;
+      } else if (sp.type === `station`) {
+        rows += `<tr><td>1 gare possédée</td><td>25 M</td></tr>`;
+        rows += `<tr><td>2 gares possédées</td><td>50 M</td></tr>`;
+        rows += `<tr><td>3 gares possédées</td><td>100 M</td></tr>`;
+        rows += `<tr><td>4 gares possédées</td><td>200 M</td></tr>`;
+      } else if (sp.type === `utility`) {
+        rows += `<tr><td>1 service possédé</td><td>4 × dés</td></tr>`;
+        rows += `<tr><td>2 services possédés</td><td>10 × dés</td></tr>`;
+      }
+      rows += `<tr><td>Valeur d'hypothèque</td><td>${sp.mortgage} M</td></tr>`;
+      rows += `<tr><td>Levée d'hypothèque (+10%)</td><td>${getUnmortgageCost(sp.id)} M</td></tr>`;
+
+      openSheet(
+        `Titre de propriété`,
+        `<div class="deed-card">
+          <div class="deed-banner bg-${sp.group}">
+            <div class="deed-cat">${GROUP_INFO[sp.group].label} · Prix ${sp.price} M</div>
+            <h3>${sp.name}</h3>
+          </div>
+          <table class="deed-table">
+            <tr><td>Propriétaire</td><td>${ownerName}</td></tr>
+            <tr><td>État</td><td>${statusText}</td></tr>
+            ${rows}
+          </table>
+        </div>`,
+        `<button type="button" class="action-btn" onclick="closeSheet()">Fermer</button>`
+      );
+    }
+
+    function openManageSheet() {
+      const human = gameState.players[0];
+      const ownedByGroup = {};
+      for (const idStr in gameState.properties) {
+        const id = Number(idStr);
+        const st = gameState.properties[id];
+        if (st.owner === 0) {
+          const sp = BOARD_SPACES[id];
+          if (!ownedByGroup[sp.group]) ownedByGroup[sp.group] = [];
+          ownedByGroup[sp.group].push(sp);
+        }
+      }
+
+      let html = `<div style="display:flex; justify-content:space-between; align-items:center; background:var(--background); padding:10px 12px; border-radius:var(--rounded); border:var(--hairline);">
+        <span>Votre trésorerie</span>
+        <strong style="font-family:var(--font-label); color:var(--tertiary); font-size:1.05rem;">${human.cash} M</strong>
+      </div>`;
+
+      const groups = Object.keys(ownedByGroup);
+      if (groups.length === 0) {
+        html += `<p style="color:var(--on-surface-variant);">Vous ne possédez encore aucune propriété. Achetez des rues ou remportez des enchères pour développer votre empire.</p>`;
+      } else {
+        for (let g = 0; g < groups.length; g++) {
+          const grpKey = groups[g];
+          const grpInfo = GROUP_INFO[grpKey];
+          const isMono = ownsFullGroup(0, grpKey);
+          html += `<div class="group-block">
+            <div class="group-head">
+              <span>${grpInfo.label} (${ownedByGroup[grpKey].length}/${grpInfo.ids.length})</span>
+              <span>${isMono ? `Monopole complet` : `Incomplet`}</span>
+            </div>`;
+          const list = ownedByGroup[grpKey];
+          for (let i = 0; i < list.length; i++) {
+            const sp = list[i];
+            const st = gameState.properties[sp.id];
+            const lvl = st.mortgaged ? `Hypothéqué` : (st.houses === 5 ? `Hôtel` : (st.houses > 0 ? `${st.houses} maison(s)` : `Nu`));
+            let btns = ``;
+            if (sp.type === `street`) {
+              const buildLabel = st.houses === 4 ? `Hôtel (${sp.houseCost} M)` : `+Maison (${sp.houseCost} M)`;
+              btns += `<button type="button" class="mini-btn positive" onclick="manageBuild(${sp.id})" ${canBuildHouse(0, sp.id) ? `` : `disabled`}>${buildLabel}</button>`;
+              btns += `<button type="button" class="mini-btn warn" onclick="manageSell(${sp.id})" ${canSellHouse(0, sp.id) ? `` : `disabled`}>-Bât (+${Math.floor(sp.houseCost / 2)} M)</button>`;
+            }
+            if (!st.mortgaged) {
+              btns += `<button type="button" class="mini-btn" onclick="manageMortgage(${sp.id})" ${canMortgage(0, sp.id) ? `` : `disabled`}>Hypoth. (+${sp.mortgage} M)</button>`;
+            } else {
+              const unCost = getUnmortgageCost(sp.id);
+              btns += `<button type="button" class="mini-btn accent" onclick="manageUnmortgage(${sp.id})" ${human.cash >= unCost ? `` : `disabled`}>Lever (-${unCost} M)</button>`;
+            }
+            html += `<div class="prop-row">
+              <div class="prop-row-info">
+                <span class="prop-swatch bg-${sp.group}"></span>
+                <div>
+                  <div style="font-weight:600; font-size:0.86rem;">${sp.name}</div>
+                  <div style="font-family:var(--font-label); font-size:0.72rem; color:var(--on-surface-variant);">${lvl} · Loyer ${calculateRent(sp.id, 7)} M</div>
+                </div>
+              </div>
+              <div class="prop-row-actions">${btns}</div>
+            </div>`;
+          }
+          html += `</div>`;
+        }
+      }
+
+      openSheet(`Gestion de votre patrimoine`, html, `<button type="button" class="action-btn" onclick="closeSheet()">Terminer</button>`);
+    }
+
+    function manageBuild(id) { buildHouse(0, id); openManageSheet(); }
+    function manageSell(id) { sellHouse(0, id); openManageSheet(); }
+    function manageMortgage(id) { mortgageProperty(0, id); openManageSheet(); }
+    function manageUnmortgage(id) { unmortgageProperty(0, id); openManageSheet(); }
+
+    function openPlayerSummary(pid) {
+      const pl = gameState.players[pid];
+      if (!pl) return;
+      let items = ``;
+      for (const idStr in gameState.properties) {
+        const id = Number(idStr);
+        const st = gameState.properties[id];
+        if (st.owner === pid) {
+          const sp = BOARD_SPACES[id];
+          const tag = st.mortgaged ? `Hypothéqué` : (st.houses === 5 ? `Hôtel` : (st.houses > 0 ? `${st.houses} M.` : `Nu`));
+          items += `<div class="prop-row">
+            <div class="prop-row-info"><span class="prop-swatch bg-${sp.group}"></span><span>${sp.name}</span></div>
+            <span style="font-family:var(--font-label); font-size:0.75rem; color:var(--on-surface-variant);">${tag}</span>
+          </div>`;
+        }
+      }
+      openSheet(
+        pl.name,
+        `<div class="group-block">
+          <div class="group-head"><span>Trésorerie : ${pl.cash} M</span><span>Valeur nette : ${calculateNetWorth(pid)} M</span></div>
+          ${items || `<div style="padding:12px; color:var(--on-surface-variant);">Aucune propriété pour le moment.</div>`}
+        </div>`,
+        `<button type="button" class="action-btn" onclick="closeSheet()">Fermer</button>`
+      );
+    }
+
+    function openTradeSheet() {
+      const partners = gameState.players.filter(function (p) { return p.id !== 0 && !p.bankrupt; });
+      if (partners.length === 0) return;
+
+      let partnerOpts = ``;
+      for (let i = 0; i < partners.length; i++) {
+        partnerOpts += `<option value="${partners[i].id}">${partners[i].name} (${partners[i].cash} M)</option>`;
+      }
+
+      openSheet(
+        `Négocier un échange`,
+        `<div class="field-group">
+          <label for="trade-partner">Partenaire d'échange</label>
+          <select id="trade-partner" onchange="refreshTradeLists()">${partnerOpts}</select>
+        </div>
+        <div class="trade-cols">
+          <div class="trade-col">
+            <strong style="font-size:0.86rem;">Vous offrez</strong>
+            <div class="field-group">
+              <label for="trade-offer-cash">Billets offerts (M)</label>
+              <input type="number" id="trade-offer-cash" min="0" max="${gameState.players[0].cash}" value="0">
+            </div>
+            <div class="check-list" id="trade-my-props"></div>
+          </div>
+          <div class="trade-col">
+            <strong style="font-size:0.86rem;">Vous demandez</strong>
+            <div class="field-group">
+              <label for="trade-want-cash">Billets demandés (M)</label>
+              <input type="number" id="trade-want-cash" min="0" value="0">
+            </div>
+            <div class="check-list" id="trade-their-props"></div>
+          </div>
+        </div>
+        <div id="trade-feedback" style="font-size:0.86rem; color:var(--on-surface-variant);"></div>`,
+        `<button type="button" class="action-btn cta" onclick="submitTradeProposal()">Proposer l'accord</button>
+         <button type="button" class="action-btn" onclick="closeSheet()">Annuler</button>`
+      );
+      refreshTradeLists();
+    }
+
+    function refreshTradeLists() {
+      const sel = document.getElementById(`trade-partner`);
+      const myBox = document.getElementById(`trade-my-props`);
+      const theirBox = document.getElementById(`trade-their-props`);
+      if (!sel || !myBox || !theirBox) return;
+      const partnerId = Number(sel.value);
+
+      let myHtml = ``;
+      let theirHtml = ``;
+      for (const idStr in gameState.properties) {
+        const id = Number(idStr);
+        const st = gameState.properties[id];
+        const sp = BOARD_SPACES[id];
+        if (sp.group && groupHasBuildings(sp.group)) continue;
+        if (st.owner === 0) {
+          myHtml += `<label class="check-item"><input type="checkbox" class="my-trade-cb" value="${id}"><span>${sp.short} (${sp.price} M)</span></label>`;
+        } else if (st.owner === partnerId) {
+          theirHtml += `<label class="check-item"><input type="checkbox" class="their-trade-cb" value="${id}"><span>${sp.short} (${sp.price} M)</span></label>`;
+        }
+      }
+      myBox.innerHTML = myHtml || `<span style="font-size:0.78rem; color:var(--on-surface-variant);">Aucun bien sans bâtiment.</span>`;
+      theirBox.innerHTML = theirHtml || `<span style="font-size:0.78rem; color:var(--on-surface-variant);">Aucun bien sans bâtiment.</span>`;
+    }
+
+    function submitTradeProposal() {
+      const sel = document.getElementById(`trade-partner`);
+      const fb = document.getElementById(`trade-feedback`);
+      const offCashEl = document.getElementById(`trade-offer-cash`);
+      const wantCashEl = document.getElementById(`trade-want-cash`);
+      if (!sel || !fb || !offCashEl || !wantCashEl) return;
+
+      const partnerId = Number(sel.value);
+      const ai = gameState.players[partnerId];
+      const human = gameState.players[0];
+      const offerCash = Math.max(0, Math.min(human.cash, Number(offCashEl.value) || 0));
+      const wantCash = Math.max(0, Math.min(ai.cash, Number(wantCashEl.value) || 0));
+
+      const offerProps = Array.from(document.querySelectorAll(`.my-trade-cb:checked`)).map(function (c) { return Number(c.value); });
+      const wantProps = Array.from(document.querySelectorAll(`.their-trade-cb:checked`)).map(function (c) { return Number(c.value); });
+
+      if (offerProps.length === 0 && offerCash === 0 && wantProps.length === 0 && wantCash === 0) {
+        fb.style.color = `var(--warning)`;
+        fb.textContent = `Sélectionnez au moins un bien ou un montant.`;
+        return;
+      }
+
+      const accepted = aiEvaluateTrade(ai, 0, offerProps, offerCash, wantProps, wantCash);
+      if (!accepted) {
+        fb.style.color = `var(--error)`;
+        fb.textContent = `${ai.name} juge cette offre désavantageuse et la refuse.`;
+        return;
+      }
+
+      human.cash = human.cash - offerCash + wantCash;
+      ai.cash = ai.cash + offerCash - wantCash;
+      for (let i = 0; i < offerProps.length; i++) gameState.properties[offerProps[i]].owner = ai.id;
+      for (let i = 0; i < wantProps.length; i++) gameState.properties[wantProps[i]].owner = 0;
+
+      addLog(`Échange conclu entre ${human.name} et ${ai.name} !`, `good`);
+      setBanner(`Échange accepté par <strong>${ai.name}</strong> !`);
+      syncPropertyOwnership3D();
+      updateHUD();
+      scheduleSave();
+      closeSheet();
+    }
+
+    function openLogSheet() {
+      let html = `<div class="log-list">`;
+      for (let i = 0; i < gameState.logs.length; i++) {
+        const l = gameState.logs[i];
+        html += `<div class="log-entry ${l.type}">${l.text}</div>`;
+      }
+      html += `</div>`;
+      openSheet(`Journal de la partie`, html);
+    }
+
+    function openRulesSheet() {
+      openSheet(
+        `Règles officielles appliquées`,
+        `<ul class="rules-list">
+          <li><strong>Capital de départ :</strong> 1 500 M (M1 = 1 € Monopoly) sur la case Départ (+200 M à chaque passage).</li>
+          <li><strong>Achat & enchères obligatoires :</strong> si vous refusez d'acheter une propriété libre, le banquier la met immédiatement aux enchères à partir de 10 M pour tous les joueurs.</li>
+          <li><strong>Monopoles & constructions uniformes :</strong> posséder tout un groupe de couleur double les loyers nus et permet de bâtir uniformément jusqu'à 4 maisons puis 1 hôtel (stock : 32 maisons, 12 hôtels).</li>
+          <li><strong>Prison :</strong> 3 doubles de suite, case ou carte Allez en prison. Sortie par double (3 essais max), carte Libéré ou caution de 50 M. Vous percevez toujours vos loyers en prison.</li>
+          <li><strong>Parc Gratuit :</strong> aucune cagnotte au centre du plateau (règle officielle stricte).</li>
+          <li><strong>Hypothèques & faillite :</strong> valeur à 50%, levée à +10% d'intérêts. Le dernier joueur solvable gagne la partie.</li>
+        </ul>`,
+        `<button type="button" class="action-btn" onclick="closeSheet()">Compris</button>`
+      );
+    }
+
+    function openSetupSheet() {
+      openSheet(
+        `Configuration & nouvelle partie`,
+        `<div class="setup-grid">
+          <div class="field-group">
+            <label for="setup-name">Votre nom</label>
+            <input type="text" id="setup-name" value="${gameState.players[0].name}" maxlength="18">
+          </div>
+          <div class="field-group">
+            <label for="setup-ai-count">Adversaires IA</label>
+            <select id="setup-ai-count">
+              <option value="1" ${gameState.players.length === 2 ? `selected` : ``}>1 IA (Duel)</option>
+              <option value="2" ${gameState.players.length === 3 ? `selected` : ``}>2 IA (3 joueurs)</option>
+              <option value="3" ${gameState.players.length === 4 ? `selected` : ``}>3 IA (4 joueurs)</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label for="setup-ai-level">Stratégie des IA</label>
+            <select id="setup-ai-level">
+              <option value="expert" ${gameState.aiLevel === `expert` ? `selected` : ``}>Avancée (monopoles, enchères, réserves)</option>
+              <option value="standard" ${gameState.aiLevel === `standard` ? `selected` : ``}>Classique</option>
+            </select>
+          </div>
+        </div>`,
+        `<button type="button" class="action-btn danger" id="btn-confirm-reset" onclick="confirmNewGame(this)">Lancer une nouvelle partie</button>
+         <button type="button" class="action-btn" onclick="closeSheet()">Reprendre</button>`
+      );
+    }
+
+    function confirmNewGame(btn) {
+      if (btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        btn.textContent = `Confirmer la réinitialisation`;
+        return;
+      }
+      const nameEl = document.getElementById(`setup-name`);
+      const countEl = document.getElementById(`setup-ai-count`);
+      const lvlEl = document.getElementById(`setup-ai-level`);
+      const cfg = {
+        humanName: nameEl && nameEl.value.trim() ? nameEl.value.trim() : `Vous`,
+        aiCount: countEl ? Number(countEl.value) : 3,
+        aiLevel: lvlEl ? lvlEl.value : `expert`
+      };
+      gameState = createInitialState(cfg);
+      isAnimating = false;
+      auctionState = null;
+      rebuild3DTokensAndBoardState();
+      updateHUD();
+      scheduleSave();
+      closeSheet();
+      setBanner(`Nouvelle partie lancée ! Touchez <strong>Lancer les dés</strong>.`);
+    }
+
+    function showWinnerSheet(winner) {
+      openSheet(
+        `Fin de partie — Victoire !`,
+        `<div class="event-card caisse">
+          <span class="event-card-badge">Vainqueur officiel</span>
+          <p>${winner.name} remporte la partie avec une valeur nette de ${calculateNetWorth(winner.id)} M !</p>
+        </div>`,
+        `<button type="button" class="action-btn cta" onclick="openSetupSheet()">Rejouer</button>
+         <button type="button" class="action-btn" onclick="closeSheet()">Observer le plateau</button>`
+      );
+    }
+
+    function waitMs(ms) {
+      return new Promise(function (res) { setTimeout(res, ms); });
+    }
+
+    /* =========================================================================
+       9. IMMERSIVE 3D ENGINE (THREE.JS + PROCEDURAL PBR TEXTURES + TOUCH)
+       ========================================================================= */
+    let scene, camera, renderer, raycaster;
+    let boardGroup, tokenMeshes = {}, buildingGroups = {}, ownerMarkers = {}, highlightMesh;
+    let die1Mesh, die2Mesh;
+    let tileCenters = [];
+    let tileHitMeshes = [];
+    let fallbackCanvas = null;
+
+    // Smooth Orbit/Pinch Camera Controller
+    const camState = {
+      preset: `overview`,
+      yaw: Math.PI * 0.25,
+      pitch: 0.78,
+      dist: 24,
+      target: null,
+      goalYaw: Math.PI * 0.25,
+      goalPitch: 0.78,
+      goalDist: 24,
+      goalTarget: null
+    };
+
+    const pointers = new Map();
+    let dragStart = null;
+    let prevPinchDist = null;
+    let movedDist = 0;
+
+    function init3DScene() {
+      const container = document.getElementById(`board-stage`);
+      if (!container) return;
+
+      if (typeof THREE === `undefined`) {
+        init2DFallbackBoard(container);
+        return;
+      }
+
+      try {
+        camState.target = new THREE.Vector3(0, 0, 0);
+        camState.goalTarget = new THREE.Vector3(0, 0, 0);
+
+        const w = container.clientWidth || window.innerWidth;
+        const h = container.clientHeight || window.innerHeight;
+
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x0c1214);
+        scene.fog = new THREE.FogExp2(0x0c1214, 0.015);
+
+        camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 140);
+        renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: `high-performance` });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(w, h);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.12;
+        container.appendChild(renderer.domElement);
+
+        raycaster = new THREE.Raycaster();
+
+        // Lighting: warm studio key + cool sky fill + subtle rim
+        const hemi = new THREE.HemisphereLight(0xcbe8f0, 0x1e2629, 0.72);
+        scene.add(hemi);
+
+        const keyLight = new THREE.DirectionalLight(0xfff5e4, 1.55);
+        keyLight.position.set(14, 24, 12);
+        keyLight.castShadow = true;
+        keyLight.shadow.mapSize.width = 2048;
+        keyLight.shadow.mapSize.height = 2048;
+        keyLight.shadow.camera.near = 4;
+        keyLight.shadow.camera.far = 55;
+        keyLight.shadow.camera.left = -14;
+        keyLight.shadow.camera.right = 14;
+        keyLight.shadow.camera.top = 14;
+        keyLight.shadow.camera.bottom = -14;
+        keyLight.shadow.bias = -0.0005;
+        scene.add(keyLight);
+
+        const rimLight = new THREE.DirectionalLight(0x63c7d6, 0.45);
+        rimLight.position.set(-16, 10, -14);
+        scene.add(rimLight);
+
+        buildBoardGeometry();
+        build3DDice();
+        setupTouchAndPointerControls(container);
+
+        window.addEventListener(`resize`, onWindowResize);
+        animateLoop();
+      } catch (err) {
+        scene = null;
+        renderer = null;
+        container.innerHTML = ``;
+        init2DFallbackBoard(container);
+      }
+    }
+
+    function init2DFallbackBoard(container) {
+      fallbackCanvas = document.createElement(`canvas`);
+      fallbackCanvas.style.width = `100%`;
+      fallbackCanvas.style.height = `100%`;
+      fallbackCanvas.style.display = `block`;
+      container.appendChild(fallbackCanvas);
+      fallbackCanvas.addEventListener(`click`, function (e) {
+        const rect = fallbackCanvas.getBoundingClientRect();
+        const size = Math.min(rect.width, rect.height) * 0.84;
+        const ox = (rect.width - size) / 2;
+        const oy = (rect.height - size) / 2;
+        const rx = (e.clientX - rect.left - ox) / size;
+        const ry = (e.clientY - rect.top - oy) / size;
+        if (rx < 0 || rx > 1 || ry < 0 || ry > 1) return;
+        const hit = find2DTileAt(rx, ry);
+        if (hit !== null) inspectSpace(hit);
+      });
+      window.addEventListener(`resize`, draw2DFallbackBoard);
+      draw2DFallbackBoard();
+    }
+
+    function get2DTileRect(id) {
+      const c = 0.135;
+      const s = (1 - 2 * c) / 9;
+      if (id === 0) return { x: 1 - c, y: 1 - c, w: c, h: c };
+      if (id > 0 && id < 10) return { x: 1 - c - id * s, y: 1 - c, w: s, h: c };
+      if (id === 10) return { x: 0, y: 1 - c, w: c, h: c };
+      if (id > 10 && id < 20) return { x: 0, y: 1 - c - (id - 10) * s, w: c, h: s };
+      if (id === 20) return { x: 0, y: 0, w: c, h: c };
+      if (id > 20 && id < 30) return { x: c + (id - 21) * s, y: 0, w: s, h: c };
+      if (id === 30) return { x: 1 - c, y: 0, w: c, h: c };
+      return { x: 1 - c, y: c + (id - 31) * s, w: c, h: s };
+    }
+
+    function find2DTileAt(rx, ry) {
+      for (let i = 0; i < 40; i++) {
+        const r = get2DTileRect(i);
+        if (rx >= r.x && rx <= r.x + r.w && ry >= r.y && ry <= r.y + r.h) return i;
+      }
+      return null;
+    }
+
+    function draw2DFallbackBoard() {
+      if (!fallbackCanvas || !gameState) return;
+      const parent = fallbackCanvas.parentElement;
+      const w = parent ? parent.clientWidth : window.innerWidth;
+      const h = parent ? parent.clientHeight : window.innerHeight;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      fallbackCanvas.width = w * dpr;
+      fallbackCanvas.height = h * dpr;
+      const ctx = fallbackCanvas.getContext(`2d`);
+      ctx.scale(dpr, dpr);
+      ctx.fillStyle = `#0c1214`;
+      ctx.fillRect(0, 0, w, h);
+
+      const size = Math.min(w, h) * 0.72;
+      const ox = (w - size) / 2;
+      const oy = (h - size) / 2;
+      ctx.fillStyle = `#b8d1be`;
+      ctx.fillRect(ox, oy, size, size);
+
+      for (let i = 0; i < 40; i++) {
+        const sp = BOARD_SPACES[i];
+        const r = get2DTileRect(i);
+        const x = ox + r.x * size;
+        const y = oy + r.y * size;
+        const tw = r.w * size;
+        const th = r.h * size;
+        ctx.fillStyle = `#eef4ec`;
+        ctx.fillRect(x, y, tw, th);
+        ctx.strokeStyle = `#1d2b28`;
+        ctx.lineWidth = 1;
+        ctx.strokeRect(x, y, tw, th);
+        if (sp.group && GROUP_INFO[sp.group]) {
+          ctx.fillStyle = GROUP_INFO[sp.group].color;
+          ctx.fillRect(x + 1, y + 1, tw - 2, Math.max(4, th * 0.22));
+        }
+        const st = gameState.properties[sp.id];
+        if (st && st.owner !== null && gameState.players[st.owner]) {
+          ctx.fillStyle = gameState.players[st.owner].color;
+          ctx.beginPath();
+          ctx.arc(x + tw * 0.5, y + th * 0.75, 4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      for (let p = 0; p < gameState.players.length; p++) {
+        const pl = gameState.players[p];
+        if (pl.bankrupt) continue;
+        const r = get2DTileRect(pl.pos);
+        const px = ox + (r.x + r.w * (0.3 + (p % 2) * 0.4)) * size;
+        const py = oy + (r.y + r.h * (0.35 + Math.floor(p / 2) * 0.35)) * size;
+        ctx.fillStyle = pl.color;
+        ctx.beginPath();
+        ctx.arc(px, py, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = `#081214`;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+    }
+
+    function onWindowResize() {
+      const container = document.getElementById(`board-stage`);
+      if (!container || !renderer || !camera) return;
+      const w = container.clientWidth || window.innerWidth;
+      const h = container.clientHeight || window.innerHeight;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    }
+
+    function createWoodTexture() {
+      const c = document.createElement(`canvas`);
+      c.width = 512;
+      c.height = 512;
+      const ctx = c.getContext(`2d`);
+      ctx.fillStyle = `#2a1b12`;
+      ctx.fillRect(0, 0, 512, 512);
+      for (let i = 0; i < 160; i++) {
+        ctx.strokeStyle = i % 2 === 0 ? `rgba(60, 38, 24, 0.35)` : `rgba(20, 12, 8, 0.32)`;
+        ctx.lineWidth = 1 + (i % 4);
+        ctx.beginPath();
+        const y = (i / 160) * 512;
+        ctx.moveTo(0, y);
+        ctx.bezierCurveTo(170, y + Math.sin(i) * 8, 340, y - Math.cos(i) * 8, 512, y);
+        ctx.stroke();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(2, 2);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createCenterBoardTexture() {
+      const c = document.createElement(`canvas`);
+      c.width = 1024;
+      c.height = 1024;
+      const ctx = c.getContext(`2d`);
+
+      // Classic sage-mint Monopoly center surface with subtle linen texture
+      const grad = ctx.createRadialGradient(512, 512, 60, 512, 512, 700);
+      grad.addColorStop(0, `#d7e8d8`);
+      grad.addColorStop(1, `#b8d1be`);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 1024, 1024);
+
+      ctx.strokeStyle = `rgba(20, 40, 32, 0.12)`;
+      ctx.lineWidth = 6;
+      ctx.strokeRect(24, 24, 976, 976);
+
+      // Diagonal center logo plaque
+      ctx.save();
+      ctx.translate(512, 512);
+      ctx.rotate(-Math.PI / 4);
+      ctx.fillStyle = `#c92a2a`;
+      ctx.fillRect(-290, -76, 580, 152);
+      ctx.strokeStyle = `#ffffff`;
+      ctx.lineWidth = 8;
+      ctx.strokeRect(-278, -64, 556, 128);
+      ctx.fillStyle = `#ffffff`;
+      ctx.font = `700 76px "Instrument Sans", sans-serif`;
+      ctx.textAlign = `center`;
+      ctx.textBaseline = `middle`;
+      ctx.fillText(`MONOPOLY`, 0, 4);
+      ctx.restore();
+
+      // Deck outlines
+      drawDeckOutline(ctx, 200, 210, -Math.PI / 4, `#63c7d6`, `CAISSE DE`, `COMMUNAUTÉ`);
+      drawDeckOutline(ctx, 824, 814, -Math.PI / 4, `#f08428`, `CHANCE`, `?`);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.anisotropy = 8;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function drawDeckOutline(ctx, x, y, rot, color, line1, line2) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(rot);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 6;
+      ctx.setLineDash([12, 8]);
+      ctx.strokeRect(-125, -80, 250, 160);
+      ctx.setLineDash([]);
+      ctx.fillStyle = `#17322a`;
+      ctx.font = `700 22px "Instrument Sans", sans-serif`;
+      ctx.textAlign = `center`;
+      ctx.fillText(line1, 0, -14);
+      ctx.font = `700 24px "Instrument Sans", sans-serif`;
+      ctx.fillText(line2, 0, 22);
+      ctx.restore();
+    }
+
+    function createTileTexture(sp) {
+      const isCorner = sp.id % 10 === 0;
+      const c = document.createElement(`canvas`);
+      c.width = isCorner ? 384 : 256;
+      c.height = 384;
+      const ctx = c.getContext(`2d`);
+
+      // Crisp cream-parchment tile paper
+      ctx.fillStyle = `#eef4ec`;
+      ctx.fillRect(0, 0, c.width, c.height);
+
+      ctx.strokeStyle = `#1d2b28`;
+      ctx.lineWidth = 6;
+      ctx.strokeRect(3, 3, c.width - 6, c.height - 6);
+
+      if (isCorner) {
+        ctx.fillStyle = sp.id === 0 ? `#d6ecd9` : (sp.id === 10 ? `#f5dfd3` : (sp.id === 30 ? `#f5d0d0` : `#e5eff0`));
+        ctx.fillRect(8, 8, c.width - 16, c.height - 16);
+        ctx.fillStyle = `#111a1e`;
+        ctx.font = `700 38px "Instrument Sans", sans-serif`;
+        ctx.textAlign = `center`;
+        ctx.textBaseline = `middle`;
+        const parts = sp.short.split(` `);
+        if (parts.length > 1) {
+          ctx.fillText(parts[0], c.width / 2, c.height / 2 - 24);
+          ctx.fillText(parts.slice(1).join(` `), c.width / 2, c.height / 2 + 24);
+        } else {
+          ctx.fillText(sp.short, c.width / 2, c.height / 2 - 12);
+        }
+        if (sp.id === 0) {
+          ctx.fillStyle = `#c92a2a`;
+          ctx.font = `700 26px "Geist Mono", monospace`;
+          ctx.fillText(`+200 M →`, c.width / 2, c.height - 62);
+        }
+      } else {
+        // Color band at top (facing inner board)
+        if (sp.type === `street` && GROUP_INFO[sp.group]) {
+          ctx.fillStyle = GROUP_INFO[sp.group].color;
+          ctx.fillRect(6, 6, c.width - 12, 86);
+          ctx.strokeStyle = `#1d2b28`;
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(6, 92);
+          ctx.lineTo(c.width - 6, 92);
+          ctx.stroke();
+        } else {
+          // Badge icon bar for Chance / Caisse / Station / Utility / Tax
+          const accent = sp.type === `chance` ? `#f08428` : (sp.type === `caisse` ? `#389bb0` : (sp.type === `station` ? `#37464f` : (sp.type === `utility` ? `#9a8436` : `#b83232`)));
+          ctx.fillStyle = accent;
+          ctx.fillRect(24, 24, c.width - 48, 52);
+          ctx.fillStyle = `#ffffff`;
+          ctx.font = `700 26px "Geist Mono", monospace`;
+          ctx.textAlign = `center`;
+          ctx.textBaseline = `middle`;
+          const sym = sp.type === `chance` ? `?` : (sp.type === `caisse` ? `★` : (sp.type === `station` ? `GARE` : (sp.type === `utility` ? `UTIL` : `TAXE`)));
+          ctx.fillText(sym, c.width / 2, 50);
+        }
+
+        // Street / Space Name
+        ctx.fillStyle = `#121c1a`;
+        ctx.textAlign = `center`;
+        ctx.textBaseline = `middle`;
+        ctx.font = `700 24px "Instrument Sans", sans-serif`;
+        const words = sp.short.split(` `);
+        if (words.length >= 2) {
+          ctx.fillText(words[0], c.width / 2, 165);
+          ctx.fillText(words.slice(1).join(` `), c.width / 2, 200);
+        } else {
+          ctx.fillText(sp.short, c.width / 2, 180);
+        }
+
+        // Price or Tax Amount
+        if (sp.price || sp.amount) {
+          ctx.fillStyle = `#14211e`;
+          ctx.font = `700 30px "Geist Mono", monospace`;
+          ctx.fillText(`${sp.price || sp.amount} M`, c.width / 2, 326);
+        }
+      }
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.anisotropy = 8;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function getSpaceTransform(id) {
+      // Board dimensions: side length = 15.6 units
+      // Corner width = 2.4, street width = 1.2, street depth = 2.4
+      // Inner center spans -5.4 to +5.4 (10.8 x 10.8)
+      // Total board = 15.6 x 15.6 (-7.8 to +7.8)
+      const cHalf = 7.8 - 1.2; // 6.6
+      if (id === 0) return { x: cHalf, z: cHalf, rot: 0, corner: true };
+      if (id > 0 && id < 10) {
+        const x = 5.4 - (id - 0.5) * 1.2;
+        return { x: x, z: cHalf, rot: 0, corner: false };
+      }
+      if (id === 10) return { x: -cHalf, z: cHalf, rot: Math.PI / 2, corner: true };
+      if (id > 10 && id < 20) {
+        const z = 5.4 - (id - 10.5) * 1.2;
+        return { x: -cHalf, z: z, rot: -Math.PI / 2, corner: false };
+      }
+      if (id === 20) return { x: -cHalf, z: -cHalf, rot: Math.PI, corner: true };
+      if (id > 20 && id < 30) {
+        const x = -5.4 + (id - 20.5) * 1.2;
+        return { x: x, z: -cHalf, rot: Math.PI, corner: false };
+      }
+      if (id === 30) return { x: cHalf, z: -cHalf, rot: -Math.PI / 2, corner: true };
+      const z = -5.4 + (id - 30.5) * 1.2;
+      return { x: cHalf, z: z, rot: Math.PI / 2, corner: false };
+    }
+
+    function buildBoardGeometry() {
+      boardGroup = new THREE.Group();
+      scene.add(boardGroup);
+
+      // Mahogany tabletop frame
+      const tableGeo = new THREE.BoxGeometry(18.6, 0.7, 18.6);
+      const tableMat = new THREE.MeshStandardMaterial({
+        map: createWoodTexture(),
+        roughness: 0.42,
+        metalness: 0.08
+      });
+      const table = new THREE.Mesh(tableGeo, tableMat);
+      table.position.y = -0.38;
+      table.receiveShadow = true;
+      boardGroup.add(table);
+
+      // Center felt/linen board
+      const centerGeo = new THREE.BoxGeometry(10.8, 0.16, 10.8);
+      const centerMat = new THREE.MeshStandardMaterial({
+        map: createCenterBoardTexture(),
+        roughness: 0.65,
+        metalness: 0.04
+      });
+      const centerMesh = new THREE.Mesh(centerGeo, centerMat);
+      centerMesh.position.y = -0.05;
+      centerMesh.receiveShadow = true;
+      boardGroup.add(centerMesh);
+
+      // 3D Chance & Caisse Card Decks on board
+      const deckGeo = new THREE.BoxGeometry(1.9, 0.18, 1.25);
+      const caisseDeckMesh = new THREE.Mesh(deckGeo, new THREE.MeshStandardMaterial({ color: 0x389bb0, roughness: 0.4 }));
+      caisseDeckMesh.position.set(-2.9, 0.1, -2.9);
+      caisseDeckMesh.rotation.y = Math.PI / 4;
+      caisseDeckMesh.castShadow = true;
+      boardGroup.add(caisseDeckMesh);
+
+      const chanceDeckMesh = new THREE.Mesh(deckGeo, new THREE.MeshStandardMaterial({ color: 0xe67e22, roughness: 0.4 }));
+      chanceDeckMesh.position.set(2.9, 0.1, 2.9);
+      chanceDeckMesh.rotation.y = Math.PI / 4;
+      chanceDeckMesh.castShadow = true;
+      boardGroup.add(chanceDeckMesh);
+
+      // 40 Tiles
+      tileCenters = [];
+      tileHitMeshes = [];
+      for (let i = 0; i < BOARD_SPACES.length; i++) {
+        const sp = BOARD_SPACES[i];
+        const tr = getSpaceTransform(i);
+        tileCenters.push(new THREE.Vector3(tr.x, 0.06, tr.z));
+
+        const tileW = tr.corner ? 2.4 : 1.2;
+        const tileD = 2.4;
+        const geo = new THREE.BoxGeometry(tileW - 0.02, 0.14, tileD - 0.02);
+        const topMat = new THREE.MeshStandardMaterial({
+          map: createTileTexture(sp),
+          roughness: 0.55,
+          metalness: 0.05
+        });
+        const sideMat = new THREE.MeshStandardMaterial({ color: 0x1b2826, roughness: 0.6 });
+        const mesh = new THREE.Mesh(geo, [sideMat, sideMat, topMat, sideMat, sideMat, sideMat]);
+        mesh.position.set(tr.x, -0.03, tr.z);
+        mesh.rotation.y = tr.rot;
+        mesh.receiveShadow = true;
+        mesh.userData.spaceId = sp.id;
+        boardGroup.add(mesh);
+        tileHitMeshes.push(mesh);
+
+        // Ownership marker ring/bar & Building container
+        if (sp.price) {
+          const markerGeo = new THREE.BoxGeometry(tileW - 0.25, 0.05, 0.14);
+          const markerMat = new THREE.MeshStandardMaterial({ color: 0x63c7d6, roughness: 0.3, metalness: 0.4 });
+          const marker = new THREE.Mesh(markerGeo, markerMat);
+          marker.position.set(0, 0.08, 1.05);
+          marker.visible = false;
+          mesh.add(marker);
+          ownerMarkers[sp.id] = marker;
+
+          const bGroup = new THREE.Group();
+          bGroup.position.set(0, 0.07, -0.92);
+          mesh.add(bGroup);
+          buildingGroups[sp.id] = bGroup;
+        }
+      }
+
+      // Highlight selector ring
+      highlightMesh = new THREE.Mesh(
+        new THREE.RingGeometry(0.5, 0.65, 32),
+        new THREE.MeshBasicMaterial({ color: 0x63c7d6, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
+      );
+      highlightMesh.rotation.x = -Math.PI / 2;
+      highlightMesh.position.y = 0.07;
+      highlightMesh.visible = false;
+      boardGroup.add(highlightMesh);
+    }
+
+    function highlightTile3D(spaceId) {
+      if (!highlightMesh || !tileCenters[spaceId]) return;
+      const p = tileCenters[spaceId];
+      highlightMesh.position.set(p.x, 0.07, p.z);
+      highlightMesh.visible = true;
+    }
+
+    function createSculptedToken(tokenDef) {
+      const group = new THREE.Group();
+      const mat = new THREE.MeshStandardMaterial({
+        color: tokenDef.metal,
+        metalness: 0.85,
+        roughness: 0.2
+      });
+
+      if (tokenDef.id === `hat`) {
+        const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.34, 0.06, 24), mat);
+        brim.position.y = 0.03;
+        const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.18, 0.36, 24), mat);
+        crown.position.y = 0.22;
+        group.add(brim, crown);
+      } else if (tokenDef.id === `car`) {
+        const body = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.14, 0.56), mat);
+        body.position.y = 0.11;
+        const cabin = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.14, 0.28), mat);
+        cabin.position.set(0, 0.22, -0.04);
+        group.add(body, cabin);
+      } else if (tokenDef.id === `ship`) {
+        const hull = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.24, 0.54, 6), mat);
+        hull.rotation.x = Math.PI / 2;
+        hull.scale.set(0.8, 1, 0.5);
+        hull.position.y = 0.11;
+        const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.2, 0.2), mat);
+        bridge.position.y = 0.24;
+        group.add(hull, bridge);
+      } else {
+        const base = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 0.08, 16), mat);
+        base.position.y = 0.04;
+        const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 0), mat);
+        gem.position.y = 0.26;
+        group.add(base, gem);
+      }
+
+      group.traverse(function (obj) {
+        if (obj.isMesh) {
+          obj.castShadow = true;
+          obj.receiveShadow = true;
+        }
+      });
+      return group;
+    }
+
+    function createHouseMesh() {
+      const grp = new THREE.Group();
+      const wallMat = new THREE.MeshStandardMaterial({ color: 0x22a85b, roughness: 0.35, metalness: 0.1 });
+      const roofMat = new THREE.MeshStandardMaterial({ color: 0x167840, roughness: 0.4 });
+      const base = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.16, 0.22), wallMat);
+      base.position.y = 0.08;
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.12, 4), roofMat);
+      roof.position.y = 0.22;
+      roof.rotation.y = Math.PI / 4;
+      grp.add(base, roof);
+      grp.traverse(function (m) { if (m.isMesh) m.castShadow = true; });
+      return grp;
+    }
+
+    function createHotelMesh() {
+      const grp = new THREE.Group();
+      const wallMat = new THREE.MeshStandardMaterial({ color: 0xdc3535, roughness: 0.3, metalness: 0.15 });
+      const roofMat = new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.35 });
+      const base = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.26, 0.28), wallMat);
+      base.position.y = 0.13;
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.14, 4), roofMat);
+      roof.position.y = 0.33;
+      roof.rotation.y = Math.PI / 4;
+      grp.add(base, roof);
+      grp.traverse(function (m) { if (m.isMesh) m.castShadow = true; });
+      return grp;
+    }
+
+    function createDieTexture(pips) {
+      const c = document.createElement(`canvas`);
+      c.width = 128;
+      c.height = 128;
+      const ctx = c.getContext(`2d`);
+      ctx.fillStyle = `#f7f4ec`;
+      ctx.fillRect(0, 0, 128, 128);
+      ctx.strokeStyle = `#d6cfc0`;
+      ctx.lineWidth = 6;
+      ctx.strokeRect(3, 3, 122, 122);
+
+      const coords = {
+        1: [[64, 64]],
+        2: [[34, 34], [94, 94]],
+        3: [[34, 34], [64, 64], [94, 94]],
+        4: [[34, 34], [94, 34], [34, 94], [94, 94]],
+        5: [[34, 34], [94, 34], [64, 64], [34, 94], [94, 94]],
+        6: [[34, 30], [94, 30], [34, 64], [94, 64], [34, 98], [94, 98]]
+      }[pips];
+
+      ctx.fillStyle = pips === 1 ? `#c92a2a` : `#141d21`;
+      for (let i = 0; i < coords.length; i++) {
+        ctx.beginPath();
+        ctx.arc(coords[i][0], coords[i][1], 11, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function build3DDice() {
+      // Three.js BoxGeometry face order: +x (3), -x (4), +y (1), -y (6), +z (2), -z (5)
+      const mats = [
+        new THREE.MeshStandardMaterial({ map: createDieTexture(3), roughness: 0.25 }),
+        new THREE.MeshStandardMaterial({ map: createDieTexture(4), roughness: 0.25 }),
+        new THREE.MeshStandardMaterial({ map: createDieTexture(1), roughness: 0.25 }),
+        new THREE.MeshStandardMaterial({ map: createDieTexture(6), roughness: 0.25 }),
+        new THREE.MeshStandardMaterial({ map: createDieTexture(2), roughness: 0.25 }),
+        new THREE.MeshStandardMaterial({ map: createDieTexture(5), roughness: 0.25 })
+      ];
+      const geo = new THREE.BoxGeometry(0.58, 0.58, 0.58);
+      die1Mesh = new THREE.Mesh(geo, mats);
+      die2Mesh = new THREE.Mesh(geo, mats);
+      die1Mesh.castShadow = true;
+      die2Mesh.castShadow = true;
+      die1Mesh.position.set(-0.6, 0.34, 0.8);
+      die2Mesh.position.set(0.6, 0.34, 1.1);
+      scene.add(die1Mesh, die2Mesh);
+    }
+
+    function getTargetDieEuler(val) {
+      // Maps face value to top (+Y) orientation
+      const map = {
+        1: [0, 0, 0],
+        6: [Math.PI, 0, 0],
+        2: [-Math.PI / 2, 0, 0],
+        5: [Math.PI / 2, 0, 0],
+        3: [0, 0, Math.PI / 2],
+        4: [0, 0, -Math.PI / 2]
+      };
+      return map[val] || [0, 0, 0];
+    }
+
+    function animateDiceRoll3D(d1, d2) {
+      return new Promise(function (resolve) {
+        if (!die1Mesh || !die2Mesh) { resolve(); return; }
+        const start = performance.now();
+        const dur = 680;
+        const e1 = getTargetDieEuler(d1);
+        const e2 = getTargetDieEuler(d2);
+        const spin1 = [e1[0] + Math.PI * 4, e1[1] + Math.PI * 2, e1[2] + Math.PI * 2];
+        const spin2 = [e2[0] + Math.PI * 4, e2[1] - Math.PI * 2, e2[2] + Math.PI * 4];
+
+        function tick(now) {
+          const t = Math.min(1, (now - start) / dur);
+          const ease = 1 - Math.pow(1 - t, 3);
+          const bounce = Math.abs(Math.sin(t * Math.PI * 2.5)) * (1 - t) * 2.1;
+
+          die1Mesh.position.set(-0.55 - (1 - ease) * 1.4, 0.34 + bounce, 0.7);
+          die2Mesh.position.set(0.55 + (1 - ease) * 1.1, 0.34 + bounce * 1.15, 1.1);
+          die1Mesh.rotation.set(spin1[0] * ease, spin1[1] * ease, spin1[2] * ease);
+          die2Mesh.rotation.set(spin2[0] * ease, spin2[1] * ease, spin2[2] * ease);
+
+          if (t < 1) requestAnimationFrame(tick);
+          else {
+            die1Mesh.rotation.set(e1[0], e1[1], e1[2]);
+            die2Mesh.rotation.set(e2[0], e2[1], e2[2]);
+            resolve();
+          }
+        }
+        requestAnimationFrame(tick);
+      });
+    }
+
+    function rebuild3DTokensAndBoardState() {
+      if (fallbackCanvas) {
+        draw2DFallbackBoard();
+        return;
+      }
+      if (!scene || typeof THREE === `undefined`) return;
+      for (const idStr in tokenMeshes) {
+        scene.remove(tokenMeshes[idStr]);
+      }
+      tokenMeshes = {};
+      for (let i = 0; i < gameState.players.length; i++) {
+        const pl = gameState.players[i];
+        const def = TOKEN_DEFS[i] || TOKEN_DEFS[0];
+        const mesh = createSculptedToken(def);
+        tokenMeshes[pl.id] = mesh;
+        scene.add(mesh);
+        placeTokenImmediate(pl.id, pl.pos);
+      }
+      syncPropertyOwnership3D();
+      syncBoardBuildings3D();
+      syncTokensVisibility3D();
+    }
+
+    function getTokenOffsetOnTile(playerId, tileId) {
+      if (typeof THREE === `undefined`) return { x: 0, y: 0, z: 0 };
+      const base = tileCenters[tileId] || new THREE.Vector3();
+      const offsets = [
+        [-0.32, -0.32],
+        [0.32, -0.32],
+        [-0.32, 0.32],
+        [0.32, 0.32]
+      ];
+      const off = offsets[playerId % 4];
+      return new THREE.Vector3(base.x + off[0], 0.05, base.z + off[1]);
+    }
+
+    function placeTokenImmediate(playerId, tileId) {
+      if (fallbackCanvas) {
+        draw2DFallbackBoard();
+        return;
+      }
+      const m = tokenMeshes[playerId];
+      if (!m) return;
+      const pos = getTokenOffsetOnTile(playerId, tileId);
+      m.position.copy(pos);
+    }
+
+    function animateTokenStep3D(playerId, targetTileId) {
+      if (fallbackCanvas) {
+        draw2DFallbackBoard();
+        return Promise.resolve();
+      }
+      return new Promise(function (resolve) {
+        const m = tokenMeshes[playerId];
+        if (!m) { resolve(); return; }
+        const from = m.position.clone();
+        const to = getTokenOffsetOnTile(playerId, targetTileId);
+        const start = performance.now();
+        const dur = 140;
+
+        if (camState.preset === `follow` && camState.goalTarget) {
+          camState.goalTarget.set(to.x * 0.45, 0, to.z * 0.45);
+        }
+
+        function tick(now) {
+          const t = Math.min(1, (now - start) / dur);
+          m.position.lerpVectors(from, to, t);
+          m.position.y = 0.05 + Math.sin(t * Math.PI) * 0.45;
+          if (t < 1) requestAnimationFrame(tick);
+          else {
+            m.position.copy(to);
+            resolve();
+          }
+        }
+        requestAnimationFrame(tick);
+      });
+    }
+
+    function syncTokensVisibility3D() {
+      if (fallbackCanvas) {
+        draw2DFallbackBoard();
+        return;
+      }
+      if (!scene) return;
+      for (let i = 0; i < gameState.players.length; i++) {
+        const pl = gameState.players[i];
+        const m = tokenMeshes[pl.id];
+        if (m) m.visible = !pl.bankrupt;
+      }
+    }
+
+    function syncPropertyOwnership3D() {
+      if (fallbackCanvas) {
+        draw2DFallbackBoard();
+        return;
+      }
+      if (!scene) return;
+      for (const idStr in ownerMarkers) {
+        const id = Number(idStr);
+        const marker = ownerMarkers[id];
+        const st = gameState.properties[id];
+        if (!marker || !st) continue;
+        if (st.owner === null) {
+          marker.visible = false;
+        } else {
+          marker.visible = true;
+          const colorHex = TOKEN_DEFS[st.owner] ? TOKEN_DEFS[st.owner].metal : 0x63c7d6;
+          marker.material.color.setHex(colorHex);
+          marker.material.opacity = st.mortgaged ? 0.35 : 1;
+          marker.material.transparent = st.mortgaged;
+        }
+      }
+    }
+
+    function syncBoardBuildings3D() {
+      if (fallbackCanvas) {
+        draw2DFallbackBoard();
+        return;
+      }
+      if (!scene) return;
+      for (const idStr in buildingGroups) {
+        const id = Number(idStr);
+        const grp = buildingGroups[id];
+        const st = gameState.properties[id];
+        if (!grp || !st) continue;
+        while (grp.children.length > 0) grp.remove(grp.children[0]);
+        if (st.houses === 5) {
+          grp.add(createHotelMesh());
+        } else if (st.houses > 0) {
+          const spacing = 0.26;
+          const startX = -((st.houses - 1) * spacing) / 2;
+          for (let h = 0; h < st.houses; h++) {
+            const hm = createHouseMesh();
+            hm.position.x = startX + h * spacing;
+            grp.add(hm);
+          }
+        }
+      }
+    }
+
+    /* =========================================================================
+       10. MOBILE TOUCH GESTURES (ORBIT, PINCH ZOOM, TILT, TAP TO INSPECT)
+       ========================================================================= */
+    function setupTouchAndPointerControls(el) {
+      el.addEventListener(`pointerdown`, function (e) {
+        pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (pointers.size === 1) {
+          dragStart = { x: e.clientX, y: e.clientY };
+          movedDist = 0;
+        } else if (pointers.size === 2) {
+          const pts = Array.from(pointers.values());
+          prevPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        }
+      });
+
+      el.addEventListener(`pointermove`, function (e) {
+        if (!pointers.has(e.pointerId)) return;
+        const prev = pointers.get(e.pointerId);
+        pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+        if (pointers.size === 1 && dragStart) {
+          const dx = e.clientX - prev.x;
+          const dy = e.clientY - prev.y;
+          movedDist += Math.hypot(dx, dy);
+          camState.goalYaw -= dx * 0.0075;
+          camState.goalPitch = Math.max(0.28, Math.min(1.48, camState.goalPitch + dy * 0.0065));
+        } else if (pointers.size === 2) {
+          const pts = Array.from(pointers.values());
+          const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+          if (prevPinchDist) {
+            const delta = prevPinchDist - dist;
+            camState.goalDist = Math.max(10, Math.min(34, camState.goalDist + delta * 0.045));
+          }
+          prevPinchDist = dist;
+          movedDist += 10;
+        }
+      });
+
+      function onPointerUp(e) {
+        if (pointers.size === 1 && movedDist < 9) {
+          handleBoardTap(e.clientX, e.clientY);
+        }
+        pointers.delete(e.pointerId);
+        if (pointers.size < 2) prevPinchDist = null;
+        if (pointers.size === 0) dragStart = null;
+      }
+
+      el.addEventListener(`pointerup`, onPointerUp);
+      el.addEventListener(`pointercancel`, onPointerUp);
+      el.addEventListener(`wheel`, function (e) {
+        e.preventDefault();
+        camState.goalDist = Math.max(10, Math.min(34, camState.goalDist + e.deltaY * 0.015));
+      }, { passive: false });
+    }
+
+    function handleBoardTap(clientX, clientY) {
+      if (!raycaster || !camera || !renderer) return;
+      const rect = renderer.domElement.getBoundingClientRect();
+      const ndc = new THREE.Vector2(
+        ((clientX - rect.left) / rect.width) * 2 - 1,
+        -((clientY - rect.top) / rect.height) * 2 + 1
+      );
+      raycaster.setFromCamera(ndc, camera);
+      const hits = raycaster.intersectObjects(tileHitMeshes, false);
+      if (hits.length > 0 && hits[0].object.userData.spaceId !== undefined) {
+        inspectSpace(hits[0].object.userData.spaceId);
+      }
+    }
+
+    function setCameraPreset(preset) {
+      camState.preset = preset;
+      const btns = document.querySelectorAll(`.cam-btn`);
+      for (let i = 0; i < btns.length; i++) btns[i].classList.remove(`active`);
+      const activeBtn = document.getElementById(`cam-${preset}`);
+      if (activeBtn) activeBtn.classList.add(`active`);
+
+      if (!camState.goalTarget || typeof THREE === `undefined`) return;
+
+      if (preset === `overview`) {
+        camState.goalYaw = Math.PI * 0.25;
+        camState.goalPitch = 0.78;
+        camState.goalDist = 24;
+        camState.goalTarget.set(0, 0, 0);
+      } else if (preset === `top`) {
+        camState.goalPitch = 1.46;
+        camState.goalDist = 25;
+        camState.goalTarget.set(0, 0, 0);
+      } else if (preset === `follow` && gameState) {
+        const pl = getActivePlayer();
+        const center = tileCenters[pl.pos] || new THREE.Vector3();
+        camState.goalDist = 15;
+        camState.goalPitch = 0.68;
+        camState.goalTarget.set(center.x * 0.45, 0, center.z * 0.45);
+      }
+    }
+
+    function animateLoop() {
+      requestAnimationFrame(animateLoop);
+      if (!camera || !renderer || !scene || !camState.target || !camState.goalTarget) return;
+
+      camState.yaw += (camState.goalYaw - camState.yaw) * 0.12;
+      camState.pitch += (camState.goalPitch - camState.pitch) * 0.12;
+      camState.dist += (camState.goalDist - camState.dist) * 0.12;
+      camState.target.lerp(camState.goalTarget, 0.12);
+
+      const x = camState.target.x + camState.dist * Math.cos(camState.pitch) * Math.sin(camState.yaw);
+      const y = camState.target.y + camState.dist * Math.sin(camState.pitch);
+      const z = camState.target.z + camState.dist * Math.cos(camState.pitch) * Math.cos(camState.yaw);
+      camera.position.set(x, y, z);
+      camera.lookAt(camState.target);
+
+      renderer.render(scene, camera);
+    }
+
+    /* =========================================================================
+       11. BOOTSTRAP & API SHIM LIFECYCLE
+       ========================================================================= */
+    async function bootstrapGame() {
+      init3DScene();
+
+      let loaded = null;
+      if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+        try {
+          loaded = await window.notebookAppApi.getAppState();
+        } catch (err) {
+          loaded = null;
+        }
+      }
+
+      if (loaded && loaded.players && loaded.properties) {
+        gameState = loaded;
+        // Safety reset if closed mid-AI turn
+        if (gameState.players[gameState.currentPlayer] && gameState.players[gameState.currentPlayer].isAI) {
+          setTimeout(function () {
+            const ai = getActivePlayer();
+            if (gameState.phase === `roll`) performRoll(ai);
+            else if (gameState.phase === `end`) endPlayerTurn();
+          }, 800);
+        }
+      } else {
+        gameState = createInitialState();
+      }
+
+      rebuild3DTokensAndBoardState();
+      updateHUD();
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    window.addEventListener(`DOMContentLoaded`, bootstrapGame);
+  </script>
+</body>
+</html>

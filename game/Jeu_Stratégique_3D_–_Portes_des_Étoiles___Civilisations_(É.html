@@ -1,0 +1,3862 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="artifact-type" content="tool">
+  <meta name="design-style" content="nocturne">
+  <title>Astralis : Horizon Solaire — Jeu Spatial 3D Stratégique</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400..700;1,400..600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+
+  <style>
+    :root {
+      color-scheme: dark;
+
+      /* Nocturne: Prussian midnight steps */
+      --background: #0a101d;
+      --surface-container-low: #0e1626;
+      --surface-container: #111b2e;
+      --surface-container-high: #17243c;
+
+      /* Text */
+      --on-surface: #f2ece1;
+      --on-surface-variant: #9ba8bf;
+
+      /* Borders */
+      --outline: #384d73;
+      --outline-variant: #21304d;
+
+      /* Accents */
+      --primary: #dfaa5b;
+      --on-primary: #0a101d;
+      --primary-container: #2b261c;
+      --on-primary-container: #f5dcb0;
+      --secondary: #687a99;
+      --tertiary: #7cc4e8;
+      --error: #f27474;
+      --on-error: #1a0606;
+
+      /* Data series */
+      --data-1: #dfaa5b;
+      --data-2: #7cc4e8;
+      --data-3: #52d19c;
+      --data-4: #e07a5f;
+      --data-context: #4a5d80;
+
+      /* Shared semantic tokens */
+      --positive: #52d19c;
+      --warning: #e07a5f;
+      --focus: #dfaa5b;
+
+      /* Fonts */
+      --font-headline: 'EB Garamond', serif;
+      --font-body: 'Plus Jakarta Sans', sans-serif;
+      --font-label: 'JetBrains Mono', monospace;
+
+      /* Type scale (tool/cockpit) */
+      --display-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.35rem);
+      --headline-size: clamp(1.2rem, 1.05rem + 0.5vw, 1.5rem);
+      --subhead-size: clamp(1rem, 0.95rem + 0.2vw, 1.125rem);
+      --body-size: clamp(0.875rem, 0.85rem + 0.12vw, 0.96rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Shape */
+      --rounded: 0.375rem;
+      --rounded-lg: 0.625rem;
+      --rounded-full: 9999px;
+
+      /* Effects */
+      --hairline: 1px solid var(--outline-variant);
+      --hairline-strong: 1px solid var(--outline);
+      --panel-highlight: inset 0 1px 0 rgba(242, 236, 225, 0.06);
+      --brass-glow: radial-gradient(circle at 82% 18%, rgba(223, 170, 91, 0.14), transparent 52%);
+      --hud-glass: rgba(14, 22, 38, 0.78);
+      --hud-glass-deep: rgba(10, 16, 29, 0.9);
+      --hud-glass-control: rgba(17, 27, 46, 0.65);
+      --sky-tint: color-mix(in srgb, var(--tertiary) 14%, transparent);
+      --brass-tint: color-mix(in srgb, var(--primary) 16%, transparent);
+      --mint-tint: color-mix(in srgb, var(--positive) 16%, transparent);
+      --coral-tint: color-mix(in srgb, var(--error) 16%, transparent);
+      --heading-tracking: -0.015em;
+      --label-tracking: 0.06em;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      overflow-y: hidden;
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.5;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    header { position: static !important; }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Fullscreen 3D Canvas */
+    #game-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100dvh;
+      display: block;
+      touch-action: none;
+      z-index: 1;
+    }
+
+    /* Spatio-temporal & Warp overlay */
+    #fx-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2;
+      opacity: 0;
+      background: radial-gradient(circle at 50% 50%, transparent 32%, color-mix(in srgb, var(--tertiary) 24%, transparent) 78%, color-mix(in srgb, var(--primary) 26%, transparent) 100%);
+      transition: opacity var(--dur-short) var(--ease-out);
+    }
+    #fx-overlay.warp-active {
+      opacity: 1;
+    }
+    #fx-overlay.chrono-active {
+      opacity: 0.78;
+      background: radial-gradient(circle at 50% 50%, transparent 45%, color-mix(in srgb, var(--tertiary) 22%, transparent) 100%);
+    }
+
+    /* Projected Target & Edge Compass Layer (Center stays clean unless target locked) */
+    #reticle-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 3;
+      overflow: hidden;
+    }
+
+    .target-bracket {
+      position: absolute;
+      width: 54px;
+      height: 54px;
+      margin-left: -27px;
+      margin-top: -27px;
+      pointer-events: none;
+      transition: opacity var(--dur-micro) var(--ease-out);
+    }
+    .target-bracket-corners {
+      position: absolute;
+      inset: 0;
+      border: 1.5px solid var(--primary);
+      border-radius: var(--rounded);
+      box-shadow: 0 0 12px color-mix(in srgb, var(--primary) 30%, transparent);
+    }
+    .target-bracket.hostile .target-bracket-corners {
+      border-color: var(--error);
+      box-shadow: 0 0 12px color-mix(in srgb, var(--error) 35%, transparent);
+    }
+    .target-bracket.ally .target-bracket-corners {
+      border-color: var(--positive);
+    }
+    .target-bracket.gate .target-bracket-corners {
+      border-color: var(--tertiary);
+    }
+    .target-meta {
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 50%;
+      transform: translateX(-50%);
+      white-space: nowrap;
+      font-family: var(--font-label);
+      font-size: 0.6875rem;
+      letter-spacing: 0.04em;
+      background: var(--hud-glass-deep);
+      border: var(--hairline);
+      padding: 2px 6px;
+      border-radius: var(--rounded);
+      color: var(--on-surface);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+    .target-hp-track {
+      width: 48px;
+      height: 3px;
+      background: var(--surface-container-high);
+      border-radius: var(--rounded-full);
+      overflow: hidden;
+    }
+    .target-hp-fill {
+      height: 100%;
+      background: var(--error);
+      transition: width var(--dur-micro) linear;
+    }
+
+    /* Edge Compass Pointers (strictly on screen periphery) */
+    .edge-marker {
+      position: absolute;
+      width: 30px;
+      height: 30px;
+      margin-left: -15px;
+      margin-top: -15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--hud-glass);
+      border: var(--hairline-strong);
+      border-radius: var(--rounded-full);
+      color: var(--primary);
+      font-family: var(--font-label);
+      font-size: 0.65rem;
+      box-shadow: var(--panel-highlight);
+    }
+    .edge-marker.gate { color: var(--tertiary); border-color: var(--tertiary); }
+    .edge-marker.hostile { color: var(--error); border-color: var(--error); }
+    .edge-marker.quest { color: var(--primary); border-color: var(--primary); }
+
+    /* Peripheral HUD Root */
+    #hud-root {
+      position: fixed;
+      inset: 0;
+      z-index: 4;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(var(--space-sm), env(safe-area-inset-top)) max(var(--space-sm), env(safe-area-inset-right)) max(var(--space-sm), env(safe-area-inset-bottom)) max(var(--space-sm), env(safe-area-inset-left));
+    }
+
+    /* Top Peripheral Bar */
+    .hud-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: var(--space-sm);
+      width: 100%;
+    }
+
+    .hud-telemetry-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      max-width: min(64vw, 340px);
+      pointer-events: auto;
+    }
+
+    .telemetry-card {
+      background: var(--hud-glass);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: var(--hairline);
+      box-shadow: var(--panel-highlight);
+      border-radius: var(--rounded-lg);
+      padding: 6px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .sector-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+    .sector-name {
+      font-family: var(--font-label);
+      font-size: 0.72rem;
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      color: var(--tertiary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .fps-badge {
+      font-family: var(--font-label);
+      font-size: 0.65rem;
+      color: var(--on-surface-variant);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bars-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      align-items: center;
+    }
+    .stat-bar-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .stat-bar-label {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-label);
+      font-size: 0.64rem;
+      color: var(--on-surface-variant);
+      font-variant-numeric: tabular-nums;
+    }
+    .stat-track {
+      height: 5px;
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded-full);
+      overflow: hidden;
+    }
+    .stat-fill-hull {
+      height: 100%;
+      background: var(--positive);
+      transition: width var(--dur-micro) var(--ease-out), background-color var(--dur-short);
+    }
+    .stat-fill-shield {
+      height: 100%;
+      background: var(--tertiary);
+      transition: width var(--dur-micro) var(--ease-out);
+    }
+
+    .currency-row {
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
+      font-family: var(--font-label);
+      font-size: 0.7rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--on-surface);
+      padding-top: 2px;
+    }
+    .currency-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .currency-cr { color: var(--primary); }
+    .currency-dq { color: var(--tertiary); }
+
+    /* Compact Active Quest Pill */
+    .quest-tracker-pill {
+      background: var(--hud-glass);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: var(--hairline);
+      border-left: 2px solid var(--primary);
+      border-radius: var(--rounded);
+      padding: 5px 9px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      cursor: pointer;
+      text-align: left;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .quest-tracker-pill:hover {
+      background: var(--surface-container-high);
+    }
+    .quest-tracker-text {
+      font-size: 0.74rem;
+      line-height: 1.25;
+      color: var(--on-surface);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .quest-tracker-sub {
+      font-family: var(--font-label);
+      font-size: 0.65rem;
+      color: var(--primary);
+      white-space: nowrap;
+    }
+
+    /* Top-Right Action Icons */
+    .hud-menu-cluster {
+      display: flex;
+      gap: var(--space-xs);
+      pointer-events: auto;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .icon-btn {
+      position: relative;
+      width: 44px;
+      height: 44px;
+      border-radius: var(--rounded-lg);
+      background: var(--hud-glass);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: var(--hairline-strong);
+      box-shadow: var(--panel-highlight);
+      color: var(--on-surface);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+    }
+    .icon-btn:hover { background: var(--surface-container-high); border-color: var(--primary); }
+    .icon-btn:active { transform: scale(0.95); }
+    .icon-btn.active { background: var(--primary-container); border-color: var(--primary); color: var(--primary); }
+    .icon-btn svg { width: 20px; height: 20px; pointer-events: none; }
+
+    .badge-dot {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      width: 8px;
+      height: 8px;
+      border-radius: var(--rounded-full);
+      background: var(--primary);
+      box-shadow: 0 0 6px var(--primary);
+      display: none;
+    }
+    .badge-dot.visible { display: block; }
+
+    /* Non-blocking Event Toast at Top Center (never center screen) */
+    #toast-banner {
+      position: fixed;
+      top: calc(max(var(--space-sm), env(safe-area-inset-top)) + 4px);
+      left: 50%;
+      transform: translate(-50%, -18px);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 6;
+      background: var(--hud-glass-deep);
+      border: 1px solid var(--primary);
+      box-shadow: var(--panel-highlight);
+      border-radius: var(--rounded-full);
+      padding: 6px 14px;
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      color: var(--on-surface);
+      white-space: nowrap;
+      max-width: 88vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: opacity var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out);
+    }
+    #toast-banner.visible {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    /* Bottom Peripheral Controls (Left Joystick + Center Context Pill + Right Combat Arc) */
+    .hud-bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-sm);
+      width: 100%;
+    }
+
+    /* One-Thumb Virtual Joystick */
+    .joystick-zone {
+      position: relative;
+      width: 120px;
+      height: 120px;
+      border-radius: var(--rounded-full);
+      background: var(--hud-glass-control);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: var(--hairline-strong);
+      box-shadow: var(--panel-highlight);
+      pointer-events: auto;
+      touch-action: none;
+      flex-shrink: 0;
+    }
+    .joystick-ring {
+      position: absolute;
+      inset: 14px;
+      border-radius: var(--rounded-full);
+      border: 1px dashed var(--outline);
+      pointer-events: none;
+    }
+    .joystick-puck {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 48px;
+      height: 48px;
+      margin-left: -24px;
+      margin-top: -24px;
+      border-radius: var(--rounded-full);
+      background: radial-gradient(circle at 35% 30%, var(--primary), var(--surface-container-high));
+      border: 1.5px solid var(--primary);
+      box-shadow: 0 2px 12px rgba(10, 16, 29, 0.7);
+      pointer-events: none;
+      transition: transform 60ms linear;
+    }
+    .joystick-label {
+      position: absolute;
+      bottom: 6px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-family: var(--font-label);
+      font-size: 0.6rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+      pointer-events: none;
+    }
+
+    /* Bottom-Center Contextual Action Pill */
+    .context-action-wrap {
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      padding-bottom: 4px;
+      pointer-events: none;
+      min-width: 0;
+    }
+    .context-pill-btn {
+      pointer-events: auto;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      max-width: 100%;
+      padding: 8px 14px;
+      border-radius: var(--rounded-full);
+      background: var(--hud-glass-deep);
+      border: 1.5px solid var(--primary);
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      box-shadow: 0 4px 18px rgba(10, 16, 29, 0.75), var(--panel-highlight);
+      transition: transform var(--dur-micro) var(--ease-out), background-color var(--dur-micro);
+    }
+    .context-pill-btn.visible {
+      display: inline-flex;
+    }
+    .context-pill-btn.gate-style {
+      border-color: var(--tertiary);
+      color: var(--tertiary);
+    }
+    .context-pill-btn:active { transform: scale(0.96); }
+    .context-pill-btn svg { width: 16px; height: 16px; flex-shrink: 0; }
+    .context-pill-text {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* Right-Thumb Ergonomic Combat & Propulsion Cluster */
+    .combat-cluster {
+      position: relative;
+      width: 136px;
+      height: 136px;
+      pointer-events: none;
+      flex-shrink: 0;
+    }
+    .thumb-btn {
+      position: absolute;
+      pointer-events: auto;
+      touch-action: none;
+      border-radius: var(--rounded-full);
+      background: var(--hud-glass-control);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: var(--hairline-strong);
+      box-shadow: var(--panel-highlight);
+      color: var(--on-surface);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      cursor: pointer;
+      transition: transform var(--dur-micro) var(--ease-out), background-color var(--dur-micro), border-color var(--dur-micro);
+    }
+    .thumb-btn:active, .thumb-btn.pressed {
+      transform: scale(0.92);
+    }
+    .thumb-btn span {
+      font-family: var(--font-label);
+      font-size: 0.6rem;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      pointer-events: none;
+    }
+    .thumb-btn svg { pointer-events: none; }
+
+    /* Primary Fire Button (right thumb natural rest) */
+    #btn-fire {
+      right: 0;
+      bottom: 0;
+      width: 68px;
+      height: 68px;
+      border-color: var(--primary);
+      background: radial-gradient(circle at 35% 30%, var(--primary-container), var(--hud-glass-deep));
+      color: var(--primary);
+    }
+    #btn-fire.pressed {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    #btn-fire svg { width: 24px; height: 24px; }
+
+    /* Boost Button (above fire) */
+    #btn-boost {
+      right: 4px;
+      top: 0;
+      width: 54px;
+      height: 54px;
+      border-color: var(--tertiary);
+      color: var(--tertiary);
+    }
+    #btn-boost.pressed {
+      background: var(--tertiary);
+      color: var(--on-primary);
+    }
+    #btn-boost svg { width: 20px; height: 20px; }
+
+    /* Spatio-temporal Pulse Button (left of fire) */
+    #btn-pulse {
+      left: 0;
+      bottom: 10px;
+      width: 56px;
+      height: 56px;
+      border-color: var(--positive);
+      color: var(--positive);
+    }
+    #btn-pulse.cooldown {
+      opacity: 0.55;
+      border-color: var(--outline);
+      color: var(--on-surface-variant);
+    }
+    #btn-pulse svg { width: 20px; height: 20px; }
+
+    /* Drawers / Modal Sheets */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      background: rgba(10, 16, 29, 0.65);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      padding: var(--space-md);
+    }
+    .drawer-backdrop.open {
+      display: flex;
+    }
+
+    .drawer-panel {
+      width: 100%;
+      max-width: 680px;
+      max-height: 82dvh;
+      background: var(--surface-container);
+      background-image: var(--brass-glow);
+      border: var(--hairline-strong);
+      box-shadow: var(--panel-highlight);
+      border-radius: var(--rounded-lg);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      animation: drawerIn var(--dur-short) var(--ease-out);
+    }
+    @keyframes drawerIn {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .drawer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      padding: var(--space-md) var(--space-lg);
+      border-bottom: var(--hairline);
+      background: var(--surface-container-low);
+    }
+    .drawer-title {
+      margin: 0;
+      font-family: var(--font-headline);
+      font-weight: 500;
+      font-size: var(--headline-size);
+      letter-spacing: var(--heading-tracking);
+      color: var(--on-surface);
+    }
+    .drawer-deck {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      color: var(--primary);
+    }
+
+    .drawer-body {
+      padding: var(--space-md) var(--space-lg);
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    /* Card items inside Drawers */
+    .n-card {
+      background: var(--surface-container-low);
+      border: var(--hairline);
+      box-shadow: var(--panel-highlight);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .n-card.highlighted {
+      border-color: var(--primary);
+      background: var(--surface-container-high);
+    }
+    .n-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .n-card-title {
+      font-family: var(--font-headline);
+      font-size: 1.15rem;
+      font-weight: 500;
+      color: var(--on-surface);
+      margin: 0;
+    }
+    .n-badge {
+      font-family: var(--font-label);
+      font-size: 0.6875rem;
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      padding: 2px 8px;
+      border-radius: var(--rounded);
+      border: 1px solid color-mix(in srgb, var(--tertiary) 35%, transparent);
+      background: var(--sky-tint);
+      color: var(--tertiary);
+      white-space: nowrap;
+    }
+    .n-badge.brass {
+      border-color: color-mix(in srgb, var(--primary) 40%, transparent);
+      background: var(--brass-tint);
+      color: var(--primary);
+    }
+    .n-badge.mint {
+      border-color: color-mix(in srgb, var(--positive) 40%, transparent);
+      background: var(--mint-tint);
+      color: var(--positive);
+    }
+    .n-badge.coral {
+      border-color: color-mix(in srgb, var(--error) 40%, transparent);
+      background: var(--coral-tint);
+      color: var(--error);
+    }
+
+    .n-btn {
+      min-height: 44px;
+      padding: 8px 14px;
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: 0.78rem;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background-color var(--dur-micro), border-color var(--dur-micro), transform var(--dur-micro);
+    }
+    .n-btn:active { transform: scale(0.97); }
+    .n-btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+      border: 1px solid var(--primary);
+      font-weight: 600;
+    }
+    .n-btn-primary:hover { filter: brightness(1.08); }
+    .n-btn-primary:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      filter: none;
+    }
+    .n-btn-secondary {
+      background: transparent;
+      color: var(--on-surface);
+      border: var(--hairline-strong);
+    }
+    .n-btn-secondary:hover {
+      border-color: var(--primary);
+      background: var(--surface-container-high);
+    }
+
+    .upgrade-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .pip-row {
+      display: flex;
+      gap: 4px;
+      margin: 2px 0;
+    }
+    .pip {
+      flex: 1;
+      height: 6px;
+      border-radius: var(--rounded-full);
+      background: var(--background);
+      border: var(--hairline);
+    }
+    .pip.filled {
+      background: var(--primary);
+      border-color: var(--primary);
+    }
+
+    /* Star Map SVG Container */
+    .starmap-well {
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-sm);
+      min-height: 220px;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .starmap-svg {
+      width: 100%;
+      height: 210px;
+      display: block;
+    }
+
+    /* Title / Briefing Intro Screen (transparent backdrop over live 3D planet!) */
+    #intro-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: var(--space-md);
+      background: radial-gradient(circle at 50% 45%, rgba(10, 16, 29, 0.35) 0%, rgba(10, 16, 29, 0.88) 100%);
+    }
+    #intro-screen.hidden {
+      display: none;
+    }
+    .intro-card {
+      width: 100%;
+      max-width: 480px;
+      background: var(--hud-glass-deep);
+      background-image: var(--brass-glow);
+      border: var(--hairline-strong);
+      box-shadow: var(--panel-highlight);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .intro-title {
+      margin: 0;
+      font-family: var(--font-headline);
+      font-weight: 500;
+      font-size: var(--display-size);
+      line-height: 1.08;
+      letter-spacing: var(--heading-tracking);
+      color: var(--on-surface);
+    }
+    .intro-title em {
+      font-style: italic;
+      font-weight: 400;
+      color: var(--primary);
+    }
+    .intro-features {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--space-sm);
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+    }
+    .intro-feat-item {
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: 8px 10px;
+    }
+    .intro-feat-item strong {
+      display: block;
+      font-family: var(--font-label);
+      font-size: 0.7rem;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--tertiary);
+      margin-bottom: 2px;
+    }
+
+    /* Responsive adjustments for Mobile Portrait & Compact Landscape */
+    @media (max-width: 640px) {
+      .joystick-zone {
+        width: 108px;
+        height: 108px;
+      }
+      .joystick-puck {
+        width: 44px;
+        height: 44px;
+        margin-left: -22px;
+        margin-top: -22px;
+      }
+      .combat-cluster {
+        width: 124px;
+        height: 124px;
+      }
+      #btn-fire { width: 62px; height: 62px; }
+      #btn-boost { width: 48px; height: 48px; }
+      #btn-pulse { width: 50px; height: 50px; }
+      .drawer-panel {
+        max-height: 86dvh;
+      }
+    }
+
+    @media (orientation: landscape) and (max-height: 520px) {
+      #hud-root {
+        padding: var(--space-xs) max(var(--space-md), env(safe-area-inset-right)) var(--space-xs) max(var(--space-md), env(safe-area-inset-left));
+      }
+      .hud-telemetry-group {
+        max-width: 280px;
+      }
+      .telemetry-card {
+        padding: 4px 8px;
+      }
+      .joystick-zone {
+        width: 96px;
+        height: 96px;
+      }
+      .joystick-puck {
+        width: 40px;
+        height: 40px;
+        margin-left: -20px;
+        margin-top: -20px;
+      }
+      .combat-cluster {
+        width: 116px;
+        height: 110px;
+      }
+      #btn-fire { width: 58px; height: 58px; }
+      #btn-boost { width: 46px; height: 46px; }
+      #btn-pulse { width: 46px; height: 46px; }
+      .intro-card {
+        max-height: 92dvh;
+        overflow-y: auto;
+        padding: var(--space-md);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 100dvh WebGL 3D Viewport -->
+  <canvas id="game-canvas" aria-label="Vue spatiale 3D interactive d'Astralis"></canvas>
+  <div id="fx-overlay" aria-hidden="true"></div>
+  <div id="reticle-layer" aria-hidden="true"></div>
+
+  <!-- Top-center non-blocking status toast -->
+  <div id="toast-banner" role="status" aria-live="polite"></div>
+
+  <!-- Peripheral Mobile HUD (center completely clear) -->
+  <div id="hud-root">
+    <div class="hud-top">
+      <div class="hud-telemetry-group">
+        <div class="telemetry-card">
+          <div class="sector-row">
+            <span class="sector-name" id="hud-sector">SOL-III · ORBITE TERRESTRE</span>
+            <span class="fps-badge" id="hud-fps">60 FPS</span>
+          </div>
+          <div class="bars-row">
+            <div class="stat-bar-wrap">
+              <div class="stat-bar-label">
+                <span>COQUE</span>
+                <span id="hud-hull-val">100/100</span>
+              </div>
+              <div class="stat-track"><div class="stat-fill-hull" id="hud-hull-bar" style="width:100%"></div></div>
+            </div>
+            <div class="stat-bar-wrap">
+              <div class="stat-bar-label">
+                <span>BOUCLIER</span>
+                <span id="hud-shield-val">80/80</span>
+              </div>
+              <div class="stat-track"><div class="stat-fill-shield" id="hud-shield-bar" style="width:100%"></div></div>
+            </div>
+          </div>
+          <div class="currency-row">
+            <span class="currency-item currency-cr"><span id="hud-credits">120</span> Cr</span>
+            <span class="currency-item currency-dq"><span id="hud-data">15</span> DQ</span>
+            <span class="currency-item" id="hud-speed">0 m/s</span>
+          </div>
+        </div>
+
+        <button type="button" class="quest-tracker-pill" id="hud-quest-pill" onclick="openDrawer('quests')" aria-label="Ouvrir le journal de quêtes">
+          <span class="quest-tracker-text" id="hud-quest-title">Scanner la sonde Sentinel-HLS</span>
+          <span class="quest-tracker-sub" id="hud-quest-dist">---</span>
+        </button>
+      </div>
+
+      <nav class="hud-menu-cluster" aria-label="Commandes de bord">
+        <button type="button" class="icon-btn" id="nav-quests" onclick="openDrawer('quests')" aria-label="Quêtes">
+          <i data-lucide="compass"></i>
+          <span class="badge-dot" id="dot-quests"></span>
+        </button>
+        <button type="button" class="icon-btn" id="nav-hangar" onclick="openDrawer('hangar')" aria-label="Hangar et améliorations">
+          <i data-lucide="wrench"></i>
+          <span class="badge-dot" id="dot-hangar"></span>
+        </button>
+        <button type="button" class="icon-btn" id="nav-map" onclick="openDrawer('map')" aria-label="Carte stellaire et civilisations">
+          <i data-lucide="orbit"></i>
+        </button>
+        <button type="button" class="icon-btn" id="nav-audio" onclick="toggleAudio()" aria-label="Activer ou couper le son">
+          <i data-lucide="volume-2" id="icon-audio"></i>
+        </button>
+      </nav>
+    </div>
+
+    <div class="hud-bottom">
+      <!-- Left One-Thumb Navigation Stick -->
+      <div class="joystick-zone" id="joystick-zone" role="application" aria-label="Manche directionnel tactile">
+        <div class="joystick-ring"></div>
+        <div class="joystick-puck" id="joystick-puck"></div>
+        <span class="joystick-label">CAP</span>
+      </div>
+
+      <!-- Bottom-center contextual action (appears near stargates/probes/anomalies) -->
+      <div class="context-action-wrap">
+        <button type="button" class="context-pill-btn" id="context-pill" onclick="triggerContextAction()">
+          <i data-lucide="sparkles"></i>
+          <span class="context-pill-text" id="context-pill-text">Interagir</span>
+        </button>
+      </div>
+
+      <!-- Right One-Thumb Combat & Propulsion Arc -->
+      <div class="combat-cluster">
+        <button type="button" class="thumb-btn" id="btn-boost" aria-label="Propulsion hyper-boost">
+          <i data-lucide="zap"></i>
+          <span>Boost</span>
+        </button>
+        <button type="button" class="thumb-btn" id="btn-pulse" onclick="triggerChronoPulse()" aria-label="Onde spatio-temporelle">
+          <i data-lucide="aperture"></i>
+          <span id="pulse-label">Chrono</span>
+        </button>
+        <button type="button" class="thumb-btn" id="btn-fire" aria-label="Tirer au canon plasma">
+          <i data-lucide="crosshair"></i>
+          <span>Plasma</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide-Up Contextual Drawer -->
+  <div class="drawer-backdrop" id="drawer-backdrop" onclick="handleBackdropClick(event)" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
+    <div class="drawer-panel">
+      <div class="drawer-head">
+        <div>
+          <div class="drawer-deck" id="drawer-deck">SYSTÈME DE BORD</div>
+          <h2 class="drawer-title" id="drawer-title">Journal</h2>
+        </div>
+        <button type="button" class="icon-btn" onclick="closeDrawer()" aria-label="Fermer le panneau">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <div class="drawer-body" id="drawer-body"></div>
+    </div>
+  </div>
+
+  <!-- Atmospheric Title / Resume Screen over Live 3D Orbit -->
+  <div id="intro-screen">
+    <div class="intro-card">
+      <div>
+        <div class="deck-brass" style="font-family:var(--font-label);font-size:var(--label-size);letter-spacing:var(--label-tracking);color:var(--primary);text-transform:uppercase;">Expédition Orbitale · 5 Secteurs</div>
+        <h1 class="intro-title">Astralis : <em>Horizon Solaire</em></h1>
+      </div>
+      <p style="margin:0;color:var(--on-surface-variant);font-size:0.9rem;">
+        Pilotez votre corvette entre les planètes du système solaire et au-delà. Franchissez les portes des étoiles, déchiffrez les sondes scientifiques et maîtrisez l'onde spatio-temporelle au combat.
+      </p>
+      <div class="intro-features">
+        <div class="intro-feat-item">
+          <strong>Pilotage 1 Pouce</strong>
+          Manche gauche + Boost, Plasma &amp; Chrono à droite.
+        </div>
+        <div class="intro-feat-item">
+          <strong>Tap / Click Tactile</strong>
+          Touchez un ennemi, une sonde ou un portail pour verrouiller et agir.
+        </div>
+        <div class="intro-feat-item">
+          <strong>Rendu PBR Local</strong>
+          Planètes, ombres dynamiques et reflets générés sans ressources externes.
+        </div>
+        <div class="intro-feat-item">
+          <strong>Portes des Étoiles</strong>
+          Saut à la vitesse de la lumière de la Terre jusqu'à Proxima b.
+        </div>
+      </div>
+      <div style="display:flex;gap:var(--space-sm);flex-wrap:wrap;">
+        <button type="button" class="n-btn n-btn-primary" style="flex:1;" id="btn-start-game" onclick="startGame()">Lancer la mission</button>
+      </div>
+    </div>
+  </div>
+
+  <api-shim></api-shim>
+
+  <script>
+    /* =========================================================================
+       ASTRALIS : HORIZON SOLAIRE — 3D Strategic Space Navigation & Combat
+       100% Self-Contained Procedural PBR + Three.js r160 + NotebookAppApi
+       ========================================================================= */
+
+    // ---------- 1. STATE & GAME DATA ----------
+    const SECTORS = [
+      {
+        id: `sol3`,
+        name: `Sol-III · Orbite Terrestre`,
+        shortName: `Terre & Lune`,
+        starColor: 0xfff5e4,
+        ambientSky: 0x3b6998,
+        ambientGround: 0x0e1828,
+        planetBounce: 0x4ea3e8,
+        planetType: `earth`,
+        planetRadius: 34,
+        planetPos: [-68, -14, -95],
+        moonType: `moon`,
+        moonRadius: 7.5,
+        moonPos: [25, 18, -110],
+        factionId: `directoire`,
+        stationName: `Station Aube-1`,
+        stationPos: [-22, 6, -42],
+        probe: {
+          id: `probe_hls`,
+          name: `Sonde Sentinel-HLS`,
+          pos: [18, 3, -36],
+          topic: `Observation Terrestre Multispectrale`,
+          summary: `La sonde harmonise les relevés Landsat 8/9 et Sentinel-2 (résolution 30 m, revisite 1,4 jour) pour suivre la santé des océans et des forêts en temps réel.`,
+          rewardCr: 85,
+          rewardDq: 25
+        },
+        gates: [
+          { target: `sol4`, label: `Mars · Sol-IV`, pos: [78, 4, -55], color: 0xe07a5f },
+          { target: `sol6`, label: `Saturne · Sol-VI`, pos: [-82, 12, 48], color: 0xdfaa5b }
+        ],
+        anomaly: { id: `anom_sol3`, name: `Balise Lagrange`, pos: [42, -8, 32], kind: `chronoshard` },
+        enemies: [
+          { name: `Éclaireur Pillard`, tier: 1, pos: [52, 8, -28] },
+          { name: `Intercepteur Noir`, tier: 1, pos: [66, -4, -14] }
+        ],
+        mapXY: [18, 56]
+      },
+      {
+        id: `sol4`,
+        name: `Sol-IV · Bassin Martien`,
+        shortName: `Mars & Phobos`,
+        starColor: 0xffebd6,
+        ambientSky: 0x704538,
+        ambientGround: 0x180e12,
+        planetBounce: 0xd96b43,
+        planetType: `mars`,
+        planetRadius: 28,
+        planetPos: [-74, -10, -88],
+        moonType: `phobos`,
+        moonRadius: 4.5,
+        moonPos: [-26, 16, -64],
+        factionId: `consortium`,
+        stationName: `Relais Minier Vesper`,
+        stationPos: [-28, 4, -36],
+        probe: {
+          id: `probe_copernicus`,
+          name: `Sonde Copernicus-DR2`,
+          pos: [24, -4, -38],
+          topic: `Cartographie Radar SAR & Relief`,
+          summary: `Équipée d'un radar à synthèse d'ouverture (SAR) et d'un catalogue STAC local, cette sonde cartographie les calottes glaciaires et les canyons martiens malgré les tempêtes de poussière.`,
+          rewardCr: 110,
+          rewardDq: 35
+        },
+        gates: [
+          { target: `sol3`, label: `Terre · Sol-III`, pos: [-78, 2, 50], color: 0x7cc4e8 },
+          { target: `sol5`, label: `Jupiter · Sol-V`, pos: [82, 8, -48], color: 0x7cc4e8 },
+          { target: `sol6`, label: `Saturne · Sol-VI`, pos: [20, 14, 78], color: 0xdfaa5b }
+        ],
+        anomaly: { id: `anom_sol4`, name: `Vortex de Poussière Quantique`, pos: [46, 12, 24], kind: `wingman` },
+        enemies: [
+          { name: `Corsaire de la Ceinture`, tier: 1, pos: [44, 4, -22] },
+          { name: `Corsaire de la Ceinture`, tier: 2, pos: [68, -6, -34] },
+          { name: `Frégate Rouge`, tier: 2, pos: [74, 10, 12] }
+        ],
+        mapXY: [38, 32]
+      },
+      {
+        id: `sol5`,
+        name: `Sol-V · Système Jovien`,
+        shortName: `Jupiter & Europe`,
+        starColor: 0xeaf4ff,
+        ambientSky: 0x4b5c82,
+        ambientGround: 0x101426,
+        planetBounce: 0x9ec6e8,
+        planetType: `jupiter`,
+        planetRadius: 46,
+        planetPos: [-92, -16, -112],
+        moonType: `europa`,
+        moonRadius: 10,
+        moonPos: [16, 14, -84],
+        factionId: `europe`,
+        stationName: `Observatoire Cryogénique`,
+        stationPos: [-12, 8, -46],
+        probe: {
+          id: `probe_galileo`,
+          name: `Sonde Galileo-Écho`,
+          pos: [28, 6, -42],
+          topic: `Sonde Océanique Sous-Glaciaire`,
+          summary: `Analyse les panaches de vapeur d'Europe et les flux thermiques d'Io en générant des modèles 3D Tiles locaux sans saturer la mémoire embarquée.`,
+          rewardCr: 145,
+          rewardDq: 45
+        },
+        gates: [
+          { target: `sol4`, label: `Mars · Sol-IV`, pos: [-82, 4, 46], color: 0xe07a5f },
+          { target: `proxima`, label: `Proxima b · Au-delà`, pos: [84, 10, -56], color: 0x52d19c }
+        ],
+        anomaly: { id: `anom_sol5`, name: `Monolithe Cryo-Temporel`, pos: [54, -10, 32], kind: `storm` },
+        enemies: [
+          { name: `Drone Képler Alpha`, tier: 2, pos: [48, 8, -28] },
+          { name: `Drone Képler Bêta`, tier: 2, pos: [62, -6, 16] },
+          { name: `Sentinelle Mécanique`, tier: 3, pos: [76, 12, -38] }
+        ],
+        mapXY: [60, 26]
+      },
+      {
+        id: `sol6`,
+        name: `Sol-VI · Anneaux de Saturne`,
+        shortName: `Saturne & Titan`,
+        starColor: 0xffeacc,
+        ambientSky: 0x705d3f,
+        ambientGround: 0x141219,
+        planetBounce: 0xdfaa5b,
+        planetType: `saturn`,
+        planetRadius: 36,
+        hasRings: true,
+        planetPos: [-80, -14, -102],
+        moonType: `titan`,
+        moonRadius: 9,
+        moonPos: [28, 18, -94],
+        factionId: `confrerie`,
+        stationName: `Comptoir des Anneaux`,
+        stationPos: [-24, 5, -38],
+        probe: {
+          id: `probe_cassini`,
+          name: `Sonde Cassini-Relais`,
+          pos: [20, -2, -34],
+          topic: `Spectrométrie des Anneaux & Hydrocarbures`,
+          summary: `Décrypte la résonance gravitationnelle des anneaux de glace et les lacs de méthane de Titan grâce aux tuiles vectorielles et altimétriques.`,
+          rewardCr: 165,
+          rewardDq: 50
+        },
+        gates: [
+          { target: `sol3`, label: `Terre · Sol-III`, pos: [-76, 6, 48], color: 0x7cc4e8 },
+          { target: `sol4`, label: `Mars · Sol-IV`, pos: [-26, -8, 76], color: 0xe07a5f },
+          { target: `proxima`, label: `Proxima b · Au-delà`, pos: [82, 8, -50], color: 0x52d19c }
+        ],
+        anomaly: { id: `anom_sol6`, name: `Champ de Cristaux d'Éther`, pos: [48, 10, 28], kind: `chronoshard` },
+        enemies: [
+          { name: `Intercepteur Fantôme`, tier: 2, pos: [45, 4, -22] },
+          { name: `Cuirassé Corsaire`, tier: 3, pos: [68, 8, -32] }
+        ],
+        mapXY: [58, 74]
+      },
+      {
+        id: `proxima`,
+        name: `Au-delà · Nébuleuse Proxima`,
+        shortName: `Proxima b`,
+        starColor: 0xffa685,
+        ambientSky: 0x2d6b7a,
+        ambientGround: 0x1b0f1f,
+        planetBounce: 0x52d19c,
+        planetType: `proxima`,
+        planetRadius: 38,
+        planetPos: [-72, -12, -96],
+        moonType: `crystal`,
+        moonRadius: 7,
+        moonPos: [26, 20, -86],
+        factionId: `veilleurs`,
+        stationName: `Sanctuaire des Veilleurs`,
+        stationPos: [-20, 6, -40],
+        probe: {
+          id: `probe_xeno`,
+          name: `Archive Xéno-Spatiale`,
+          pos: [22, 4, -36],
+          topic: `Cartographie Exoplanétaire & Singularité`,
+          summary: `Relais antique mesurant la courbure spatio-temporelle autour de Proxima b. Ses équations stabilisent les portes des étoiles interstellaires.`,
+          rewardCr: 240,
+          rewardDq: 80
+        },
+        gates: [
+          { target: `sol5`, label: `Jupiter · Sol-V`, pos: [-78, 8, 42], color: 0x7cc4e8 },
+          { target: `sol6`, label: `Saturne · Sol-VI`, pos: [-30, -6, 76], color: 0xdfaa5b }
+        ],
+        anomaly: { id: `anom_prox`, name: `Singularité Chrono-Spatiale`, pos: [52, 8, 22], kind: `singularity` },
+        enemies: [
+          { name: `Gardien du Vide`, tier: 3, pos: [50, 6, -24] },
+          { name: `Léviathan Spectral`, tier: 4, pos: [74, 4, -36] }
+        ],
+        mapXY: [84, 48]
+      }
+    ];
+
+    const FACTIONS = [
+      { id: `directoire`, name: `Directoire Orbital`, alignment: `Alliée`, rep: 78, color: `mint`, desc: `Protection de l'orbite terrestre et réseau de surveillance Sentinel-HLS.` },
+      { id: `consortium`, name: `Consortium d'Ares`, alignment: `Alliée`, rep: 62, color: `sky`, desc: `Mineurs et ingénieurs du bassin martien et des chantiers orbitaux.` },
+      { id: `europe`, name: `Observatoire d'Europe`, alignment: `Alliée`, rep: 55, color: `sky`, desc: `Chercheurs étudiant les océans cryogéniques sous la croûte jovienne.` },
+      { id: `confrerie`, name: `Confrérie des Anneaux`, alignment: `Neutre`, rep: 48, color: `brass`, desc: `Marchands libres des anneaux de Saturne ; sensibles aux preuves de force.` },
+      { id: `veilleurs`, name: `Veilleurs de Proxima`, alignment: `Ancienne`, rep: 40, color: `brass`, desc: `Gardiens de la frontière interstellaire et des portails spatio-temporels.` },
+      { id: `corsaires`, name: `Corsaires & Essaim`, alignment: `Ennemie`, rep: 10, color: `coral`, desc: `Factions hostiles pillant les routes entre les portes des étoiles.` }
+    ];
+
+    const QUEST_TEMPLATES = [
+      {
+        id: `q1`,
+        title: `Éveil Orbital`,
+        sectorId: `sol3`,
+        desc: `Scannez la sonde Sentinel-HLS puis éliminez les éclaireurs pillards menaçant la station Aube-1.`,
+        rewardCr: 150,
+        rewardDq: 30,
+        steps: [`probe:probe_hls`, `kills:sol3:2`]
+      },
+      {
+        id: `q2`,
+        title: `Saut vers le Bassin Martien`,
+        sectorId: `sol4`,
+        desc: `Empruntez la Porte des Étoiles vers Mars, calibrez Copernicus-DR2 et repoussez les Corsaires.`,
+        rewardCr: 220,
+        rewardDq: 45,
+        steps: [`visit:sol4`, `probe:probe_copernicus`, `kills:sol4:2`]
+      },
+      {
+        id: `q3`,
+        title: `Énigme sous les Glaces`,
+        sectorId: `sol5`,
+        desc: `Rejoignez le Système Jovien, interrogez Galileo-Écho et détruisez l'Essaim Képler.`,
+        rewardCr: 300,
+        rewardDq: 60,
+        steps: [`visit:sol5`, `probe:probe_galileo`, `kills:sol5:2`]
+      },
+      {
+        id: `q4`,
+        title: `Le Pacte des Anneaux`,
+        sectorId: `sol6`,
+        desc: `Naviguez jusqu'à Saturne, contactez Cassini-Relais et abattez le Cuirassé Corsaire.`,
+        rewardCr: 360,
+        rewardDq: 75,
+        steps: [`visit:sol6`, `probe:probe_cassini`, `kills:sol6:2`]
+      },
+      {
+        id: `q5`,
+        title: `Au-Delà : Horizon Proxima`,
+        sectorId: `proxima`,
+        desc: `Franchissez l'Exo-Portail vers Proxima b, décryptez l'Archive Xéno-Spatiale et vainquez le Léviathan.`,
+        rewardCr: 550,
+        rewardDq: 120,
+        steps: [`visit:proxima`, `probe:probe_xeno`, `kills:proxima:2`]
+      }
+    ];
+
+    const UPGRADE_DEFS = [
+      {
+        key: `engine`,
+        name: `Propulseurs Ioniques`,
+        desc: `Vitesse de croisière, maniabilité et nacelles visibles ajoutées sur les ailes.`,
+        costsCr: [0, 90, 180, 310, 480],
+        costsDq: [0, 10, 25, 45, 70]
+      },
+      {
+        key: `weapons`,
+        name: `Armement Plasma`,
+        desc: `Dégâts, cadence et montage de canons d'ailes + tourelle dorsale.`,
+        costsCr: [0, 100, 200, 340, 520],
+        costsDq: [0, 15, 30, 50, 80]
+      },
+      {
+        key: `shields`,
+        name: `Matrice de Bouclier`,
+        desc: `Capacité de bouclier, régénération et émetteurs annulaires lumineux.`,
+        costsCr: [0, 85, 175, 290, 450],
+        costsDq: [0, 10, 20, 40, 65]
+      },
+      {
+        key: `chrono`,
+        name: `Noyau Spatio-Temporel`,
+        desc: `Rayon & recharge de l'Onde Chrono. Niveau 3+ débloque un Drone d'Escorte 3D.`,
+        costsCr: [0, 120, 230, 380, 560],
+        costsDq: [0, 20, 40, 65, 95]
+      }
+    ];
+
+    let gameState = {
+      started: false,
+      sectorId: `sol3`,
+      credits: 120,
+      data: 15,
+      hull: 100,
+      maxHull: 100,
+      shield: 80,
+      maxShield: 80,
+      upgrades: { engine: 1, weapons: 1, shields: 1, chrono: 1 },
+      visitedSectors: [`sol3`],
+      scannedProbes: [],
+      collectedAnomalies: [],
+      sectorKills: {},
+      completedQuests: [],
+      factionRep: { directoire: 78, consortium: 62, europe: 55, confrerie: 48, veilleurs: 40, corsaires: 10 },
+      bountyKills: 0,
+      audioEnabled: true
+    };
+
+    // ---------- 2. PROCEDURAL AUDIO SYNTHESIZER (Web Audio API) ----------
+    let audioCtx = null;
+    function ensureAudio() {
+      if (!gameState.audioEnabled) return null;
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === `suspended`) {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function playSound(kind) {
+      const ctx = ensureAudio();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+
+      if (kind === `laser`) {
+        osc.type = `sawtooth`;
+        osc.frequency.setValueAtTime(660, now);
+        osc.frequency.exponentialRampToValueAtTime(160, now + 0.11);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+        osc.start(now);
+        osc.stop(now + 0.12);
+      } else if (kind === `hit`) {
+        osc.type = `triangle`;
+        osc.frequency.setValueAtTime(210, now);
+        osc.frequency.exponentialRampToValueAtTime(55, now + 0.15);
+        gain.gain.setValueAtTime(0.11, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+        osc.start(now);
+        osc.stop(now + 0.16);
+      } else if (kind === `explosion`) {
+        osc.type = `sawtooth`;
+        osc.frequency.setValueAtTime(130, now);
+        osc.frequency.exponentialRampToValueAtTime(28, now + 0.42);
+        gain.gain.setValueAtTime(0.16, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.43);
+        osc.start(now);
+        osc.stop(now + 0.44);
+      } else if (kind === `chrono`) {
+        osc.type = `sine`;
+        osc.frequency.setValueAtTime(320, now);
+        osc.frequency.exponentialRampToValueAtTime(880, now + 0.18);
+        osc.frequency.exponentialRampToValueAtTime(140, now + 0.55);
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.56);
+        osc.start(now);
+        osc.stop(now + 0.58);
+      } else if (kind === `warp`) {
+        osc.type = `triangle`;
+        osc.frequency.setValueAtTime(110, now);
+        osc.frequency.exponentialRampToValueAtTime(760, now + 0.65);
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.72);
+        osc.start(now);
+        osc.stop(now + 0.74);
+      } else if (kind === `chime`) {
+        osc.type = `sine`;
+        osc.frequency.setValueAtTime(523.25, now);
+        osc.frequency.setValueAtTime(659.25, now + 0.08);
+        osc.frequency.setValueAtTime(783.99, now + 0.16);
+        gain.gain.setValueAtTime(0.09, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+        osc.start(now);
+        osc.stop(now + 0.37);
+      }
+    }
+
+    // ---------- 3. PROCEDURAL PBR TEXTURE FACTORY (ZERO EXTERNAL ASSETS) ----------
+    const textureCache = {};
+
+    function hash3(x, y, z) {
+      let n = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453123;
+      return n - Math.floor(n);
+    }
+
+    function noise3(x, y, z) {
+      const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z);
+      const fx = x - ix, fy = y - iy, fz = z - iz;
+      const ux = fx * fx * (3 - 2 * fx);
+      const uy = fy * fy * (3 - 2 * fy);
+      const uz = fz * fz * (3 - 2 * fz);
+
+      const n000 = hash3(ix, iy, iz),     n100 = hash3(ix + 1, iy, iz);
+      const n010 = hash3(ix, iy + 1, iz), n110 = hash3(ix + 1, iy + 1, iz);
+      const n001 = hash3(ix, iy, iz + 1), n101 = hash3(ix + 1, iy, iz + 1);
+      const n011 = hash3(ix, iy + 1, iz + 1), n111 = hash3(ix + 1, iy + 1, iz + 1);
+
+      const nx00 = n000 + (n100 - n000) * ux;
+      const nx10 = n010 + (n110 - n010) * ux;
+      const nx01 = n001 + (n101 - n001) * ux;
+      const nx11 = n011 + (n111 - n011) * ux;
+
+      const nxy0 = nx00 + (nx10 - nx00) * uy;
+      const nxy1 = nx01 + (nx11 - nx01) * uy;
+
+      return nxy0 + (nxy1 - nxy0) * uz;
+    }
+
+    function fbm3(x, y, z, octaves) {
+      let val = 0, amp = 0.5, freq = 1.0;
+      for (let i = 0; i < octaves; i++) {
+        val += amp * noise3(x * freq, y * freq, z * freq);
+        freq *= 2.05;
+        amp *= 0.5;
+      }
+      return val;
+    }
+
+    function buildPlanetPBR(type) {
+      if (textureCache[`planet_` + type]) return textureCache[`planet_` + type];
+
+      const w = 256, h = 128;
+      const cAlb = document.createElement(`canvas`); cAlb.width = w; cAlb.height = h;
+      const cNorm = document.createElement(`canvas`); cNorm.width = w; cNorm.height = h;
+      const cRough = document.createElement(`canvas`); cRough.width = w; cRough.height = h;
+      const cEmi = document.createElement(`canvas`); cEmi.width = w; cEmi.height = h;
+
+      const ctxA = cAlb.getContext(`2d`);
+      const ctxN = cNorm.getContext(`2d`);
+      const ctxR = cRough.getContext(`2d`);
+      const ctxE = cEmi.getContext(`2d`);
+
+      const imgA = ctxA.createImageData(w, h);
+      const imgR = ctxR.createImageData(w, h);
+      const imgE = ctxE.createImageData(w, h);
+      const heights = new Float32Array(w * h);
+
+      for (let py = 0; py < h; py++) {
+        const v = py / (h - 1);
+        const lat = (v - 0.5) * Math.PI;
+        const cosLat = Math.cos(lat);
+        const sinLat = Math.sin(lat);
+
+        for (let px = 0; px < w; px++) {
+          const u = px / w;
+          const lon = u * Math.PI * 2;
+          const sx = cosLat * Math.cos(lon);
+          const sy = sinLat;
+          const sz = cosLat * Math.sin(lon);
+
+          const idx = py * w + px;
+          const p4 = idx * 4;
+          let r = 128, g = 128, b = 128, rough = 210, hVal = 0.5, er = 0, eg = 0, eb = 0;
+
+          if (type === `earth`) {
+            const n = fbm3(sx * 2.2 + 1.3, sy * 2.2 + 0.7, sz * 2.2 + 2.1, 4);
+            const polar = Math.abs(sy) > 0.84 - n * 0.1;
+            if (polar) {
+              r = 232; g = 240; b = 248; rough = 120; hVal = 0.75;
+            } else if (n > 0.51) {
+              const elev = (n - 0.51) * 2.2;
+              r = Math.min(220, 48 + elev * 155);
+              g = Math.min(210, 96 + elev * 95);
+              b = Math.min(180, 52 + elev * 75);
+              rough = 225;
+              hVal = 0.55 + elev * 0.45;
+              if (elev > 0.1 && elev < 0.32 && hash3(px, py, 9) > 0.88) {
+                er = 235; eg = 185; eb = 105; // city lights
+              }
+            } else {
+              const depth = n / 0.51;
+              r = 14 + depth * 22;
+              g = 46 + depth * 64;
+              b = 98 + depth * 88;
+              rough = 58; // glossy ocean specular
+              hVal = 0.25;
+            }
+          } else if (type === `mars`) {
+            const n = fbm3(sx * 2.6 + 4.1, sy * 2.6, sz * 2.6 + 1.7, 4);
+            const canyon = Math.abs(fbm3(sx * 4.5, sy * 4.5, sz * 4.5, 3) - 0.5);
+            const polar = Math.abs(sy) > 0.88 - n * 0.06;
+            if (polar) {
+              r = 236; g = 224; b = 214; rough = 140; hVal = 0.7;
+            } else {
+              hVal = n * 0.75 + canyon * 0.35;
+              r = 135 + n * 95 - (canyon < 0.05 ? 35 : 0);
+              g = 62 + n * 48;
+              b = 42 + n * 28;
+              rough = 232;
+            }
+          } else if (type === `jupiter`) {
+            const warp = fbm3(sx * 3.0, sy * 3.0, sz * 3.0, 3) * 0.24;
+            const band = Math.sin((sy + warp) * 18.0) * 0.5 + 0.5;
+            const spotDist = Math.hypot(sx - 0.65, sy + 0.22, sz - 0.45);
+            if (spotDist < 0.22) {
+              r = 205; g = 98; b = 68;
+            } else {
+              r = 152 + band * 76;
+              g = 118 + band * 68;
+              b = 88 + band * 48;
+            }
+            rough = 175;
+            hVal = 0.5 + band * 0.1;
+          } else if (type === `saturn`) {
+            const warp = fbm3(sx * 2.4, sy * 2.4, sz * 2.4, 3) * 0.12;
+            const band = Math.sin((sy + warp) * 15.0) * 0.5 + 0.5;
+            r = 178 + band * 54;
+            g = 154 + band * 46;
+            b = 108 + band * 34;
+            rough = 180;
+            hVal = 0.5 + band * 0.06;
+          } else if (type === `proxima`) {
+            const tide = sx; // tidally locked hot vs frozen side
+            const n = fbm3(sx * 3.1 + 2.2, sy * 3.1, sz * 3.1 + 5.1, 4);
+            if (tide > 0.28) {
+              // scorched twilight / lava veins
+              r = 84 + n * 75; g = 46 + n * 35; b = 42;
+              rough = 205; hVal = n;
+              if (n > 0.58) { er = 245; eg = 110; eb = 45; rough = 120; }
+            } else if (tide < -0.25) {
+              // frozen cyan crystal cap
+              r = 115 + n * 95; g = 175 + n * 65; b = 215 + n * 38;
+              rough = 68; hVal = 0.4 + n * 0.4;
+            } else {
+              // habitable ocean belt
+              r = 26 + n * 65; g = 92 + n * 96; b = 128 + n * 70;
+              rough = n > 0.54 ? 210 : 52;
+              hVal = n;
+              if (n > 0.62 && hash3(px, py, 3) > 0.9) { er = 124; eg = 196; eb = 232; }
+            }
+          } else if (type === `europa` || type === `crystal`) {
+            const n = fbm3(sx * 3.5, sy * 3.5, sz * 3.5, 4);
+            const crack = Math.abs(fbm3(sx * 7.0, sy * 7.0, sz * 7.0, 2) - 0.5);
+            const isCrack = crack < 0.032;
+            r = isCrack ? 132 : 200 + n * 48;
+            g = isCrack ? 165 : 216 + n * 35;
+            b = isCrack ? 195 : 230 + n * 25;
+            rough = isCrack ? 140 : 64;
+            hVal = isCrack ? 0.2 : 0.65 + n * 0.2;
+            if (type === `crystal` && isCrack) { er = 82; eg = 209; eb = 156; }
+          } else if (type === `titan`) {
+            const n = fbm3(sx * 2.5, sy * 2.5, sz * 2.5, 3);
+            r = 198 + n * 35; g = 144 + n * 32; b = 78 + n * 24;
+            rough = 155; hVal = 0.5 + n * 0.15;
+          } else {
+            // moon / phobos cratered regolith
+            const n = fbm3(sx * 3.8 + 1.1, sy * 3.8, sz * 3.8 + 3.7, 4);
+            const c = fbm3(sx * 9.0, sy * 9.0, sz * 9.0, 2);
+            const shade = 92 + n * 105 - (c < 0.36 ? 28 : 0);
+            r = shade; g = shade * 0.98; b = shade * 0.95;
+            rough = 240; hVal = n * 0.8 + c * 0.2;
+          }
+
+          imgA.data[p4] = r; imgA.data[p4 + 1] = g; imgA.data[p4 + 2] = b; imgA.data[p4 + 3] = 255;
+          imgR.data[p4] = rough; imgR.data[p4 + 1] = rough; imgR.data[p4 + 2] = rough; imgR.data[p4 + 3] = 255;
+          imgE.data[p4] = er; imgE.data[p4 + 1] = eg; imgE.data[p4 + 2] = eb; imgE.data[p4 + 3] = 255;
+          heights[idx] = hVal;
+        }
+      }
+
+      // Compute Sobel Normal Map from spherical heightfield
+      const imgN = ctxN.createImageData(w, h);
+      const strength = 2.6;
+      for (let py = 0; py < h; py++) {
+        for (let px = 0; px < w; px++) {
+          const xL = (px - 1 + w) % w, xR = (px + 1) % w;
+          const yU = Math.max(0, py - 1), yD = Math.min(h - 1, py + 1);
+          const dx = (heights[py * w + xR] - heights[py * w + xL]) * strength;
+          const dy = (heights[yD * w + px] - heights[yU * w + px]) * strength;
+          const nz = 1.0;
+          const len = Math.hypot(dx, dy, nz);
+          const p4 = (py * w + px) * 4;
+          imgN.data[p4] = ((-dx / len) * 0.5 + 0.5) * 255;
+          imgN.data[p4 + 1] = ((-dy / len) * 0.5 + 0.5) * 255;
+          imgN.data[p4 + 2] = ((nz / len) * 0.5 + 0.5) * 255;
+          imgN.data[p4 + 3] = 255;
+        }
+      }
+
+      ctxA.putImageData(imgA, 0, 0);
+      ctxN.putImageData(imgN, 0, 0);
+      ctxR.putImageData(imgR, 0, 0);
+      ctxE.putImageData(imgE, 0, 0);
+
+      const res = {
+        map: new THREE.CanvasTexture(cAlb),
+        normalMap: new THREE.CanvasTexture(cNorm),
+        roughnessMap: new THREE.CanvasTexture(cRough),
+        emissiveMap: new THREE.CanvasTexture(cEmi)
+      };
+      res.map.colorSpace = THREE.SRGBColorSpace;
+      res.emissiveMap.colorSpace = THREE.SRGBColorSpace;
+      textureCache[`planet_` + type] = res;
+      return res;
+    }
+
+    function buildHullPBR(baseHex, accentHex) {
+      const key = `hull_` + baseHex + `_` + accentHex;
+      if (textureCache[key]) return textureCache[key];
+
+      const size = 256;
+      const cA = document.createElement(`canvas`); cA.width = size; cA.height = size;
+      const cR = document.createElement(`canvas`); cR.width = size; cR.height = size;
+      const cN = document.createElement(`canvas`); cN.width = size; cN.height = size;
+
+      const ctxA = cA.getContext(`2d`), ctxR = cR.getContext(`2d`), ctxN = cN.getContext(`2d`);
+      ctxA.fillStyle = baseHex;
+      ctxA.fillRect(0, 0, size, size);
+      ctxR.fillStyle = `#555555`;
+      ctxR.fillRect(0, 0, size, size);
+      ctxN.fillStyle = `rgb(128,128,255)`;
+      ctxN.fillRect(0, 0, size, size);
+
+      // Panel seams and micro-brushed plating
+      for (let i = 0; i < 16; i++) {
+        const x = (i * 47) % size;
+        const y = (i * 71) % size;
+        const pw = 32 + (i % 3) * 28;
+        const ph = 24 + ((i + 1) % 3) * 24;
+        ctxA.fillStyle = i % 4 === 0 ? accentHex : `rgba(255,255,255,0.06)`;
+        ctxA.fillRect(x, y, pw, ph);
+        ctxA.strokeStyle = `rgba(10,16,29,0.55)`;
+        ctxA.lineWidth = 2;
+        ctxA.strokeRect(x, y, pw, ph);
+
+        ctxR.fillStyle = i % 2 === 0 ? `#383838` : `#787878`;
+        ctxR.fillRect(x, y, pw, ph);
+
+        ctxN.strokeStyle = `rgb(90,90,235)`;
+        ctxN.lineWidth = 2;
+        ctxN.strokeRect(x, y, pw, ph);
+      }
+
+      const res = {
+        map: new THREE.CanvasTexture(cA),
+        roughnessMap: new THREE.CanvasTexture(cR),
+        normalMap: new THREE.CanvasTexture(cN)
+      };
+      res.map.wrapS = res.map.wrapT = THREE.RepeatWrapping;
+      res.roughnessMap.wrapS = res.roughnessMap.wrapT = THREE.RepeatWrapping;
+      res.normalMap.wrapS = res.normalMap.wrapT = THREE.RepeatWrapping;
+      res.map.colorSpace = THREE.SRGBColorSpace;
+      textureCache[key] = res;
+      return res;
+    }
+
+    function buildCloudsTexture() {
+      if (textureCache.clouds) return textureCache.clouds;
+      const w = 256, h = 128;
+      const c = document.createElement(`canvas`); c.width = w; c.height = h;
+      const ctx = c.getContext(`2d`);
+      const img = ctx.createImageData(w, h);
+      for (let py = 0; py < h; py++) {
+        const lat = (py / (h - 1) - 0.5) * Math.PI;
+        const cl = Math.cos(lat), sl = Math.sin(lat);
+        for (let px = 0; px < w; px++) {
+          const lon = (px / w) * Math.PI * 2;
+          const n = fbm3(cl * Math.cos(lon) * 3.2, sl * 3.2, cl * Math.sin(lon) * 3.2, 4);
+          const alpha = Math.max(0, Math.min(255, (n - 0.48) * 620));
+          const p4 = (py * w + px) * 4;
+          img.data[p4] = 242; img.data[p4 + 1] = 246; img.data[p4 + 2] = 252; img.data[p4 + 3] = alpha;
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      textureCache.clouds = tex;
+      return tex;
+    }
+
+    function buildRingTexture() {
+      if (textureCache.rings) return textureCache.rings;
+      const w = 256, h = 32;
+      const c = document.createElement(`canvas`); c.width = w; c.height = h;
+      const ctx = c.getContext(`2d`);
+      const img = ctx.createImageData(w, h);
+      for (let x = 0; x < w; x++) {
+        const t = x / w;
+        const cassini = (t > 0.56 && t < 0.62) ? 0.12 : 1.0;
+        const bands = Math.sin(t * 72) * 0.25 + Math.sin(t * 170) * 0.15 + 0.65;
+        const edge = Math.sin(t * Math.PI);
+        const alpha = Math.max(0, Math.min(235, edge * cassini * bands * 235));
+        for (let y = 0; y < h; y++) {
+          const p4 = (y * w + x) * 4;
+          img.data[p4] = 228;
+          img.data[p4 + 1] = 198;
+          img.data[p4 + 2] = 152;
+          img.data[p4 + 3] = alpha;
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      textureCache.rings = tex;
+      return tex;
+    }
+
+    // ---------- 4. THREE.JS ENGINE & SCENE ----------
+    const canvas = document.getElementById(`game-canvas`);
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: `high-performance` });
+    let currentPixelRatio = Math.min(window.devicePixelRatio || 1, 1.75);
+    renderer.setPixelRatio(currentPixelRatio);
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x060b14);
+    scene.fog = new THREE.FogExp2(0x0a101d, 0.0018);
+
+    const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.2, 650);
+
+    // Procedural PMREM Reflection Environment (gives realistic metallic PBR sheen)
+    (function buildSpaceEnvironment() {
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      const envScene = new THREE.Scene();
+      envScene.background = new THREE.Color(0x0a101d);
+      const glow1 = new THREE.Mesh(
+        new THREE.SphereGeometry(4, 16, 12),
+        new THREE.MeshBasicMaterial({ color: 0xdfaa5b })
+      );
+      glow1.position.set(16, 10, -14);
+      const glow2 = new THREE.Mesh(
+        new THREE.SphereGeometry(5, 16, 12),
+        new THREE.MeshBasicMaterial({ color: 0x7cc4e8 })
+      );
+      glow2.position.set(-16, -6, 12);
+      envScene.add(glow1, glow2);
+      scene.environment = pmrem.fromScene(envScene, 0.04).texture;
+      pmrem.dispose();
+    })();
+
+    // Starfield (Multi-layer parallax points)
+    let starPoints = null;
+    (function buildStars() {
+      const count = 1400;
+      const pos = new Float32Array(count * 3);
+      const col = new Float32Array(count * 3);
+      const palette = [
+        new THREE.Color(0xf2ece1),
+        new THREE.Color(0x7cc4e8),
+        new THREE.Color(0xdfaa5b),
+        new THREE.Color(0xc8d8f0)
+      ];
+      for (let i = 0; i < count; i++) {
+        const r = 180 + Math.random() * 320;
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.acos(2 * Math.random() - 1);
+        pos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+        pos[i * 3 + 1] = r * Math.cos(phi);
+        pos[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+        const c = palette[i % palette.length];
+        col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute(`position`, new THREE.BufferAttribute(pos, 3));
+      geo.setAttribute(`color`, new THREE.BufferAttribute(col, 3));
+      const mat = new THREE.PointsMaterial({ size: 1.15, vertexColors: true, transparent: true, opacity: 0.9 });
+      starPoints = new THREE.Points(geo, mat);
+      scene.add(starPoints);
+    })();
+
+    // Lighting Rig (updated per sector for Simulated Global Illumination)
+    const sunLight = new THREE.DirectionalLight(0xfff5e4, 2.5);
+    sunLight.position.set(60, 48, 30);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.set(512, 512);
+    sunLight.shadow.camera.near = 5;
+    sunLight.shadow.camera.far = 220;
+    const dCam = 48;
+    sunLight.shadow.camera.left = -dCam;
+    sunLight.shadow.camera.right = dCam;
+    sunLight.shadow.camera.top = dCam;
+    sunLight.shadow.camera.bottom = -dCam;
+    scene.add(sunLight);
+    scene.add(sunLight.target);
+
+    const giHemiLight = new THREE.HemisphereLight(0x3b6998, 0x0e1828, 0.72);
+    scene.add(giHemiLight);
+
+    const planetBounceLight = new THREE.PointLight(0x4ea3e8, 3.2, 260, 1.3);
+    scene.add(planetBounceLight);
+
+    // ---------- 5. COMPOUND 3D SILHOUETTE BUILDERS ----------
+    let playerShip = null;
+    let playerTurret = null;
+    let playerThrusters = [];
+    let playerCompanionDrone = null;
+    let playerShieldMesh = null;
+
+    function buildPlayerShip() {
+      if (playerShip) scene.remove(playerShip);
+      playerThrusters = [];
+
+      const root = new THREE.Group();
+      const hullPBR = buildHullPBR(`#d8e0eb`, `#273957`);
+      const hullMat = new THREE.MeshStandardMaterial({
+        map: hullPBR.map,
+        roughnessMap: hullPBR.roughnessMap,
+        normalMap: hullPBR.normalMap,
+        metalness: 0.78,
+        roughness: 0.32
+      });
+      const darkTrimMat = new THREE.MeshStandardMaterial({
+        color: 0x1a263b,
+        metalness: 0.85,
+        roughness: 0.25
+      });
+      const brassMat = new THREE.MeshStandardMaterial({
+        color: 0xdfaa5b,
+        metalness: 0.9,
+        roughness: 0.22
+      });
+      const canopyMat = new THREE.MeshStandardMaterial({
+        color: 0x1b3a54,
+        emissive: 0x16425b,
+        emissiveIntensity: 0.6,
+        metalness: 0.95,
+        roughness: 0.08
+      });
+
+      // Main sculpted fuselage (elongated hexagonal profile + nose cone)
+      const coreGeo = new THREE.CylinderGeometry(0.42, 0.68, 3.1, 6);
+      coreGeo.rotateX(Math.PI / 2);
+      const core = new THREE.Mesh(coreGeo, hullMat);
+      core.castShadow = true; core.receiveShadow = true;
+      root.add(core);
+
+      const noseGeo = new THREE.ConeGeometry(0.42, 1.35, 6);
+      noseGeo.rotateX(-Math.PI / 2);
+      const nose = new THREE.Mesh(noseGeo, hullMat);
+      nose.position.set(0, 0, -2.22);
+      nose.castShadow = true;
+      root.add(nose);
+
+      // Cockpit canopy
+      const canopyGeo = new THREE.CapsuleGeometry(0.24, 0.65, 4, 8);
+      canopyGeo.rotateX(Math.PI / 2);
+      const canopy = new THREE.Mesh(canopyGeo, canopyMat);
+      canopy.position.set(0, 0.34, -0.75);
+      root.add(canopy);
+
+      // Swept compound wings (left & right)
+      const wingShape = new THREE.BoxGeometry(1.75, 0.1, 1.15);
+      [-1, 1].forEach((side) => {
+        const wing = new THREE.Mesh(wingShape, hullMat);
+        wing.position.set(side * 1.18, -0.05, 0.35);
+        wing.rotation.y = side * -0.34;
+        wing.rotation.z = side * -0.08;
+        wing.castShadow = true; wing.receiveShadow = true;
+        root.add(wing);
+
+        // Wingtip fin
+        const fin = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.55, 0.72), darkTrimMat);
+        fin.position.set(side * 1.98, 0.18, 0.68);
+        fin.rotation.z = side * -0.25;
+        fin.castShadow = true;
+        root.add(fin);
+      });
+
+      // Visible Upgrade 1: Engine Nacelles & Plasma Cones
+      const engLvl = gameState.upgrades.engine;
+      const thrustColor = engLvl >= 4 ? 0xa3e7ff : (engLvl >= 2 ? 0x7cc4e8 : 0xdfaa5b);
+      const thrustMat = new THREE.MeshBasicMaterial({ color: thrustColor });
+      const podCount = engLvl >= 3 ? 2 : 1;
+      [-1, 1].forEach((side) => {
+        for (let p = 0; p < podCount; p++) {
+          const px = side * (0.58 + p * 0.75);
+          const py = p === 0 ? 0.05 : -0.14;
+          const pz = 1.35 + p * 0.1;
+          const cowling = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 0.78, 8), darkTrimMat);
+          cowling.rotation.x = Math.PI / 2;
+          cowling.position.set(px, py, pz);
+          cowling.castShadow = true;
+          root.add(cowling);
+
+          const cone = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.9, 8), thrustMat);
+          cone.rotation.x = Math.PI / 2;
+          cone.position.set(px, py, pz + 0.72);
+          root.add(cone);
+          playerThrusters.push(cone);
+        }
+      });
+
+      // Visible Upgrade 2: Wing Cannons & Dorsal Turret
+      const wepLvl = gameState.upgrades.weapons;
+      [-1, 1].forEach((side) => {
+        const gun = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.06, 0.95, 6), brassMat);
+        gun.rotation.x = Math.PI / 2;
+        gun.position.set(side * 1.48, -0.1, -0.35);
+        root.add(gun);
+        if (wepLvl >= 3) {
+          const gun2 = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.055, 1.05, 6), brassMat);
+          gun2.rotation.x = Math.PI / 2;
+          gun2.position.set(side * 1.9, -0.08, -0.15);
+          root.add(gun2);
+        }
+      });
+
+      playerTurret = new THREE.Group();
+      playerTurret.position.set(0, 0.44, 0.35);
+      const tBase = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.26, 0.18, 8), darkTrimMat);
+      playerTurret.add(tBase);
+      if (wepLvl >= 2) {
+        const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, 0.65, 6), brassMat);
+        barrel.rotation.x = Math.PI / 2;
+        barrel.position.set(0, 0.08, -0.3);
+        playerTurret.add(barrel);
+      }
+      root.add(playerTurret);
+
+      // Visible Upgrade 3: Shield Emitter Rings & Fresnel Bubble
+      const shLvl = gameState.upgrades.shields;
+      if (shLvl >= 2) {
+        const emitter = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.035, 6, 18), brassMat);
+        emitter.position.set(0, 0, 0.72);
+        root.add(emitter);
+      }
+      const shieldGeo = new THREE.SphereGeometry(2.35, 18, 14);
+      const shieldMat = new THREE.MeshBasicMaterial({
+        color: 0x7cc4e8,
+        transparent: true,
+        opacity: 0,
+        wireframe: true
+      });
+      playerShieldMesh = new THREE.Mesh(shieldGeo, shieldMat);
+      root.add(playerShieldMesh);
+
+      // Visible Upgrade 4: Quantum Escort Drone at Chrono Lvl 3+
+      if (playerCompanionDrone) scene.remove(playerCompanionDrone);
+      playerCompanionDrone = null;
+      if (gameState.upgrades.chrono >= 3) {
+        const dGroup = new THREE.Group();
+        const dCore = new THREE.Mesh(new THREE.OctahedronGeometry(0.28, 0), brassMat);
+        const dRing = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.03, 6, 16), new THREE.MeshBasicMaterial({ color: 0x52d19c }));
+        dRing.rotation.x = Math.PI / 2;
+        dGroup.add(dCore, dRing);
+        scene.add(dGroup);
+        playerCompanionDrone = dGroup;
+      }
+
+      playerShip = root;
+      scene.add(playerShip);
+    }
+
+    function buildStargateMesh(accentHex) {
+      const g = new THREE.Group();
+      const hull = buildHullPBR(`#24324a`, `#dfaa5b`);
+      const frameMat = new THREE.MeshStandardMaterial({
+        map: hull.map, normalMap: hull.normalMap, roughnessMap: hull.roughnessMap,
+        metalness: 0.85, roughness: 0.3
+      });
+      const glowMat = new THREE.MeshBasicMaterial({ color: accentHex });
+
+      // Outer structural ring
+      const outer = new THREE.Mesh(new THREE.TorusGeometry(9.2, 0.75, 10, 24), frameMat);
+      outer.castShadow = true; outer.receiveShadow = true;
+      g.add(outer);
+
+      // Inner counter-rotating ring
+      const inner = new THREE.Mesh(new THREE.TorusGeometry(7.6, 0.35, 8, 24), frameMat);
+      g.add(inner);
+
+      // 6 Chevron pylons + glowing anchors
+      for (let i = 0; i < 6; i++) {
+        const ang = (i / 6) * Math.PI * 2;
+        const chevron = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.9, 1.3), frameMat);
+        chevron.position.set(Math.cos(ang) * 9.3, Math.sin(ang) * 9.3, 0);
+        chevron.rotation.z = ang + Math.PI / 2;
+        chevron.castShadow = true;
+        g.add(chevron);
+
+        const beacon = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.55, 1.42), glowMat);
+        beacon.position.copy(chevron.position);
+        beacon.rotation.copy(chevron.rotation);
+        g.add(beacon);
+      }
+
+      // Shimmering Event Horizon Shader Disc
+      const vortexMat = new THREE.ShaderMaterial({
+        transparent: true,
+        side: THREE.DoubleSide,
+        uniforms: {
+          uTime: { value: 0 },
+          uColor: { value: new THREE.Color(accentHex) }
+        },
+        vertexShader: `
+          varying vec2 vUv;
+          void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: `
+          uniform float uTime;
+          uniform vec3 uColor;
+          varying vec2 vUv;
+          void main() {
+            vec2 p = vUv * 2.0 - 1.0;
+            float r = length(p);
+            if (r > 1.0) discard;
+            float angle = atan(p.y, p.x);
+            float swirl = sin(r * 14.0 - uTime * 3.4 + angle * 3.0) * 0.5 + 0.5;
+            float edge = smoothstep(1.0, 0.72, r);
+            float core = smoothstep(0.55, 0.0, r) * 0.55;
+            vec3 col = mix(uColor * 0.45, vec3(0.95, 0.94, 0.9), swirl * 0.45 + core);
+            gl_FragColor = vec4(col, (0.35 + swirl * 0.45) * edge);
+          }
+        `
+      });
+      const disc = new THREE.Mesh(new THREE.CircleGeometry(7.35, 32), vortexMat);
+      g.add(disc);
+      g.userData.innerRing = inner;
+      g.userData.vortexMat = vortexMat;
+      return g;
+    }
+
+    function buildProbeMesh() {
+      const g = new THREE.Group();
+      const goldMat = new THREE.MeshStandardMaterial({ color: 0xdfaa5b, metalness: 0.92, roughness: 0.24 });
+      const dishMat = new THREE.MeshStandardMaterial({ color: 0xeaf0f6, metalness: 0.45, roughness: 0.4, side: THREE.DoubleSide });
+      const solarMat = new THREE.MeshStandardMaterial({ color: 0x16385e, emissive: 0x0b223d, metalness: 0.8, roughness: 0.2 });
+
+      // Octagonal Foil Bus
+      const bus = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 1.1, 8), goldMat);
+      bus.castShadow = true;
+      g.add(bus);
+
+      // Parabolic High-Gain Dish
+      const dish = new THREE.Mesh(new THREE.ConeGeometry(1.45, 0.55, 16, 1, true), dishMat);
+      dish.position.y = 0.82;
+      dish.rotation.x = Math.PI;
+      g.add(dish);
+
+      const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.1, 6), goldMat);
+      mast.position.y = 1.1;
+      g.add(mast);
+
+      const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), new THREE.MeshBasicMaterial({ color: 0x7cc4e8 }));
+      beacon.position.y = 1.68;
+      g.add(beacon);
+
+      // Twin Solar Wings
+      [-1, 1].forEach((side) => {
+        const wing = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.06, 0.9), solarMat);
+        wing.position.set(side * 1.9, 0, 0);
+        wing.castShadow = true;
+        g.add(wing);
+      });
+
+      g.userData.beacon = beacon;
+      return g;
+    }
+
+    function buildStationMesh(accentHex) {
+      const g = new THREE.Group();
+      const hull = buildHullPBR(`#93a3ba`, `#273a59`);
+      const mat = new THREE.MeshStandardMaterial({
+        map: hull.map, normalMap: hull.normalMap, roughnessMap: hull.roughnessMap,
+        metalness: 0.78, roughness: 0.35
+      });
+      const solarMat = new THREE.MeshStandardMaterial({ color: 0x153559, metalness: 0.85, roughness: 0.2 });
+      const beaconMat = new THREE.MeshBasicMaterial({ color: accentHex });
+
+      // Central Spire
+      const spire = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.6, 11, 8), mat);
+      spire.castShadow = true; spire.receiveShadow = true;
+      g.add(spire);
+
+      // Centrifuge Habitat Ring
+      const habRing = new THREE.Mesh(new THREE.TorusGeometry(4.8, 0.65, 10, 24), mat);
+      habRing.rotation.x = Math.PI / 2;
+      habRing.castShadow = true; habRing.receiveShadow = true;
+      g.add(habRing);
+
+      // 4 Radial Spokes
+      for (let i = 0; i < 4; i++) {
+        const spoke = new THREE.Mesh(new THREE.BoxGeometry(9.4, 0.35, 0.45), mat);
+        spoke.rotation.y = (i * Math.PI) / 4;
+        g.add(spoke);
+      }
+
+      // Solar Truss Arrays
+      [-1, 1].forEach((side) => {
+        const array = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.12, 2.1), solarMat);
+        array.position.set(side * 4.5, 3.6, 0);
+        array.castShadow = true;
+        g.add(array);
+      });
+
+      const dome = new THREE.Mesh(new THREE.SphereGeometry(1.3, 12, 10), beaconMat);
+      dome.position.y = 5.8;
+      g.add(dome);
+
+      g.userData.habRing = habRing;
+      return g;
+    }
+
+    function buildEnemyMesh(tier) {
+      const g = new THREE.Group();
+      const scale = 0.85 + tier * 0.38;
+      const hull = buildHullPBR(`#3c2329`, `#e07a5f`);
+      const mat = new THREE.MeshStandardMaterial({
+        map: hull.map, normalMap: hull.normalMap, roughnessMap: hull.roughnessMap,
+        metalness: 0.82, roughness: 0.3
+      });
+      const glowMat = new THREE.MeshBasicMaterial({ color: tier >= 3 ? 0xff4d6d : 0xf27474 });
+
+      // Forward-swept raider hull
+      const body = new THREE.Mesh(new THREE.ConeGeometry(0.75 * scale, 2.8 * scale, 5), mat);
+      body.rotation.x = -Math.PI / 2;
+      body.castShadow = true;
+      g.add(body);
+
+      [-1, 1].forEach((side) => {
+        const blade = new THREE.Mesh(new THREE.BoxGeometry(1.8 * scale, 0.12 * scale, 1.1 * scale), mat);
+        blade.position.set(side * 1.1 * scale, 0, -0.2 * scale);
+        blade.rotation.y = side * 0.45;
+        blade.castShadow = true;
+        g.add(blade);
+
+        const vent = new THREE.Mesh(new THREE.SphereGeometry(0.18 * scale, 8, 6), glowMat);
+        vent.position.set(side * 0.65 * scale, 0, 1.2 * scale);
+        g.add(vent);
+      });
+
+      if (tier >= 3) {
+        const crest = new THREE.Mesh(new THREE.TorusGeometry(1.25 * scale, 0.12 * scale, 6, 16), glowMat);
+        crest.position.z = 0.2 * scale;
+        g.add(crest);
+      }
+      return g;
+    }
+
+    function buildAtmosphereMesh(radius, colorHex) {
+      const mat = new THREE.ShaderMaterial({
+        transparent: true,
+        side: THREE.BackSide,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        uniforms: {
+          uColor: { value: new THREE.Color(colorHex) }
+        },
+        vertexShader: `
+          varying vec3 vNormal;
+          varying vec3 vViewPos;
+          void main() {
+            vNormal = normalize(normalMatrix * normal);
+            vec4 mv = modelViewMatrix * vec4(position, 1.0);
+            vViewPos = -mv.xyz;
+            gl_Position = projectionMatrix * mv;
+          }
+        `,
+        fragmentShader: `
+          uniform vec3 uColor;
+          varying vec3 vNormal;
+          varying vec3 vViewPos;
+          void main() {
+            vec3 viewDir = normalize(vViewPos);
+            float rim = pow(clamp(1.0 + dot(vNormal, viewDir), 0.0, 1.0), 2.8);
+            gl_FragColor = vec4(uColor, rim * 0.72);
+          }
+        `
+      });
+      return new THREE.Mesh(new THREE.SphereGeometry(radius * 1.075, 32, 24), mat);
+    }
+
+    // ---------- 6. SECTOR WORLD & INTERACTABLE REGISTRY ----------
+    const sectorGroup = new THREE.Group();
+    scene.add(sectorGroup);
+
+    let activeSectorDef = SECTORS[0];
+    let interactables = []; // { type, id, name, mesh, radius, data }
+    let enemies = [];
+    let projectiles = [];
+    let particles = [];
+    let sectorCloudsMesh = null;
+    let sectorPlanetMesh = null;
+    let lockedTarget = null;
+    let currentContextTarget = null;
+
+    function clearSectorGroup() {
+      while (sectorGroup.children.length > 0) {
+        const child = sectorGroup.children[0];
+        sectorGroup.remove(child);
+        child.traverse((obj) => {
+          if (obj.geometry) obj.geometry.dispose();
+          if (obj.material) {
+            if (Array.isArray(obj.material)) obj.material.forEach((m) => m.dispose());
+            else obj.material.dispose();
+          }
+        });
+      }
+      interactables = [];
+      enemies = [];
+      projectiles = [];
+      particles = [];
+      sectorCloudsMesh = null;
+      sectorPlanetMesh = null;
+      lockedTarget = null;
+    }
+
+    function loadSector(sectorId, arrivalFromId) {
+      const def = SECTORS.find((s) => s.id === sectorId) || SECTORS[0];
+      activeSectorDef = def;
+      gameState.sectorId = def.id;
+      if (!gameState.visitedSectors.includes(def.id)) {
+        gameState.visitedSectors.push(def.id);
+      }
+
+      clearSectorGroup();
+
+      // Lighting & Simulated Global Illumination per Sector
+      sunLight.color.setHex(def.starColor);
+      giHemiLight.color.setHex(def.ambientSky);
+      giHemiLight.groundColor.setHex(def.ambientGround);
+      planetBounceLight.color.setHex(def.planetBounce);
+      planetBounceLight.position.set(def.planetPos[0] * 0.45, def.planetPos[1] * 0.45, def.planetPos[2] * 0.45);
+
+      // Planet with Procedural PBR
+      const pbr = buildPlanetPBR(def.planetType);
+      const pMat = new THREE.MeshStandardMaterial({
+        map: pbr.map,
+        normalMap: pbr.normalMap,
+        roughnessMap: pbr.roughnessMap,
+        emissiveMap: pbr.emissiveMap,
+        emissive: new THREE.Color(0xffffff),
+        emissiveIntensity: def.planetType === `proxima` ? 0.9 : 0.6,
+        metalness: 0.08,
+        roughness: 0.85
+      });
+      sectorPlanetMesh = new THREE.Mesh(new THREE.SphereGeometry(def.planetRadius, 40, 28), pMat);
+      sectorPlanetMesh.position.set(def.planetPos[0], def.planetPos[1], def.planetPos[2]);
+      sectorGroup.add(sectorPlanetMesh);
+
+      if (def.planetType === `earth` || def.planetType === `proxima`) {
+        const cloudMat = new THREE.MeshStandardMaterial({
+          map: buildCloudsTexture(),
+          transparent: true,
+          opacity: 0.72,
+          depthWrite: false
+        });
+        sectorCloudsMesh = new THREE.Mesh(new THREE.SphereGeometry(def.planetRadius * 1.02, 32, 22), cloudMat);
+        sectorCloudsMesh.position.copy(sectorPlanetMesh.position);
+        sectorGroup.add(sectorCloudsMesh);
+      }
+
+      // Fresnel Atmospheric Rim
+      sectorGroup.add((() => {
+        const atmo = buildAtmosphereMesh(def.planetRadius, def.planetBounce);
+        atmo.position.copy(sectorPlanetMesh.position);
+        return atmo;
+      })());
+
+      // Saturn Rings
+      if (def.hasRings) {
+        const rGeo = new THREE.RingGeometry(def.planetRadius * 1.32, def.planetRadius * 2.25, 48);
+        const pos = rGeo.attributes.position;
+        const uv = rGeo.attributes.uv;
+        for (let i = 0; i < pos.count; i++) {
+          const v = new THREE.Vector3().fromBufferAttribute(pos, i);
+          const dist = (v.length() - def.planetRadius * 1.32) / (def.planetRadius * 0.93);
+          uv.setXY(i, dist, 0.5);
+        }
+        const rMat = new THREE.MeshStandardMaterial({
+          map: buildRingTexture(),
+          transparent: true,
+          side: THREE.DoubleSide,
+          roughness: 0.7
+        });
+        const ringMesh = new THREE.Mesh(rGeo, rMat);
+        ringMesh.position.copy(sectorPlanetMesh.position);
+        ringMesh.rotation.set(Math.PI * 0.42, 0.25, 0.15);
+        sectorGroup.add(ringMesh);
+      }
+
+      // Moon
+      const mPbr = buildPlanetPBR(def.moonType);
+      const moonMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(def.moonRadius, 24, 18),
+        new THREE.MeshStandardMaterial({
+          map: mPbr.map, normalMap: mPbr.normalMap, roughnessMap: mPbr.roughnessMap,
+          emissiveMap: mPbr.emissiveMap, emissive: new THREE.Color(0xffffff), emissiveIntensity: 0.5
+        })
+      );
+      moonMesh.position.set(def.moonPos[0], def.moonPos[1], def.moonPos[2]);
+      sectorGroup.add(moonMesh);
+
+      // Allied Orbital Station
+      const station = buildStationMesh(def.planetBounce);
+      station.position.set(def.stationPos[0], def.stationPos[1], def.stationPos[2]);
+      sectorGroup.add(station);
+      interactables.push({
+        type: `station`,
+        id: `station_` + def.id,
+        name: def.stationName,
+        mesh: station,
+        hitRadius: 8,
+        data: def
+      });
+
+      // NPC Interactive Probe
+      const probe = buildProbeMesh();
+      probe.position.set(def.probe.pos[0], def.probe.pos[1], def.probe.pos[2]);
+      sectorGroup.add(probe);
+      interactables.push({
+        type: `probe`,
+        id: def.probe.id,
+        name: def.probe.name,
+        mesh: probe,
+        hitRadius: 5.5,
+        data: def.probe
+      });
+
+      // Stargates (Portes des Étoiles)
+      def.gates.forEach((gt) => {
+        const gMesh = buildStargateMesh(gt.color);
+        gMesh.position.set(gt.pos[0], gt.pos[1], gt.pos[2]);
+        gMesh.lookAt(0, 0, 0);
+        sectorGroup.add(gMesh);
+        interactables.push({
+          type: `gate`,
+          id: `gate_` + gt.target,
+          name: `Porte → ` + gt.label,
+          mesh: gMesh,
+          hitRadius: 11,
+          data: gt
+        });
+      });
+
+      // Spatio-temporal Anomaly (if not yet collected)
+      if (!gameState.collectedAnomalies.includes(def.anomaly.id)) {
+        const aGroup = new THREE.Group();
+        const aCore = new THREE.Mesh(
+          new THREE.IcosahedronGeometry(1.5, 0),
+          new THREE.MeshStandardMaterial({ color: 0x52d19c, emissive: 0x52d19c, emissiveIntensity: 0.85, wireframe: true })
+        );
+        const aHalo = new THREE.Mesh(
+          new THREE.TorusGeometry(2.4, 0.08, 6, 20),
+          new THREE.MeshBasicMaterial({ color: 0xdfaa5b })
+        );
+        aGroup.add(aCore, aHalo);
+        aGroup.position.set(def.anomaly.pos[0], def.anomaly.pos[1], def.anomaly.pos[2]);
+        sectorGroup.add(aGroup);
+        interactables.push({
+          type: `anomaly`,
+          id: def.anomaly.id,
+          name: def.anomaly.name,
+          mesh: aGroup,
+          hitRadius: 5.5,
+          data: def.anomaly
+        });
+      }
+
+      // Sculpted Asteroid Cluster (visual depth + light cover)
+      const astPBR = buildPlanetPBR(`moon`);
+      const astMat = new THREE.MeshStandardMaterial({
+        map: astPBR.map, normalMap: astPBR.normalMap, roughness: 0.92
+      });
+      for (let i = 0; i < 16; i++) {
+        const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(1.1 + (i % 4) * 0.7, 1), astMat);
+        const ang = (i / 16) * Math.PI * 2;
+        const dist = 36 + (i % 5) * 14;
+        rock.position.set(Math.cos(ang) * dist, ((i % 3) - 1) * 9, Math.sin(ang) * dist - 10);
+        rock.rotation.set(i * 0.7, i * 1.1, 0);
+        rock.scale.set(1.2, 0.75, 0.95);
+        rock.castShadow = true; rock.receiveShadow = true;
+        sectorGroup.add(rock);
+      }
+
+      // Enemy Patrols
+      def.enemies.forEach((ed, idx) => {
+        spawnEnemy(ed.name, ed.tier, new THREE.Vector3(ed.pos[0], ed.pos[1], ed.pos[2]), idx);
+      });
+
+      // Position Player Ship safely facing the center / arrival gate
+      if (arrivalFromId) {
+        const entryGate = def.gates.find((g) => g.target === arrivalFromId);
+        if (entryGate) {
+          const dirToCenter = new THREE.Vector3(-entryGate.pos[0], -entryGate.pos[1], -entryGate.pos[2]).normalize();
+          playerShip.position.set(
+            entryGate.pos[0] + dirToCenter.x * 18,
+            entryGate.pos[1] + dirToCenter.y * 18,
+            entryGate.pos[2] + dirToCenter.z * 18
+          );
+          shipState.yaw = Math.atan2(-dirToCenter.x, -dirToCenter.z);
+          shipState.pitch = 0;
+        } else {
+          playerShip.position.set(0, 0, 14);
+          shipState.yaw = 0;
+          shipState.pitch = 0;
+        }
+      } else {
+        playerShip.position.set(0, 0, 14);
+        shipState.yaw = 0;
+        shipState.pitch = 0;
+      }
+      shipState.vel.set(0, 0, 0);
+
+      updateHudHeader();
+      checkQuestCompletion();
+    }
+
+    function spawnEnemy(name, tier, pos, seedIdx) {
+      const eMesh = buildEnemyMesh(tier);
+      eMesh.position.copy(pos);
+      sectorGroup.add(eMesh);
+      const maxHp = 45 + tier * 38;
+      const obj = {
+        type: `enemy`,
+        id: `enemy_` + activeSectorDef.id + `_` + Date.now() + `_` + seedIdx,
+        name: name,
+        tier: tier,
+        hp: maxHp,
+        maxHp: maxHp,
+        mesh: eMesh,
+        hitRadius: 4.8 + tier * 0.6,
+        home: pos.clone(),
+        vel: new THREE.Vector3(),
+        fireCd: 1.5 + Math.random() * 1.5,
+        alive: true
+      };
+      enemies.push(obj);
+      interactables.push(obj);
+    }
+
+    // ---------- 7. FLIGHT, COMBAT & SPATIO-TEMPORAL MECHANICS ----------
+    const shipState = {
+      yaw: 0,
+      pitch: 0,
+      roll: 0,
+      vel: new THREE.Vector3(),
+      fireCd: 0,
+      chronoCd: 0,
+      chronoMaxCd: 12,
+      chronoActiveTimer: 0,
+      wingmanTimer: 0,
+      boostActive: false,
+      firingHeld: false,
+      autopilotTarget: null
+    };
+
+    const joystick = { active: false, pointerId: null, dx: 0, dy: 0 };
+    const keysPressed = {};
+
+    // Joystick Touch/Pointer Controls
+    const joyZone = document.getElementById(`joystick-zone`);
+    const joyPuck = document.getElementById(`joystick-puck`);
+
+    if (joyZone && joyPuck) {
+      joyZone.addEventListener(`pointerdown`, (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        ensureAudio();
+        joystick.active = true;
+        joystick.pointerId = e.pointerId;
+        joyZone.setPointerCapture(e.pointerId);
+        updateJoystickFromEvent(e);
+      });
+      joyZone.addEventListener(`pointermove`, (e) => {
+        if (!joystick.active || e.pointerId !== joystick.pointerId) return;
+        updateJoystickFromEvent(e);
+      });
+      const endJoy = (e) => {
+        if (e.pointerId !== joystick.pointerId) return;
+        joystick.active = false;
+        joystick.pointerId = null;
+        joystick.dx = 0;
+        joystick.dy = 0;
+        joyPuck.style.transform = `translate(0px, 0px)`;
+      };
+      joyZone.addEventListener(`pointerup`, endJoy);
+      joyZone.addEventListener(`pointercancel`, endJoy);
+    }
+
+    function updateJoystickFromEvent(e) {
+      if (!joyZone || !joyPuck) return;
+      const rect = joyZone.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const maxR = rect.width * 0.36;
+      let rx = e.clientX - cx;
+      let ry = e.clientY - cy;
+      const dist = Math.hypot(rx, ry);
+      if (dist > maxR) {
+        rx = (rx / dist) * maxR;
+        ry = (ry / dist) * maxR;
+      }
+      joystick.dx = rx / maxR;
+      joystick.dy = ry / maxR;
+      joyPuck.style.transform = `translate(${rx.toFixed(1)}px, ${ry.toFixed(1)}px)`;
+      shipState.autopilotTarget = null;
+    }
+
+    // Right-Thumb Combat & Boost Hold Handlers
+    function bindHoldButton(id, onStart, onEnd) {
+      const btn = document.getElementById(id);
+      if (!btn) return;
+      btn.addEventListener(`pointerdown`, (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        ensureAudio();
+        btn.classList.add(`pressed`);
+        onStart();
+      });
+      const release = () => {
+        btn.classList.remove(`pressed`);
+        onEnd();
+      };
+      btn.addEventListener(`pointerup`, release);
+      btn.addEventListener(`pointercancel`, release);
+      btn.addEventListener(`pointerleave`, release);
+    }
+
+    bindHoldButton(`btn-boost`, () => { shipState.boostActive = true; }, () => { shipState.boostActive = false; });
+    bindHoldButton(`btn-fire`, () => { shipState.firingHeld = true; firePlayerPlasma(); }, () => { shipState.firingHeld = false; });
+
+    // Keyboard Fallback for Desktop Testing
+    window.addEventListener(`keydown`, (e) => {
+      keysPressed[e.code] = true;
+      if (e.code === `Space`) { shipState.firingHeld = true; firePlayerPlasma(); }
+      if (e.code === `KeyE`) triggerChronoPulse();
+      if (e.code === `ShiftLeft` || e.code === `ShiftRight`) shipState.boostActive = true;
+    });
+    window.addEventListener(`keyup`, (e) => {
+      keysPressed[e.code] = false;
+      if (e.code === `Space`) shipState.firingHeld = false;
+      if (e.code === `ShiftLeft` || e.code === `ShiftRight`) shipState.boostActive = false;
+    });
+
+    // Direct Tap/Click on 3D World Canvas (Lock target / Fire / Interact)
+    const raycaster = new THREE.Raycaster();
+    canvas.addEventListener(`pointerdown`, (e) => {
+      if (!gameState.started) return;
+      ensureAudio();
+
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const ndc = new THREE.Vector2((e.clientX / w) * 2 - 1, -(e.clientY / h) * 2 + 1);
+      raycaster.setFromCamera(ndc, camera);
+
+      // Generous mobile tap-picking: find closest interactable to screen tap within 62px
+      let bestObj = null;
+      let bestScreenDist = 64;
+      const tempV = new THREE.Vector3();
+
+      for (let i = 0; i < interactables.length; i++) {
+        const item = interactables[i];
+        if (item.type === `enemy` && !item.alive) continue;
+        item.mesh.getWorldPosition(tempV);
+        tempV.project(camera);
+        if (tempV.z > 1) continue; // behind camera
+        const sx = (tempV.x * 0.5 + 0.5) * w;
+        const sy = (-tempV.y * 0.5 + 0.5) * h;
+        const sd = Math.hypot(sx - e.clientX, sy - e.clientY);
+        if (sd < bestScreenDist) {
+          bestScreenDist = sd;
+          bestObj = item;
+        }
+      }
+
+      if (bestObj) {
+        lockedTarget = bestObj;
+        if (bestObj.type === `enemy`) {
+          firePlayerPlasma(bestObj);
+        } else if (bestObj.type === `probe`) {
+          const d = playerShip.position.distanceTo(bestObj.mesh.position);
+          if (d < 28) interactWithProbe(bestObj.data);
+          else {
+            shipState.autopilotTarget = bestObj;
+            showToast(`Cap automatique : ` + bestObj.name);
+          }
+        } else if (bestObj.type === `gate`) {
+          const d = playerShip.position.distanceTo(bestObj.mesh.position);
+          if (d < 26) jumpThroughGate(bestObj.data);
+          else {
+            shipState.autopilotTarget = bestObj;
+            showToast(`Approche Porte des Étoiles : ` + bestObj.data.label);
+          }
+        } else if (bestObj.type === `anomaly`) {
+          const d = playerShip.position.distanceTo(bestObj.mesh.position);
+          if (d < 22) collectAnomaly(bestObj);
+          else {
+            shipState.autopilotTarget = bestObj;
+            showToast(`Cap vers anomalie : ` + bestObj.name);
+          }
+        } else if (bestObj.type === `station`) {
+          const d = playerShip.position.distanceTo(bestObj.mesh.position);
+          if (d < 30) dockAtStation(bestObj.data);
+          else {
+            shipState.autopilotTarget = bestObj;
+            showToast(`Approche station : ` + bestObj.name);
+          }
+        }
+      } else {
+        // Tap empty space: fire precision plasma bolt toward tapped 3D ray!
+        const aimPoint = new THREE.Vector3();
+        raycaster.ray.at(85, aimPoint);
+        firePlayerPlasma(null, aimPoint);
+      }
+    });
+
+    function firePlayerPlasma(explicitTarget, aimWorldPoint) {
+      if (!playerShip || !sectorGroup) return;
+      if (shipState.fireCd > 0) return;
+      const wepLvl = gameState.upgrades.weapons;
+      shipState.fireCd = Math.max(0.14, 0.30 - wepLvl * 0.032);
+      playSound(`laser`);
+
+      const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(playerShip.quaternion).normalize();
+      let dir = forward.clone();
+
+      const target = explicitTarget || (lockedTarget && lockedTarget.type === `enemy` && lockedTarget.alive ? lockedTarget : null);
+      if (target) {
+        dir = target.mesh.position.clone().sub(playerShip.position).normalize();
+      } else if (aimWorldPoint) {
+        dir = aimWorldPoint.clone().sub(playerShip.position).normalize();
+      }
+
+      const boltCount = wepLvl >= 3 ? 2 : 1;
+      const dmg = 16 + wepLvl * 9;
+      const boltColor = wepLvl >= 4 ? 0x52d19c : 0xdfaa5b;
+
+      for (let b = 0; b < boltCount; b++) {
+        const offsetSide = boltCount === 2 ? (b === 0 ? -1.1 : 1.1) : 0;
+        const sideVec = new THREE.Vector3(1, 0, 0).applyQuaternion(playerShip.quaternion).multiplyScalar(offsetSide);
+        const spawnPos = playerShip.position.clone().add(sideVec).add(forward.clone().multiplyScalar(2.0));
+
+        const bolt = new THREE.Mesh(
+          new THREE.SphereGeometry(0.24, 8, 6),
+          new THREE.MeshBasicMaterial({ color: boltColor })
+        );
+        bolt.scale.set(0.75, 0.75, 2.8);
+        bolt.position.copy(spawnPos);
+        bolt.lookAt(spawnPos.clone().add(dir));
+        sectorGroup.add(bolt);
+
+        projectiles.push({
+          fromPlayer: true,
+          mesh: bolt,
+          vel: dir.clone().multiplyScalar(115),
+          dmg: dmg,
+          life: 1.65,
+          homing: wepLvl >= 4 ? target : null
+        });
+      }
+    }
+
+    function triggerChronoPulse() {
+      if (!playerShip || !sectorGroup) return;
+      if (shipState.chronoCd > 0) {
+        showToast(`Noyau Chrono en recharge (` + Math.ceil(shipState.chronoCd) + `s)`);
+        return;
+      }
+      const lvl = gameState.upgrades.chrono;
+      shipState.chronoCd = Math.max(6.5, 13 - lvl * 1.2);
+      shipState.chronoActiveTimer = 4.2 + lvl * 0.5;
+      playSound(`chrono`);
+
+      const fx = document.getElementById(`fx-overlay`);
+      if (fx) fx.classList.add(`chrono-active`);
+      showToast(`Onde Spatio-Temporelle activée — Temps dilaté !`);
+
+      // Spawn expanding iridescent shockwave dome
+      const wave = new THREE.Mesh(
+        new THREE.SphereGeometry(1, 20, 14),
+        new THREE.MeshBasicMaterial({ color: 0x7cc4e8, wireframe: true, transparent: true, opacity: 0.75 })
+      );
+      wave.position.copy(playerShip.position);
+      sectorGroup.add(wave);
+      particles.push({
+        kind: `shockwave`,
+        mesh: wave,
+        life: 0.75,
+        maxLife: 0.75,
+        maxRadius: 28 + lvl * 6
+      });
+
+      // Immediate AoE distortion damage + shield boost
+      const pulseRadius = 32 + lvl * 6;
+      gameState.shield = Math.min(gameState.maxShield, gameState.shield + 18 + lvl * 6);
+      enemies.forEach((en) => {
+        if (!en.alive) return;
+        if (en.mesh.position.distanceTo(playerShip.position) < pulseRadius) {
+          damageEnemy(en, 18 + lvl * 10);
+        }
+      });
+    }
+
+    function damageEnemy(en, dmg) {
+      if (!en.alive) return;
+      en.hp -= dmg;
+      spawnHitSparks(en.mesh.position, 0xdfaa5b, 7);
+      playSound(`hit`);
+
+      if (en.hp <= 0) {
+        en.alive = false;
+        sectorGroup.remove(en.mesh);
+        spawnHitSparks(en.mesh.position, 0xe07a5f, 18);
+        playSound(`explosion`);
+
+        const crGain = 35 + en.tier * 25;
+        const dqGain = 6 + en.tier * 5;
+        gameState.credits += crGain;
+        gameState.data += dqGain;
+        gameState.sectorKills[activeSectorDef.id] = (gameState.sectorKills[activeSectorDef.id] || 0) + 1;
+        gameState.bountyKills += 1;
+        gameState.factionRep[activeSectorDef.factionId] = Math.min(100, (gameState.factionRep[activeSectorDef.factionId] || 50) + 4);
+
+        if (lockedTarget === en) lockedTarget = null;
+        showToast(en.name + ` détruit ! +` + crGain + ` Cr · +` + dqGain + ` DQ`);
+        checkQuestCompletion();
+        saveProgress();
+
+        // Respawn radiant encounter after 18s so sector stays lively
+        const savedName = en.name;
+        const savedTier = en.tier;
+        const savedHome = en.home.clone();
+        setTimeout(() => {
+          if (activeSectorDef && gameState.started) {
+            spawnEnemy(savedName, savedTier, savedHome.clone().add(new THREE.Vector3((Math.random() - 0.5) * 18, 0, (Math.random() - 0.5) * 18)), Math.floor(Math.random() * 999));
+          }
+        }, 18000);
+      }
+    }
+
+    function spawnHitSparks(pos, colorHex, count) {
+      for (let i = 0; i < count; i++) {
+        const spark = new THREE.Mesh(
+          new THREE.BoxGeometry(0.28, 0.28, 0.28),
+          new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 1 })
+        );
+        spark.position.copy(pos);
+        sectorGroup.add(spark);
+        particles.push({
+          kind: `spark`,
+          mesh: spark,
+          vel: new THREE.Vector3((Math.random() - 0.5) * 26, (Math.random() - 0.5) * 26, (Math.random() - 0.5) * 26),
+          life: 0.45 + Math.random() * 0.3,
+          maxLife: 0.75
+        });
+      }
+    }
+
+    // ---------- 8. STARGATE HYPERSPACE JUMP, PROBES & SURPRISES ----------
+    let warpJumping = false;
+    function jumpThroughGate(gateData) {
+      if (warpJumping) return;
+      warpJumping = true;
+      shipState.autopilotTarget = null;
+      playSound(`warp`);
+
+      const fx = document.getElementById(`fx-overlay`);
+      if (fx) fx.classList.add(`warp-active`);
+      showToast(`Transition à la vitesse de la lumière → ` + gateData.label);
+
+      const prevSector = activeSectorDef.id;
+      setTimeout(() => {
+        loadSector(gateData.target, prevSector);
+        saveProgress();
+      }, 420);
+
+      setTimeout(() => {
+        if (fx) fx.classList.remove(`warp-active`);
+        warpJumping = false;
+      }, 900);
+    }
+
+    function collectAnomaly(anomObj) {
+      if (gameState.collectedAnomalies.includes(anomObj.id)) return;
+      gameState.collectedAnomalies.push(anomObj.id);
+      sectorGroup.remove(anomObj.mesh);
+      interactables = interactables.filter((i) => i !== anomObj);
+      if (lockedTarget === anomObj) lockedTarget = null;
+      playSound(`chime`);
+      spawnHitSparks(anomObj.mesh.position, 0x52d19c, 16);
+
+      const kind = anomObj.data.kind;
+      if (kind === `wingman`) {
+        shipState.wingmanTimer = 30;
+        gameState.credits += 110;
+        showToast(`Surprise Quantique : Escorte holographique activée (30s) + 110 Cr !`);
+      } else if (kind === `storm`) {
+        gameState.data += 55;
+        shipState.chronoCd = 0;
+        showToast(`Anomalie Cryo-Temporelle : +55 DQ et Noyau Chrono rechargé !`);
+      } else if (kind === `singularity`) {
+        gameState.credits += 300;
+        gameState.data += 90;
+        gameState.hull = gameState.maxHull;
+        gameState.shield = gameState.maxShield;
+        showToast(`Singularité stabilisée ! Coque restaurée + 300 Cr + 90 DQ !`);
+      } else {
+        gameState.credits += 125;
+        gameState.data += 35;
+        showToast(`Relique récupérée : +125 Cr · +35 DQ !`);
+      }
+      saveProgress();
+    }
+
+    function interactWithProbe(probeData) {
+      playSound(`chime`);
+      const alreadyScanned = gameState.scannedProbes.includes(probeData.id);
+      const deck = document.getElementById(`drawer-deck`);
+      const title = document.getElementById(`drawer-title`);
+      const body = document.getElementById(`drawer-body`);
+      if (!deck || !title || !body) return;
+
+      deck.textContent = `SONDE PNJ · TÉLÉMÉTRIE`;
+      title.textContent = probeData.name;
+      body.innerHTML = `
+        <div class="n-card highlighted">
+          <div class="n-card-head">
+            <h3 class="n-card-title">${probeData.topic}</h3>
+            <span class="n-badge ${alreadyScanned ? `mint` : `brass`}">${alreadyScanned ? `Archivée` : `Signal actif`}</span>
+          </div>
+          <p style="margin:0;color:var(--on-surface-variant);">${probeData.summary}</p>
+        </div>
+        <div style="display:flex;gap:var(--space-sm);flex-wrap:wrap;">
+          ${!alreadyScanned
+            ? `<button type="button" class="n-btn n-btn-primary" style="flex:1;" onclick="claimProbeData('${probeData.id}')">Télécharger télémétrie (+${probeData.rewardCr} Cr, +${probeData.rewardDq} DQ)</button>`
+            : `<button type="button" class="n-btn n-btn-secondary" style="flex:1;" onclick="repairFromProbe()">Calibrer boucliers (+35 Bouclier)</button>`
+          }
+          <button type="button" class="n-btn n-btn-secondary" onclick="closeDrawer()">Fermer</button>
+        </div>
+      `;
+      openBackdrop();
+    }
+
+    function claimProbeData(probeId) {
+      const def = activeSectorDef.probe;
+      if (!gameState.scannedProbes.includes(probeId)) {
+        gameState.scannedProbes.push(probeId);
+        gameState.credits += def.rewardCr;
+        gameState.data += def.rewardDq;
+        gameState.factionRep[activeSectorDef.factionId] = Math.min(100, (gameState.factionRep[activeSectorDef.factionId] || 50) + 8);
+        playSound(`chime`);
+        showToast(`Données collectées : +` + def.rewardCr + ` Cr · +` + def.rewardDq + ` DQ`);
+        checkQuestCompletion();
+        saveProgress();
+      }
+      closeDrawer();
+    }
+
+    function repairFromProbe() {
+      gameState.shield = Math.min(gameState.maxShield, gameState.shield + 35);
+      playSound(`chime`);
+      showToast(`Boucliers calibrés (+35)`);
+      closeDrawer();
+    }
+
+    function dockAtStation(sectorDef) {
+      playSound(`chime`);
+      gameState.hull = gameState.maxHull;
+      gameState.shield = gameState.maxShield;
+      const faction = FACTIONS.find((f) => f.id === sectorDef.factionId);
+      const deck = document.getElementById(`drawer-deck`);
+      const title = document.getElementById(`drawer-title`);
+      const body = document.getElementById(`drawer-body`);
+      if (!deck || !title || !body) return;
+
+      deck.textContent = `CONTRÔLE D'APPROCHE · RÉPARATIONS`;
+      title.textContent = sectorDef.stationName;
+      body.innerHTML = `
+        <div class="n-card highlighted">
+          <div class="n-card-head">
+            <h3 class="n-card-title">${faction ? faction.name : `Station Alliée`}</h3>
+            <span class="n-badge mint">Coque 100% restaurée</span>
+          </div>
+          <p style="margin:0;color:var(--on-surface-variant);">${faction ? faction.desc : ``}</p>
+        </div>
+        <div style="display:flex;gap:var(--space-sm);flex-wrap:wrap;">
+          <button type="button" class="n-btn n-btn-primary" style="flex:1;" onclick="openDrawer('hangar')">Accéder au Hangar d'Amélioration</button>
+          <button type="button" class="n-btn n-btn-secondary" onclick="closeDrawer()">Reprendre le vol</button>
+        </div>
+      `;
+      openBackdrop();
+    }
+
+    function triggerContextAction() {
+      if (!currentContextTarget) return;
+      const t = currentContextTarget;
+      if (t.type === `gate`) jumpThroughGate(t.data);
+      else if (t.type === `probe`) interactWithProbe(t.data);
+      else if (t.type === `anomaly`) collectAnomaly(t);
+      else if (t.type === `station`) dockAtStation(t.data);
+    }
+
+    // ---------- 9. QUESTS, UPGRADES & STAR MAP DRAWERS ----------
+    function isStepDone(stepStr) {
+      const parts = stepStr.split(`:`);
+      if (parts[0] === `probe`) return gameState.scannedProbes.includes(parts[1]);
+      if (parts[0] === `visit`) return gameState.visitedSectors.includes(parts[1]);
+      if (parts[0] === `kills`) return (gameState.sectorKills[parts[1]] || 0) >= Number(parts[2]);
+      return false;
+    }
+
+    function getActiveQuest() {
+      for (let i = 0; i < QUEST_TEMPLATES.length; i++) {
+        if (!gameState.completedQuests.includes(QUEST_TEMPLATES[i].id)) {
+          return QUEST_TEMPLATES[i];
+        }
+      }
+      return null;
+    }
+
+    function checkQuestCompletion() {
+      let newlyCompleted = false;
+      QUEST_TEMPLATES.forEach((q) => {
+        if (!gameState.completedQuests.includes(q.id)) {
+          const allDone = q.steps.every(isStepDone);
+          if (allDone) {
+            gameState.completedQuests.push(q.id);
+            gameState.credits += q.rewardCr;
+            gameState.data += q.rewardDq;
+            newlyCompleted = true;
+            playSound(`chime`);
+            showToast(`Quête accomplie : ` + q.title + ` (+` + q.rewardCr + ` Cr)`);
+          }
+        }
+      });
+      updateQuestHudPill();
+      updateMenuDots();
+      if (newlyCompleted) saveProgress();
+    }
+
+    function updateQuestHudPill() {
+      const q = getActiveQuest();
+      const titleEl = document.getElementById(`hud-quest-title`);
+      const distEl = document.getElementById(`hud-quest-dist`);
+      if (!titleEl || !distEl) return;
+
+      if (!q) {
+        titleEl.textContent = `Campagne complète · Patrouille libre`;
+        distEl.textContent = gameState.bountyKills + ` cibles`;
+        return;
+      }
+      titleEl.textContent = q.title;
+      if (q.sectorId !== activeSectorDef.id) {
+        const targetSec = SECTORS.find((s) => s.id === q.sectorId);
+        distEl.textContent = `→ ` + (targetSec ? targetSec.shortName : ``);
+      } else {
+        const doneCount = q.steps.filter(isStepDone).length;
+        distEl.textContent = doneCount + `/` + q.steps.length;
+      }
+    }
+
+    function updateMenuDots() {
+      const dotHangar = document.getElementById(`dot-hangar`);
+      if (dotHangar) {
+        const canAffordAny = UPGRADE_DEFS.some((u) => {
+          const lvl = gameState.upgrades[u.key];
+          return lvl < 5 && gameState.credits >= u.costsCr[lvl] && gameState.data >= u.costsDq[lvl];
+        });
+        dotHangar.classList.toggle(`visible`, canAffordAny);
+      }
+    }
+
+    function openBackdrop() {
+      const bd = document.getElementById(`drawer-backdrop`);
+      if (bd) bd.classList.add(`open`);
+    }
+
+    function closeDrawer() {
+      const bd = document.getElementById(`drawer-backdrop`);
+      if (bd) bd.classList.remove(`open`);
+    }
+
+    function handleBackdropClick(e) {
+      if (e.target && e.target.id === `drawer-backdrop`) closeDrawer();
+    }
+
+    function openDrawer(tab) {
+      const deck = document.getElementById(`drawer-deck`);
+      const title = document.getElementById(`drawer-title`);
+      const body = document.getElementById(`drawer-body`);
+      if (!deck || !title || !body) return;
+
+      if (tab === `quests`) {
+        deck.textContent = `MISSIONS & PROGRESSION`;
+        title.textContent = `Journal de Quêtes`;
+        body.innerHTML = QUEST_TEMPLATES.map((q) => {
+          const done = gameState.completedQuests.includes(q.id);
+          const active = getActiveQuest() && getActiveQuest().id === q.id;
+          const stepLabels = q.steps.map((st) => {
+            const ok = isStepDone(st);
+            const p = st.split(`:`);
+            let lbl = st;
+            if (p[0] === `probe`) lbl = `Analyser la sonde scientifique`;
+            else if (p[0] === `visit`) lbl = `Franchir la porte vers le secteur`;
+            else if (p[0] === `kills`) lbl = `Neutraliser ` + p[2] + ` vaisseaux hostiles (` + Math.min(Number(p[2]), gameState.sectorKills[p[1]] || 0) + `/` + p[2] + `)`;
+            return `<div style="font-size:0.82rem;color:${ok ? `var(--positive)` : `var(--on-surface-variant)`};">${ok ? `✓` : `○`} ${lbl}</div>`;
+          }).join(``);
+          return `
+            <div class="n-card ${active ? `highlighted` : ``}">
+              <div class="n-card-head">
+                <h3 class="n-card-title">${q.title}</h3>
+                <span class="n-badge ${done ? `mint` : (active ? `brass` : ``)}">${done ? `Accomplie` : (active ? `Active` : `En attente`)}</span>
+              </div>
+              <p style="margin:0;color:var(--on-surface-variant);font-size:0.86rem;">${q.desc}</p>
+              <div style="display:flex;flex-direction:column;gap:3px;">${stepLabels}</div>
+              <div style="font-family:var(--font-label);font-size:0.74rem;color:var(--primary);">Récompense : +${q.rewardCr} Cr · +${q.rewardDq} DQ</div>
+            </div>
+          `;
+        }).join(``);
+      } else if (tab === `hangar`) {
+        deck.textContent = `INGÉNIERIE SPATIALE · ${gameState.credits} CR · ${gameState.data} DQ`;
+        title.textContent = `Hangar & Améliorations`;
+        body.innerHTML = `<div class="upgrade-grid">` + UPGRADE_DEFS.map((u) => {
+          const lvl = gameState.upgrades[u.key];
+          const maxed = lvl >= 5;
+          const crCost = maxed ? 0 : u.costsCr[lvl];
+          const dqCost = maxed ? 0 : u.costsDq[lvl];
+          const canBuy = !maxed && gameState.credits >= crCost && gameState.data >= dqCost;
+          let pips = ``;
+          for (let i = 1; i <= 5; i++) pips += `<span class="pip ${i <= lvl ? `filled` : ``}"></span>`;
+          return `
+            <div class="n-card ${canBuy ? `highlighted` : ``}">
+              <div class="n-card-head">
+                <h3 class="n-card-title">${u.name}</h3>
+                <span class="n-badge brass">Niv. ${lvl}/5</span>
+              </div>
+              <div class="pip-row">${pips}</div>
+              <p style="margin:0;color:var(--on-surface-variant);font-size:0.82rem;">${u.desc}</p>
+              <button type="button" class="n-btn n-btn-primary" ${canBuy ? `` : `disabled`} onclick="buyUpgrade('${u.key}')">
+                ${maxed ? `Niveau Maximal` : `Améliorer (${crCost} Cr · ${dqCost} DQ)`}
+              </button>
+            </div>
+          `;
+        }).join(``) + `</div>`;
+      } else if (tab === `map`) {
+        deck.textContent = `RÉSEAU DES PORTES & DIPLOMATIE`;
+        title.textContent = `Carte Stellaire`;
+
+        // Build clean SVG network of the 5 sectors & Stargate links
+        const links = [];
+        const seen = new Set();
+        SECTORS.forEach((s) => {
+          s.gates.forEach((g) => {
+            const pairKey = [s.id, g.target].sort().join(`-`);
+            if (seen.has(pairKey)) return;
+            seen.add(pairKey);
+            const t = SECTORS.find((x) => x.id === g.target);
+            if (t) {
+              links.push(`<line x1="${s.mapXY[0]}" y1="${s.mapXY[1]}" x2="${t.mapXY[0]}" y2="${t.mapXY[1]}" stroke="var(--outline)" stroke-width="0.9" stroke-dasharray="2 1.5" />`);
+            }
+          });
+        });
+
+        const nodes = SECTORS.map((s) => {
+          const isHere = s.id === activeSectorDef.id;
+          const isDirectGate = activeSectorDef.gates.some((g) => g.target === s.id);
+          const visited = gameState.visitedSectors.includes(s.id);
+          const stroke = isHere ? `var(--primary)` : (isDirectGate ? `var(--tertiary)` : `var(--outline)`);
+          const fill = isHere ? `var(--primary)` : (visited ? `var(--surface-container-high)` : `var(--background)`);
+          return `
+            <g style="cursor:${isDirectGate ? `pointer` : `default`}" ${isDirectGate ? `onclick="engageGateFromMap('${s.id}')"` : ``}>
+              <circle cx="${s.mapXY[0]}" cy="${s.mapXY[1]}" r="${isHere ? 5.2 : 4.2}" fill="${fill}" stroke="${stroke}" stroke-width="1.2" />
+              <text x="${s.mapXY[0]}" y="${s.mapXY[1] + 9.5}" text-anchor="middle" fill="${isHere ? `var(--primary)` : `var(--on-surface)`}" font-size="4.4" font-family="JetBrains Mono, monospace">${s.shortName}</text>
+            </g>
+          `;
+        }).join(``);
+
+        const factionCards = FACTIONS.map((f) => {
+          const rep = gameState.factionRep[f.id] ?? f.rep;
+          return `
+            <div class="n-card" style="padding:10px 12px;">
+              <div class="n-card-head">
+                <strong style="font-size:0.9rem;">${f.name}</strong>
+                <span class="n-badge ${f.color}">${f.alignment} · ${rep}%</span>
+              </div>
+              <div style="font-size:0.78rem;color:var(--on-surface-variant);">${f.desc}</div>
+            </div>
+          `;
+        }).join(``);
+
+        body.innerHTML = `
+          <div class="starmap-well">
+            <div style="display:flex;justify-content:space-between;align-items:center;font-family:var(--font-label);font-size:0.7rem;color:var(--on-surface-variant);">
+              <span>SYSTÈME SOLAIRE &amp; PROXIMA</span>
+              <span style="color:var(--tertiary);">Touchez un secteur relié pour verrouiller la Porte</span>
+            </div>
+            <svg class="starmap-svg" viewBox="0 0 100 100" aria-label="Carte des secteurs et portes des étoiles">
+              ${links.join(``)}
+              ${nodes}
+            </svg>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:var(--space-sm);">
+            ${factionCards}
+          </div>
+          <div style="display:flex;justify-content:flex-end;">
+            <button type="button" class="n-btn n-btn-secondary" id="btn-reset-save" onclick="resetExpedition(this)">Réinitialiser l'expédition</button>
+          </div>
+        `;
+      }
+      openBackdrop();
+    }
+
+    function engageGateFromMap(targetSectorId) {
+      const gateObj = interactables.find((i) => i.type === `gate` && i.data.target === targetSectorId);
+      if (gateObj) {
+        lockedTarget = gateObj;
+        shipState.autopilotTarget = gateObj;
+        closeDrawer();
+        showToast(`Cap automatique engagé vers : ` + gateObj.data.label);
+      }
+    }
+
+    function buyUpgrade(key) {
+      const def = UPGRADE_DEFS.find((u) => u.key === key);
+      if (!def) return;
+      const lvl = gameState.upgrades[key];
+      if (lvl >= 5) return;
+      const cr = def.costsCr[lvl], dq = def.costsDq[lvl];
+      if (gameState.credits < cr || gameState.data < dq) return;
+
+      gameState.credits -= cr;
+      gameState.data -= dq;
+      gameState.upgrades[key] = lvl + 1;
+
+      // Apply stat boosts & rebuild 3D ship silhouette with new visible hardware!
+      gameState.maxHull = 100 + (gameState.upgrades.shields - 1) * 15;
+      gameState.maxShield = 80 + (gameState.upgrades.shields - 1) * 35;
+      gameState.hull = gameState.maxHull;
+      gameState.shield = gameState.maxShield;
+
+      const savedPos = playerShip ? playerShip.position.clone() : new THREE.Vector3(0, 0, 14);
+      const savedQuat = playerShip ? playerShip.quaternion.clone() : new THREE.Quaternion();
+      buildPlayerShip();
+      if (playerShip) {
+        playerShip.position.copy(savedPos);
+        playerShip.quaternion.copy(savedQuat);
+      }
+
+      playSound(`chime`);
+      showToast(def.name + ` amélioré au Niveau ` + gameState.upgrades[key] + ` !`);
+      updateHudHeader();
+      updateMenuDots();
+      saveProgress();
+      openDrawer(`hangar`);
+    }
+
+    function resetExpedition(btn) {
+      if (btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        btn.textContent = `Confirmer la réinitialisation`;
+        return;
+      }
+      btn.dataset.armed = `false`;
+      gameState = {
+        started: true,
+        sectorId: `sol3`,
+        credits: 120,
+        data: 15,
+        hull: 100,
+        maxHull: 100,
+        shield: 80,
+        maxShield: 80,
+        upgrades: { engine: 1, weapons: 1, shields: 1, chrono: 1 },
+        visitedSectors: [`sol3`],
+        scannedProbes: [],
+        collectedAnomalies: [],
+        sectorKills: {},
+        completedQuests: [],
+        factionRep: { directoire: 78, consortium: 62, europe: 55, confrerie: 48, veilleurs: 40, corsaires: 10 },
+        bountyKills: 0,
+        audioEnabled: gameState.audioEnabled
+      };
+      buildPlayerShip();
+      loadSector(`sol3`);
+      closeDrawer();
+      saveProgress();
+      showToast(`Nouvelle expédition initialisée en orbite terrestre.`);
+    }
+
+    // ---------- 10. HUD & PROJECTED RETICLES ----------
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById(`toast-banner`);
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add(`visible`);
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.remove(`visible`);
+      }, 3200);
+    }
+
+    function updateHudHeader() {
+      const secEl = document.getElementById(`hud-sector`);
+      const hullVal = document.getElementById(`hud-hull-val`);
+      const hullBar = document.getElementById(`hud-hull-bar`);
+      const shVal = document.getElementById(`hud-shield-val`);
+      const shBar = document.getElementById(`hud-shield-bar`);
+      const crEl = document.getElementById(`hud-credits`);
+      const dqEl = document.getElementById(`hud-data`);
+
+      if (secEl) secEl.textContent = activeSectorDef.name.toUpperCase();
+      if (hullVal) hullVal.textContent = Math.max(0, Math.round(gameState.hull)) + `/` + gameState.maxHull;
+      if (hullBar) {
+        const pct = Math.max(0, Math.min(100, (gameState.hull / gameState.maxHull) * 100));
+        hullBar.style.width = pct.toFixed(1) + `%`;
+        hullBar.style.backgroundColor = pct < 30 ? `var(--error)` : `var(--positive)`;
+      }
+      if (shVal) shVal.textContent = Math.max(0, Math.round(gameState.shield)) + `/` + gameState.maxShield;
+      if (shBar) {
+        const spct = Math.max(0, Math.min(100, (gameState.shield / gameState.maxShield) * 100));
+        shBar.style.width = spct.toFixed(1) + `%`;
+      }
+      if (crEl) crEl.textContent = gameState.credits;
+      if (dqEl) dqEl.textContent = gameState.data;
+    }
+
+    function toggleAudio() {
+      gameState.audioEnabled = !gameState.audioEnabled;
+      const iconEl = document.getElementById(`icon-audio`);
+      if (iconEl) {
+        iconEl.setAttribute(`data-lucide`, gameState.audioEnabled ? `volume-2` : `volume-x`);
+        if (window.lucide) window.lucide.createIcons();
+      }
+      showToast(gameState.audioEnabled ? `Audio spatial activé` : `Audio coupé`);
+    }
+
+    const reticleLayer = document.getElementById(`reticle-layer`);
+    function updateProjectedMarkers() {
+      if (!reticleLayer || !gameState.started || !playerShip) return;
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const pad = 26;
+      let html = ``;
+      const v = new THREE.Vector3();
+
+      // 1. Locked Target Bracket (only if locked)
+      if (lockedTarget && (lockedTarget.type !== `enemy` || lockedTarget.alive)) {
+        lockedTarget.mesh.getWorldPosition(v);
+        const dist = Math.round(playerShip.position.distanceTo(v));
+        v.project(camera);
+        if (v.z < 1) {
+          const sx = (v.x * 0.5 + 0.5) * w;
+          const sy = (-v.y * 0.5 + 0.5) * h;
+          if (sx > 10 && sx < w - 10 && sy > 10 && sy < h - 10) {
+            const cls = lockedTarget.type === `enemy` ? `hostile` : (lockedTarget.type === `gate` ? `gate` : `ally`);
+            const hpTrack = lockedTarget.type === `enemy`
+              ? `<div class="target-hp-track"><div class="target-hp-fill" style="width:${Math.max(0, (lockedTarget.hp / lockedTarget.maxHp) * 100)}%"></div></div>`
+              : ``;
+            html += `
+              <div class="target-bracket ${cls}" style="left:${sx.toFixed(1)}px;top:${sy.toFixed(1)}px;">
+                <div class="target-bracket-corners"></div>
+                <div class="target-meta">
+                  <span>${lockedTarget.name} · ${dist}m</span>
+                  ${hpTrack}
+                </div>
+              </div>
+            `;
+          }
+        }
+      }
+
+      // 2. Peripheral Edge Indicators for Off-Screen Enemies & Gates (never in center!)
+      interactables.forEach((item) => {
+        if (item.type !== `enemy` && item.type !== `gate` && item.type !== `probe`) return;
+        if (item.type === `enemy` && !item.alive) return;
+        item.mesh.getWorldPosition(v);
+        v.project(camera);
+        let sx = (v.x * 0.5 + 0.5) * w;
+        let sy = (-v.y * 0.5 + 0.5) * h;
+        const behind = v.z > 1;
+        if (behind) {
+          sx = w - sx;
+          sy = h - sy;
+        }
+        const offScreen = behind || sx < pad || sx > w - pad || sy < pad || sy > h - pad;
+        if (!offScreen) return;
+
+        // Clamp strictly to peripheral viewport border
+        const cx = w / 2, cy = h / 2;
+        const angle = Math.atan2(sy - cy, sx - cx);
+        const rx = Math.max(pad, Math.min(w - pad, cx + Math.cos(angle) * (w * 0.48)));
+        const ry = Math.max(pad + 54, Math.min(h - pad - 54, cy + Math.sin(angle) * (h * 0.45)));
+        const cls = item.type === `enemy` ? `hostile` : (item.type === `gate` ? `gate` : `quest`);
+        const lbl = item.type === `gate` ? `P` : (item.type === `probe` ? `S` : `!`);
+        html += `<div class="edge-marker ${cls}" style="left:${rx.toFixed(1)}px;top:${ry.toFixed(1)}px;">${lbl}</div>`;
+      });
+
+      reticleLayer.innerHTML = html;
+    }
+
+    // ---------- 11. MAIN GAME LOOP & ADAPTIVE FPS GOVERNOR ----------
+    let lastTime = performance.now();
+    let fpsFrames = 0;
+    let fpsTimer = 0;
+    let droneOrbitAngle = 0;
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+      if (!playerShip) return;
+      const rawDt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      // Rolling FPS meter & adaptive mobile GPU governor
+      fpsFrames++;
+      fpsTimer += rawDt;
+      if (fpsTimer >= 0.75) {
+        const fps = Math.round(fpsFrames / fpsTimer);
+        const fpsEl = document.getElementById(`hud-fps`);
+        if (fpsEl) fpsEl.textContent = fps + ` FPS`;
+        if (fps < 42 && currentPixelRatio > 1.0) {
+          currentPixelRatio = Math.max(1.0, currentPixelRatio - 0.25);
+          renderer.setPixelRatio(currentPixelRatio);
+        }
+        fpsFrames = 0;
+        fpsTimer = 0;
+      }
+
+      // Rotate planetary bodies & shaders
+      if (sectorPlanetMesh) sectorPlanetMesh.rotation.y += rawDt * 0.02;
+      if (sectorCloudsMesh) sectorCloudsMesh.rotation.y += rawDt * 0.032;
+
+      interactables.forEach((item) => {
+        if (item.type === `gate`) {
+          if (item.mesh.userData.innerRing) item.mesh.userData.innerRing.rotation.z += rawDt * 0.7;
+          if (item.mesh.userData.vortexMat) item.mesh.userData.vortexMat.uniforms.uTime.value += rawDt;
+        } else if (item.type === `station`) {
+          if (item.mesh.userData.habRing) item.mesh.userData.habRing.rotation.z += rawDt * 0.25;
+        } else if (item.type === `probe`) {
+          item.mesh.rotation.y += rawDt * 0.45;
+          if (item.mesh.userData.beacon) {
+            const pulse = 0.8 + Math.sin(now * 0.006) * 0.35;
+            item.mesh.userData.beacon.scale.setScalar(pulse);
+          }
+        } else if (item.type === `anomaly`) {
+          item.mesh.rotation.y += rawDt * 1.1;
+          item.mesh.rotation.x += rawDt * 0.6;
+        }
+      });
+
+      if (!gameState.started) {
+        // Gentle orbital showcase behind intro briefing
+        const t = now * 0.00025;
+        camera.position.set(Math.sin(t) * 14, 4.5, Math.cos(t) * 14 + 14);
+        camera.lookAt(sectorPlanetMesh ? sectorPlanetMesh.position : new THREE.Vector3(0, 0, -40));
+        renderer.render(scene, camera);
+        return;
+      }
+
+      // Check if a drawer is open (soft-pause enemy combat so reading/upgrading is stress-free)
+      const drawerOpen = document.getElementById(`drawer-backdrop`)?.classList.contains(`open`);
+      const simDt = drawerOpen ? rawDt * 0.15 : rawDt;
+
+      // Cooldowns & Shield Regen
+      if (shipState.fireCd > 0) shipState.fireCd -= rawDt;
+      if (shipState.chronoCd > 0) {
+        shipState.chronoCd = Math.max(0, shipState.chronoCd - rawDt);
+        const btnP = document.getElementById(`btn-pulse`);
+        const lblP = document.getElementById(`pulse-label`);
+        if (btnP && lblP) {
+          btnP.classList.toggle(`cooldown`, shipState.chronoCd > 0);
+          lblP.textContent = shipState.chronoCd > 0 ? Math.ceil(shipState.chronoCd) + `s` : `Chrono`;
+        }
+      }
+      if (shipState.chronoActiveTimer > 0) {
+        shipState.chronoActiveTimer -= rawDt;
+        if (shipState.chronoActiveTimer <= 0) {
+          const fx = document.getElementById(`fx-overlay`);
+          if (fx && !warpJumping) fx.classList.remove(`chrono-active`);
+        }
+      }
+
+      // Regenerate shield smoothly
+      if (gameState.shield < gameState.maxShield) {
+        const regen = 2.4 + gameState.upgrades.shields * 1.4;
+        gameState.shield = Math.min(gameState.maxShield, gameState.shield + regen * simDt);
+      }
+
+      // Steering Inputs (Joystick + Keyboard + Optional Autopilot)
+      let steerX = joystick.dx;
+      let steerY = joystick.dy;
+      let thrustInput = Math.min(1, Math.hypot(steerX, steerY) * 1.35);
+
+      if (keysPressed[`KeyA`] || keysPressed[`ArrowLeft`]) steerX = -1;
+      if (keysPressed[`KeyD`] || keysPressed[`ArrowRight`]) steerX = 1;
+      if (keysPressed[`KeyW`] || keysPressed[`ArrowUp`]) { steerY = -0.35; thrustInput = 1; }
+      if (keysPressed[`KeyS`] || keysPressed[`ArrowDown`]) { steerY = 0.35; thrustInput = -0.3; }
+
+      if (shipState.autopilotTarget && Math.abs(steerX) < 0.1 && Math.abs(steerY) < 0.1) {
+        const targetPos = shipState.autopilotTarget.mesh.position;
+        const toTarget = targetPos.clone().sub(playerShip.position);
+        const dist = toTarget.length();
+        if (dist < 16) {
+          const reached = shipState.autopilotTarget;
+          shipState.autopilotTarget = null;
+          if (reached.type === `gate`) jumpThroughGate(reached.data);
+          else if (reached.type === `probe`) interactWithProbe(reached.data);
+          else if (reached.type === `anomaly`) collectAnomaly(reached);
+          else if (reached.type === `station`) dockAtStation(reached.data);
+        } else {
+          const desiredYaw = Math.atan2(-toTarget.x, -toTarget.z);
+          let diff = desiredYaw - shipState.yaw;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          steerX = Math.max(-1, Math.min(1, -diff * 1.5));
+          const horiz = Math.hypot(toTarget.x, toTarget.z);
+          const desiredPitch = Math.atan2(toTarget.y, horiz);
+          steerY = Math.max(-0.8, Math.min(0.8, -(desiredPitch - shipState.pitch) * 1.6));
+          thrustInput = 0.9;
+        }
+      }
+
+      const turnRate = 1.9 + gameState.upgrades.engine * 0.22;
+      shipState.yaw -= steerX * turnRate * simDt;
+      shipState.pitch = Math.max(-0.78, Math.min(0.78, shipState.pitch - steerY * turnRate * 0.7 * simDt));
+      shipState.roll += (-steerX * 0.52 - shipState.roll) * Math.min(1, simDt * 7);
+
+      const euler = new THREE.Euler(shipState.pitch, shipState.yaw, shipState.roll, `YXZ`);
+      playerShip.quaternion.setFromEuler(euler);
+
+      const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(playerShip.quaternion);
+      const baseSpeed = 24 + gameState.upgrades.engine * 5.5;
+      const boostMult = shipState.boostActive ? 1.95 : 1.0;
+      const targetSpeed = (thrustInput > 0.08 ? thrustInput * baseSpeed : (shipState.boostActive ? baseSpeed : 4)) * boostMult;
+
+      shipState.vel.lerp(forward.clone().multiplyScalar(targetSpeed), Math.min(1, simDt * 4.5));
+      playerShip.position.addScaledVector(shipState.vel, simDt);
+
+      // Keep ship within generous sector sphere (135m)
+      if (playerShip.position.length() > 135) {
+        playerShip.position.setLength(135);
+      }
+
+      // Thruster flame animation & FOV warp punch
+      const speedNow = shipState.vel.length();
+      playerThrusters.forEach((cone) => {
+        const stretch = 0.7 + (speedNow / 55) * 1.6 + Math.random() * 0.25;
+        cone.scale.set(1, stretch, 1);
+      });
+      const targetFov = shipState.boostActive ? 72 : 62;
+      if (Math.abs(camera.fov - targetFov) > 0.2) {
+        camera.fov += (targetFov - camera.fov) * Math.min(1, rawDt * 8);
+        camera.updateProjectionMatrix();
+      }
+      const speedEl = document.getElementById(`hud-speed`);
+      if (speedEl) speedEl.textContent = Math.round(speedNow * 12) + ` m/s`;
+
+      // Hold-fire continuous plasma
+      if (shipState.firingHeld && !drawerOpen) firePlayerPlasma();
+
+      // Pivot Dorsal Turret & Shield Fade
+      if (playerTurret && lockedTarget && lockedTarget.type === `enemy` && lockedTarget.alive) {
+        playerTurret.lookAt(lockedTarget.mesh.position);
+      }
+      if (playerShieldMesh && playerShieldMesh.material.opacity > 0) {
+        playerShieldMesh.material.opacity = Math.max(0, playerShieldMesh.material.opacity - rawDt * 1.4);
+      }
+
+      // Companion Drone / Quantum Wingman Escort
+      const activeDrone = playerCompanionDrone || (shipState.wingmanTimer > 0);
+      if (shipState.wingmanTimer > 0) shipState.wingmanTimer -= simDt;
+      if (playerCompanionDrone) {
+        droneOrbitAngle += simDt * 2.2;
+        playerCompanionDrone.position.set(
+          playerShip.position.x + Math.cos(droneOrbitAngle) * 3.8,
+          playerShip.position.y + 1.2 + Math.sin(droneOrbitAngle * 2) * 0.4,
+          playerShip.position.z + Math.sin(droneOrbitAngle) * 3.8
+        );
+        playerCompanionDrone.rotation.y += simDt * 3;
+      }
+
+      // Follow Sun Shadow Frustum with Player Ship
+      sunLight.position.set(playerShip.position.x + 50, playerShip.position.y + 42, playerShip.position.z + 25);
+      sunLight.target.position.copy(playerShip.position);
+      sunLight.target.updateMatrixWorld();
+
+      // Enemy AI & Spatio-Temporal Time Scale
+      const enemyTimeScale = shipState.chronoActiveTimer > 0 ? 0.28 : 1.0;
+      const eDt = simDt * enemyTimeScale;
+      enemies.forEach((en) => {
+        if (!en.alive) return;
+        const toPlayer = playerShip.position.clone().sub(en.mesh.position);
+        const dist = toPlayer.length();
+
+        if (dist < 110) {
+          const desired = dist > 22 ? toPlayer.normalize() : toPlayer.cross(new THREE.Vector3(0, 1, 0)).normalize();
+          en.vel.lerp(desired.multiplyScalar(11 + en.tier * 2.4), Math.min(1, eDt * 2.2));
+          en.mesh.position.addScaledVector(en.vel, eDt);
+          en.mesh.lookAt(playerShip.position);
+
+          en.fireCd -= eDt;
+          if (en.fireCd <= 0 && dist < 68) {
+            en.fireCd = Math.max(1.2, 2.8 - en.tier * 0.35);
+            const bolt = new THREE.Mesh(
+              new THREE.SphereGeometry(0.24, 6, 6),
+              new THREE.MeshBasicMaterial({ color: 0xf27474 })
+            );
+            bolt.position.copy(en.mesh.position);
+            sectorGroup.add(bolt);
+            projectiles.push({
+              fromPlayer: false,
+              mesh: bolt,
+              vel: playerShip.position.clone().sub(en.mesh.position).normalize().multiplyScalar(54),
+              dmg: 8 + en.tier * 4,
+              life: 2.2
+            });
+          }
+        }
+      });
+
+      // Projectiles Simulation
+      for (let i = projectiles.length - 1; i >= 0; i--) {
+        const p = projectiles[i];
+        const pDt = p.fromPlayer ? simDt : eDt;
+        p.life -= pDt;
+
+        if (p.homing && p.homing.alive) {
+          const steer = p.homing.mesh.position.clone().sub(p.mesh.position).normalize().multiplyScalar(115);
+          p.vel.lerp(steer, Math.min(1, pDt * 5));
+        }
+        p.mesh.position.addScaledVector(p.vel, pDt);
+
+        let hit = false;
+        if (p.fromPlayer) {
+          for (let j = 0; j < enemies.length; j++) {
+            const en = enemies[j];
+            if (!en.alive) continue;
+            if (p.mesh.position.distanceTo(en.mesh.position) < en.hitRadius) {
+              damageEnemy(en, p.dmg);
+              hit = true;
+              break;
+            }
+          }
+        } else {
+          if (p.mesh.position.distanceTo(playerShip.position) < 2.2) {
+            applyPlayerDamage(p.dmg);
+            hit = true;
+          }
+        }
+
+        if (hit || p.life <= 0) {
+          sectorGroup.remove(p.mesh);
+          p.mesh.geometry.dispose();
+          p.mesh.material.dispose();
+          projectiles.splice(i, 1);
+        }
+      }
+
+      // Particles & Shockwaves
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.life -= rawDt;
+        if (pt.kind === `shockwave`) {
+          const prog = 1 - pt.life / pt.maxLife;
+          const r = 1 + prog * pt.maxRadius;
+          pt.mesh.scale.setScalar(r);
+          pt.mesh.material.opacity = Math.max(0, (1 - prog) * 0.72);
+        } else {
+          pt.mesh.position.addScaledVector(pt.vel, rawDt);
+          pt.mesh.material.opacity = Math.max(0, pt.life / pt.maxLife);
+        }
+        if (pt.life <= 0) {
+          sectorGroup.remove(pt.mesh);
+          pt.mesh.geometry.dispose();
+          pt.mesh.material.dispose();
+          particles.splice(i, 1);
+        }
+      }
+
+      // Check Proximity for Bottom-Center Contextual Pill
+      updateContextPill();
+
+      // Smooth Chase Camera (keeps ship slightly low-center so center viewport stays unobstructed!)
+      const camOffset = new THREE.Vector3(0, 2.9, 9.6).applyQuaternion(playerShip.quaternion);
+      const desiredCamPos = playerShip.position.clone().add(camOffset);
+      camera.position.lerp(desiredCamPos, Math.min(1, rawDt * 7.5));
+      const lookTarget = playerShip.position.clone().add(forward.clone().multiplyScalar(14));
+      camera.lookAt(lookTarget);
+
+      // Subtle starfield center follow
+      if (starPoints) starPoints.position.copy(playerShip.position);
+
+      updateHudHeader();
+      updateProjectedMarkers();
+      renderer.render(scene, camera);
+    }
+
+    function applyPlayerDamage(dmg) {
+      playSound(`hit`);
+      if (gameState.shield > 0) {
+        const absorbed = Math.min(gameState.shield, dmg);
+        gameState.shield -= absorbed;
+        dmg -= absorbed;
+        if (playerShieldMesh) playerShieldMesh.material.opacity = 0.45;
+      }
+      if (dmg > 0) {
+        gameState.hull -= dmg;
+        if (gameState.hull <= 0) {
+          // Emergency Warp Rescue at Station (never frustrating hard game-over!)
+          gameState.hull = gameState.maxHull;
+          gameState.shield = gameState.maxShield;
+          playerShip.position.set(0, 0, 14);
+          shipState.vel.set(0, 0, 0);
+          showToast(`Saut d'urgence activé : Coque réparée à la station !`);
+        }
+      }
+    }
+
+    function updateContextPill() {
+      const pill = document.getElementById(`context-pill`);
+      const textEl = document.getElementById(`context-pill-text`);
+      if (!pill || !textEl) return;
+
+      let nearest = null;
+      let nearestDist = 999;
+      interactables.forEach((item) => {
+        if (item.type === `enemy`) return;
+        const limit = item.type === `gate` ? 26 : (item.type === `station` ? 28 : 22);
+        const d = playerShip.position.distanceTo(item.mesh.position);
+        if (d < limit && d < nearestDist) {
+          nearestDist = d;
+          nearest = item;
+        }
+      });
+
+      currentContextTarget = nearest;
+      if (nearest) {
+        pill.classList.add(`visible`);
+        pill.classList.toggle(`gate-style`, nearest.type === `gate`);
+        if (nearest.type === `gate`) textEl.textContent = `Saut Lumière : ` + nearest.data.label;
+        else if (nearest.type === `probe`) textEl.textContent = `Interagir : ` + nearest.name;
+        else if (nearest.type === `anomaly`) textEl.textContent = `Collecter : ` + nearest.name;
+        else if (nearest.type === `station`) textEl.textContent = `Amarrer : ` + nearest.name;
+      } else {
+        pill.classList.remove(`visible`);
+      }
+    }
+
+    // ---------- 12. PERSISTENCE & LIFECYCLE ----------
+    let saveTimeout = null;
+    function saveProgress() {
+      clearTimeout(saveTimeout);
+      saveTimeout = setTimeout(async () => {
+        if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === `function`) {
+          try {
+            await window.notebookAppApi.setAppState(gameState);
+          } catch (err) {
+            // Safe fallback inside sandbox
+          }
+        }
+      }, 250);
+    }
+
+    function startGame() {
+      ensureAudio();
+      gameState.started = true;
+      const intro = document.getElementById(`intro-screen`);
+      if (intro) intro.classList.add(`hidden`);
+      showToast(`Cap sur ` + activeSectorDef.name + ` — Touchez une cible pour verrouiller`);
+      saveProgress();
+    }
+
+    window.addEventListener(`resize`, () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    async function initApp() {
+      if (window.lucide) window.lucide.createIcons();
+
+      // Build scene immediately so synchronous interactions never hit null ship/sector
+      buildPlayerShip();
+      loadSector(gameState.sectorId);
+      updateMenuDots();
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+        try {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && typeof saved === `object` && saved.sectorId) {
+            gameState = { ...gameState, ...saved };
+            const startBtn = document.getElementById(`btn-start-game`);
+            if (startBtn) startBtn.textContent = `Reprendre l'expédition`;
+            buildPlayerShip();
+            loadSector(gameState.sectorId);
+            updateMenuDots();
+          }
+        } catch (err) {
+          // Proceed with fresh state
+        }
+      }
+
+      if (gameState.started) {
+        const intro = document.getElementById(`intro-screen`);
+        if (intro) intro.classList.add(`hidden`);
+      }
+
+      requestAnimationFrame(animate);
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    initApp();
+  </script>
+</body>
+</html>

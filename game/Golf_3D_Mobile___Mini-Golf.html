@@ -1,0 +1,3901 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="artifact-type" content="tool">
+<meta name="design-style" content="canopy">
+<title>Fairway &amp; Parcours 3D — Mini-Golf et Golf Officiel</title>
+<link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Literata:ital,opsz,wght@0,7..72,400..700;1,7..72,400..600&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<style>
+:root {
+  color-scheme: light;
+
+  /* 1. Canopy palette tokens */
+  --background: #faf6ef;
+  --surface-container-low: #f0eae0;
+  --surface-container: #e8e0d2;
+  --surface-container-high: #ddd3c2;
+
+  --on-surface: #2a302b;
+  --on-surface-variant: #4a524b;
+
+  --outline: #737872;
+  --outline-variant: #cbc5b8;
+
+  --primary: #366948;
+  --on-primary: #ffffff;
+  --primary-container: #d8efe0;
+  --on-primary-container: #1f4d30;
+  --secondary: #5c635c;
+  --tertiary: #8f5822;
+  --tertiary-container: #f2d4a7;
+  --on-tertiary-container: #6e3f0c;
+  --error: #b83230;
+  --on-error: #ffffff;
+
+  --data-1: #366948;
+  --data-2: #8f5822;
+  --data-3: #a85438;
+  --data-4: #4b6b78;
+  --data-context: #b5b0a3;
+
+  --font-headline: 'Literata', serif;
+  --font-body: 'Nunito Sans', sans-serif;
+  --font-label: 'Geist Mono', monospace;
+
+  --rounded: 0.625rem;
+  --rounded-lg: 1rem;
+  --rounded-full: 9999px;
+
+  --shadow-soft: 0 4px 20px rgb(42 48 43 / 0.10);
+  --shadow-soft-hover: 0 8px 28px rgb(42 48 43 / 0.16);
+  --border-soft: 1px solid rgb(203 197 184 / 0.72);
+  --focus-glow: 0 0 0 3px rgb(54 105 72 / 0.32);
+
+  /* 2. HUD & Viewport specific tokens (derived from Canopy) */
+  --hud-glass: rgb(250 246 239 / 0.88);
+  --hud-glass-strong: rgb(250 246 239 / 0.96);
+  --hud-dark-glass: rgb(42 48 43 / 0.84);
+  --hud-on-dark: #faf6ef;
+  --hud-border: 1px solid rgb(203 197 184 / 0.78);
+  --scrim-backdrop: rgb(28 34 29 / 0.48);
+  --vignette-edge: rgb(24 32 26 / 0.16);
+
+  --gauge-miss: #b83230;
+  --gauge-good: #d4902a;
+  --gauge-perfect: #2e854d;
+  --wind-accent: #2c6d82;
+
+  /* 3. Shared Foundation Tokens */
+  --positive: #2e854d;
+  --warning: #b56c18;
+  --focus: #366948;
+
+  --display-size: clamp(1.75rem, 1.35rem + 1.4vw, 2.35rem);
+  --headline-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+  --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+  --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+  --label-size: 0.75rem;
+
+  --space-xs: 0.25rem;
+  --space-sm: 0.5rem;
+  --space-md: 1rem;
+  --space-lg: 1.5rem;
+  --space-xl: 2.5rem;
+  --space-2xl: 4rem;
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 120ms;
+  --dur-short: 220ms;
+  --dur-long: 420ms;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  overflow-x: clip;
+  background-color: var(--background);
+  color: var(--on-surface);
+  font-family: var(--font-body);
+  font-size: var(--body-size);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+button, input, select {
+  font-family: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Full-bleed 3D Stage */
+#stage-wrap {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  background-color: var(--surface-container);
+}
+
+#game-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+
+#game-canvas.is-aiming {
+  cursor: crosshair;
+}
+
+#game-canvas.is-orbiting {
+  cursor: grabbing;
+}
+
+/* Subtle Post-Process Atmospheric Vignette & Hit Flash */
+#atmosphere-vignette {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 48%, transparent 62%, var(--vignette-edge) 100%);
+  z-index: 2;
+}
+
+#impact-flash {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background-color: var(--primary-container);
+  opacity: 0;
+  transition: opacity var(--dur-short) var(--ease-out);
+  z-index: 3;
+}
+
+/* 4-Corner Non-Intrusive HUD */
+.hud-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 10;
+  padding: max(var(--space-sm), env(safe-area-inset-top))
+           max(var(--space-sm), env(safe-area-inset-right))
+           max(var(--space-sm), env(safe-area-inset-bottom))
+           max(var(--space-sm), env(safe-area-inset-left));
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: auto 1fr auto;
+  grid-template-areas:
+    "tl tr"
+    "mid mid"
+    "bl br";
+  gap: var(--space-sm);
+}
+
+.hud-corner {
+  pointer-events: auto;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-sm);
+}
+
+.hud-tl { grid-area: tl; justify-self: start; flex-wrap: wrap; }
+.hud-tr { grid-area: tr; justify-self: end; }
+.hud-bl { grid-area: bl; justify-self: start; align-self: end; flex-direction: column; align-items: flex-start; }
+.hud-br { grid-area: br; justify-self: end; align-self: end; flex-direction: column; align-items: flex-end; }
+
+.hud-pill {
+  background: var(--hud-glass);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: var(--hud-border);
+  border-radius: var(--rounded-lg);
+  box-shadow: var(--shadow-soft);
+  padding: 0.45rem 0.85rem;
+  color: var(--on-surface);
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.hud-pill.is-compact {
+  border-radius: var(--rounded-full);
+  padding: 0.35rem 0.75rem;
+}
+
+.hud-kicker {
+  font-family: var(--font-label);
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--tertiary);
+  display: block;
+  line-height: 1.1;
+}
+
+.hud-hole-title {
+  font-family: var(--font-headline);
+  font-weight: 600;
+  font-size: 1rem;
+  line-height: 1.2;
+  color: var(--on-surface);
+}
+
+.hud-mono {
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  font-variant-numeric: tabular-nums;
+  color: var(--on-surface-variant);
+}
+
+.badge-tag {
+  font-family: var(--font-label);
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.2rem 0.55rem;
+  border-radius: var(--rounded-full);
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  white-space: nowrap;
+}
+
+.badge-tag.is-ochre {
+  background: var(--tertiary-container);
+  color: var(--on-tertiary-container);
+}
+
+.badge-tag.is-wind {
+  background: var(--surface-container-low);
+  color: var(--wind-accent);
+  border: var(--hud-border);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.icon-btn {
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: var(--rounded-full);
+  background: var(--hud-glass);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: var(--hud-border);
+  box-shadow: var(--shadow-soft);
+  color: var(--on-surface);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0 0.75rem;
+  cursor: pointer;
+  font-size: 0.85rem;
+  font-weight: 600;
+  transition: transform var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
+}
+
+.icon-btn:hover {
+  background: var(--hud-glass-strong);
+  transform: translateY(-1px);
+}
+
+.icon-btn:active {
+  transform: scale(0.96);
+}
+
+.icon-btn.is-primary {
+  background: var(--primary);
+  color: var(--on-primary);
+  border-color: transparent;
+}
+
+.icon-btn.is-primary:hover {
+  background: var(--on-primary-container);
+}
+
+.icon-btn svg {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+/* Official Golf Club & Spin Bar */
+.club-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  background: var(--hud-glass);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: var(--hud-border);
+  border-radius: var(--rounded-lg);
+  padding: 0.35rem;
+  box-shadow: var(--shadow-soft);
+}
+
+.chip-btn {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0.3rem 0.65rem;
+  border-radius: var(--rounded);
+  border: 0;
+  background: transparent;
+  color: var(--on-surface-variant);
+  font-family: var(--font-label);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+}
+
+.chip-btn:hover {
+  background: var(--surface-container);
+  color: var(--on-surface);
+}
+
+.chip-btn.is-active {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.chip-btn.is-spin.is-active {
+  background: var(--tertiary);
+  color: var(--on-primary);
+}
+
+/* Bottom-Center Precision Slingshot Gauge (Non-intrusive, appears when aiming) */
+#aim-gauge-dock {
+  position: fixed;
+  left: 50%;
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  transform: translateX(-50%) translateY(16px);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 12;
+  transition: opacity var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out);
+  width: min(340px, calc(100vw - 2rem));
+}
+
+#aim-gauge-dock.is-visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.aim-card {
+  background: var(--hud-dark-glass);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: var(--hud-on-dark);
+  border-radius: var(--rounded-lg);
+  padding: 0.65rem 0.9rem;
+  box-shadow: var(--shadow-soft-hover);
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.aim-top-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-family: var(--font-label);
+  font-size: 0.75rem;
+}
+
+.aim-power-track {
+  height: 8px;
+  border-radius: var(--rounded-full);
+  background: rgb(255 255 255 / 0.16);
+  overflow: hidden;
+}
+
+.aim-power-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: var(--rounded-full);
+  background: linear-gradient(90deg, var(--primary-container), var(--tertiary-container), var(--error));
+}
+
+.needle-track {
+  position: relative;
+  height: 16px;
+  border-radius: var(--rounded-full);
+  background: linear-gradient(90deg,
+    var(--gauge-miss) 0%,
+    var(--gauge-good) 24%,
+    var(--gauge-perfect) 44%,
+    var(--gauge-perfect) 56%,
+    var(--gauge-good) 76%,
+    var(--gauge-miss) 100%);
+  border: 1px solid rgb(255 255 255 / 0.28);
+}
+
+.needle-cursor {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 4px;
+  margin-left: -2px;
+  border-radius: var(--rounded-full);
+  background: var(--hud-on-dark);
+  box-shadow: 0 0 8px rgb(255 255 255 / 0.9);
+  left: 50%;
+}
+
+/* Transient Hint & Shot Callout Banner */
+#callout-toast {
+  position: fixed;
+  top: max(4.4rem, calc(env(safe-area-inset-top) + 3.8rem));
+  left: 50%;
+  transform: translateX(-50%) translateY(-10px);
+  z-index: 15;
+  pointer-events: none;
+  opacity: 0;
+  background: var(--hud-dark-glass);
+  color: var(--hud-on-dark);
+  padding: 0.45rem 1rem;
+  border-radius: var(--rounded-full);
+  font-family: var(--font-label);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  box-shadow: var(--shadow-soft);
+  transition: opacity var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out);
+  white-space: nowrap;
+}
+
+#callout-toast.is-visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+#tutorial-pill {
+  position: fixed;
+  bottom: max(5.2rem, calc(env(safe-area-inset-bottom) + 4.5rem));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 11;
+  pointer-events: none;
+  background: var(--hud-glass);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: var(--hud-border);
+  border-radius: var(--rounded-full);
+  padding: 0.35rem 0.9rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--on-surface);
+  box-shadow: var(--shadow-soft);
+  transition: opacity var(--dur-short) var(--ease-out);
+  white-space: nowrap;
+}
+
+#tutorial-pill.is-hidden {
+  opacity: 0;
+}
+
+/* Modal Overlays (Menu, Pause, Hole Complete, Course Summary) */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  background: var(--scrim-backdrop);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-md);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-short) var(--ease-out);
+}
+
+.modal-backdrop.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.modal-panel {
+  width: min(560px, 100%);
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  background: var(--background);
+  color: var(--on-surface);
+  border-radius: var(--rounded-lg);
+  border: var(--border-soft);
+  box-shadow: var(--shadow-soft-hover);
+  padding: var(--space-lg);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  transform: scale(0.97);
+  transition: transform var(--dur-short) var(--ease-out);
+}
+
+.modal-backdrop.is-open .modal-panel {
+  transform: scale(1);
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-md);
+}
+
+.modal-title {
+  font-family: var(--font-headline);
+  font-size: var(--display-size);
+  font-weight: 600;
+  line-height: 1.12;
+  margin: 0;
+  letter-spacing: -0.015em;
+}
+
+.modal-sub {
+  margin: 0.25rem 0 0;
+  color: var(--on-surface-variant);
+  font-size: 0.92rem;
+}
+
+.mode-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-md);
+}
+
+.mode-card {
+  background: var(--surface-container-low);
+  border: var(--border-soft);
+  border-radius: var(--rounded-lg);
+  padding: var(--space-md);
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  transition: transform var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+}
+
+.mode-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-soft);
+}
+
+.mode-card.is-featured {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  border-color: transparent;
+}
+
+.mode-card h3 {
+  font-family: var(--font-headline);
+  font-size: 1.12rem;
+  margin: 0;
+}
+
+.mode-card p {
+  margin: 0;
+  font-size: 0.85rem;
+  opacity: 0.9;
+}
+
+.hole-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-sm);
+}
+
+.hole-tile {
+  min-height: 44px;
+  padding: 0.55rem 0.65rem;
+  border-radius: var(--rounded);
+  border: var(--border-soft);
+  background: var(--surface-container-low);
+  color: var(--on-surface);
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  transition: background-color var(--dur-micro) var(--ease-out);
+}
+
+.hole-tile:hover {
+  background: var(--surface-container);
+}
+
+.hole-tile.is-current {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  border-color: var(--primary);
+}
+
+.hole-tile .t-num {
+  font-family: var(--font-label);
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.hole-tile .t-name {
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.hole-tile .t-meta {
+  font-family: var(--font-label);
+  font-size: 0.7rem;
+  color: var(--on-surface-variant);
+}
+
+.btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  justify-content: flex-end;
+  align-items: center;
+}
+
+.btn-action {
+  min-height: 44px;
+  padding: 0.6rem 1.15rem;
+  border-radius: var(--rounded);
+  border: 0;
+  font-weight: 700;
+  font-size: 0.92rem;
+  cursor: pointer;
+  background: var(--surface-container);
+  color: var(--on-surface);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  transition: background-color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+}
+
+.btn-action:hover {
+  background: var(--surface-container-high);
+}
+
+.btn-action.is-primary {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.btn-action.is-primary:hover {
+  background: var(--on-primary-container);
+}
+
+.btn-action.is-danger {
+  background: var(--error);
+  color: var(--on-error);
+}
+
+.score-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-label);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.score-table th, .score-table td {
+  padding: 0.45rem 0.5rem;
+  border-bottom: var(--border-soft);
+  text-align: left;
+}
+
+.score-table th {
+  color: var(--secondary);
+  text-transform: uppercase;
+  font-size: 0.7rem;
+  letter-spacing: 0.05em;
+}
+
+.score-table td.num, .score-table th.num {
+  text-align: right;
+}
+
+.physics-note {
+  background: var(--surface-container-low);
+  border-radius: var(--rounded);
+  padding: 0.75rem 0.9rem;
+  font-size: 0.84rem;
+  color: var(--on-surface-variant);
+  border-left: 3px solid var(--primary);
+}
+
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  padding: 0.5rem 0;
+  border-bottom: var(--border-soft);
+}
+
+.setting-row label {
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+
+/* Responsive mobile layout */
+@media (max-width: 640px) {
+  .hud-layer {
+    padding: max(0.4rem, env(safe-area-inset-top))
+             max(0.4rem, env(safe-area-inset-right))
+             max(0.4rem, env(safe-area-inset-bottom))
+             max(0.4rem, env(safe-area-inset-left));
+    gap: 0.35rem;
+  }
+
+  .hud-pill {
+    padding: 0.35rem 0.65rem;
+  }
+
+  .hud-hole-title {
+    font-size: 0.9rem;
+  }
+
+  .mode-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .hole-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .hide-sm {
+    display: none;
+  }
+
+  #tutorial-pill {
+    font-size: 0.74rem;
+    padding: 0.3rem 0.7rem;
+    bottom: max(5.6rem, calc(env(safe-area-inset-bottom) + 5rem));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+
+<div id="stage-wrap">
+  <canvas id="game-canvas" aria-label="Terrain de golf 3D interactif"></canvas>
+</div>
+<div id="atmosphere-vignette" aria-hidden="true"></div>
+<div id="impact-flash" aria-hidden="true"></div>
+
+<!-- Non-Intrusive 4-Corner HUD -->
+<div class="hud-layer" id="hud-root">
+  <!-- Upper-Left: Hole, Mode, Stimpmeter & Slope -->
+  <div class="hud-corner hud-tl">
+    <div class="hud-pill" id="pill-hole-info">
+      <div>
+        <span class="hud-kicker" id="hud-mode-label">Mini-Golf · Trou 1/3</span>
+        <div class="hud-hole-title" id="hud-hole-name">Le Virage du Ruisseau</div>
+      </div>
+      <span class="badge-tag" id="hud-par-badge">Par 2</span>
+      <span class="badge-tag is-ochre hide-sm" id="hud-stimp-badge">Stimp 8.5 ft</span>
+    </div>
+    <span class="badge-tag is-wind" id="hud-wind-badge" style="display:none;">
+      <svg id="wind-arrow-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <line x1="12" y1="19" x2="12" y2="5"></line>
+        <polyline points="5 12 12 5 19 12"></polyline>
+      </svg>
+      <span id="hud-wind-text">3.4 m/s</span>
+    </span>
+  </div>
+
+  <!-- Upper-Right: Audio, Camera, Pause -->
+  <div class="hud-corner hud-tr">
+    <button type="button" class="icon-btn" id="btn-audio" onclick="toggleAudio()" aria-label="Activer ou couper le son" title="Son">
+      <svg id="icon-audio-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+        <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+      </svg>
+      <svg id="icon-audio-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none;">
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+        <line x1="23" y1="9" x2="17" y2="15"></line>
+        <line x1="17" y1="9" x2="23" y2="15"></line>
+      </svg>
+    </button>
+    <button type="button" class="icon-btn" id="btn-camera" onclick="cycleCameraMode()" aria-label="Changer l'angle de caméra" title="Caméra">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+        <circle cx="12" cy="13" r="4"></circle>
+      </svg>
+      <span class="hide-sm" id="hud-cam-label">Balle</span>
+    </button>
+    <button type="button" class="icon-btn" id="btn-pause" onclick="openPauseModal()" aria-label="Ouvrir le menu et les parcours" title="Menu">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <line x1="3" y1="12" x2="21" y2="12"></line>
+        <line x1="3" y1="6" x2="21" y2="6"></line>
+        <line x1="3" y1="18" x2="21" y2="18"></line>
+      </svg>
+    </button>
+  </div>
+
+  <!-- Lower-Left: Strokes, Total, Official Golf Club & Spin -->
+  <div class="hud-corner hud-bl">
+    <div class="club-bar" id="official-controls" style="display:none;">
+      <button type="button" class="chip-btn" data-club="driver" onclick="selectClub('driver')">Driver</button>
+      <button type="button" class="chip-btn" data-club="iron" onclick="selectClub('iron')">Fer 7</button>
+      <button type="button" class="chip-btn" data-club="wedge" onclick="selectClub('wedge')">Wedge</button>
+      <button type="button" class="chip-btn" data-club="putter" onclick="selectClub('putter')">Putter</button>
+      <button type="button" class="chip-btn is-spin" id="btn-spin-cycle" onclick="cycleSpin()">Effet : Neutre</button>
+    </div>
+    <div class="hud-pill is-compact">
+      <span class="hud-mono" id="hud-strokes">Coups : <strong>0</strong></span>
+      <span class="hud-mono" aria-hidden="true">·</span>
+      <span class="hud-mono" id="hud-total">Parcours : <strong>E</strong></span>
+      <span class="hud-mono hide-sm" id="hud-lie-pill">· Sol : Fairway</span>
+    </div>
+  </div>
+
+  <!-- Lower-Right: Distance to Cup & Quick Ball Reset -->
+  <div class="hud-corner hud-br">
+    <div style="display:flex; gap: var(--space-sm); align-items:center;">
+      <div class="hud-pill is-compact">
+        <span class="hud-mono" id="hud-distance">Drapeau : <strong>12.0 m</strong></span>
+      </div>
+      <button type="button" class="icon-btn" id="btn-reset-hole" onclick="restartCurrentHole()" aria-label="Recommencer le trou" title="Recommencer le trou">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="1 4 1 10 7 10"></polyline>
+          <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+        </svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Tutorial Guidance Pill -->
+<div id="tutorial-pill">Glissez depuis la balle pour tirer · Glissez ailleurs pour tourner la caméra</div>
+
+<!-- Shot Callout Banner -->
+<div id="callout-toast" role="status" aria-live="polite"></div>
+
+<!-- Slingshot & Golf Clash Precision Needle Dock -->
+<div id="aim-gauge-dock" aria-hidden="true">
+  <div class="aim-card">
+    <div class="aim-top-row">
+      <span id="aim-power-label">Puissance : 0 %</span>
+      <span id="aim-zone-label">Prêt au tir</span>
+    </div>
+    <div class="aim-power-track">
+      <div class="aim-power-fill" id="aim-power-fill"></div>
+    </div>
+    <div class="needle-track" id="aim-needle-track">
+      <div class="needle-cursor" id="aim-needle-cursor"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Main Menu / Pause / Course Selector Modal -->
+<div class="modal-backdrop is-open" id="modal-menu" role="dialog" aria-modal="true" aria-labelledby="menu-title">
+  <div class="modal-panel">
+    <div class="modal-header">
+      <div>
+        <span class="hud-kicker">Simulation WebGL · Physique 480 Hz</span>
+        <h1 class="modal-title" id="menu-title">Fairway &amp; Parcours 3D</h1>
+        <p class="modal-sub">Choisissez entre le mini-golf à obstacles cinématiques et les parcours officiels à vent, effet Magnus et vitesse de green Stimpmeter.</p>
+      </div>
+      <button type="button" class="icon-btn" id="btn-close-menu" onclick="resumeGame()" aria-label="Fermer et jouer" style="display:none;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+
+    <div class="mode-grid">
+      <button type="button" class="mode-card is-featured" onclick="startMode('minigolf', 0)">
+        <span class="hud-kicker">Mode Arcade &amp; Précision</span>
+        <h3>Mini-Golf 3D (3 Trous)</h3>
+        <p>Moulin cinématique, boost turbo, pont sur ruisseau et tremplin d’île flottante. Rebonds sur rails boisés.</p>
+      </button>
+      <button type="button" class="mode-card" onclick="startMode('official', 0)">
+        <span class="hud-kicker">Mode Simulation Pro</span>
+        <h3>Golf Officiel (3 Trous)</h3>
+        <p>Clubs, anneaux de vent, effet Magnus (backspin/draw/fade), bunkers et greens inclinés Stimpmeter.</p>
+      </button>
+    </div>
+
+    <div>
+      <span class="hud-kicker" style="margin-bottom: 0.4rem;">Accès direct aux parcours</span>
+      <div class="hole-list" id="menu-hole-grid"></div>
+    </div>
+
+    <div>
+      <div class="setting-row">
+        <label for="toggle-precision">Jauge oscillante de précision (Hook / Parfait / Slice)</label>
+        <input type="checkbox" id="toggle-precision" checked onchange="setPrecisionEnabled(this.checked)" style="width:22px;height:22px;accent-color:var(--primary);">
+      </div>
+      <div class="setting-row">
+        <label for="toggle-sound">Synthèse sonore Web Audio &amp; roulement gazon</label>
+        <input type="checkbox" id="toggle-sound" checked onchange="setAudioEnabled(this.checked)" style="width:22px;height:22px;accent-color:var(--primary);">
+      </div>
+    </div>
+
+    <div class="physics-note">
+      <strong>Modèle physique intégré :</strong> pas fixe 480 Hz, force de portance Magnus <em>F<sub>M</sub> = S(&omega; &times; v)</em>, traînée aérodynamique de balle alvéolée, et coefficient de friction Stimpmeter <em>f = 0.983 / S</em> sur greens inclinés (Weber / USGA).
+    </div>
+
+    <div class="btn-row">
+      <button type="button" class="btn-action" id="btn-reset-records" onclick="handleResetRecords(this)">Réinitialiser les records</button>
+      <button type="button" class="btn-action is-primary" id="btn-play-now" onclick="resumeGame()">Jouer maintenant</button>
+    </div>
+  </div>
+</div>
+
+<!-- Hole Complete / Course Complete Modal -->
+<div class="modal-backdrop" id="modal-score" role="dialog" aria-modal="true" aria-labelledby="score-title">
+  <div class="modal-panel">
+    <div class="modal-header">
+      <div>
+        <span class="hud-kicker" id="score-kicker">Trou terminé</span>
+        <h2 class="modal-title" id="score-title">Par !</h2>
+        <p class="modal-sub" id="score-subtitle">Trou 1 · 2 coups</p>
+      </div>
+    </div>
+
+    <table class="score-table" id="score-table">
+      <thead>
+        <tr>
+          <th>Trou</th>
+          <th>Parcours</th>
+          <th class="num">Par</th>
+          <th class="num">Coups</th>
+          <th class="num">Écart</th>
+        </tr>
+      </thead>
+      <tbody id="score-tbody"></tbody>
+    </table>
+
+    <div class="btn-row">
+      <button type="button" class="btn-action" onclick="replayFromScoreModal()">Rejouer ce trou</button>
+      <button type="button" class="btn-action is-primary" id="btn-next-hole" onclick="nextHoleOrFinish()">Trou suivant</button>
+    </div>
+  </div>
+</div>
+
+<api-shim></api-shim>
+<script>
+/* ============================================================================
+   FAIRWAY & PARCOURS 3D — Moteur WebGL Three.js + Physique 480 Hz + Web Audio
+   100% autonome : textures PBR procédurales, géométries modulaires & synthèse audio
+   ============================================================================ */
+
+'use strict';
+
+/* --- 1. ÉTAT GLOBAL & PERSISTANCE NOTEBOOK --- */
+const APP_STATE = {
+  mode: 'minigolf', // 'minigolf' | 'official'
+  holeIndex: 0,
+  gameState: 'MENU', // 'MENU' | 'AIMING' | 'SIMULATING' | 'PAUSED' | 'HOLE_COMPLETE' | 'COURSE_COMPLETE'
+  audioEnabled: true,
+  precisionGauge: true,
+  cameraMode: 'follow', // 'follow' | 'overview' | 'flag'
+  strokes: 0,
+  scoresByMode: {
+    minigolf: [null, null, null],
+    official: [null, null, null]
+  },
+  bestRecords: {
+    minigolf: [null, null, null],
+    official: [null, null, null]
+  },
+  club: 'iron',
+  spinPreset: 'neutral' // 'neutral' | 'backspin' | 'topspin' | 'draw' | 'fade'
+};
+
+const CLUB_DEFS = {
+  driver: { name: `Driver`, maxSpeed: 45.0, loftDeg: 13.5, baseSpin: 26, windFactor: 1.15, airOnly: true },
+  iron:   { name: `Fer 7`,  maxSpeed: 35.0, loftDeg: 22.0, baseSpin: 48, windFactor: 0.95, airOnly: true },
+  wedge:  { name: `Wedge`,  maxSpeed: 23.5, loftDeg: 35.0, baseSpin: 72, windFactor: 0.80, airOnly: true },
+  putter: { name: `Putter`, maxSpeed: 12.5, loftDeg: 0.0,  baseSpin: 0,  windFactor: 0.05, airOnly: false }
+};
+
+const SPIN_DEFS = {
+  neutral:  { label: `Neutre`,   backMult: 1.0, side: 0 },
+  backspin: { label: `Backspin`, backMult: 1.75, side: 0 },
+  topspin:  { label: `Topspin`,  backMult: -0.45, side: 0 },
+  draw:     { label: `Draw ↶`,   backMult: 1.0, side: -28 },
+  fade:     { label: `Fade ↷`,   backMult: 1.0, side: 28 }
+};
+const SPIN_KEYS = ['neutral', 'backspin', 'topspin', 'draw', 'fade'];
+
+/* --- 2. DÉFINITION DES 6 PARCOURS (3 MINI-GOLF + 3 GOLF OFFICIEL) --- */
+const COURSES = {
+  minigolf: [
+    {
+      id: 'mg_1',
+      name: `Le Virage du Ruisseau`,
+      par: 2,
+      stimp: 8.5,
+      tee: { x: 0, y: 0.45, z: 9.5 },
+      cup: { x: 8.5, y: 0.72, z: -3.5 },
+      wind: { x: 0, z: 0 },
+      waterY: -0.35,
+      segments: [
+        // Tee straight
+        { type: 'box', cx: 0, cz: 5.5, w: 3.4, l: 10.0, y0: 0.45, y1: 0.45, walls: { left: true, right: true, back: true, front: false } },
+        // Corner pad
+        { type: 'box', cx: 0, cz: -1.5, w: 3.4, l: 4.0, y0: 0.45, y1: 0.45, walls: { left: true, right: false, back: false, front: true } },
+        // Stone bridge over creek
+        { type: 'box', cx: 3.7, cz: -1.5, w: 4.2, l: 2.6, y0: 0.45, y1: 0.52, slopeX: true, bridge: true, walls: { left: false, right: false, back: false, front: false } },
+        // Elevated green landing
+        { type: 'box', cx: 8.0, cz: -2.5, w: 4.6, l: 5.6, y0: 0.52, y1: 0.72, walls: { left: false, right: true, back: true, front: true } }
+      ],
+      bumpers: [
+        // Angled corner deflector
+        { x: -1.25, z: -3.0, r: 0.55, kind: 'stone' }
+      ],
+      boosters: [],
+      windmill: null,
+      sceneryType: 'creek'
+    },
+    {
+      id: 'mg_2',
+      name: `Le Grand Moulin`,
+      par: 3,
+      stimp: 9.0,
+      tee: { x: 0, y: 0.45, z: 11.5 },
+      cup: { x: 0, y: 0.72, z: -9.5 },
+      wind: { x: 0, z: 0 },
+      waterY: -0.6,
+      segments: [
+        // Approach lane
+        { type: 'box', cx: 0, cz: 7.5, w: 3.2, l: 9.5, y0: 0.45, y1: 0.45, walls: { left: true, right: true, back: true, front: false } },
+        // Mill corridor
+        { type: 'box', cx: 0, cz: 0.5, w: 3.2, l: 4.6, y0: 0.45, y1: 0.55, walls: { left: true, right: true, back: false, front: false } },
+        // Wide arena green with angled bumpers
+        { type: 'box', cx: 0, cz: -6.5, w: 6.4, l: 9.6, y0: 0.55, y1: 0.72, walls: { left: true, right: true, back: false, front: true } }
+      ],
+      bumpers: [
+        { x: -1.7, z: -5.2, r: 0.55, kind: 'bouncy' },
+        { x: 1.7, z: -5.2, r: 0.55, kind: 'bouncy' },
+        { x: 0, z: -6.8, r: 0.48, kind: 'stone' }
+      ],
+      boosters: [
+        { x: 0, z: 5.2, w: 1.3, l: 2.2, dirX: 0, dirZ: -1, force: 9.2 }
+      ],
+      windmill: { x: 0, z: 1.2, y: 0.52, bladeRadius: 1.55, speed: 1.45 },
+      sceneryType: 'meadow'
+    },
+    {
+      id: 'mg_3',
+      name: `L’Île du Tremplin`,
+      par: 3,
+      stimp: 9.5,
+      tee: { x: 0, y: 1.15, z: 12.0 },
+      cup: { x: 0, y: 1.45, z: -9.0 },
+      wind: { x: 0, z: 0 },
+      waterY: -0.25,
+      segments: [
+        // Launch island runway
+        { type: 'box', cx: 0, cz: 8.8, w: 3.4, l: 8.2, y0: 1.15, y1: 1.15, walls: { left: true, right: true, back: true, front: false } },
+        // Jump ramp rising smoothly northward
+        { type: 'box', cx: 0, cz: 3.5, w: 3.4, l: 2.6, y0: 1.15, y1: 1.75, walls: { left: true, right: true, back: false, front: false } },
+        // Distant floating green after chasm (gap from z=2.2 to z=-2.2)
+        { type: 'box', cx: 0, cz: -6.8, w: 6.0, l: 9.2, y0: 1.30, y1: 1.48, walls: { left: true, right: true, back: false, front: true } }
+      ],
+      bumpers: [
+        { x: -1.8, z: -4.2, r: 0.5, kind: 'bouncy' },
+        { x: 1.8, z: -4.2, r: 0.5, kind: 'bouncy' }
+      ],
+      boosters: [
+        { x: 0, z: 6.2, w: 1.4, l: 2.0, dirX: 0, dirZ: -1, force: 5.5 }
+      ],
+      windmill: null,
+      sceneryType: 'lagoon'
+    }
+  ],
+  official: [
+    {
+      id: 'of_1',
+      name: `Fairway des Pins`,
+      par: 3,
+      stimp: 10.5,
+      yardage: 78,
+      tee: { x: 0, z: 36 },
+      cup: { x: -1.5, z: -36 },
+      wind: { x: 2.8, z: -1.4 },
+      waterY: -0.4,
+      greenCenter: { x: 0, z: -36, rx: 11.5, rz: 10.5 },
+      fairwayCapsules: [
+        { x0: 0, z0: 36, x1: 0, z1: -36, r: 8.5 }
+      ],
+      bunkers: [
+        { x: 9.5, z: -27, rx: 4.5, rz: 3.6 }
+      ],
+      ponds: [
+        { x: -10.5, z: -24, rx: 6.5, rz: 7.2 }
+      ],
+      slopeProfile: 'ridge_pins'
+    },
+    {
+      id: 'of_2',
+      name: `Dogleg des Dunes`,
+      par: 4,
+      stimp: 11.0,
+      yardage: 138,
+      tee: { x: -24, z: 54 },
+      cup: { x: 24, z: -50 },
+      wind: { x: -3.6, z: 1.8 },
+      waterY: -0.45,
+      greenCenter: { x: 24, z: -50, rx: 11.0, rz: 10.5 },
+      fairwayCapsules: [
+        { x0: -24, z0: 54, x1: -6, z1: 6, r: 9.5 },
+        { x0: -6, z0: 6, x1: 24, z1: -50, r: 10.0 }
+      ],
+      bunkers: [
+        { x: 5.0, z: 12.0, rx: 4.8, rz: 4.2 },
+        { x: 14.0, z: -42.0, rx: 4.2, rz: 3.4 }
+      ],
+      ponds: [
+        { x: 24, z: 10, rx: 9.0, rz: 12.0 }
+      ],
+      slopeProfile: 'tier_dunes'
+    },
+    {
+      id: 'of_3',
+      name: `Finale du Belvédère`,
+      par: 4,
+      stimp: 11.8,
+      yardage: 156,
+      tee: { x: -12, z: 64 },
+      cup: { x: 14, z: -60 },
+      wind: { x: 4.9, z: 2.2 },
+      waterY: -0.35,
+      greenCenter: { x: 14, z: -60, rx: 10.5, rz: 10.0 },
+      fairwayCapsules: [
+        { x0: -12, z0: 64, x1: -2, z1: 6, r: 9.8 },
+        { x0: 14, z0: -48, x1: 14, z1: -60, r: 10.0 }
+      ],
+      bunkers: [
+        { x: 23.5, z: -54, rx: 3.8, rz: 4.2 }
+      ],
+      ponds: [
+        { x: 2, z: -24, rx: 22.0, rz: 14.0 }
+      ],
+      slopeProfile: 'fast_crown'
+    }
+  ]
+};
+
+/* --- 3. MOTEUR AUDIO PROCÉDURAL (WEB AUDIO API) --- */
+const AudioEngine = (function () {
+  let ctx = null;
+  let noiseBuffer = null;
+  let rollGain = null;
+  let rollFilter = null;
+  let lastKnockTime = 0;
+
+  function ensureContext() {
+    if (!APP_STATE.audioEnabled) return null;
+    if (!ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return null;
+      ctx = new AudioCtx();
+      // Génération d'un buffer de bruit rose/blanc en mémoire
+      const len = ctx.sampleRate * 2;
+      noiseBuffer = ctx.createBuffer(1, len, ctx.sampleRate);
+      const data = noiseBuffer.getChannelData(0);
+      let b0 = 0, b1 = 0, b2 = 0;
+      for (let i = 0; i < len; i++) {
+        const white = Math.random() * 2 - 1;
+        b0 = 0.99765 * b0 + white * 0.099046;
+        b1 = 0.96300 * b1 + white * 0.2965164;
+        b2 = 0.57000 * b2 + white * 1.0526913;
+        data[i] = (b0 + b1 + b2 + white * 0.1848) * 0.14;
+      }
+      setupRollingLoop();
+    }
+    if (ctx.state === 'suspended') {
+      ctx.resume().catch(function () {});
+    }
+    return ctx;
+  }
+
+  function setupRollingLoop() {
+    if (!ctx || !noiseBuffer) return;
+    const src = ctx.createBufferSource();
+    src.buffer = noiseBuffer;
+    src.loop = true;
+
+    rollFilter = ctx.createBiquadFilter();
+    rollFilter.type = 'bandpass';
+    rollFilter.frequency.value = 340;
+    rollFilter.Q.value = 1.4;
+
+    rollGain = ctx.createGain();
+    rollGain.gain.value = 0;
+
+    src.connect(rollFilter);
+    rollFilter.connect(rollGain);
+    rollGain.connect(ctx.destination);
+    src.start(0);
+  }
+
+  function updateRolling(speed, grounded, surface) {
+    if (!ctx || !rollGain || !rollFilter) return;
+    const now = ctx.currentTime;
+    if (!APP_STATE.audioEnabled || !grounded || speed < 0.25 || surface === 'water') {
+      rollGain.gain.setTargetAtTime(0, now, 0.04);
+      return;
+    }
+    const norm = Math.min(1, speed / 12);
+    const freqBase = surface === 'wood' ? 520 : (surface === 'bunker' ? 950 : 320);
+    rollFilter.frequency.setTargetAtTime(freqBase + norm * 320, now, 0.05);
+    rollGain.gain.setTargetAtTime(norm * 0.09, now, 0.05);
+  }
+
+  function playHit(powerNorm, clubKey) {
+    const ac = ensureContext();
+    if (!ac) return;
+    const now = ac.currentTime;
+    const p = Math.max(0.15, Math.min(1, powerNorm));
+
+    // Impact percussif du club
+    const osc = ac.createOscillator();
+    const g = ac.createGain();
+    const isPutter = clubKey === 'putter' || APP_STATE.mode === 'minigolf';
+    osc.type = isPutter ? 'triangle' : 'sine';
+    const startFreq = isPutter ? 380 + p * 160 : (clubKey === 'driver' ? 240 + p * 220 : 310 + p * 180);
+    osc.frequency.setValueAtTime(startFreq, now);
+    osc.frequency.exponentialRampToValueAtTime(isPutter ? 95 : 55, now + (isPutter ? 0.07 : 0.12));
+
+    g.gain.setValueAtTime(0.26 * p + 0.06, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + (isPutter ? 0.09 : 0.15));
+    osc.connect(g);
+    g.connect(ac.destination);
+    osc.start(now);
+    osc.stop(now + 0.16);
+
+    // Souffle d'air pour les longs coups
+    if (!isPutter && p > 0.35 && noiseBuffer) {
+      const nSrc = ac.createBufferSource();
+      nSrc.buffer = noiseBuffer;
+      const filt = ac.createBiquadFilter();
+      filt.type = 'bandpass';
+      filt.frequency.setValueAtTime(900 + p * 1100, now);
+      const ng = ac.createGain();
+      ng.gain.setValueAtTime(0.14 * p, now);
+      ng.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+      nSrc.connect(filt);
+      filt.connect(ng);
+      ng.connect(ac.destination);
+      nSrc.start(now);
+      nSrc.stop(now + 0.18);
+    }
+  }
+
+  function playKnock(speed) {
+    const ac = ensureContext();
+    if (!ac) return;
+    const now = ac.currentTime;
+    if (now - lastKnockTime < 0.055) return;
+    lastKnockTime = now;
+
+    const intensity = Math.min(1, speed / 14);
+    if (intensity < 0.04) return;
+    const osc = ac.createOscillator();
+    const g = ac.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(190 + intensity * 120, now);
+    osc.frequency.exponentialRampToValueAtTime(65, now + 0.06);
+    g.gain.setValueAtTime(0.18 * intensity, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+    osc.connect(g);
+    g.connect(ac.destination);
+    osc.start(now);
+    osc.stop(now + 0.08);
+  }
+
+  function playBoost() {
+    const ac = ensureContext();
+    if (!ac) return;
+    const now = ac.currentTime;
+    const osc = ac.createOscillator();
+    const g = ac.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(220, now);
+    osc.frequency.exponentialRampToValueAtTime(760, now + 0.24);
+    const filt = ac.createBiquadFilter();
+    filt.type = 'lowpass';
+    filt.frequency.value = 1600;
+    g.gain.setValueAtTime(0.09, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+    osc.connect(filt);
+    filt.connect(g);
+    g.connect(ac.destination);
+    osc.start(now);
+    osc.stop(now + 0.3);
+  }
+
+  function playSplash() {
+    const ac = ensureContext();
+    if (!ac || !noiseBuffer) return;
+    const now = ac.currentTime;
+    const src = ac.createBufferSource();
+    src.buffer = noiseBuffer;
+    const filt = ac.createBiquadFilter();
+    filt.type = 'bandpass';
+    filt.frequency.setValueAtTime(1400, now);
+    filt.frequency.exponentialRampToValueAtTime(280, now + 0.45);
+    const g = ac.createGain();
+    g.gain.setValueAtTime(0.32, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+    src.connect(filt);
+    filt.connect(g);
+    g.connect(ac.destination);
+    src.start(now);
+    src.stop(now + 0.52);
+  }
+
+  function playTick(tier) {
+    const ac = ensureContext();
+    if (!ac) return;
+    const now = ac.currentTime;
+    const osc = ac.createOscillator();
+    const g = ac.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(540 + tier * 110, now);
+    g.gain.setValueAtTime(0.055, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.03);
+    osc.connect(g);
+    g.connect(ac.destination);
+    osc.start(now);
+    osc.stop(now + 0.035);
+  }
+
+  function playCupAndCelebrate(isParOrBetter) {
+    const ac = ensureContext();
+    if (!ac) return;
+    const now = ac.currentTime;
+    // Bruit creux du gobelet
+    [480, 720, 960].forEach(function (freq, idx) {
+      const osc = ac.createOscillator();
+      const g = ac.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now + idx * 0.045);
+      g.gain.setValueAtTime(0.14, now + idx * 0.045);
+      g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.045 + 0.22);
+      osc.connect(g);
+      g.connect(ac.destination);
+      osc.start(now + idx * 0.045);
+      osc.stop(now + idx * 0.045 + 0.24);
+    });
+    // Accords de célébration + applaudissements filtrés si Par ou mieux
+    if (isParOrBetter) {
+      [523.25, 659.25, 783.99, 1046.5].forEach(function (note, idx) {
+        const osc = ac.createOscillator();
+        const g = ac.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(note, now + 0.2 + idx * 0.07);
+        g.gain.setValueAtTime(0.09, now + 0.2 + idx * 0.07);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.8 + idx * 0.07);
+        osc.connect(g);
+        g.connect(ac.destination);
+        osc.start(now + 0.2 + idx * 0.07);
+        osc.stop(now + 0.9 + idx * 0.07);
+      });
+      if (noiseBuffer) {
+        const src = ac.createBufferSource();
+        src.buffer = noiseBuffer;
+        const filt = ac.createBiquadFilter();
+        filt.type = 'bandpass';
+        filt.frequency.value = 1300;
+        filt.Q.value = 0.7;
+        const g = ac.createGain();
+        g.gain.setValueAtTime(0.001, now + 0.18);
+        g.gain.linearRampToValueAtTime(0.11, now + 0.35);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 1.4);
+        src.connect(filt);
+        filt.connect(g);
+        g.connect(ac.destination);
+        src.start(now + 0.18);
+        src.stop(now + 1.45);
+      }
+    }
+  }
+
+  return {
+    ensureContext: ensureContext,
+    updateRolling: updateRolling,
+    playHit: playHit,
+    playKnock: playKnock,
+    playBoost: playBoost,
+    playSplash: playSplash,
+    playTick: playTick,
+    playCupAndCelebrate: playCupAndCelebrate
+  };
+})();
+
+/* --- 4. TEXTURES PBR PROCÉDURALES (GÉNÉRÉES EN MÉMOIRE) --- */
+const ProceduralTextures = (function () {
+  const cache = {};
+
+  function makeCanvas(w, h) {
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    return c;
+  }
+
+  function getTurfTextures() {
+    if (cache.turf) return cache.turf;
+    const size = 256;
+    const colC = makeCanvas(size, size);
+    const colCtx = colC.getContext('2d');
+    const bumpC = makeCanvas(size, size);
+    const bumpCtx = bumpC.getContext('2d');
+
+    // Bandes de tonte douces + micro-grain de gazon
+    for (let y = 0; y < size; y++) {
+      const stripe = Math.floor(y / 32) % 2 === 0 ? 1 : 0.92;
+      colCtx.fillStyle = stripe === 1 ? 'rgb(255,255,255)' : 'rgb(232,240,228)';
+      colCtx.fillRect(0, y, size, 1);
+    }
+    const img = colCtx.getImageData(0, 0, size, size);
+    const bImg = bumpCtx.createImageData(size, size);
+    for (let i = 0; i < img.data.length; i += 4) {
+      const n = (Math.random() - 0.5) * 26;
+      img.data[i] = Math.max(0, Math.min(255, img.data[i] + n));
+      img.data[i + 1] = Math.max(0, Math.min(255, img.data[i + 1] + n));
+      img.data[i + 2] = Math.max(0, Math.min(255, img.data[i + 2] + n));
+      const bVal = Math.max(0, Math.min(255, 128 + n * 2.5));
+      bImg.data[i] = bVal;
+      bImg.data[i + 1] = bVal;
+      bImg.data[i + 2] = bVal;
+      bImg.data[i + 3] = 255;
+    }
+    colCtx.putImageData(img, 0, 0);
+    bumpCtx.putImageData(bImg, 0, 0);
+
+    const map = new THREE.CanvasTexture(colC);
+    map.wrapS = map.wrapT = THREE.RepeatWrapping;
+    map.colorSpace = THREE.SRGBColorSpace;
+    map.repeat.set(8, 8);
+
+    const bump = new THREE.CanvasTexture(bumpC);
+    bump.wrapS = bump.wrapT = THREE.RepeatWrapping;
+    bump.repeat.set(14, 14);
+
+    cache.turf = { map: map, bumpMap: bump };
+    return cache.turf;
+  }
+
+  function getBallDimpleBump() {
+    if (cache.dimple) return cache.dimple;
+    const size = 256;
+    const c = makeCanvas(size, size);
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = 'rgb(210,210,210)';
+    ctx.fillRect(0, 0, size, size);
+    const cols = 16;
+    const rows = 10;
+    for (let r = 0; r < rows; r++) {
+      for (let col = 0; col < cols; col++) {
+        const cx = ((col + (r % 2) * 0.5) / cols) * size;
+        const cy = ((r + 0.5) / rows) * size;
+        const rad = size / (cols * 2.2);
+        const grad = ctx.createRadialGradient(cx, cy, 1, cx, cy, rad);
+        grad.addColorStop(0, 'rgb(60,60,60)');
+        grad.addColorStop(0.75, 'rgb(160,160,160)');
+        grad.addColorStop(1, 'rgb(210,210,210)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    cache.dimple = tex;
+    return tex;
+  }
+
+  function getWoodTexture() {
+    if (cache.wood) return cache.wood;
+    const c = makeCanvas(256, 256);
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#8b5732';
+    ctx.fillRect(0, 0, 256, 256);
+    for (let y = 0; y < 256; y++) {
+      const wave = Math.sin(y * 0.14) * 14 + (Math.random() - 0.5) * 10;
+      const r = Math.max(80, Math.min(180, 138 + wave));
+      const g = Math.max(45, Math.min(125, 84 + wave * 0.7));
+      const b = Math.max(25, Math.min(80, 48 + wave * 0.4));
+      ctx.fillStyle = 'rgb(' + (r | 0) + ',' + (g | 0) + ',' + (b | 0) + ')';
+      ctx.fillRect(0, y, 256, 1);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.repeat.set(2, 1);
+    cache.wood = tex;
+    return tex;
+  }
+
+  function getBoosterTexture() {
+    if (cache.booster) return cache.booster;
+    const c = makeCanvas(128, 256);
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#183d29';
+    ctx.fillRect(0, 0, 128, 256);
+    ctx.strokeStyle = '#6cf0a3';
+    ctx.lineWidth = 14;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    for (let y = 40; y <= 240; y += 72) {
+      ctx.beginPath();
+      ctx.moveTo(22, y + 26);
+      ctx.lineTo(64, y - 16);
+      ctx.lineTo(106, y + 26);
+      ctx.stroke();
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.colorSpace = THREE.SRGBColorSpace;
+    cache.booster = tex;
+    return tex;
+  }
+
+  function getWaterNormalTexture() {
+    if (cache.water) return cache.water;
+    const c = makeCanvas(256, 256);
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = 'rgb(128,128,255)';
+    ctx.fillRect(0, 0, 256, 256);
+    const img = ctx.getImageData(0, 0, 256, 256);
+    for (let y = 0; y < 256; y++) {
+      for (let x = 0; x < 256; x++) {
+        const idx = (y * 256 + x) * 4;
+        const nx = Math.sin(x * 0.12 + y * 0.08) * 28 + Math.cos(x * 0.25 - y * 0.18) * 14;
+        const ny = Math.cos(y * 0.12 - x * 0.07) * 28 + Math.sin(y * 0.22 + x * 0.15) * 14;
+        img.data[idx] = Math.max(0, Math.min(255, 128 + nx));
+        img.data[idx + 1] = Math.max(0, Math.min(255, 128 + ny));
+        img.data[idx + 2] = 240;
+        img.data[idx + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(6, 6);
+    cache.water = tex;
+    return tex;
+  }
+
+  return {
+    getTurfTextures: getTurfTextures,
+    getBallDimpleBump: getBallDimpleBump,
+    getWoodTexture: getWoodTexture,
+    getBoosterTexture: getBoosterTexture,
+    getWaterNormalTexture: getWaterNormalTexture
+  };
+})();
+
+/* --- 5. MOTEUR 3D THREE.JS, ÉCLAIRAGE & ENVIRONNEMENT PBR --- */
+let renderer, scene, camera, sunLight, envTexture;
+let courseGroup, ballMesh, ballGroup, shadowBlobMesh, windFlagMesh;
+let aimLine, aimDots = [], windRingsGroup;
+let trailMesh, trailPositions = [], trailMax = 36;
+let particlePool = [];
+let windmillPivot = null;
+let waterMeshes = [];
+let boosterMat = null;
+let engineReady = false;
+
+function makeVec3(x, y, z) {
+  if (typeof THREE !== 'undefined') return new THREE.Vector3(x || 0, y || 0, z || 0);
+  const v = {
+    x: x || 0, y: y || 0, z: z || 0,
+    set: function (nx, ny, nz) { v.x = nx; v.y = ny; v.z = nz; return v; },
+    copy: function (o) { v.x = o.x; v.y = o.y; v.z = o.z; return v; },
+    clone: function () { return makeVec3(v.x, v.y, v.z); },
+    length: function () { return Math.hypot(v.x, v.y, v.z); },
+    multiplyScalar: function (s) { v.x *= s; v.y *= s; v.z *= s; return v; },
+    addScaledVector: function (o, s) { v.x += o.x * s; v.y += o.y * s; v.z += o.z * s; return v; },
+    lerp: function (o, t) { v.x += (o.x - v.x) * t; v.y += (o.y - v.y) * t; v.z += (o.z - v.z) * t; return v; },
+    sub: function (o) { v.x -= o.x; v.y -= o.y; v.z -= o.z; return v; },
+    dot: function (o) { return v.x * o.x + v.y * o.y + v.z * o.z; },
+    normalize: function () { const l = v.length() || 1; return v.multiplyScalar(1 / l); },
+    distanceTo: function (o) { return Math.hypot(v.x - o.x, v.y - o.y, v.z - o.z); }
+  };
+  return v;
+}
+
+// Vecteurs temporaires réutilisés chaque frame (zéro allocation GC dans la boucle)
+const _tmpV1 = makeVec3();
+const _tmpV2 = makeVec3();
+const _tmpV3 = makeVec3();
+const _tmpV4 = makeVec3();
+
+// Caméra dynamique & secousses
+const CAM_STATE = {
+  yaw: 0,
+  pitch: 0.42,
+  dist: 8.5,
+  target: makeVec3(),
+  currentPos: makeVec3(0, 6, 14),
+  shake: 0,
+  baseFov: 48
+};
+
+function initThreeEngine() {
+  const canvas = document.getElementById('game-canvas');
+  if (!canvas || typeof THREE === 'undefined') return false;
+
+  try {
+    renderer = new THREE.WebGLRenderer({
+      canvas: canvas,
+      antialias: true,
+      powerPreference: 'high-performance'
+    });
+  } catch (e) {
+    renderer = null;
+    return false;
+  }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight, false);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.06;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+  scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2(0xdce8df, 0.0042);
+
+  camera = new THREE.PerspectiveCamera(48, window.innerWidth / Math.max(1, window.innerHeight), 0.1, 450);
+
+  // Baking PMREM procédural pour reflets PBR réalistes sans HDRI externe
+  try {
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const envScene = new THREE.Scene();
+    const envSkyGeo = new THREE.SphereGeometry(50, 24, 16);
+    const envSkyMat = new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      uniforms: {},
+      vertexShader: `varying vec3 vPos; void main(){ vPos = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: `
+        varying vec3 vPos;
+        void main() {
+          float h = normalize(vPos).y;
+          vec3 sky = mix(vec3(0.84, 0.90, 0.86), vec3(0.42, 0.67, 0.92), clamp(h * 1.4, 0.0, 1.0));
+          vec3 ground = vec3(0.24, 0.34, 0.22);
+          vec3 col = h >= 0.0 ? sky : mix(vec3(0.45, 0.52, 0.42), ground, clamp(-h * 3.0, 0.0, 1.0));
+          float sun = pow(max(dot(normalize(vPos), normalize(vec3(0.55, 0.68, 0.48))), 0.0), 48.0);
+          col += vec3(1.0, 0.94, 0.78) * sun * 2.2;
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `
+    });
+    envScene.add(new THREE.Mesh(envSkyGeo, envSkyMat));
+    envTexture = pmrem.fromScene(envScene, 0.04).texture;
+    scene.environment = envTexture;
+    pmrem.dispose();
+  } catch (e) {}
+
+  // Dôme de ciel atmosphérique visible
+  const skyDome = new THREE.Mesh(
+    new THREE.SphereGeometry(260, 32, 20),
+    new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      depthWrite: false,
+      uniforms: {},
+      vertexShader: `varying vec3 vW; void main(){ vW = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+      fragmentShader: `
+        varying vec3 vW;
+        void main() {
+          vec3 d = normalize(vW);
+          float h = clamp(d.y, -0.1, 1.0);
+          vec3 horizon = vec3(0.89, 0.92, 0.88);
+          vec3 zenith = vec3(0.36, 0.62, 0.88);
+          vec3 col = mix(horizon, zenith, pow(max(h, 0.0), 0.62));
+          float sunDot = max(dot(d, normalize(vec3(0.55, 0.65, 0.48))), 0.0);
+          col += vec3(1.0, 0.95, 0.82) * pow(sunDot, 22.0) * 0.45;
+          col += vec3(1.0, 0.98, 0.90) * pow(sunDot, 220.0) * 0.9;
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `
+    })
+  );
+  scene.add(skyDome);
+
+  // Éclairage dynamique (Soleil + GI Hémisphérique)
+  const hemiLight = new THREE.HemisphereLight(0xdff0ff, 0x45663b, 0.78);
+  scene.add(hemiLight);
+
+  sunLight = new THREE.DirectionalLight(0xfff5e0, 1.85);
+  sunLight.position.set(28, 38, 22);
+  sunLight.castShadow = true;
+  sunLight.shadow.mapSize.width = 2048;
+  sunLight.shadow.mapSize.height = 2048;
+  sunLight.shadow.camera.near = 2;
+  sunLight.shadow.camera.far = 140;
+  sunLight.shadow.bias = -0.0005;
+  scene.add(sunLight);
+  scene.add(sunLight.target);
+
+  courseGroup = new THREE.Group();
+  scene.add(courseGroup);
+
+  // Balle PBR haute qualité (alvéoles + vernis clearcoat)
+  ballGroup = new THREE.Group();
+  const ballGeo = new THREE.SphereGeometry(0.11, 28, 20);
+  const ballMat = new THREE.MeshPhysicalMaterial({
+    color: 0xffffff,
+    roughness: 0.22,
+    metalness: 0.02,
+    clearcoat: 0.92,
+    clearcoatRoughness: 0.12,
+    bumpMap: ProceduralTextures.getBallDimpleBump(),
+    bumpScale: 0.004
+  });
+  ballMesh = new THREE.Mesh(ballGeo, ballMat);
+  ballMesh.castShadow = true;
+  ballMesh.receiveShadow = true;
+  ballGroup.add(ballMesh);
+  scene.add(ballGroup);
+
+  // Ombre douce au sol sous la balle (aide à lire la hauteur en vol)
+  const blobGeo = new THREE.CircleGeometry(0.16, 20);
+  blobGeo.rotateX(-Math.PI / 2);
+  const blobMat = new THREE.MeshBasicMaterial({
+    color: 0x152218,
+    transparent: true,
+    opacity: 0.35,
+    depthWrite: false
+  });
+  shadowBlobMesh = new THREE.Mesh(blobGeo, blobMat);
+  scene.add(shadowBlobMesh);
+
+  // Ligne de visée & points de prédiction + anneaux de vent Golf Clash
+  initAimVisuals();
+  initTrailAndParticles();
+  updateCameraViewportFov();
+  return true;
+}
+
+function initAimVisuals() {
+  aimDots = [];
+  const dotGeo = new THREE.SphereGeometry(0.075, 10, 8);
+  for (let i = 0; i < 28; i++) {
+    const m = new THREE.Mesh(
+      dotGeo,
+      new THREE.MeshBasicMaterial({
+        color: 0xffffff,
+        transparent: true,
+        opacity: 0.9 - (i / 28) * 0.65
+      })
+    );
+    m.visible = false;
+    scene.add(m);
+    aimDots.push(m);
+  }
+
+  // Anneaux de vent concentriques (Wind Ring System)
+  windRingsGroup = new THREE.Group();
+  const ringColors = [0xffffff, 0x4cc9f0, 0xf9c74f, 0xf8961e, 0xe63946];
+  for (let r = 0; r < 5; r++) {
+    const inner = 0.25 + r * 0.55;
+    const outer = inner + 0.09;
+    const rg = new THREE.RingGeometry(inner, outer, 36);
+    rg.rotateX(-Math.PI / 2);
+    const rm = new THREE.MeshBasicMaterial({
+      color: ringColors[r],
+      transparent: true,
+      opacity: 0.82,
+      side: THREE.DoubleSide,
+      depthWrite: false
+    });
+    windRingsGroup.add(new THREE.Mesh(rg, rm));
+  }
+  const bull = new THREE.Mesh(
+    new THREE.CircleGeometry(0.18, 20).rotateX(-Math.PI / 2),
+    new THREE.MeshBasicMaterial({ color: 0x2e854d, transparent: true, opacity: 0.9, depthWrite: false })
+  );
+  windRingsGroup.add(bull);
+  windRingsGroup.visible = false;
+  scene.add(windRingsGroup);
+}
+
+function initTrailAndParticles() {
+  // Ruban aérodynamique (BallWindTrail)
+  const verts = new Float32Array(trailMax * 2 * 3);
+  const cols = new Float32Array(trailMax * 2 * 3);
+  const indices = [];
+  for (let i = 0; i < trailMax - 1; i++) {
+    const a = i * 2, b = i * 2 + 1, c = (i + 1) * 2, d = (i + 1) * 2 + 1;
+    indices.push(a, b, c, b, d, c);
+  }
+  const tGeo = new THREE.BufferGeometry();
+  tGeo.setAttribute('position', new THREE.BufferAttribute(verts, 3));
+  tGeo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+  tGeo.setIndex(indices);
+  const tMat = new THREE.MeshBasicMaterial({
+    vertexColors: true,
+    transparent: true,
+    opacity: 0.55,
+    side: THREE.DoubleSide,
+    depthWrite: false
+  });
+  trailMesh = new THREE.Mesh(tGeo, tMat);
+  trailMesh.frustumCulled = false;
+  scene.add(trailMesh);
+
+  // Pool d'objets pour particules (divots, sable, eau, confettis)
+  const pGeo = new THREE.BoxGeometry(0.08, 0.08, 0.08);
+  for (let i = 0; i < 90; i++) {
+    const pm = new THREE.Mesh(
+      pGeo,
+      new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6 })
+    );
+    pm.visible = false;
+    scene.add(pm);
+    particlePool.push({
+      mesh: pm,
+      active: false,
+      vx: 0, vy: 0, vz: 0,
+      life: 0, maxLife: 1
+    });
+  }
+}
+
+function spawnParticles(x, y, z, colorHex, count, speedScale, upward) {
+  let spawned = 0;
+  for (let i = 0; i < particlePool.length && spawned < count; i++) {
+    const p = particlePool[i];
+    if (p.active) continue;
+    p.active = true;
+    p.life = 0;
+    p.maxLife = 0.5 + Math.random() * 0.55;
+    p.mesh.visible = true;
+    p.mesh.position.set(x, y, z);
+    p.mesh.scale.setScalar(0.7 + Math.random() * 0.8);
+    p.mesh.material.color.setHex(colorHex);
+    const a = Math.random() * Math.PI * 2;
+    const sp = (0.35 + Math.random() * 0.75) * speedScale;
+    p.vx = Math.cos(a) * sp;
+    p.vz = Math.sin(a) * sp;
+    p.vy = upward * (0.6 + Math.random() * 0.7);
+    spawned++;
+  }
+}
+
+function updateParticles(dt) {
+  for (let i = 0; i < particlePool.length; i++) {
+    const p = particlePool[i];
+    if (!p.active) continue;
+    p.life += dt;
+    if (p.life >= p.maxLife) {
+      p.active = false;
+      p.mesh.visible = false;
+      continue;
+    }
+    p.vy -= 9.81 * dt;
+    p.mesh.position.x += p.vx * dt;
+    p.mesh.position.y += p.vy * dt;
+    p.mesh.position.z += p.vz * dt;
+    p.mesh.rotation.x += dt * 6;
+    p.mesh.rotation.z += dt * 5;
+    const s = Math.max(0.01, 1 - p.life / p.maxLife);
+    p.mesh.scale.setScalar(s);
+  }
+}
+
+function clearTrail() {
+  trailPositions.length = 0;
+  if (trailMesh) trailMesh.visible = false;
+}
+
+function updateTrail(pos, speed) {
+  if (!trailMesh) return;
+  if (speed > 2.2) {
+    let pt;
+    if (trailPositions.length >= trailMax) {
+      pt = trailPositions.pop();
+      pt.copy(pos);
+    } else {
+      pt = makeVec3(pos.x, pos.y, pos.z);
+    }
+    trailPositions.unshift(pt);
+  } else if (trailPositions.length > 0) {
+    trailPositions.pop();
+  }
+  if (trailPositions.length < 2) {
+    trailMesh.visible = false;
+    return;
+  }
+  trailMesh.visible = true;
+  const posAttr = trailMesh.geometry.getAttribute('position');
+  const colAttr = trailMesh.geometry.getAttribute('color');
+  _tmpV1.set(1, 0, 0);
+  if (camera) {
+    _tmpV1.setFromMatrixColumn(camera.matrixWorld, 0).normalize();
+  }
+  for (let i = 0; i < trailMax; i++) {
+    const pt = trailPositions[Math.min(i, trailPositions.length - 1)];
+    const t = 1 - i / trailMax;
+    const w = 0.08 * t;
+    posAttr.setXYZ(i * 2, pt.x - _tmpV1.x * w, pt.y - _tmpV1.y * w, pt.z - _tmpV1.z * w);
+    posAttr.setXYZ(i * 2 + 1, pt.x + _tmpV1.x * w, pt.y + _tmpV1.y * w, pt.z + _tmpV1.z * w);
+    colAttr.setXYZ(i * 2, 0.92 * t, 0.98 * t, 0.95 * t);
+    colAttr.setXYZ(i * 2 + 1, 0.92 * t, 0.98 * t, 0.95 * t);
+  }
+  posAttr.needsUpdate = true;
+  colAttr.needsUpdate = true;
+}
+
+function updateCameraViewportFov() {
+  if (!camera || !renderer) return;
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  const aspect = w / Math.max(1, h);
+  camera.aspect = aspect;
+  // ViewportFov : élargit le FOV vertical en portrait mobile pour garder le parcours lisible
+  const baseFov = aspect < 0.85 ? 60 : (aspect < 1.1 ? 54 : 46);
+  CAM_STATE.baseFov = baseFov;
+  camera.fov = baseFov;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h, false);
+}
+
+/* --- 6. CONSTRUCTION GÉOMÉTRIQUE DES PARCOURS --- */
+function clearGroup(grp) {
+  if (!grp || !grp.children) return;
+  while (grp.children.length > 0) {
+    const child = grp.children[0];
+    grp.remove(child);
+    if (child.geometry) child.geometry.dispose();
+  }
+}
+
+function getCurrentHole() {
+  return COURSES[APP_STATE.mode][APP_STATE.holeIndex];
+}
+
+// Fonction d'échantillonnage analytique du terrain (Golf Officiel & Mini-Golf)
+function sampleOfficialTerrain(hole, x, z) {
+  // Distance aux capsules de fairway et au green
+  let minFairwayDist = 999;
+  for (let i = 0; i < hole.fairwayCapsules.length; i++) {
+    const c = hole.fairwayCapsules[i];
+    const dx = c.x1 - c.x0, dz = c.z1 - c.z0;
+    const lenSq = dx * dx + dz * dz;
+    let t = 0;
+    if (lenSq > 0.001) {
+      t = Math.max(0, Math.min(1, ((x - c.x0) * dx + (z - c.z0) * dz) / lenSq));
+    }
+    const px = c.x0 + dx * t, pz = c.z0 + dz * t;
+    const d = Math.hypot(x - px, z - pz) - c.r;
+    if (d < minFairwayDist) minFairwayDist = d;
+  }
+
+  const gc = hole.greenCenter;
+  const gDistNorm = Math.hypot((x - gc.x) / gc.rx, (z - gc.z) / gc.rz);
+
+  let surface = 'rough';
+  if (gDistNorm <= 1.0) surface = 'green';
+  else if (minFairwayDist <= 0) surface = 'fairway';
+
+  // Bunkers & Plans d'eau
+  let bunkerDepth = 0;
+  for (let i = 0; i < hole.bunkers.length; i++) {
+    const b = hole.bunkers[i];
+    const dn = Math.hypot((x - b.x) / b.rx, (z - b.z) / b.rz);
+    if (dn < 1.0) {
+      surface = 'bunker';
+      bunkerDepth = Math.max(bunkerDepth, (1 - dn * dn) * 0.65);
+    }
+  }
+
+  let pondDepth = 0;
+  for (let i = 0; i < hole.ponds.length; i++) {
+    const p = hole.ponds[i];
+    const dn = Math.hypot((x - p.x) / p.rx, (z - p.z) / p.rz);
+    if (dn < 1.05) {
+      pondDepth = Math.max(pondDepth, (1 - Math.min(1, dn)) * 1.4);
+      if (dn < 0.96) surface = 'water';
+    }
+  }
+
+  // Élévation de base & pentes réalistes de green
+  let y = 0.65;
+  if (hole.slopeProfile === 'ridge_pins') {
+    y += Math.max(0, (z - 15) * 0.055);
+    y += Math.sin(x * 0.09) * 0.35 + Math.cos(z * 0.07) * 0.25;
+    if (gDistNorm < 1.3) {
+      const gw = 1 - Math.min(1, gDistNorm / 1.3);
+      y += ((x - gc.x) * 0.036 + (z - gc.z) * 0.025) * gw;
+    }
+  } else if (hole.slopeProfile === 'tier_dunes') {
+    y += Math.sin(x * 0.06 + z * 0.05) * 0.65 + (x * 0.018);
+    if (gDistNorm < 1.3) {
+      const gw = 1 - Math.min(1, gDistNorm / 1.3);
+      y += Math.tanh((z - gc.z) * 0.28) * 0.38 * gw;
+    }
+  } else if (hole.slopeProfile === 'fast_crown') {
+    y += Math.max(0, (z - 25) * 0.095);
+    y += Math.sin(x * 0.07) * 0.4;
+    if (gDistNorm < 1.3) {
+      const gw = 1 - Math.min(1, gDistNorm / 1.3);
+      y += ((z - gc.z) * 0.042 - Math.abs(x - gc.x) * 0.015) * gw;
+    }
+  }
+
+  // Bords relevés hors du terrain pour garder la lisibilité visuelle
+  const edge = Math.max(Math.abs(x) / 56, Math.abs(z) / 86);
+  if (edge > 0.85) {
+    y += Math.pow((edge - 0.85) * 6, 2) * 1.1;
+  }
+
+  y -= bunkerDepth;
+  y -= pondDepth;
+  if (surface === 'water' && y > hole.waterY) {
+    y = hole.waterY - 0.35;
+  }
+
+  return { y: y, surface: surface };
+}
+
+function getTerrainNormal(hole, x, z) {
+  const eps = 0.12;
+  const hL = sampleOfficialTerrain(hole, x - eps, z).y;
+  const hR = sampleOfficialTerrain(hole, x + eps, z).y;
+  const hD = sampleOfficialTerrain(hole, x, z - eps).y;
+  const hU = sampleOfficialTerrain(hole, x, z + eps).y;
+  return _tmpV1.set(hL - hR, 2 * eps, hD - hU).normalize();
+}
+
+// Échantillonnage pour Mini-Golf modulaire (segments de piste + rampes)
+function sampleMiniGolfSurface(hole, x, z, currentY) {
+  let best = null;
+  for (let i = 0; i < hole.segments.length; i++) {
+    const s = hole.segments[i];
+    const halfW = s.w * 0.5;
+    const halfL = s.l * 0.5;
+    if (x >= s.cx - halfW && x <= s.cx + halfW && z >= s.cz - halfL && z <= s.cz + halfL) {
+      let y, nx = 0, ny = 1, nz = 0;
+      if (s.slopeX) {
+        const t = (x - (s.cx - halfW)) / s.w;
+        y = s.y0 + (s.y1 - s.y0) * t;
+        const slope = (s.y1 - s.y0) / s.w;
+        const inv = 1 / Math.sqrt(slope * slope + 1);
+        nx = -slope * inv;
+        ny = inv;
+      } else {
+        // y0 au sud (+z), y1 au nord (-z)
+        const t = ((s.cz + halfL) - z) / s.l;
+        y = s.y0 + (s.y1 - s.y0) * t;
+        const slope = (s.y1 - s.y0) / s.l;
+        const inv = 1 / Math.sqrt(slope * slope + 1);
+        nz = slope * inv;
+        ny = inv;
+      }
+      if (!best || Math.abs(y - currentY) < Math.abs(best.y - currentY)) {
+        best = { y: y, nx: nx, ny: ny, nz: nz, seg: s, surface: s.bridge ? 'wood' : 'green' };
+      }
+    }
+  }
+  return best;
+}
+
+function buildHoleScene(hole) {
+  if (!courseGroup || !engineReady || typeof THREE === 'undefined') return;
+  clearGroup(courseGroup);
+  waterMeshes = [];
+  windmillPivot = null;
+  boosterMat = null;
+  windFlagMesh = null;
+
+  const turf = ProceduralTextures.getTurfTextures();
+  const woodTex = ProceduralTextures.getWoodTexture();
+  const waterNorm = ProceduralTextures.getWaterNormalTexture();
+
+  if (APP_STATE.mode === 'minigolf') {
+    buildMiniGolfCourse(hole, turf, woodTex, waterNorm);
+  } else {
+    buildOfficialGolfCourse(hole, turf, waterNorm);
+  }
+
+  // Drapeau & gobelet sur le green
+  const cupPos = getCupWorldPos(hole);
+  buildCupAndFlag(cupPos, hole.wind);
+
+  // Mise à jour de la cible de lumière solaire autour du parcours
+  if (sunLight) {
+    sunLight.position.set(cupPos.x + 28, 38, cupPos.z + 24);
+    sunLight.target.position.set(cupPos.x * 0.5, 0, cupPos.z * 0.3);
+    const span = APP_STATE.mode === 'minigolf' ? 28 : 88;
+    sunLight.shadow.camera.left = -span;
+    sunLight.shadow.camera.right = span;
+    sunLight.shadow.camera.top = span;
+    sunLight.shadow.camera.bottom = -span;
+    sunLight.shadow.camera.updateProjectionMatrix();
+  }
+}
+
+function getCupWorldPos(hole) {
+  if (APP_STATE.mode === 'minigolf') {
+    const s = sampleMiniGolfSurface(hole, hole.cup.x, hole.cup.z, 5);
+    return makeVec3(hole.cup.x, s ? s.y : hole.cup.y, hole.cup.z);
+  }
+  const s = sampleOfficialTerrain(hole, hole.cup.x, hole.cup.z);
+  return makeVec3(hole.cup.x, s.y, hole.cup.z);
+}
+
+function getTeeWorldPos(hole) {
+  if (APP_STATE.mode === 'minigolf') {
+    const s = sampleMiniGolfSurface(hole, hole.tee.x, hole.tee.z, 5);
+    return makeVec3(hole.tee.x, s ? s.y : hole.tee.y, hole.tee.z);
+  }
+  const s = sampleOfficialTerrain(hole, hole.tee.x, hole.tee.z);
+  return makeVec3(hole.tee.x, s.y, hole.tee.z);
+}
+
+function buildCupAndFlag(cupPos, wind) {
+  // Trou sombre encastré + collerette blanche
+  const rim = new THREE.Mesh(
+    new THREE.RingGeometry(0.14, 0.19, 28).rotateX(-Math.PI / 2),
+    new THREE.MeshStandardMaterial({ color: 0xfaf6ef, roughness: 0.4 })
+  );
+  rim.position.set(cupPos.x, cupPos.y + 0.012, cupPos.z);
+  courseGroup.add(rim);
+
+  const holeVoid = new THREE.Mesh(
+    new THREE.CircleGeometry(0.145, 24).rotateX(-Math.PI / 2),
+    new THREE.MeshBasicMaterial({ color: 0x0d120e })
+  );
+  holeVoid.position.set(cupPos.x, cupPos.y + 0.011, cupPos.z);
+  courseGroup.add(holeVoid);
+
+  // Mât métallique PBR
+  const poleH = APP_STATE.mode === 'minigolf' ? 2.1 : 3.2;
+  const pole = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.025, 0.025, poleH, 12),
+    new THREE.MeshStandardMaterial({ color: 0xeae6dc, metalness: 0.72, roughness: 0.25 })
+  );
+  pole.position.set(cupPos.x, cupPos.y + poleH * 0.5, cupPos.z);
+  pole.castShadow = true;
+  courseGroup.add(pole);
+
+  // Fanion animé
+  const flagGeo = new THREE.PlaneGeometry(0.75, 0.44, 8, 2);
+  flagGeo.translate(0.375, 0, 0);
+  const flagMat = new THREE.MeshStandardMaterial({
+    color: APP_STATE.mode === 'minigolf' ? 0xd8572a : 0x366948,
+    roughness: 0.65,
+    side: THREE.DoubleSide
+  });
+  windFlagMesh = new THREE.Mesh(flagGeo, flagMat);
+  windFlagMesh.position.set(cupPos.x, cupPos.y + poleH - 0.26, cupPos.z);
+  windFlagMesh.castShadow = true;
+  if (wind && (wind.x !== 0 || wind.z !== 0)) {
+    windFlagMesh.rotation.y = Math.atan2(-wind.z, wind.x);
+  }
+  courseGroup.add(windFlagMesh);
+}
+
+function buildMiniGolfCourse(hole, turf, woodTex, waterNorm) {
+  // Base prairie / île / eau autour de la piste
+  const waterMat = new THREE.MeshPhysicalMaterial({
+    color: 0x2c8291,
+    roughness: 0.12,
+    metalness: 0.05,
+    clearcoat: 0.85,
+    normalMap: waterNorm,
+    normalScale: new THREE.Vector2(0.35, 0.35),
+    transparent: true,
+    opacity: 0.88
+  });
+  const waterPlane = new THREE.Mesh(new THREE.PlaneGeometry(140, 140).rotateX(-Math.PI / 2), waterMat);
+  waterPlane.position.y = hole.waterY;
+  waterPlane.receiveShadow = true;
+  courseGroup.add(waterPlane);
+  waterMeshes.push(waterPlane);
+
+  if (hole.sceneryType !== 'lagoon') {
+    const meadow = new THREE.Mesh(
+      new THREE.CylinderGeometry(36, 40, 1.4, 36),
+      new THREE.MeshStandardMaterial({ color: 0x5c8549, map: turf.map, bumpMap: turf.bumpMap, bumpScale: 0.02, roughness: 0.88 })
+    );
+    meadow.position.set(2, -0.82, 0);
+    meadow.receiveShadow = true;
+    courseGroup.add(meadow);
+
+    if (hole.sceneryType === 'creek') {
+      // Tranchée de ruisseau creusée sous le pont
+      const creekWater = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.2, 42), waterMat);
+      creekWater.position.set(3.7, -0.35, 0);
+      courseGroup.add(creekWater);
+      waterMeshes.push(creekWater);
+    }
+  }
+
+  const greenMat = new THREE.MeshStandardMaterial({
+    color: 0x3b8c52,
+    map: turf.map,
+    bumpMap: turf.bumpMap,
+    bumpScale: 0.018,
+    roughness: 0.72
+  });
+  const bridgeMat = new THREE.MeshStandardMaterial({
+    color: 0xc2a37a,
+    map: woodTex,
+    roughness: 0.65
+  });
+  const railMat = new THREE.MeshStandardMaterial({
+    color: 0x8f5822,
+    map: woodTex,
+    roughness: 0.52
+  });
+  const baseWallMat = new THREE.MeshStandardMaterial({ color: 0x6f746d, roughness: 0.85 });
+
+  // Segments de piste avec soubassement + surface inclinée + rails
+  for (let i = 0; i < hole.segments.length; i++) {
+    const s = hole.segments[i];
+    const geo = new THREE.BoxGeometry(s.w, 0.3, s.l, 8, 1, 8);
+    const pos = geo.attributes.position;
+    for (let v = 0; v < pos.count; v++) {
+      const vx = pos.getX(v);
+      const vz = pos.getZ(v);
+      const vy = pos.getY(v);
+      let topY;
+      if (s.slopeX) {
+        const t = (vx + s.w * 0.5) / s.w;
+        topY = s.y0 + (s.y1 - s.y0) * t;
+      } else {
+        const t = (s.l * 0.5 - vz) / s.l;
+        topY = s.y0 + (s.y1 - s.y0) * t;
+      }
+      pos.setY(v, vy > 0 ? topY : topY - 0.55);
+    }
+    geo.computeVertexNormals();
+    const deck = new THREE.Mesh(geo, s.bridge ? bridgeMat : greenMat);
+    deck.position.set(s.cx, 0, s.cz);
+    deck.receiveShadow = true;
+    deck.castShadow = true;
+    courseGroup.add(deck);
+
+    // Piliers pour les ponts / îles flottantes
+    if (s.bridge || hole.sceneryType === 'lagoon') {
+      const pillar = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.45, 0.65, 2.2, 10),
+        baseWallMat
+      );
+      pillar.position.set(s.cx, s.y0 - 1.3, s.cz);
+      pillar.castShadow = true;
+      courseGroup.add(pillar);
+    }
+
+    // Rails latéraux boisés suivant la pente
+    const rh = 0.24, rt = 0.16;
+    if (s.walls.left) addSlopedRail(s, 'left', rh, rt, railMat);
+    if (s.walls.right) addSlopedRail(s, 'right', rh, rt, railMat);
+    if (s.walls.back) addSlopedRail(s, 'back', rh, rt, railMat);
+    if (s.walls.front) addSlopedRail(s, 'front', rh, rt, railMat);
+  }
+
+  // Bumpers cylindriques
+  for (let i = 0; i < hole.bumpers.length; i++) {
+    const b = hole.bumpers[i];
+    const seg = sampleMiniGolfSurface(hole, b.x, b.z, 1);
+    const by = seg ? seg.y : 0.5;
+    const isBouncy = b.kind === 'bouncy';
+    const bMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(b.r, b.r * 1.05, 0.34, 20),
+      new THREE.MeshStandardMaterial({
+        color: isBouncy ? 0xd95d39 : 0x878b83,
+        roughness: isBouncy ? 0.3 : 0.85,
+        metalness: isBouncy ? 0.2 : 0.05
+      })
+    );
+    bMesh.position.set(b.x, by + 0.17, b.z);
+    bMesh.castShadow = true;
+    bMesh.receiveShadow = true;
+    courseGroup.add(bMesh);
+  }
+
+  // Turbo Boosters lumineux
+  if (hole.boosters.length > 0) {
+    const bTex = ProceduralTextures.getBoosterTexture();
+    boosterMat = new THREE.MeshStandardMaterial({
+      map: bTex,
+      emissive: 0x249e58,
+      emissiveMap: bTex,
+      emissiveIntensity: 0.75,
+      roughness: 0.35
+    });
+    for (let i = 0; i < hole.boosters.length; i++) {
+      const bo = hole.boosters[i];
+      const seg = sampleMiniGolfSurface(hole, bo.x, bo.z, 1);
+      const y = seg ? seg.y : 0.46;
+      const pad = new THREE.Mesh(new THREE.PlaneGeometry(bo.w, bo.l).rotateX(-Math.PI / 2), boosterMat);
+      pad.position.set(bo.x, y + 0.018, bo.z);
+      courseGroup.add(pad);
+    }
+  }
+
+  // Moulin à vent cinématique (4 pales)
+  if (hole.windmill) {
+    const wm = hole.windmill;
+    const group = new THREE.Group();
+    group.position.set(wm.x, wm.y, wm.z);
+
+    // Tour du moulin (arche laissant passer la balle au centre)
+    const towerMat = new THREE.MeshStandardMaterial({ color: 0xe8d9c0, roughness: 0.78 });
+    const roofMat = new THREE.MeshStandardMaterial({ color: 0xb83230, roughness: 0.55 });
+    const pillarL = new THREE.Mesh(new THREE.BoxGeometry(0.55, 2.4, 0.8), towerMat);
+    pillarL.position.set(-1.35, 1.2, 0);
+    pillarL.castShadow = true;
+    group.add(pillarL);
+    const pillarR = pillarL.clone();
+    pillarR.position.x = 1.35;
+    group.add(pillarR);
+
+    const topBody = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.45, 2.0, 8), towerMat);
+    topBody.position.set(0, 3.1, 0);
+    topBody.castShadow = true;
+    group.add(topBody);
+
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(1.35, 1.35, 8), roofMat);
+    roof.position.set(0, 4.75, 0);
+    roof.castShadow = true;
+    group.add(roof);
+
+    windmillPivot = new THREE.Group();
+    windmillPivot.position.set(0, 1.55, 0.55);
+    const bladeMat = new THREE.MeshStandardMaterial({ color: 0xf4efe6, roughness: 0.45 });
+    const frameMat = new THREE.MeshStandardMaterial({ color: 0x8f5822, roughness: 0.55 });
+    for (let k = 0; k < 4; k++) {
+      const arm = new THREE.Group();
+      arm.rotation.z = (k * Math.PI) / 2;
+      const spar = new THREE.Mesh(new THREE.BoxGeometry(0.11, wm.bladeRadius, 0.08), frameMat);
+      spar.position.y = wm.bladeRadius * 0.5;
+      spar.castShadow = true;
+      arm.add(spar);
+      const sail = new THREE.Mesh(new THREE.BoxGeometry(0.36, wm.bladeRadius * 0.72, 0.03), bladeMat);
+      sail.position.set(0.14, wm.bladeRadius * 0.58, 0.02);
+      sail.castShadow = true;
+      arm.add(sail);
+      windmillPivot.add(arm);
+    }
+    group.add(windmillPivot);
+    courseGroup.add(group);
+  }
+
+  // Arbres & rochers décoratifs autour du mini-golf
+  addStylizedScenery(hole, 18, 22, false);
+}
+
+function addSlopedRail(s, side, rh, rt, mat) {
+  let geo;
+  if (side === 'left' || side === 'right') {
+    geo = new THREE.BoxGeometry(rt, rh, s.l);
+    const pos = geo.attributes.position;
+    for (let v = 0; v < pos.count; v++) {
+      const vz = pos.getZ(v);
+      const t = (s.l * 0.5 - vz) / s.l;
+      const base = s.slopeX ? (side === 'left' ? s.y0 : s.y1) : s.y0 + (s.y1 - s.y0) * t;
+      pos.setY(v, pos.getY(v) > 0 ? base + rh : base - 0.15);
+    }
+    geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(s.cx + (side === 'left' ? -s.w * 0.5 - rt * 0.5 : s.w * 0.5 + rt * 0.5), 0, s.cz);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    courseGroup.add(m);
+  } else {
+    geo = new THREE.BoxGeometry(s.w + rt * 2, rh, rt);
+    const base = side === 'back' ? s.y0 : s.y1;
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(s.cx, base + rh * 0.45, s.cz + (side === 'back' ? s.l * 0.5 + rt * 0.5 : -s.l * 0.5 - rt * 0.5));
+    m.castShadow = true;
+    m.receiveShadow = true;
+    courseGroup.add(m);
+  }
+}
+
+function buildOfficialGolfCourse(hole, turf, waterNorm) {
+  // Maillage terrain haute résolution avec vertex-colors PBR (Fairway, Green, Rough, Bunker)
+  const width = 120, depth = 175;
+  const segX = 110, segZ = 140;
+  const geo = new THREE.PlaneGeometry(width, depth, segX, segZ);
+  geo.rotateX(-Math.PI / 2);
+
+  const pos = geo.attributes.position;
+  const colors = new Float32Array(pos.count * 3);
+  const cRough = new THREE.Color(0x3a6434);
+  const cFairway = new THREE.Color(0x4b8f48);
+  const cGreen = new THREE.Color(0x5eb358);
+  const cBunker = new THREE.Color(0xe5d3a3);
+  const cWaterBed = new THREE.Color(0x284b4e);
+
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const z = pos.getZ(i);
+    const sample = sampleOfficialTerrain(hole, x, z);
+    pos.setY(i, sample.y);
+    let c = cRough;
+    if (sample.surface === 'fairway') c = cFairway;
+    else if (sample.surface === 'green') c = cGreen;
+    else if (sample.surface === 'bunker') c = cBunker;
+    else if (sample.surface === 'water') c = cWaterBed;
+    colors[i * 3] = c.r;
+    colors[i * 3 + 1] = c.g;
+    colors[i * 3 + 2] = c.b;
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  geo.computeVertexNormals();
+
+  const terrainMat = new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    map: turf.map,
+    bumpMap: turf.bumpMap,
+    bumpScale: 0.03,
+    roughness: 0.82,
+    metalness: 0.02
+  });
+  const terrainMesh = new THREE.Mesh(geo, terrainMat);
+  terrainMesh.receiveShadow = true;
+  courseGroup.add(terrainMesh);
+
+  // Plans d'eau dynamiques
+  const waterMat = new THREE.MeshPhysicalMaterial({
+    color: 0x267988,
+    roughness: 0.09,
+    metalness: 0.08,
+    clearcoat: 0.9,
+    normalMap: waterNorm,
+    normalScale: new THREE.Vector2(0.4, 0.4),
+    transparent: true,
+    opacity: 0.86
+  });
+  for (let i = 0; i < hole.ponds.length; i++) {
+    const p = hole.ponds[i];
+    const wGeo = new THREE.CircleGeometry(1, 32).rotateX(-Math.PI / 2);
+    wGeo.scale(p.rx * 1.05, 1, p.rz * 1.05);
+    const wMesh = new THREE.Mesh(wGeo, waterMat);
+    wMesh.position.set(p.x, hole.waterY, p.z);
+    wMesh.receiveShadow = true;
+    courseGroup.add(wMesh);
+    waterMeshes.push(wMesh);
+  }
+
+  // Marqueurs de départ (Tee markers)
+  const teePos = getTeeWorldPos(hole);
+  const markerMat = new THREE.MeshStandardMaterial({ color: 0xfaf6ef, roughness: 0.3 });
+  [-1.6, 1.6].forEach(function (ox) {
+    const tm = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10), markerMat);
+    tm.position.set(teePos.x + ox, teePos.y + 0.14, teePos.z);
+    tm.castShadow = true;
+    courseGroup.add(tm);
+  });
+
+  addStylizedScenery(hole, 45, 72, true);
+}
+
+function addStylizedScenery(hole, minR, maxR, isOfficial) {
+  const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5e432d, roughness: 0.9 });
+  const leafMat1 = new THREE.MeshStandardMaterial({ color: 0x2d5a36, roughness: 0.78 });
+  const leafMat2 = new THREE.MeshStandardMaterial({ color: 0x3b6e42, roughness: 0.76 });
+  const rockMat = new THREE.MeshStandardMaterial({ color: 0x7c807a, roughness: 0.88 });
+
+  const treeCount = isOfficial ? 42 : 18;
+  for (let i = 0; i < treeCount; i++) {
+    const angle = (i / treeCount) * Math.PI * 2 + (i % 3) * 0.18;
+    const rad = minR + ((i * 37) % 100) / 100 * (maxR - minR);
+    let tx = Math.cos(angle) * rad;
+    let tz = Math.sin(angle) * (isOfficial ? rad * 1.35 : rad);
+
+    if (isOfficial) {
+      const s = sampleOfficialTerrain(hole, tx, tz);
+      if (s.surface !== 'rough') continue;
+      var ty = s.y;
+    } else {
+      if (hole.sceneryType === 'lagoon') continue;
+      if (Math.abs(tx) < 7 && Math.abs(tz) < 15) continue;
+      var ty = -0.15;
+    }
+
+    const scale = isOfficial ? 1.3 + (i % 4) * 0.35 : 0.9 + (i % 3) * 0.25;
+    const tree = new THREE.Group();
+    tree.position.set(tx, ty, tz);
+
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18 * scale, 0.28 * scale, 1.8 * scale, 7), trunkMat);
+    trunk.position.y = 0.9 * scale;
+    trunk.castShadow = true;
+    tree.add(trunk);
+
+    const c1 = new THREE.Mesh(new THREE.ConeGeometry(1.15 * scale, 2.2 * scale, 8), i % 2 === 0 ? leafMat1 : leafMat2);
+    c1.position.y = 2.3 * scale;
+    c1.castShadow = true;
+    tree.add(c1);
+
+    const c2 = new THREE.Mesh(new THREE.ConeGeometry(0.85 * scale, 1.8 * scale, 8), leafMat2);
+    c2.position.y = 3.4 * scale;
+    c2.castShadow = true;
+    tree.add(c2);
+
+    courseGroup.add(tree);
+  }
+
+  // Rochers décoratifs
+  for (let r = 0; r < 14; r++) {
+    const a = r * 0.47;
+    const dist = (isOfficial ? 24 : 11) + (r % 5) * 3.5;
+    const rx = Math.cos(a) * dist;
+    const rz = Math.sin(a) * dist;
+    if (isOfficial) {
+      const s = sampleOfficialTerrain(hole, rx, rz);
+      if (s.surface !== 'rough') continue;
+      var ry = s.y;
+    } else {
+      if (hole.sceneryType === 'lagoon') continue;
+      if (Math.abs(rx) < 6 && Math.abs(rz) < 13) continue;
+      var ry = -0.12;
+    }
+    const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.45 + (r % 3) * 0.25, 0), rockMat);
+    rock.position.set(rx, ry + 0.15, rz);
+    rock.rotation.set(r, r * 0.5, 0);
+    rock.castShadow = true;
+    courseGroup.add(rock);
+  }
+}
+
+/* --- 7. MOTEUR PHYSIQUE 480 HZ (MAGNUS + STIMPMETER + COLLISIONS) --- */
+const BALL = {
+  pos: makeVec3(),
+  vel: makeVec3(),
+  spin: makeVec3(), // rad/s (x: backspin/topspin pitch, y: side-spin yaw)
+  lastSafePos: makeVec3(),
+  radius: 0.11,
+  grounded: true,
+  surface: 'green',
+  moving: false,
+  stillTimer: 0,
+  windmillTime: 0
+};
+
+// Constantes aérodynamiques & Stimpmeter (Burglund/Street + Weber USGA)
+const GRAVITY = 9.81;
+const AIR_DRAG_K = 0.0115;   // (0.5 * Cd * rho * A) / m pour balle alvéolée
+const MAGNUS_K = 0.00225;    // S / m coefficient Magnus normalisé
+
+function stepPhysicsSubstep(hole, dt) {
+  BALL.windmillTime += dt;
+  const p = BALL.pos;
+  const v = BALL.vel;
+
+  // 1. Forces aérodynamiques en vol (Traînée + Effet Magnus + Vent)
+  if (!BALL.grounded) {
+    const wx = hole.wind ? hole.wind.x : 0;
+    const wz = hole.wind ? hole.wind.z : 0;
+    const rvx = v.x - wx;
+    const rvy = v.y;
+    const rvz = v.z - wz;
+    const relSpeed = Math.sqrt(rvx * rvx + rvy * rvy + rvz * rvz);
+
+    // Traînée quadratique
+    if (relSpeed > 0.001) {
+      const dragAcc = AIR_DRAG_K * relSpeed;
+      v.x -= dragAcc * rvx * dt;
+      v.y -= dragAcc * rvy * dt;
+      v.z -= dragAcc * rvz * dt;
+    }
+
+    // Force de Magnus : F_M / m = MAGNUS_K * (omega × v_rel)
+    // Conversion repère local du spin vers le monde
+    const mx = BALL.spin.y * rvz - BALL.spin.z * rvy;
+    const my = BALL.spin.z * rvx - BALL.spin.x * rvz;
+    const mz = BALL.spin.x * rvy - BALL.spin.y * rvx;
+    v.x += MAGNUS_K * mx * dt;
+    v.y += MAGNUS_K * my * dt;
+    v.z += MAGNUS_K * mz * dt;
+
+    // Amortissement lent du spin en vol
+    BALL.spin.multiplyScalar(1 - 0.14 * dt);
+    v.y -= GRAVITY * dt;
+  }
+
+  // Intégration de position
+  p.x += v.x * dt;
+  p.y += v.y * dt;
+  p.z += v.z * dt;
+
+  // 2. Collision avec le sol & friction Stimpmeter
+  if (APP_STATE.mode === 'minigolf') {
+    resolveMiniGolfPhysics(hole, dt);
+  } else {
+    resolveOfficialPhysics(hole, dt);
+  }
+
+  // 3. Vérification de capture dans le gobelet
+  const cupPos = getCupWorldPos(hole);
+  const dxCup = p.x - cupPos.x;
+  const dzCup = p.z - cupPos.z;
+  const distCupXZ = Math.sqrt(dxCup * dxCup + dzCup * dzCup);
+  const speedXZ = Math.sqrt(v.x * v.x + v.z * v.z);
+  const dyCup = Math.abs(p.y - (cupPos.y + BALL.radius));
+
+  const captureRadius = APP_STATE.mode === 'minigolf' ? 0.18 : 0.28;
+  const maxCaptureSpeed = APP_STATE.mode === 'minigolf' ? 4.8 : 6.2;
+
+  if (distCupXZ < captureRadius && dyCup < 0.28) {
+    if (speedXZ < maxCaptureSpeed && Math.abs(v.y) < 3.5) {
+      // Balle capturée dans le trou !
+      onBallSunk(cupPos);
+      return;
+    } else if (distCupXZ > captureRadius * 0.45 && speedXZ >= maxCaptureSpeed) {
+      // Effet "lip-out" réaliste si trop rapide
+      const nx = dxCup / Math.max(0.001, distCupXZ);
+      const nz = dzCup / Math.max(0.001, distCupXZ);
+      v.x += -nz * 1.1;
+      v.z += nx * 1.1;
+      v.multiplyScalar(0.75);
+      AudioEngine.playKnock(4);
+    }
+  }
+
+  // 4. Détection d'arrêt stable
+  const totalSpeed = v.length();
+  if (BALL.grounded && totalSpeed < 0.055) {
+    // Vérifie que la pente ne dépasse pas l'angle limite de Weber (f >= sin(phi)*cos(phi))
+    const f = getSurfaceFriction(hole, BALL.surface);
+    const slopeAcc = getCurrentSlopeAccel(hole, p.x, p.z);
+    if (slopeAcc < f * GRAVITY * 0.92) {
+      BALL.stillTimer += dt;
+      if (BALL.stillTimer > 0.22) {
+        v.set(0, 0, 0);
+        BALL.spin.set(0, 0, 0);
+        BALL.moving = false;
+      }
+    } else {
+      BALL.stillTimer = 0;
+    }
+  } else {
+    BALL.stillTimer = 0;
+  }
+}
+
+function getSurfaceFriction(hole, surface) {
+  // Formule de Weber USGA : f = 0.983 / S (Stimpmeter en pieds)
+  const stimpF = 0.983 / hole.stimp;
+  if (surface === 'green') return stimpF;
+  if (surface === 'wood') return 0.11;
+  if (surface === 'fairway') return 0.24;
+  if (surface === 'rough') return 0.56;
+  if (surface === 'bunker') return 1.45;
+  return stimpF;
+}
+
+function getCurrentSlopeAccel(hole, x, z) {
+  if (APP_STATE.mode === 'minigolf') {
+    const s = sampleMiniGolfSurface(hole, x, z, BALL.pos.y);
+    if (!s) return 0;
+    const sinPhi = Math.sqrt(s.nx * s.nx + s.nz * s.nz);
+    return GRAVITY * sinPhi;
+  }
+  const n = getTerrainNormal(hole, x, z);
+  return GRAVITY * Math.sqrt(n.x * n.x + n.z * n.z);
+}
+
+function resolveMiniGolfPhysics(hole, dt) {
+  const p = BALL.pos;
+  const v = BALL.vel;
+  const surf = sampleMiniGolfSurface(hole, p.x, p.z, p.y - BALL.radius);
+
+  // Chute dans l'eau / hors île
+  if (p.y < hole.waterY + 0.05) {
+    handleWaterHazard();
+    return;
+  }
+
+  if (surf && p.y - BALL.radius <= surf.y + 0.025 && p.y >= surf.y - 0.35) {
+    const n = _tmpV1.set(surf.nx, surf.ny, surf.nz);
+    const vn = v.dot(n);
+    const isSteepDrop = v.y < -0.55 || surf.ny > 0.995;
+
+    if (vn < -1.25 && isSteepDrop) {
+      // Rebond avec restitution + perte d'énergie verticale
+      p.y = surf.y + BALL.radius;
+      v.addScaledVector(n, -1.52 * vn);
+      AudioEngine.playKnock(Math.abs(vn));
+      if (Math.abs(vn) > 2.2) spawnParticles(p.x, surf.y + 0.05, p.z, 0x7bc96f, 6, 2.2, 2.5);
+    } else if (vn <= 0.45) {
+      p.y = surf.y + BALL.radius;
+      if (vn < 0) v.addScaledVector(n, -vn);
+      BALL.grounded = true;
+      BALL.surface = surf.surface;
+
+      // Gravité tangentielle sur rampe inclinée + friction Stimpmeter
+      const gTangX = -n.x * n.y * GRAVITY;
+      const gTangZ = -n.z * n.y * GRAVITY;
+      v.x += gTangX * dt;
+      v.z += gTangZ * dt;
+
+      const sp = Math.hypot(v.x, v.z);
+      if (sp > 0.001) {
+        const f = getSurfaceFriction(hole, surf.surface);
+        const decel = f * GRAVITY * n.y * dt;
+        const newSp = Math.max(0, sp - decel);
+        const ratio = newSp / sp;
+        v.x *= ratio;
+        v.y *= ratio;
+        v.z *= ratio;
+      }
+    }
+
+    // Collisions avec les rails latéraux du segment
+    const s = surf.seg;
+    const hw = s.w * 0.5 - BALL.radius;
+    const hl = s.l * 0.5 - BALL.radius;
+    const rest = 0.78;
+    if (s.walls.left && p.x < s.cx - hw) {
+      p.x = s.cx - hw;
+      if (v.x < 0) { v.x = -v.x * rest; AudioEngine.playKnock(Math.abs(v.x)); CAM_STATE.shake = Math.max(CAM_STATE.shake, Math.min(0.12, Math.abs(v.x) * 0.01)); }
+    }
+    if (s.walls.right && p.x > s.cx + hw) {
+      p.x = s.cx + hw;
+      if (v.x > 0) { v.x = -v.x * rest; AudioEngine.playKnock(Math.abs(v.x)); CAM_STATE.shake = Math.max(CAM_STATE.shake, Math.min(0.12, Math.abs(v.x) * 0.01)); }
+    }
+    if (s.walls.back && p.z > s.cz + hl) {
+      p.z = s.cz + hl;
+      if (v.z > 0) { v.z = -v.z * rest; AudioEngine.playKnock(Math.abs(v.z)); }
+    }
+    if (s.walls.front && p.z < s.cz - hl) {
+      p.z = s.cz - hl;
+      if (v.z < 0) { v.z = -v.z * rest; AudioEngine.playKnock(Math.abs(v.z)); }
+    }
+  } else {
+    BALL.grounded = false;
+  }
+
+  // Boosters Turbo
+  for (let i = 0; i < hole.boosters.length; i++) {
+    const bo = hole.boosters[i];
+    if (Math.abs(p.x - bo.x) < bo.w * 0.5 && Math.abs(p.z - bo.z) < bo.l * 0.5 && BALL.grounded) {
+      v.x += bo.dirX * bo.force * dt * 2.4;
+      v.z += bo.dirZ * bo.force * dt * 2.4;
+      const maxMgSpeed = 16.5;
+      const curSp = Math.hypot(v.x, v.z);
+      if (curSp > maxMgSpeed) {
+        v.x *= maxMgSpeed / curSp;
+        v.z *= maxMgSpeed / curSp;
+      }
+      if (Math.random() < 0.06) {
+        AudioEngine.playBoost();
+        spawnParticles(p.x, p.y, p.z, 0x6cf0a3, 4, 2.5, 1.8);
+      }
+    }
+  }
+
+  // Bumpers cylindriques
+  for (let i = 0; i < hole.bumpers.length; i++) {
+    const b = hole.bumpers[i];
+    const dx = p.x - b.x, dz = p.z - b.z;
+    const minD = b.r + BALL.radius;
+    const d = Math.hypot(dx, dz);
+    if (d < minD && d > 0.0001) {
+      const nx = dx / d, nz = dz / d;
+      p.x = b.x + nx * minD;
+      p.z = b.z + nz * minD;
+      const vn = v.x * nx + v.z * nz;
+      if (vn < 0) {
+        const boost = b.kind === 'bouncy' ? 1.95 : 1.72;
+        v.x -= boost * vn * nx;
+        v.z -= boost * vn * nz;
+        AudioEngine.playKnock(Math.abs(vn) * 1.4);
+        CAM_STATE.shake = Math.max(CAM_STATE.shake, 0.14);
+        spawnParticles(p.x, p.y, p.z, b.kind === 'bouncy' ? 0xf29f67 : 0xe8e0d2, 8, 3.0, 2.2);
+      }
+    }
+  }
+
+  // Pales rotatives du moulin
+  if (hole.windmill) {
+    const wm = hole.windmill;
+    // Piliers latéraux du moulin
+    [-1.35, 1.35].forEach(function (ox) {
+      const px = wm.x + ox, pz = wm.z;
+      if (Math.abs(p.x - px) < 0.28 + BALL.radius && Math.abs(p.z - pz) < 0.42 + BALL.radius) {
+        const dx = p.x - px, dz = p.z - pz;
+        if (Math.abs(dx) > Math.abs(dz)) {
+          p.x = px + Math.sign(dx) * (0.28 + BALL.radius);
+          v.x = -v.x * 0.8;
+        } else {
+          p.z = pz + Math.sign(dz) * (0.42 + BALL.radius);
+          v.z = -v.z * 0.8;
+        }
+        AudioEngine.playKnock(v.length());
+      }
+    });
+
+    // Collision dynamique avec les 4 pales en rotation
+    const angle = BALL.windmillTime * wm.speed;
+    const hubY = wm.y + 1.55;
+    const hubZ = wm.z + 0.55;
+    if (Math.abs(p.z - hubZ) < 0.24 + BALL.radius) {
+      for (let k = 0; k < 4; k++) {
+        const a = angle + (k * Math.PI) / 2;
+        const dirX = -Math.sin(a);
+        const dirY = Math.cos(a);
+        const relX = p.x - wm.x;
+        const relY = p.y - hubY;
+        const proj = relX * dirX + relY * dirY;
+        if (proj > 0.1 && proj < wm.bladeRadius) {
+          const perpDist = Math.abs(relX * dirY - relY * dirX);
+          if (perpDist < 0.22 + BALL.radius) {
+            // Déflexion physique par la pale en mouvement
+            const bladeVx = -dirY * wm.speed * proj;
+            v.z = (p.z >= hubZ ? 1 : -1) * Math.max(3.2, Math.abs(v.z) * 0.85);
+            v.x += bladeVx * 0.65;
+            p.z = hubZ + (p.z >= hubZ ? 0.25 + BALL.radius : -(0.25 + BALL.radius));
+            AudioEngine.playKnock(5.5);
+            CAM_STATE.shake = Math.max(CAM_STATE.shake, 0.16);
+            spawnParticles(p.x, p.y, p.z, 0xf2d4a7, 10, 3.2, 2.5);
+          }
+        }
+      }
+    }
+  }
+}
+
+function resolveOfficialPhysics(hole, dt) {
+  const p = BALL.pos;
+  const v = BALL.vel;
+  const sample = sampleOfficialTerrain(hole, p.x, p.z);
+
+  if (sample.surface === 'water' && p.y - BALL.radius <= hole.waterY + 0.05) {
+    handleWaterHazard();
+    return;
+  }
+
+  // Limites du domaine pour éviter toute sortie infinie
+  if (Math.abs(p.x) > 54 || Math.abs(p.z) > 84) {
+    handleWaterHazard();
+    return;
+  }
+
+  if (p.y - BALL.radius <= sample.y + 0.015) {
+    const n = getTerrainNormal(hole, p.x, p.z);
+    const vn = v.dot(n);
+    BALL.surface = sample.surface;
+
+    if (vn < -1.1) {
+      p.y = sample.y + BALL.radius;
+      const restitution = sample.surface === 'bunker' ? 0.12 : (sample.surface === 'green' ? 0.42 : 0.36);
+      v.addScaledVector(n, -(1 + restitution) * vn);
+      // Le backspin mord le green à l'atterrissage (freinage réaliste)
+      if (BALL.spin.x > 5 && sample.surface !== 'bunker') {
+        const bite = Math.min(0.45, BALL.spin.x * 0.0055);
+        v.x *= (1 - bite);
+        v.z *= (1 - bite);
+        BALL.spin.x *= 0.35;
+      }
+      AudioEngine.playKnock(Math.abs(vn) * 0.6);
+      const pCol = sample.surface === 'bunker' ? 0xe5d3a3 : 0x62a856;
+      spawnParticles(p.x, sample.y + 0.05, p.z, pCol, 8, 2.8, 3.0);
+    } else {
+      p.y = sample.y + BALL.radius;
+      if (vn < 0) v.addScaledVector(n, -vn);
+      BALL.grounded = true;
+
+      // Composante gravitationnelle de la pente (Weber)
+      const gx = -n.x * n.y * GRAVITY;
+      const gz = -n.z * n.y * GRAVITY;
+      v.x += gx * dt;
+      v.z += gz * dt;
+
+      // Friction Stimpmeter / Rough / Bunker
+      const sp = Math.hypot(v.x, v.z);
+      if (sp > 0.001) {
+        const f = getSurfaceFriction(hole, sample.surface);
+        const decel = f * GRAVITY * n.y * dt;
+        const newSp = Math.max(0, sp - decel);
+        const ratio = newSp / sp;
+        v.x *= ratio;
+        v.y *= ratio;
+        v.z *= ratio;
+      }
+    }
+  } else {
+    BALL.grounded = false;
+  }
+}
+
+function handleWaterHazard() {
+  AudioEngine.playSplash();
+  AudioEngine.updateRolling(0, false, 'water');
+  spawnParticles(BALL.pos.x, getCurrentHole().waterY + 0.1, BALL.pos.z, 0x8be0f0, 20, 4.2, 4.5);
+  CAM_STATE.shake = 0.22;
+  BALL.pos.copy(BALL.lastSafePos);
+  BALL.vel.set(0, 0, 0);
+  BALL.spin.set(0, 0, 0);
+  BALL.grounded = true;
+  BALL.moving = false;
+  APP_STATE.strokes += 1; // Pénalité +1
+  showCallout(`Plouf ! Pénalité +1 coup`);
+  updateHud();
+  if (APP_STATE.mode === 'official') autoSelectClub();
+}
+
+function onBallSunk(cupPos) {
+  BALL.pos.set(cupPos.x, cupPos.y - 0.18, cupPos.z);
+  BALL.vel.set(0, 0, 0);
+  BALL.spin.set(0, 0, 0);
+  BALL.moving = false;
+  AudioEngine.updateRolling(0, false, 'green');
+
+  const hole = getCurrentHole();
+  const diff = APP_STATE.strokes - hole.par;
+  const isParOrBetter = diff <= 0;
+  AudioEngine.playCupAndCelebrate(isParOrBetter);
+  spawnParticles(cupPos.x, cupPos.y + 0.25, cupPos.z, 0xf2d4a7, 26, 4.5, 5.2);
+  spawnParticles(cupPos.x, cupPos.y + 0.25, cupPos.z, 0x6cf0a3, 18, 4.0, 4.8);
+  flashImpact();
+
+  APP_STATE.scoresByMode[APP_STATE.mode][APP_STATE.holeIndex] = APP_STATE.strokes;
+  const prevBest = APP_STATE.bestRecords[APP_STATE.mode][APP_STATE.holeIndex];
+  if (prevBest === null || APP_STATE.strokes < prevBest) {
+    APP_STATE.bestRecords[APP_STATE.mode][APP_STATE.holeIndex] = APP_STATE.strokes;
+  }
+  persistAppState();
+
+  const label = APP_STATE.strokes === 1 ? `Trou en un !` :
+    diff <= -2 ? `Eagle !` :
+    diff === -1 ? `Birdie !` :
+    diff === 0 ? `Par !` :
+    diff === 1 ? `Bogey` : `+${diff}`;
+
+  APP_STATE.gameState = 'HOLE_COMPLETE';
+  openScoreModal(label);
+}
+
+/* --- 8. SYSTÈME DE VISÉE SLINGSHOT, ANNEAUX DE VENT & JAUGE PRÉCISION --- */
+const AIM = {
+  active: false,
+  pointerId: null,
+  startX: 0,
+  startY: 0,
+  curX: 0,
+  curY: 0,
+  yaw: 0,       // Direction du tir (radians dans XZ, 0 = -Z nord)
+  power: 0,     // 0..1
+  needlePhase: 0,
+  needleSpeed: 3.1,
+  lastTier: 0,
+  orbiting: false,
+  orbitPointerId: null,
+  pinchDist: 0,
+  activePointers: new Map()
+};
+
+function setupInputHandlers() {
+  const canvas = document.getElementById('game-canvas');
+  if (!canvas) return;
+
+  canvas.addEventListener('pointerdown', function (e) {
+    AudioEngine.ensureContext();
+    if (APP_STATE.gameState !== 'AIMING' || BALL.moving) return;
+
+    AIM.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (AIM.activePointers.size === 2) {
+      // Pinch-to-zoom tactile à 2 doigts
+      AIM.active = false;
+      AIM.orbiting = false;
+      const pts = Array.from(AIM.activePointers.values());
+      AIM.pinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      hideAimVisuals();
+      return;
+    }
+
+    // Distance écran à la balle pour attraper le slingshot (zone généreuse 85px ou tiers inférieur)
+    const ballScreen = projectToScreen(BALL.pos);
+    const distToBall = Math.hypot(e.clientX - ballScreen.x, e.clientY - ballScreen.y);
+    const grabRadius = window.innerWidth < 640 ? 110 : 95;
+    const inBottomSlingshotZone = e.clientY > window.innerHeight * 0.64 && Math.abs(e.clientX - window.innerWidth * 0.5) < 160;
+
+    if (distToBall <= grabRadius || inBottomSlingshotZone) {
+      AIM.active = true;
+      AIM.pointerId = e.pointerId;
+      AIM.startX = e.clientX;
+      AIM.startY = e.clientY;
+      AIM.curX = e.clientX;
+      AIM.curY = e.clientY;
+      AIM.power = 0;
+      AIM.lastTier = 0;
+      // Oriente initialement vers le drapeau / caméra
+      AIM.yaw = Math.atan2(-(getCupWorldPos(getCurrentHole()).x - BALL.pos.x), -(getCupWorldPos(getCurrentHole()).z - BALL.pos.z));
+      canvas.classList.add('is-aiming');
+      hideTutorialPill();
+      showAimDock(true);
+    } else {
+      AIM.orbiting = true;
+      AIM.orbitPointerId = e.pointerId;
+      AIM.startX = e.clientX;
+      AIM.startY = e.clientY;
+      canvas.classList.add('is-orbiting');
+    }
+    canvas.setPointerCapture(e.pointerId);
+  });
+
+  canvas.addEventListener('pointermove', function (e) {
+    if (AIM.activePointers.has(e.pointerId)) {
+      AIM.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    }
+
+    if (AIM.activePointers.size === 2) {
+      const pts = Array.from(AIM.activePointers.values());
+      const newDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      if (AIM.pinchDist > 0) {
+        const delta = (AIM.pinchDist - newDist) * 0.03;
+        CAM_STATE.dist = Math.max(3.5, Math.min(34, CAM_STATE.dist + delta));
+      }
+      AIM.pinchDist = newDist;
+      return;
+    }
+
+    if (AIM.active && e.pointerId === AIM.pointerId) {
+      AIM.curX = e.clientX;
+      AIM.curY = e.clientY;
+      const dx = AIM.curX - AIM.startX;
+      const dy = AIM.curY - AIM.startY;
+      const pullPx = Math.hypot(dx, dy);
+      const maxPull = Math.min(180, window.innerHeight * 0.28);
+
+      // Courbe exponentielle progressive pour les putts doux
+      const lin = Math.max(0, Math.min(1, pullPx / maxPull));
+      AIM.power = pullPx < 14 ? 0 : Math.pow(lin, 1.25);
+
+      if (pullPx > 14) {
+        // Angle du tir opposé au vecteur tiré (slingshot) relatif à l'orientation de la caméra
+        const screenPullAngle = Math.atan2(dx, dy); // tiré vers le bas (dy > 0) -> devant la caméra
+        AIM.yaw = CAM_STATE.yaw + screenPullAngle;
+      }
+
+      const tier = Math.floor(AIM.power * 4);
+      if (tier > AIM.lastTier && AIM.power > 0.08) {
+        AudioEngine.playTick(tier);
+      }
+      AIM.lastTier = tier;
+      updateAimPreview();
+    } else if (AIM.orbiting && e.pointerId === AIM.orbitPointerId) {
+      const dx = e.clientX - AIM.startX;
+      const dy = e.clientY - AIM.startY;
+      AIM.startX = e.clientX;
+      AIM.startY = e.clientY;
+      CAM_STATE.yaw -= dx * 0.0075;
+      CAM_STATE.pitch = Math.max(0.14, Math.min(1.22, CAM_STATE.pitch + dy * 0.0055));
+    }
+  });
+
+  function releasePointer(e) {
+    AIM.activePointers.delete(e.pointerId);
+    canvas.classList.remove('is-aiming', 'is-orbiting');
+
+    if (AIM.active && e.pointerId === AIM.pointerId) {
+      AIM.active = false;
+      if (AIM.power >= 0.06) {
+        executeShot();
+      }
+      hideAimVisuals();
+      showAimDock(false);
+    }
+    if (AIM.orbiting && e.pointerId === AIM.orbitPointerId) {
+      AIM.orbiting = false;
+    }
+  }
+
+  canvas.addEventListener('pointerup', releasePointer);
+  canvas.addEventListener('pointercancel', releasePointer);
+
+  canvas.addEventListener('wheel', function (e) {
+    e.preventDefault();
+    CAM_STATE.dist = Math.max(3.5, Math.min(36, CAM_STATE.dist + e.deltaY * 0.01));
+  }, { passive: false });
+}
+
+function projectToScreen(vec3) {
+  if (!camera || typeof THREE === 'undefined') {
+    return { x: window.innerWidth * 0.5, y: window.innerHeight * 0.65 };
+  }
+  const v = _tmpV1.copy(vec3).project(camera);
+  return {
+    x: (v.x * 0.5 + 0.5) * window.innerWidth,
+    y: (-v.y * 0.5 + 0.5) * window.innerHeight
+  };
+}
+
+function computeLaunchParams(power, needleDev) {
+  const hole = getCurrentHole();
+  const dev = APP_STATE.precisionGauge ? needleDev : 0; // -1..+1
+  // Déviation latérale si hors de la zone "Parfait" (|dev| > 0.14)
+  const absDev = Math.abs(dev);
+  const missSeverity = Math.max(0, (absDev - 0.14) / 0.86);
+  const angleErr = Math.sign(dev) * missSeverity * 0.14;
+  const yaw = AIM.yaw + angleErr;
+
+  // Direction horizontale (-sin(yaw), -cos(yaw))
+  const dirX = -Math.sin(yaw);
+  const dirZ = -Math.cos(yaw);
+
+  let speed, loftRad, spinVec = _tmpV2.set(0, 0, 0);
+  if (APP_STATE.mode === 'minigolf') {
+    speed = 1.8 + power * 13.8;
+    loftRad = 0;
+  } else {
+    const club = CLUB_DEFS[APP_STATE.club];
+    const spinDef = SPIN_DEFS[APP_STATE.spinPreset];
+    speed = (0.12 + power * 0.88) * club.maxSpeed;
+    loftRad = (club.loftDeg * Math.PI) / 180;
+    // Spin dans le repère monde pour Magnus (backspin = axe perpendiculaire gauche-droite)
+    const rightX = Math.cos(yaw);
+    const rightZ = -Math.sin(yaw);
+    const backspinMag = club.baseSpin * spinDef.backMult * (0.5 + 0.5 * power);
+    const sidespinMag = (spinDef.side + Math.sign(dev) * missSeverity * 36);
+    spinVec.set(rightX * backspinMag, sidespinMag, rightZ * backspinMag);
+  }
+
+  const horiz = Math.cos(loftRad) * speed;
+  const vy = Math.sin(loftRad) * speed;
+  return {
+    vx: dirX * horiz,
+    vy: vy,
+    vz: dirZ * horiz,
+    spin: spinVec,
+    dev: dev,
+    missSeverity: missSeverity
+  };
+}
+
+function executeShot() {
+  const needleVal = Math.sin(AIM.needlePhase); // -1..+1
+  const shot = computeLaunchParams(AIM.power, needleVal);
+
+  BALL.lastSafePos.copy(BALL.pos);
+  BALL.vel.set(shot.vx, shot.vy, shot.vz);
+  BALL.spin.copy(shot.spin);
+  BALL.grounded = shot.vy <= 0.05;
+  BALL.moving = true;
+  BALL.stillTimer = 0;
+  APP_STATE.strokes += 1;
+
+  const clubKey = APP_STATE.mode === 'minigolf' ? 'putter' : APP_STATE.club;
+  AudioEngine.playHit(AIM.power, clubKey);
+  CAM_STATE.shake = Math.min(0.18, AIM.power * (clubKey === 'putter' ? 0.04 : 0.16));
+
+  if (APP_STATE.precisionGauge) {
+    const absD = Math.abs(needleVal);
+    if (absD <= 0.14) {
+      showCallout(`Frappe Parfaite !`);
+      flashImpact();
+    } else if (absD <= 0.48) {
+      showCallout(`Bonne frappe`);
+    } else {
+      showCallout(needleVal < 0 ? `Hook (gauche)` : `Slice (droite)`);
+    }
+  }
+
+  if (APP_STATE.mode === 'official' && APP_STATE.club !== 'putter') {
+    spawnParticles(BALL.pos.x, BALL.pos.y - BALL.radius, BALL.pos.z, 0x5ca34d, 8, 2.5, 2.2);
+  }
+
+  updateHud();
+}
+
+function updateAimPreview() {
+  if (AIM.power < 0.05) {
+    hideAimVisuals();
+    return;
+  }
+  const hole = getCurrentHole();
+  const sim = computeLaunchParams(AIM.power, 0);
+
+  // Prévision analytique rapide (trajectoire + rebonds mini-golf ou atterrissage golf officiel)
+  const sp = BALL.pos.clone();
+  const sv = new THREE.Vector3(sim.vx, sim.vy, sim.vz);
+  const sSpin = sim.spin.clone();
+  const stepDt = 1 / 60;
+  const maxSteps = APP_STATE.mode === 'minigolf' ? 42 : 130;
+  let dotIdx = 0;
+  let landedPos = null;
+
+  for (let i = 0; i < maxSteps; i++) {
+    if (APP_STATE.mode === 'official' && sim.vy > 0.1) {
+      const wx = hole.wind ? hole.wind.x : 0;
+      const wz = hole.wind ? hole.wind.z : 0;
+      const rvx = sv.x - wx, rvy = sv.y, rvz = sv.z - wz;
+      const rSp = Math.sqrt(rvx * rvx + rvy * rvy + rvz * rvz);
+      if (rSp > 0.001) {
+        sv.x -= AIR_DRAG_K * rSp * rvx * stepDt;
+        sv.y -= AIR_DRAG_K * rSp * rvy * stepDt;
+        sv.z -= AIR_DRAG_K * rSp * rvz * stepDt;
+      }
+      const mx = sSpin.y * rvz - sSpin.z * rvy;
+      const my = sSpin.z * rvx - sSpin.x * rvz;
+      const mz = sSpin.x * rvy - sSpin.y * rvx;
+      sv.x += MAGNUS_K * mx * stepDt;
+      sv.y += MAGNUS_K * my * stepDt;
+      sv.z += MAGNUS_K * mz * stepDt;
+      sv.y -= GRAVITY * stepDt;
+      sp.addScaledVector(sv, stepDt);
+
+      const terr = sampleOfficialTerrain(hole, sp.x, sp.z);
+      if (sp.y - BALL.radius <= terr.y) {
+        landedPos = new THREE.Vector3(sp.x, terr.y + 0.04, sp.z);
+        break;
+      }
+      if (i % 4 === 0 && dotIdx < aimDots.length) {
+        aimDots[dotIdx].position.copy(sp);
+        aimDots[dotIdx].visible = true;
+        dotIdx++;
+      }
+    } else {
+      // Prévision au sol (Mini-Golf & Putter) avec rebonds sur rails
+      sp.x += sv.x * stepDt;
+      sp.z += sv.z * stepDt;
+      if (APP_STATE.mode === 'minigolf') {
+        const ms = sampleMiniGolfSurface(hole, sp.x, sp.z, sp.y);
+        if (ms) {
+          sp.y = ms.y + BALL.radius;
+          const s = ms.seg;
+          const hw = s.w * 0.5 - BALL.radius;
+          const hl = s.l * 0.5 - BALL.radius;
+          if (s.walls.left && sp.x < s.cx - hw) { sp.x = s.cx - hw; sv.x = -sv.x * 0.78; }
+          if (s.walls.right && sp.x > s.cx + hw) { sp.x = s.cx + hw; sv.x = -sv.x * 0.78; }
+          if (s.walls.back && sp.z > s.cz + hl) { sp.z = s.cz + hl; sv.z = -sv.z * 0.78; }
+          if (s.walls.front && sp.z < s.cz - hl) { sp.z = s.cz - hl; sv.z = -sv.z * 0.78; }
+        }
+      } else {
+        const terr = sampleOfficialTerrain(hole, sp.x, sp.z);
+        sp.y = terr.y + BALL.radius;
+      }
+      sv.multiplyScalar(0.96);
+      if (i % 2 === 0 && dotIdx < aimDots.length) {
+        aimDots[dotIdx].position.copy(sp);
+        aimDots[dotIdx].visible = true;
+        dotIdx++;
+      }
+    }
+  }
+
+  for (let k = dotIdx; k < aimDots.length; k++) {
+    aimDots[k].visible = false;
+  }
+
+  if (APP_STATE.mode === 'official' && landedPos && windRingsGroup) {
+    windRingsGroup.position.copy(landedPos);
+    windRingsGroup.visible = true;
+  } else if (windRingsGroup) {
+    windRingsGroup.visible = false;
+  }
+}
+
+function hideAimVisuals() {
+  for (let i = 0; i < aimDots.length; i++) aimDots[i].visible = false;
+  if (windRingsGroup) windRingsGroup.visible = false;
+}
+
+function showAimDock(visible) {
+  const dock = document.getElementById('aim-gauge-dock');
+  const needleTrack = document.getElementById('aim-needle-track');
+  if (!dock) return;
+  if (visible) {
+    dock.classList.add('is-visible');
+    if (needleTrack) needleTrack.style.display = APP_STATE.precisionGauge ? 'block' : 'none';
+  } else {
+    dock.classList.remove('is-visible');
+  }
+}
+
+function updateAimDockUI(dt) {
+  if (!AIM.active) return;
+  AIM.needlePhase += AIM.needleSpeed * dt;
+  const pct = Math.round(AIM.power * 100);
+  const fill = document.getElementById('aim-power-fill');
+  const label = document.getElementById('aim-power-label');
+  const zoneLabel = document.getElementById('aim-zone-label');
+  const cursor = document.getElementById('aim-needle-cursor');
+
+  if (fill) fill.style.width = pct + '%';
+  if (label) label.textContent = `Puissance : ${pct} %`;
+
+  if (APP_STATE.precisionGauge && cursor) {
+    const norm = Math.sin(AIM.needlePhase); // -1..+1
+    cursor.style.left = (50 + norm * 46) + '%';
+    const absN = Math.abs(norm);
+    if (zoneLabel) {
+      zoneLabel.textContent = absN <= 0.14 ? `Zone Parfaite` : (absN <= 0.48 ? `Précis` : (norm < 0 ? `Hook` : `Slice`));
+    }
+  } else if (zoneLabel) {
+    zoneLabel.textContent = pct < 6 ? `Tirez pour doser` : `Relâchez pour tirer`;
+  }
+}
+
+/* --- 9. BOUCLE PRINCIPALE & CAMÉRA DYNAMIQUE --- */
+let lastTime = 0;
+let rafId = null;
+
+function startGameLoop() {
+  if (rafId) cancelAnimationFrame(rafId);
+  lastTime = performance.now();
+  rafId = requestAnimationFrame(tickFrame);
+}
+
+function tickFrame(now) {
+  rafId = requestAnimationFrame(tickFrame);
+  const rawDt = (now - lastTime) * 0.001;
+  lastTime = now;
+  const dt = Math.min(0.05, Math.max(0.001, rawDt));
+
+  const hole = getCurrentHole();
+
+  // Animation de l'eau, du booster et du drapeau
+  for (let i = 0; i < waterMeshes.length; i++) {
+    const wm = waterMeshes[i];
+    if (wm.material && wm.material.normalMap) {
+      wm.material.normalMap.offset.x += dt * 0.03;
+      wm.material.normalMap.offset.y += dt * 0.02;
+    }
+  }
+  if (boosterMat && boosterMat.map) {
+    boosterMat.map.offset.y -= dt * 0.9;
+  }
+  if (windFlagMesh) {
+    const windMag = hole.wind ? Math.hypot(hole.wind.x, hole.wind.z) : 1.2;
+    const pos = windFlagMesh.geometry.attributes.position;
+    for (let v = 0; v < pos.count; v++) {
+      const vx = pos.getX(v);
+      pos.setZ(v, Math.sin(now * 0.007 - vx * 5.0) * 0.06 * Math.min(2.2, 0.6 + windMag * 0.25) * vx);
+    }
+    pos.needsUpdate = true;
+  }
+
+  // Mouvement du moulin (même à l'arrêt pour le timing)
+  if (windmillPivot && hole.windmill) {
+    if (!BALL.moving) BALL.windmillTime += dt;
+    windmillPivot.rotation.z = BALL.windmillTime * hole.windmill.speed;
+  }
+
+  // Physique à 480 Hz quand la balle roule / vole
+  if (APP_STATE.gameState === 'AIMING' && BALL.moving) {
+    const subSteps = 8;
+    const subDt = dt / subSteps;
+    for (let s = 0; s < subSteps; s++) {
+      if (!BALL.moving) break;
+      stepPhysicsSubstep(hole, subDt);
+    }
+    AudioEngine.updateRolling(BALL.vel.length(), BALL.grounded, BALL.surface);
+
+    if (!BALL.moving && APP_STATE.gameState === 'AIMING') {
+      AudioEngine.updateRolling(0, false, BALL.surface);
+      if (APP_STATE.mode === 'official') autoSelectClub();
+      updateHud();
+    }
+  } else {
+    AudioEngine.updateRolling(0, false, BALL.surface);
+  }
+
+  // Rotation visuelle réaliste de la balle
+  if (ballGroup) {
+    ballGroup.position.copy(BALL.pos);
+    if (AIM.active && AIM.power > 0.85) {
+      // Micro-tremblement tactile à haute puissance
+      ballGroup.position.x += (Math.random() - 0.5) * 0.012;
+      ballGroup.position.z += (Math.random() - 0.5) * 0.012;
+    }
+  }
+  const spXZ = Math.hypot(BALL.vel.x, BALL.vel.z);
+  if (spXZ > 0.02 && ballMesh) {
+    _tmpV1.set(BALL.vel.z, 0, -BALL.vel.x).normalize();
+    ballMesh.rotateOnWorldAxis(_tmpV1, (spXZ * dt) / BALL.radius);
+  }
+
+  // Ombre au sol projetée sous la balle
+  if (shadowBlobMesh) {
+    let groundY = BALL.pos.y - BALL.radius;
+    if (APP_STATE.mode === 'official') {
+      groundY = sampleOfficialTerrain(hole, BALL.pos.x, BALL.pos.z).y;
+    } else {
+      const ms = sampleMiniGolfSurface(hole, BALL.pos.x, BALL.pos.z, BALL.pos.y);
+      if (ms) groundY = ms.y;
+    }
+    const heightAbove = Math.max(0, BALL.pos.y - BALL.radius - groundY);
+    shadowBlobMesh.position.set(BALL.pos.x, groundY + 0.015, BALL.pos.z);
+    const sScale = Math.max(0.4, 1 - heightAbove * 0.08);
+    shadowBlobMesh.scale.setScalar(sScale);
+    shadowBlobMesh.material.opacity = Math.max(0.08, 0.35 - heightAbove * 0.03);
+  }
+
+  updateTrail(BALL.pos, BALL.vel.length());
+  updateParticles(dt);
+  updateAimDockUI(dt);
+  updateCamera(dt, now);
+
+  if (renderer && scene && camera) {
+    renderer.render(scene, camera);
+  }
+}
+
+function updateCamera(dt, now) {
+  if (!camera) return;
+  const hole = getCurrentHole();
+  const cupPos = getCupWorldPos(hole);
+
+  if (APP_STATE.gameState === 'MENU') {
+    // Survol cinématique lent autour du trou
+    const t = now * 0.00022;
+    const center = _tmpV1.copy(BALL.pos).lerp(cupPos, 0.5);
+    const r = APP_STATE.mode === 'minigolf' ? 16 : 58;
+    camera.position.set(center.x + Math.cos(t) * r, center.y + (APP_STATE.mode === 'minigolf' ? 9 : 24), center.z + Math.sin(t) * r);
+    camera.lookAt(center);
+    return;
+  }
+
+  const desiredTarget = _tmpV1.copy(BALL.pos);
+  const desiredPos = _tmpV2.set(0, 0, 0);
+
+  if (APP_STATE.cameraMode === 'overview') {
+    desiredTarget.copy(BALL.pos).lerp(cupPos, 0.5);
+    const span = Math.max(12, BALL.pos.distanceTo(cupPos) * 0.95);
+    desiredPos.set(desiredTarget.x + Math.sin(CAM_STATE.yaw) * span * 0.55, desiredTarget.y + span * 0.72, desiredTarget.z + Math.cos(CAM_STATE.yaw) * span * 0.55);
+  } else if (APP_STATE.cameraMode === 'flag') {
+    desiredTarget.copy(cupPos);
+    const dir = _tmpV3.copy(BALL.pos).sub(cupPos).normalize();
+    desiredPos.copy(cupPos).addScaledVector(dir, 7.5);
+    desiredPos.y += 4.2;
+  } else {
+    // Vue dynamique suiveuse orientée vers le drapeau / orbite utilisateur
+    const dist = CAM_STATE.dist;
+    const horiz = Math.cos(CAM_STATE.pitch) * dist;
+    const vert = Math.sin(CAM_STATE.pitch) * dist;
+    desiredPos.set(
+      BALL.pos.x + Math.sin(CAM_STATE.yaw) * horiz,
+      BALL.pos.y + vert + 0.65,
+      BALL.pos.z + Math.cos(CAM_STATE.yaw) * horiz
+    );
+    desiredTarget.y += 0.35;
+  }
+
+  // Secousse caméra synchronisée aux impacts
+  if (CAM_STATE.shake > 0.002) {
+    desiredPos.x += (Math.random() - 0.5) * CAM_STATE.shake;
+    desiredPos.y += (Math.random() - 0.5) * CAM_STATE.shake;
+    CAM_STATE.shake *= Math.pow(0.02, dt);
+  } else {
+    CAM_STATE.shake = 0;
+  }
+
+  // FOV dynamique léger pendant un grand drive
+  const speedBoostFov = Math.min(7, BALL.vel.length() * 0.16);
+  const targetFov = CAM_STATE.baseFov + speedBoostFov;
+  if (Math.abs(camera.fov - targetFov) > 0.05) {
+    camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 6);
+    camera.updateProjectionMatrix();
+  }
+
+  const smooth = 1 - Math.pow(0.001, dt);
+  CAM_STATE.currentPos.lerp(desiredPos, smooth);
+  CAM_STATE.target.lerp(desiredTarget, smooth);
+
+  camera.position.copy(CAM_STATE.currentPos);
+  camera.lookAt(CAM_STATE.target);
+}
+
+/* --- 10. CHARGEMENT DE TROU, UI & CONTRÔLES --- */
+function loadHole(mode, index) {
+  APP_STATE.mode = mode;
+  APP_STATE.holeIndex = index;
+  APP_STATE.strokes = 0;
+  BALL.moving = false;
+  BALL.vel.set(0, 0, 0);
+  BALL.spin.set(0, 0, 0);
+  BALL.windmillTime = 0;
+  clearTrail();
+
+  const hole = getCurrentHole();
+  buildHoleScene(hole);
+
+  const teePos = getTeeWorldPos(hole);
+  BALL.pos.set(teePos.x, teePos.y + BALL.radius, teePos.z);
+  BALL.lastSafePos.copy(BALL.pos);
+  BALL.grounded = true;
+  BALL.surface = APP_STATE.mode === 'minigolf' ? 'green' : 'fairway';
+
+  const cupPos = getCupWorldPos(hole);
+  CAM_STATE.yaw = Math.atan2(BALL.pos.x - cupPos.x, BALL.pos.z - cupPos.z);
+  CAM_STATE.pitch = APP_STATE.mode === 'minigolf' ? 0.48 : 0.36;
+  CAM_STATE.dist = APP_STATE.mode === 'minigolf' ? 7.8 : 11.5;
+  CAM_STATE.currentPos.set(
+    BALL.pos.x + Math.sin(CAM_STATE.yaw) * CAM_STATE.dist,
+    BALL.pos.y + 4.5,
+    BALL.pos.z + Math.cos(CAM_STATE.yaw) * CAM_STATE.dist
+  );
+  CAM_STATE.target.copy(BALL.pos);
+
+  if (APP_STATE.mode === 'official') {
+    autoSelectClub();
+  }
+  updateHud();
+  renderMenuHoleGrid();
+}
+
+function autoSelectClub() {
+  const hole = getCurrentHole();
+  const cupPos = getCupWorldPos(hole);
+  const dist = Math.hypot(BALL.pos.x - cupPos.x, BALL.pos.z - cupPos.z);
+  const sample = sampleOfficialTerrain(hole, BALL.pos.x, BALL.pos.z);
+
+  if (sample.surface === 'green' || dist < 14) {
+    selectClub('putter');
+  } else if (dist < 38) {
+    selectClub('wedge');
+  } else if (dist < 85) {
+    selectClub('iron');
+  } else {
+    selectClub('driver');
+  }
+}
+
+function updateHud() {
+  const hole = getCurrentHole();
+  const totalHoles = COURSES[APP_STATE.mode].length;
+  const modeLabel = APP_STATE.mode === 'minigolf' ? `Mini-Golf` : `Golf Officiel`;
+
+  const elMode = document.getElementById('hud-mode-label');
+  const elName = document.getElementById('hud-hole-name');
+  const elPar = document.getElementById('hud-par-badge');
+  const elStimp = document.getElementById('hud-stimp-badge');
+  const elWind = document.getElementById('hud-wind-badge');
+  const elWindText = document.getElementById('hud-wind-text');
+  const elWindArrow = document.getElementById('wind-arrow-svg');
+  const elOffCtrl = document.getElementById('official-controls');
+  const elStrokes = document.getElementById('hud-strokes');
+  const elTotal = document.getElementById('hud-total');
+  const elLie = document.getElementById('hud-lie-pill');
+  const elDist = document.getElementById('hud-distance');
+
+  if (elMode) elMode.textContent = `${modeLabel} · Trou ${APP_STATE.holeIndex + 1}/${totalHoles}`;
+  if (elName) elName.textContent = hole.name;
+  if (elPar) elPar.textContent = `Par ${hole.par}`;
+  if (elStimp) elStimp.textContent = `Stimp ${hole.stimp.toFixed(1)} ft`;
+
+  if (APP_STATE.mode === 'official') {
+    if (elOffCtrl) elOffCtrl.style.display = 'flex';
+    if (elWind) elWind.style.display = 'inline-flex';
+    const wSpd = Math.hypot(hole.wind.x, hole.wind.z);
+    if (elWindText) elWindText.textContent = `${wSpd.toFixed(1)} m/s`;
+    if (elWindArrow) {
+      const deg = (Math.atan2(hole.wind.x, -hole.wind.z) * 180) / Math.PI;
+      elWindArrow.style.transform = `rotate(${deg}deg)`;
+    }
+  } else {
+    if (elOffCtrl) elOffCtrl.style.display = 'none';
+    if (elWind) elWind.style.display = 'none';
+  }
+
+  if (elStrokes) elStrokes.innerHTML = `Coups : <strong>${APP_STATE.strokes}</strong>`;
+
+  // Calcul du score relatif au Par sur les trous joués
+  let rel = 0;
+  const list = APP_STATE.scoresByMode[APP_STATE.mode];
+  for (let i = 0; i < list.length; i++) {
+    if (list[i] !== null) rel += list[i] - COURSES[APP_STATE.mode][i].par;
+  }
+  const relText = rel === 0 ? `E` : (rel > 0 ? `+${rel}` : `${rel}`);
+  if (elTotal) elTotal.innerHTML = `Parcours : <strong>${relText}</strong>`;
+
+  const surfLabels = { fairway: `Fairway`, green: `Green`, rough: `Rough`, bunker: `Bunker`, wood: `Pont`, water: `Eau` };
+  if (elLie) elLie.textContent = `· Sol : ${surfLabels[BALL.surface] || 'Green'}`;
+
+  const cupPos = getCupWorldPos(hole);
+  const dist = Math.hypot(BALL.pos.x - cupPos.x, BALL.pos.z - cupPos.z);
+  if (elDist) elDist.innerHTML = `Drapeau : <strong>${dist.toFixed(1)} m</strong>`;
+}
+
+function renderMenuHoleGrid() {
+  const grid = document.getElementById('menu-hole-grid');
+  if (!grid) return;
+  const all = [
+    ...COURSES.minigolf.map(function (h, i) { return { mode: 'minigolf', idx: i, hole: h, tag: `Mini-Golf` }; }),
+    ...COURSES.official.map(function (h, i) { return { mode: 'official', idx: i, hole: h, tag: `Officiel` }; })
+  ];
+  grid.innerHTML = '';
+  all.forEach(function (item) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    const isCur = item.mode === APP_STATE.mode && item.idx === APP_STATE.holeIndex;
+    btn.className = 'hole-tile' + (isCur ? ' is-current' : '');
+    const best = APP_STATE.bestRecords[item.mode][item.idx];
+    const bestTxt = best !== null ? `Record ${best}` : `Par ${item.hole.par}`;
+    btn.innerHTML = `<span class="t-num">${item.tag} · T${item.idx + 1}</span>
+      <span class="t-name">${item.hole.name}</span>
+      <span class="t-meta">${bestTxt} · Stimp ${item.hole.stimp}</span>`;
+    btn.onclick = function () { startMode(item.mode, item.idx); };
+    grid.appendChild(btn);
+  });
+}
+
+/* --- 11. FONCTIONS DE CONTRÔLE HOISTÉES (HTML HANDLERS) --- */
+function startMode(mode, index) {
+  AudioEngine.ensureContext();
+  loadHole(mode, index);
+  APP_STATE.gameState = 'AIMING';
+  closeModal('modal-menu');
+  closeModal('modal-score');
+  const closeBtn = document.getElementById('btn-close-menu');
+  if (closeBtn) closeBtn.style.display = 'inline-flex';
+}
+
+function resumeGame() {
+  AudioEngine.ensureContext();
+  APP_STATE.gameState = 'AIMING';
+  closeModal('modal-menu');
+  const closeBtn = document.getElementById('btn-close-menu');
+  if (closeBtn) closeBtn.style.display = 'inline-flex';
+}
+
+function openPauseModal() {
+  APP_STATE.gameState = 'PAUSED';
+  renderMenuHoleGrid();
+  openModal('modal-menu');
+}
+
+function restartCurrentHole() {
+  if (BALL.moving) return;
+  AudioEngine.ensureContext();
+  loadHole(APP_STATE.mode, APP_STATE.holeIndex);
+  APP_STATE.gameState = 'AIMING';
+  showCallout(`Trou réinitialisé`);
+}
+
+function selectClub(clubKey) {
+  if (BALL.moving) return;
+  APP_STATE.club = clubKey;
+  const btns = document.querySelectorAll('#official-controls [data-club]');
+  btns.forEach(function (b) {
+    b.classList.toggle('is-active', b.getAttribute('data-club') === clubKey);
+  });
+}
+
+function cycleSpin() {
+  if (BALL.moving) return;
+  const idx = (SPIN_KEYS.indexOf(APP_STATE.spinPreset) + 1) % SPIN_KEYS.length;
+  APP_STATE.spinPreset = SPIN_KEYS[idx];
+  const btn = document.getElementById('btn-spin-cycle');
+  if (btn) {
+    btn.textContent = `Effet : ${SPIN_DEFS[APP_STATE.spinPreset].label}`;
+    btn.classList.toggle('is-active', APP_STATE.spinPreset !== 'neutral');
+  }
+}
+
+function cycleCameraMode() {
+  const order = ['follow', 'overview', 'flag'];
+  const labels = { follow: `Balle`, overview: `Survol`, flag: `Drapeau` };
+  const idx = (order.indexOf(APP_STATE.cameraMode) + 1) % order.length;
+  APP_STATE.cameraMode = order[idx];
+  const el = document.getElementById('hud-cam-label');
+  if (el) el.textContent = labels[APP_STATE.cameraMode];
+}
+
+function toggleAudio() {
+  setAudioEnabled(!APP_STATE.audioEnabled);
+}
+
+function setAudioEnabled(val) {
+  APP_STATE.audioEnabled = !!val;
+  const onSvg = document.getElementById('icon-audio-on');
+  const offSvg = document.getElementById('icon-audio-off');
+  const chk = document.getElementById('toggle-sound');
+  if (onSvg) onSvg.style.display = APP_STATE.audioEnabled ? 'block' : 'none';
+  if (offSvg) offSvg.style.display = APP_STATE.audioEnabled ? 'none' : 'block';
+  if (chk) chk.checked = APP_STATE.audioEnabled;
+  if (APP_STATE.audioEnabled) AudioEngine.ensureContext();
+  persistAppState();
+}
+
+function setPrecisionEnabled(val) {
+  APP_STATE.precisionGauge = !!val;
+  persistAppState();
+}
+
+function openScoreModal(resultLabel) {
+  const hole = getCurrentHole();
+  const isLast = APP_STATE.holeIndex >= COURSES[APP_STATE.mode].length - 1;
+  const elKicker = document.getElementById('score-kicker');
+  const elTitle = document.getElementById('score-title');
+  const elSub = document.getElementById('score-subtitle');
+  const elNext = document.getElementById('btn-next-hole');
+  const tbody = document.getElementById('score-tbody');
+
+  if (elKicker) elKicker.textContent = isLast ? `Parcours terminé` : `Trou ${APP_STATE.holeIndex + 1} terminé`;
+  if (elTitle) elTitle.textContent = resultLabel;
+  if (elSub) elSub.textContent = `${hole.name} · ${APP_STATE.strokes} coup${APP_STATE.strokes > 1 ? 's' : ''} (Par ${hole.par})`;
+  if (elNext) elNext.textContent = isLast ? (APP_STATE.mode === 'minigolf' ? `Passer au Golf Officiel` : `Rejouer le parcours`) : `Trou suivant`;
+
+  if (tbody) {
+    tbody.innerHTML = '';
+    const holes = COURSES[APP_STATE.mode];
+    const scores = APP_STATE.scoresByMode[APP_STATE.mode];
+    holes.forEach(function (h, i) {
+      const sc = scores[i];
+      const diff = sc !== null ? sc - h.par : null;
+      const diffTxt = diff === null ? `—` : (diff === 0 ? `E` : (diff > 0 ? `+${diff}` : `${diff}`));
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>T${i + 1}</td><td>${h.name}</td><td class="num">${h.par}</td><td class="num">${sc !== null ? sc : '—'}</td><td class="num">${diffTxt}</td>`;
+      tbody.appendChild(tr);
+    });
+  }
+  openModal('modal-score');
+}
+
+function replayFromScoreModal() {
+  closeModal('modal-score');
+  loadHole(APP_STATE.mode, APP_STATE.holeIndex);
+  APP_STATE.gameState = 'AIMING';
+}
+
+function nextHoleOrFinish() {
+  closeModal('modal-score');
+  const total = COURSES[APP_STATE.mode].length;
+  if (APP_STATE.holeIndex + 1 < total) {
+    loadHole(APP_STATE.mode, APP_STATE.holeIndex + 1);
+    APP_STATE.gameState = 'AIMING';
+  } else {
+    const nextMode = APP_STATE.mode === 'minigolf' ? 'official' : 'minigolf';
+    APP_STATE.scoresByMode[nextMode] = [null, null, null];
+    loadHole(nextMode, 0);
+    APP_STATE.gameState = 'AIMING';
+  }
+}
+
+function handleResetRecords(btn) {
+  if (btn.dataset.armed !== 'true') {
+    btn.dataset.armed = 'true';
+    btn.textContent = `Confirmer la remise à zéro ?`;
+    btn.classList.add('is-danger');
+    return;
+  }
+  btn.dataset.armed = 'false';
+  btn.textContent = `Réinitialiser les records`;
+  btn.classList.remove('is-danger');
+  APP_STATE.bestRecords = { minigolf: [null, null, null], official: [null, null, null] };
+  APP_STATE.scoresByMode = { minigolf: [null, null, null], official: [null, null, null] };
+  persistAppState();
+  renderMenuHoleGrid();
+  showCallout(`Records réinitialisés`);
+}
+
+function openModal(id) {
+  const el = document.getElementById(id);
+  if (el) el.classList.add('is-open');
+}
+
+function closeModal(id) {
+  const el = document.getElementById(id);
+  if (el) el.classList.remove('is-open');
+}
+
+let toastTimer = null;
+function showCallout(text) {
+  const toast = document.getElementById('callout-toast');
+  if (!toast) return;
+  toast.textContent = text;
+  toast.classList.add('is-visible');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () {
+    toast.classList.remove('is-visible');
+  }, 1900);
+}
+
+function hideTutorialPill() {
+  const pill = document.getElementById('tutorial-pill');
+  if (pill) pill.classList.add('is-hidden');
+}
+
+function flashImpact() {
+  const fl = document.getElementById('impact-flash');
+  if (!fl) return;
+  fl.style.opacity = '0.24';
+  setTimeout(function () { fl.style.opacity = '0'; }, 140);
+}
+
+/* --- 12. PERSISTANCE & INITIALISATION --- */
+async function persistAppState() {
+  if (!window.notebookAppApi || typeof window.notebookAppApi.setAppState !== 'function') return;
+  try {
+    await window.notebookAppApi.setAppState({
+      mode: APP_STATE.mode,
+      holeIndex: APP_STATE.holeIndex,
+      audioEnabled: APP_STATE.audioEnabled,
+      precisionGauge: APP_STATE.precisionGauge,
+      bestRecords: APP_STATE.bestRecords
+    });
+  } catch (e) {}
+}
+
+async function bootApp() {
+  engineReady = initThreeEngine();
+  loadHole(APP_STATE.mode, APP_STATE.holeIndex);
+  if (engineReady) {
+    setupInputHandlers();
+    window.addEventListener('resize', updateCameraViewportFov);
+    startGameLoop();
+  }
+
+  if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === 'function') {
+    try {
+      const saved = await window.notebookAppApi.getAppState();
+      if (saved) {
+        let changedHole = false;
+        if ((saved.mode === 'minigolf' || saved.mode === 'official') && saved.mode !== APP_STATE.mode) {
+          APP_STATE.mode = saved.mode;
+          changedHole = true;
+        }
+        if (typeof saved.holeIndex === 'number' && saved.holeIndex >= 0 && saved.holeIndex < 3 && saved.holeIndex !== APP_STATE.holeIndex) {
+          APP_STATE.holeIndex = saved.holeIndex;
+          changedHole = true;
+        }
+        if (typeof saved.audioEnabled === 'boolean') APP_STATE.audioEnabled = saved.audioEnabled;
+        if (typeof saved.precisionGauge === 'boolean') APP_STATE.precisionGauge = saved.precisionGauge;
+        if (saved.bestRecords && saved.bestRecords.minigolf && saved.bestRecords.official) {
+          APP_STATE.bestRecords = saved.bestRecords;
+        }
+        if (changedHole) {
+          loadHole(APP_STATE.mode, APP_STATE.holeIndex);
+        } else {
+          renderMenuHoleGrid();
+          updateHud();
+        }
+      }
+    } catch (e) {}
+  }
+
+  const chkPrec = document.getElementById('toggle-precision');
+  if (chkPrec) chkPrec.checked = APP_STATE.precisionGauge;
+  setAudioEnabled(APP_STATE.audioEnabled);
+
+  if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === 'function') {
+    window.notebookAppApi.notifyAppReady();
+  }
+}
+
+document.addEventListener('DOMContentLoaded', bootApp);
+</script>
+</body>
+</html>

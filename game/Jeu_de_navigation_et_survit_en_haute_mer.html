@@ -1,0 +1,3875 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="artifact-type" content="tool">
+<meta name="design-style" content="showroom">
+<title>Haute Mer : 10 000 Cases — Édition 3D Mobile</title>
+<style>
+:root {
+  color-scheme: light;
+
+  /* Showroom tokens */
+  --background: #fbfbfd;
+  --surface-container-low: #f5f5f7;
+  --surface-container: #e8e8ed;
+  --surface-container-high: #dcdce1;
+  --on-surface: #1d1d1f;
+  --on-surface-variant: #525257;
+  --outline: #d2d2d7;
+  --outline-variant: #e5e5ea;
+  --primary: #006bd6;
+  --on-primary: #ffffff;
+  --primary-container: #e8f1fd;
+  --on-primary-container: #0058b0;
+  --secondary: #bf4800;
+  --tertiary: #1d1d1f;
+  --error: #d70015;
+  --on-error: #ffffff;
+
+  --data-1: #006bd6;
+  --data-2: #bf4800;
+  --data-3: #248a3d;
+  --data-4: #8944ab;
+  --data-context: #aeaeb2;
+
+  /* Shared semantic & HUD tokens */
+  --positive: #248a3d;
+  --positive-bg: #e7f6ec;
+  --warning: #9a5b00;
+  --warning-bg: #fef4e2;
+  --error-bg: #fdebec;
+  --focus: #006bd6;
+
+  --hud-glass: rgba(251, 251, 253, 0.86);
+  --hud-glass-strong: rgba(251, 251, 253, 0.95);
+  --hud-border: rgba(29, 29, 31, 0.08);
+  --hud-shadow: 0 8px 28px rgba(0, 0, 0, 0.12);
+  --backdrop-scrim: rgba(29, 29, 31, 0.42);
+  --modal-shadow: 0 24px 64px rgba(0, 0, 0, 0.24);
+  --seg-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+  --tile-shadow-hover: 0 8px 28px rgb(0 0 0 / 0.08);
+
+  --gauge-eau: #006bd6;
+  --gauge-vivres: #bf4800;
+  --gauge-coque: #525257;
+  --gauge-moral: #248a3d;
+  --gauge-momentum: #8944ab;
+
+  --font-headline: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-body: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-label: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+  --display-size: clamp(1.5rem, 1.2rem + 1.2vw, 2.1rem);
+  --headline-size: clamp(1.125rem, 1rem + 0.45vw, 1.4rem);
+  --subhead-size: clamp(0.95rem, 0.9rem + 0.25vw, 1.1rem);
+  --body-size: clamp(0.875rem, 0.84rem + 0.15vw, 0.95rem);
+  --label-size: 0.75rem;
+
+  --rounded: 9999px;
+  --rounded-lg: 1.25rem;
+  --rounded-md: 0.875rem;
+  --rounded-full: 9999px;
+
+  --headline-tracking: -0.03em;
+  --figure-tracking: -0.025em;
+
+  --space-xs: 0.25rem;
+  --space-sm: 0.5rem;
+  --space-md: 1rem;
+  --space-lg: 1.5rem;
+  --space-xl: 2.5rem;
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 120ms;
+  --dur-short: 220ms;
+  --dur-long: 420ms;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--primary-container);
+  color: var(--on-surface);
+  font-family: var(--font-body);
+  font-size: var(--body-size);
+  line-height: 1.45;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  touch-action: none;
+}
+
+button, input, select {
+  font-family: inherit;
+  color: inherit;
+}
+
+button:focus-visible, input:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Fullscreen 3D Viewport */
+#viewportWrap {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 360px;
+  z-index: 1;
+}
+#glCanvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+#glCanvas:active { cursor: grabbing; }
+
+/* Fixed Overlay Shell */
+#hudLayer {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: max(var(--space-sm), env(safe-area-inset-top)) max(var(--space-sm), env(safe-area-inset-right)) max(var(--space-sm), env(safe-area-inset-bottom)) max(var(--space-sm), env(safe-area-inset-left));
+}
+.hud-interactive { pointer-events: auto; }
+
+/* Top HUD */
+.top-bar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+}
+.top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-xs);
+  flex-wrap: wrap;
+}
+.hud-pill {
+  background: var(--hud-glass);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--hud-border);
+  box-shadow: var(--hud-shadow);
+  border-radius: var(--rounded);
+  padding: var(--space-xs) var(--space-md);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  font-size: var(--label-size);
+  font-weight: 500;
+  min-height: 36px;
+}
+.brand-chip {
+  font-family: var(--font-headline);
+  font-weight: 700;
+  letter-spacing: var(--headline-tracking);
+  font-size: 0.9rem;
+  color: var(--on-surface);
+}
+.mono-val {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+.icon-btn {
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: var(--rounded);
+  border: 1px solid var(--hud-border);
+  background: var(--hud-glass);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: var(--hud-shadow);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+  padding: 0 var(--space-sm);
+  font-size: var(--label-size);
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
+}
+.icon-btn:hover { background: var(--hud-glass-strong); transform: translateY(-1px); }
+.icon-btn:active { transform: scale(0.96); background: var(--surface-container-high); }
+.icon-btn.active-toggle { background: var(--primary); color: var(--on-primary); }
+
+/* 4 Vital Gauges Strip */
+.gauges-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-xs);
+  background: var(--hud-glass);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--hud-border);
+  box-shadow: var(--hud-shadow);
+  border-radius: var(--rounded-lg);
+  padding: var(--space-xs) var(--space-sm);
+}
+.gauge-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.gauge-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: var(--label-size);
+  font-weight: 600;
+}
+.gauge-name { color: var(--on-surface-variant); display: inline-flex; align-items: center; gap: 3px; }
+.gauge-num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; color: var(--on-surface); }
+.gauge-num.low { color: var(--error); }
+.gauge-track {
+  height: 6px;
+  border-radius: var(--rounded);
+  background: var(--surface-container);
+  overflow: hidden;
+}
+.gauge-fill {
+  height: 100%;
+  border-radius: var(--rounded);
+  transition: width var(--dur-short) var(--ease-out);
+}
+
+/* Status Sub-strip (Momentum, Fleet, Doubloons, Territory, Compass) */
+.status-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-xs);
+  flex-wrap: wrap;
+}
+.status-cluster {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  flex-wrap: wrap;
+}
+.chip {
+  background: var(--hud-glass);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--hud-border);
+  border-radius: var(--rounded);
+  padding: 3px 10px;
+  font-size: var(--label-size);
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 28px;
+}
+.chip-primary { background: var(--primary-container); color: var(--on-primary-container); }
+.chip-warn { background: var(--warning-bg); color: var(--warning); }
+.chip-good { background: var(--positive-bg); color: var(--positive); }
+.chip-danger { background: var(--error-bg); color: var(--error); }
+
+/* Floating Toast / Telegraphy Banner (kept compact above bottom controls) */
+.center-floats {
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-xs);
+  margin: auto auto var(--space-sm);
+  max-width: min(92vw, 440px);
+}
+.telegraph-pill {
+  background: var(--hud-glass-strong);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--hud-border);
+  box-shadow: var(--hud-shadow);
+  border-radius: var(--rounded);
+  padding: var(--space-xs) var(--space-md);
+  font-size: var(--label-size);
+  font-weight: 500;
+  text-align: center;
+  color: var(--on-surface);
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out);
+}
+.telegraph-pill.visible { opacity: 1; transform: translateY(0); }
+
+/* Bottom Ergonomic Thumb Controls */
+.bottom-bar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+}
+
+.bottom-left {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-xs);
+}
+
+.minimap-btn {
+  background: var(--hud-glass-strong);
+  border: 1px solid var(--hud-border);
+  box-shadow: var(--hud-shadow);
+  border-radius: var(--rounded-md);
+  padding: 4px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  transition: transform var(--dur-micro) var(--ease-out);
+}
+.minimap-btn:hover { transform: translateY(-2px); }
+.minimap-btn:active { transform: scale(0.97); }
+#miniCanvas {
+  width: 88px;
+  height: 88px;
+  border-radius: 10px;
+  display: block;
+  background: var(--primary-container);
+}
+.minimap-cap {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--on-surface-variant);
+}
+
+/* Context Action Pill (when standing on island/merchant/bottle/pirate) */
+.context-btn {
+  min-height: 44px;
+  padding: var(--space-xs) var(--space-md);
+  border-radius: var(--rounded);
+  border: 0;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-size: var(--label-size);
+  font-weight: 600;
+  box-shadow: var(--hud-shadow);
+  cursor: pointer;
+  display: none;
+  align-items: center;
+  gap: 6px;
+  transition: transform var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
+}
+.context-btn.show { display: inline-flex; }
+.context-btn:hover { background: var(--on-primary-container); transform: translateY(-1px); }
+.context-btn:active { transform: scale(0.96); }
+
+/* Bottom Right: One-Thumb Control Pad + Quick Actions */
+.bottom-right {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-sm);
+}
+
+.quick-actions {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  gap: 6px;
+}
+.act-btn {
+  min-width: 46px;
+  min-height: 46px;
+  padding: 6px 10px;
+  border-radius: var(--rounded-md);
+  border: 1px solid var(--hud-border);
+  background: var(--hud-glass-strong);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: var(--hud-shadow);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  cursor: pointer;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--on-surface);
+  transition: transform var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
+}
+.act-btn:hover:not(:disabled) { background: var(--background); transform: translateY(-1px); }
+.act-btn:active:not(:disabled) { transform: scale(0.95); background: var(--surface-container); }
+.act-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.act-sub { font-size: 0.625rem; color: var(--on-surface-variant); font-family: var(--font-mono); }
+
+.dpad-wrap {
+  background: var(--hud-glass);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--hud-border);
+  box-shadow: var(--hud-shadow);
+  border-radius: var(--rounded-lg);
+  padding: 6px;
+  display: grid;
+  grid-template-columns: repeat(3, 46px);
+  grid-template-rows: repeat(3, 46px);
+  gap: 6px;
+}
+.dpad-btn {
+  width: 46px;
+  height: 46px;
+  border-radius: var(--rounded-md);
+  border: 1px solid var(--outline-variant);
+  background: var(--background);
+  color: var(--on-surface);
+  font-size: 1.05rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
+}
+.dpad-btn:hover { background: var(--primary-container); color: var(--on-primary-container); }
+.dpad-btn:active { transform: scale(0.92); background: var(--primary); color: var(--on-primary); }
+.dpad-center {
+  background: var(--primary);
+  color: var(--on-primary);
+  border-color: var(--primary);
+  border-radius: var(--rounded);
+  font-size: 0.72rem;
+}
+.dpad-center:hover { background: var(--on-primary-container); color: var(--on-primary); }
+.dpad-spacer { pointer-events: none; }
+
+/* Drawers / Modals (Showroom style: borderless 20px tiles on cool off-white) */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: var(--backdrop-scrim);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-md);
+  pointer-events: auto;
+}
+.modal-backdrop.open { display: flex; }
+
+.modal-card {
+  background: var(--background);
+  color: var(--on-surface);
+  border-radius: var(--rounded-lg);
+  box-shadow: var(--modal-shadow);
+  width: 100%;
+  max-width: 620px;
+  max-height: min(90dvh, 760px);
+  overflow-y: auto;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+  padding: var(--space-lg);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  animation: modalIn var(--dur-short) var(--ease-out);
+}
+@keyframes modalIn {
+  from { opacity: 0; transform: translateY(10px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-md);
+}
+.modal-eyebrow {
+  font-size: var(--label-size);
+  font-weight: 600;
+  color: var(--secondary);
+  margin-bottom: 2px;
+}
+.modal-title {
+  margin: 0;
+  font-family: var(--font-headline);
+  font-size: var(--headline-size);
+  font-weight: 700;
+  letter-spacing: var(--headline-tracking);
+  line-height: 1.1;
+}
+.modal-close {
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: var(--rounded);
+  border: 0;
+  background: var(--surface-container-low);
+  font-size: 1.1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.modal-close:hover { background: var(--surface-container); }
+
+.tile {
+  background: var(--surface-container-low);
+  border-radius: var(--rounded-lg);
+  padding: var(--space-md);
+  border: 0;
+}
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(175px, 100%), 1fr));
+  gap: var(--space-sm);
+}
+.ship-tile {
+  background: var(--surface-container-low);
+  border-radius: var(--rounded-lg);
+  padding: var(--space-md);
+  cursor: pointer;
+  border: 2px solid transparent;
+  text-align: left;
+  transition: transform var(--dur-short) var(--ease-out), box-shadow var(--dur-short) var(--ease-out), background-color var(--dur-short) var(--ease-out);
+}
+.ship-tile:hover { box-shadow: var(--tile-shadow-hover); transform: translateY(-2px); }
+.ship-tile.selected {
+  background: var(--primary-container);
+  border-color: var(--primary);
+}
+.ship-name { font-weight: 700; font-size: var(--subhead-size); margin-bottom: 4px; color: var(--on-surface); }
+.ship-desc { font-size: var(--label-size); color: var(--on-surface-variant); margin-bottom: var(--space-xs); }
+
+.btn-primary {
+  background: var(--primary);
+  color: var(--on-primary);
+  border: 0;
+  border-radius: var(--rounded);
+  min-height: 44px;
+  padding: var(--space-sm) var(--space-lg);
+  font-size: var(--body-size);
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+  transition: background-color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+}
+.btn-primary:hover:not(:disabled) { background: var(--on-primary-container); }
+.btn-primary:active:not(:disabled) { transform: scale(0.97); }
+.btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.btn-secondary {
+  background: var(--surface-container);
+  color: var(--on-surface);
+  border: 0;
+  border-radius: var(--rounded);
+  min-height: 44px;
+  padding: var(--space-sm) var(--space-md);
+  font-size: var(--body-size);
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+  text-align: left;
+  transition: background-color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+}
+.btn-secondary:hover:not(:disabled) { background: var(--surface-container-high); }
+.btn-secondary:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.btn-warn {
+  background: var(--warning-bg);
+  color: var(--warning);
+  border: 0;
+  border-radius: var(--rounded);
+  min-height: 44px;
+  padding: var(--space-sm) var(--space-md);
+  font-size: var(--body-size);
+  font-weight: 600;
+  cursor: pointer;
+}
+.btn-danger {
+  background: var(--error);
+  color: var(--on-error);
+  border: 0;
+  border-radius: var(--rounded);
+  min-height: 44px;
+  padding: var(--space-sm) var(--space-md);
+  font-size: var(--body-size);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.choice-col { display: flex; flex-direction: column; gap: var(--space-xs); }
+.choice-col > button { width: 100%; justify-content: space-between; }
+
+.field-group { display: flex; flex-direction: column; gap: 4px; }
+.field-label { font-size: var(--label-size); font-weight: 600; color: var(--on-surface-variant); }
+.field-row { display: flex; gap: var(--space-xs); align-items: end; }
+.text-input {
+  flex: 1;
+  min-height: 44px;
+  padding: 0 var(--space-md);
+  border-radius: var(--rounded);
+  border: 1px solid var(--outline);
+  background: var(--background);
+  font-size: var(--body-size);
+}
+
+/* Segmented Tabs inside Command Drawer */
+.seg-track {
+  background: var(--surface-container);
+  border-radius: var(--rounded);
+  padding: 4px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+.seg-btn {
+  min-height: 38px;
+  border: 0;
+  border-radius: var(--rounded);
+  background: transparent;
+  font-size: var(--label-size);
+  font-weight: 600;
+  color: var(--on-surface-variant);
+  cursor: pointer;
+}
+.seg-btn.active {
+  background: var(--background);
+  color: var(--on-surface);
+  box-shadow: var(--seg-shadow);
+}
+
+/* Stop-or-Continue Bar */
+.mg-track {
+  position: relative;
+  height: 28px;
+  border-radius: var(--rounded);
+  background: var(--surface-container);
+  overflow: hidden;
+}
+.mg-zone {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--positive-bg);
+  border-left: 3px solid var(--positive);
+  border-right: 3px solid var(--positive);
+}
+.mg-cursor {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  width: 8px;
+  border-radius: var(--rounded);
+  background: var(--primary);
+}
+
+/* Full Strategic 100x100 Map Canvas */
+#fullMapCanvas {
+  width: 100%;
+  max-width: 440px;
+  aspect-ratio: 1 / 1;
+  min-height: 260px;
+  border-radius: var(--rounded-md);
+  background: var(--primary-container);
+  display: block;
+  margin: 0 auto;
+  cursor: crosshair;
+}
+
+.log-feed {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 280px;
+  overflow-y: auto;
+}
+.log-row {
+  background: var(--surface-container-low);
+  border-radius: var(--rounded-md);
+  padding: var(--space-xs) var(--space-sm);
+  font-size: var(--label-size);
+  border-left: 4px solid var(--primary);
+}
+.log-row.good { border-left-color: var(--positive); }
+.log-row.warn { border-left-color: var(--warning); }
+.log-row.bad { border-left-color: var(--error); }
+
+/* Mobile & Landscape Adaptations */
+@media (max-width: 640px) {
+  .brand-hide-sm { display: none; }
+  .gauges-strip { padding: 4px 8px; }
+  .dpad-wrap {
+    grid-template-columns: repeat(3, 44px);
+    grid-template-rows: repeat(3, 44px);
+    gap: 5px;
+  }
+  .dpad-btn { width: 44px; height: 44px; }
+  .quick-actions { gap: 5px; }
+  .act-btn { min-width: 44px; min-height: 44px; padding: 4px 7px; }
+  #miniCanvas { width: 72px; height: 72px; }
+}
+
+@media (max-height: 480px) and (orientation: landscape) {
+  #hudLayer { padding: 4px 10px; }
+  .gauges-strip { padding: 3px 8px; }
+  .status-strip { display: none; }
+  .dpad-wrap {
+    grid-template-columns: repeat(3, 40px);
+    grid-template-rows: repeat(3, 40px);
+    gap: 4px;
+  }
+  .dpad-btn { width: 40px; height: 40px; min-height: 40px; }
+  #miniCanvas { width: 64px; height: 64px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+
+<div id="viewportWrap">
+  <canvas id="glCanvas" aria-label="Océan 3D interactif de Haute Mer : 10 000 Cases"></canvas>
+</div>
+
+<div id="hudLayer">
+  <!-- TOP HUD -->
+  <header class="top-bar hud-interactive">
+    <div class="top-row">
+      <div class="hud-pill">
+        <span class="brand-chip"><span class="brand-hide-sm">Haute Mer 3D · </span><span class="mono-val" id="turnBadge">T1/60</span></span>
+        <span class="mono-val" id="posBadge">(50,50)</span>
+        <span id="windBadge">Vent E</span>
+      </div>
+      <div class="top-actions">
+        <button class="icon-btn" id="btnCommand" onclick="openCommandModal('fleet')" title="Flotte, Reliques & Territoire">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2l3 7h7l-5.5 4.5 2 7L12 16l-6.5 4.5 2-7L2 9h7z"/></svg>
+          <span class="brand-hide-sm">Flotte &amp; Reliques</span>
+        </button>
+        <button class="icon-btn" id="btnAudio" onclick="toggleAudio()" title="Activer/Couper le son">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+        </button>
+        <button class="icon-btn" id="btnMenu" onclick="openStartModal()" title="Nouvelle Expédition & Musée">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="gauges-strip">
+      <div class="gauge-item">
+        <div class="gauge-head"><span class="gauge-name">Eau</span><span class="gauge-num" id="valEau">100</span></div>
+        <div class="gauge-track"><div class="gauge-fill" id="barEau" style="width:100%; background:var(--gauge-eau);"></div></div>
+      </div>
+      <div class="gauge-item">
+        <div class="gauge-head"><span class="gauge-name">Vivres</span><span class="gauge-num" id="valVivres">100</span></div>
+        <div class="gauge-track"><div class="gauge-fill" id="barVivres" style="width:100%; background:var(--gauge-vivres);"></div></div>
+      </div>
+      <div class="gauge-item">
+        <div class="gauge-head"><span class="gauge-name">Coque</span><span class="gauge-num" id="valCoque">100</span></div>
+        <div class="gauge-track"><div class="gauge-fill" id="barCoque" style="width:100%; background:var(--gauge-coque);"></div></div>
+      </div>
+      <div class="gauge-item">
+        <div class="gauge-head"><span class="gauge-name">Moral</span><span class="gauge-num" id="valMoral">100</span></div>
+        <div class="gauge-track"><div class="gauge-fill" id="barMoral" style="width:100%; background:var(--gauge-moral);"></div></div>
+      </div>
+    </div>
+
+    <div class="status-strip">
+      <div class="status-cluster">
+        <span class="chip chip-primary" id="lighthouseCompass">Phare NE · 45c</span>
+        <span class="chip chip-warn" id="goldChip">Doublons : 30</span>
+        <span class="chip" id="fleetChip">Flotte : 1 · Pui 14</span>
+        <span class="chip chip-good" id="territoryChip">Territoire : 0 île</span>
+      </div>
+      <div class="status-cluster">
+        <span class="chip" id="momentumChip">Élan : 0/3 (×1.0)</span>
+        <span class="chip chip-warn" id="contractChip" style="display:none;">Contrat</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- CLEAR CENTER WITH SUBTLE TELEGRAPHY / LOG PILL -->
+  <div class="center-floats">
+    <div class="telegraph-pill" id="telegraphPill"></div>
+  </div>
+
+  <!-- BOTTOM ONE-THUMB CONTROLS -->
+  <footer class="bottom-bar hud-interactive">
+    <div class="bottom-left">
+      <button class="context-btn" id="contextActionBtn" onclick="triggerCurrentTileAction()">Interagir</button>
+      <button class="minimap-btn" onclick="openMapModal()" title="Ouvrir la Carte Stratégique 100×100">
+        <canvas id="miniCanvas" width="96" height="96"></canvas>
+        <span class="minimap-cap" id="exploredCap">Carte 0%</span>
+      </button>
+    </div>
+
+    <div class="bottom-right">
+      <div class="quick-actions">
+        <button class="act-btn" id="btnScout" onclick="actionScout()"><span>Vigie</span><span class="act-sub">-2 Eau</span></button>
+        <button class="act-btn" id="btnRepair" onclick="actionRepair()"><span>Coque</span><span class="act-sub">+18</span></button>
+        <button class="act-btn" id="btnDistill" onclick="actionDistill()"><span>Distiller</span><span class="act-sub">+16 Eau</span></button>
+        <button class="act-btn" id="btnChant" onclick="actionChant()"><span>Chant</span><span class="act-sub">+15 Mor</span></button>
+      </div>
+
+      <div class="dpad-wrap" role="group" aria-label="Contrôles de navigation à un pouce">
+        <div class="dpad-spacer"></div>
+        <button class="dpad-btn" onclick="attemptMove(0,-1)" aria-label="Cap au Nord">▲</button>
+        <div class="dpad-spacer"></div>
+        <button class="dpad-btn" onclick="attemptMove(-1,0)" aria-label="Cap à l'Ouest">◀</button>
+        <button class="dpad-btn dpad-center" onclick="stayTurn()" aria-label="Jeter l'ancre">Ancrer</button>
+        <button class="dpad-btn" onclick="attemptMove(1,0)" aria-label="Cap à l'Est">▶</button>
+        <div class="dpad-spacer"></div>
+        <button class="dpad-btn" onclick="attemptMove(0,1)" aria-label="Cap au Sud">▼</button>
+        <div class="dpad-spacer"></div>
+      </div>
+    </div>
+  </footer>
+</div>
+
+<!-- MODAL: EXPEDITION START & MUSEUM -->
+<div class="modal-backdrop open" id="startModal">
+  <div class="modal-card">
+    <div class="modal-head">
+      <div>
+        <div class="modal-eyebrow">Édition 3D Mobile · 10 000 Cases</div>
+        <h1 class="modal-title">Haute Mer : 10 000 Cases</h1>
+      </div>
+      <button class="modal-close" id="btnCloseStart" onclick="closeStartIfActive()" aria-label="Fermer">✕</button>
+    </div>
+    <p style="margin:0; color:var(--on-surface-variant);">
+      Naviguez en plein jour sur un océan 3D procédural de <strong>100 × 100 cases</strong>. Survivez <strong>60 tours</strong> ou ralliez le <strong>Phare du Salut</strong> tout en bâtissant votre flotte, en commerçant et en conquérant des îles.
+    </p>
+
+    <div class="field-group">
+      <label class="field-label" for="seedInput">Graine de carte rejouable</label>
+      <div class="field-row">
+        <input class="text-input" type="text" id="seedInput" value="MARSEILLE2026">
+        <button class="btn-secondary" onclick="setDailySeed()">Graine du Jour</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="field-label" style="margin-bottom:6px;">Choisissez votre navire amiral</div>
+      <div class="card-grid" id="shipGrid"></div>
+    </div>
+
+    <div class="tile" id="museumSummary"></div>
+
+    <div style="display:flex; gap:var(--space-sm); flex-wrap:wrap; align-items:center;">
+      <button class="btn-primary" style="flex:1;" onclick="startGame()">Lever l'ancre</button>
+      <button class="btn-secondary" id="btnQuality" onclick="toggleQuality()">Qualité 3D : Élevée</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: COMMAND CENTER (FLEET, RELICS, TERRITORY, LOG) -->
+<div class="modal-backdrop" id="commandModal">
+  <div class="modal-card">
+    <div class="modal-head">
+      <div>
+        <div class="modal-eyebrow">Amirauté &amp; Logistique</div>
+        <h2 class="modal-title" id="commandTitle">Flotte &amp; Reliques</h2>
+      </div>
+      <button class="modal-close" onclick="closeModal('commandModal')" aria-label="Fermer">✕</button>
+    </div>
+
+    <div class="seg-track" role="tablist">
+      <button class="seg-btn active" id="tabFleet" onclick="switchCommandTab('fleet')">Flotte</button>
+      <button class="seg-btn" id="tabRelics" onclick="switchCommandTab('relics')">Reliques</button>
+      <button class="seg-btn" id="tabTerritory" onclick="switchCommandTab('territory')">Territoire</button>
+      <button class="seg-btn" id="tabLog" onclick="switchCommandTab('log')">Journal</button>
+    </div>
+
+    <div id="commandBody"></div>
+  </div>
+</div>
+
+<!-- MODAL: STRATEGIC 100x100 MAP -->
+<div class="modal-backdrop" id="mapModal">
+  <div class="modal-card">
+    <div class="modal-head">
+      <div>
+        <div class="modal-eyebrow">Cartographie · 100 × 100 Cases</div>
+        <h2 class="modal-title">Carte Maritime Globale</h2>
+      </div>
+      <button class="modal-close" onclick="closeModal('mapModal')" aria-label="Fermer">✕</button>
+    </div>
+    <canvas id="fullMapCanvas" width="440" height="440"></canvas>
+    <div class="tile" id="mapLegendInfo" style="font-size:var(--label-size); color:var(--on-surface-variant);">
+      Vert : votre navire · Jaune : Phare du Salut · Or : Marchand itinérant · Rouge : Pirates · Bleu : Territoire conquis. Touchez une case révélée pour inspecter ses coordonnées.
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: DYNAMIC EVENT / COMBAT / MERCHANT / RIDDLE / MINIGAME -->
+<div class="modal-backdrop" id="eventModal">
+  <div class="modal-card" id="eventModalBody"></div>
+</div>
+
+<api-shim></api-shim>
+<script>
+// ============================================================================
+// 1. AUDIO SYNTHETISEUR PROCEDURAL (WEB AUDIO API - ZERO ASSET EXTERNE)
+// ============================================================================
+const AudioFX = {
+  ctx: null,
+  enabled: true,
+  play(freq, type = `sine`, dur = 0.14, vol = 0.06, slideTo = null) {
+    if (!this.enabled) return;
+    try {
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) this.ctx = new AC();
+      }
+      if (!this.ctx) return;
+      if (this.ctx.state === `suspended`) this.ctx.resume();
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + dur);
+      gain.gain.setValueAtTime(vol, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + dur);
+    } catch (e) {}
+  },
+  cannon() {
+    this.play(110, `sawtooth`, 0.32, 0.12, 38);
+    setTimeout(() => this.play(75, `triangle`, 0.25, 0.09, 32), 45);
+  },
+  coin() {
+    this.play(880, `sine`, 0.1, 0.06, 1320);
+    setTimeout(() => this.play(1320, `sine`, 0.14, 0.05), 70);
+  },
+  fanfare() {
+    [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => this.play(f, `triangle`, 0.18, 0.06), i * 85));
+  }
+};
+
+function toggleAudio() {
+  AudioFX.enabled = !AudioFX.enabled;
+  const btn = document.getElementById(`btnAudio`);
+  if (btn) btn.classList.toggle(`active-toggle`, !AudioFX.enabled);
+  showTelegraph(AudioFX.enabled ? `Audio marin activé` : `Audio coupé`);
+}
+
+// ============================================================================
+// 2. DONNEES DU JEU & EQUILIBRAGE
+// ============================================================================
+const GRID_SIZE = 100;
+const MAX_TURNS = 60;
+
+const SHIPS = [
+  {
+    id: `goelette`,
+    name: `La Goélette Agile`,
+    desc: `+15 Eau, +1 case par vent favorable, rapide en combat d'esquive. Démarre avec la Voile Orageuse.`,
+    stats: { eau: 115, vivres: 95, coque: 95, moral: 100 },
+    basePower: 14,
+    startRelic: `voile_orage`
+  },
+  {
+    id: `galion`,
+    name: `Le Galion Bureaucratique`,
+    desc: `Coque renforcée (125), artillerie lourde (Pui 18). Démarre avec le Perroquet Expert-Comptable.`,
+    stats: { eau: 95, vivres: 100, coque: 125, moral: 92 },
+    basePower: 18,
+    startRelic: `perroquet`
+  },
+  {
+    id: `radeau`,
+    name: `Le Radeau Débrouillard`,
+    desc: `Moral élevé (120), coût d'entretien réduit. Démarre avec l'Accordéon de Crise.`,
+    stats: { eau: 100, vivres: 100, coque: 85, moral: 120 },
+    basePower: 11,
+    startRelic: `accordeon`
+  }
+];
+
+const RELICS = {
+  voile_orage: { id: `voile_orage`, name: `Voile en Patchwork Orageux`, desc: `+1 déplacement dans les Tempêtes. -1 Moral si immobile 2 tours en mer calme.` },
+  paratonnerre: { id: `paratonnerre`, name: `Paratonnerre à Sardines`, desc: `Les Tempêtes donnent +5 Vivres et +4 Moral au lieu d'abîmer la coque.` },
+  boussole: { id: `boussole`, name: `Boussole Bipolaire`, desc: `Révèle les cases à rayon +2 même dans le Brouillard. Risque d'inversion si Moral < 35.` },
+  distillateur: { id: `distillateur`, name: `Distillateur à Larmes de Mouette`, desc: `Convertit Brouillard ou Tempête en +4 Eau par tour.` },
+  perroquet: { id: `perroquet`, name: `Perroquet Expert-Comptable`, desc: `Double les gains des énigmes logiques drôles et +20% en commerce.` },
+  harpon: { id: `harpon`, name: `Harpon à Ressort Magnet`, desc: `Élargit la zone verte (+50%) et augmente le butin des mini-jeux.` },
+  accordeon: { id: `accordeon`, name: `Accordéon de Crise`, desc: `Débloque « Coup de Bluff » dans les énigmes et +5 Moral si échec.` },
+  ancre_liege: { id: `ancre_liege`, name: `Ancre Flottante en Liège`, desc: `Annule la dérive des courants marins tout en gardant 100% des gains.` }
+};
+
+const ESCORT_TYPES = [
+  { id: `chaloupe`, name: `Chaloupe Armée`, cost: 24, power: 6, upkeepEau: 0, upkeepVivres: 1, perk: `+6 Puissance navale` },
+  { id: `corvette`, name: `Corvette d'Éclaireur`, cost: 38, power: 10, upkeepEau: 1, upkeepVivres: 1, perk: `+10 Puissance & +1 vision` },
+  { id: `ravitailleur`, name: `Brick Ravitailleur`, cost: 34, power: 5, upkeepEau: -1, upkeepVivres: -1, perk: `+5 Puissance & réduit la consommation d'eau/vivres` },
+  { id: `fregate`, name: `Frégate Royale`, cost: 58, power: 18, upkeepEau: 1, upkeepVivres: 2, perk: `+18 Puissance & bonus d'abordage` }
+];
+
+const RIDDLES = [
+  {
+    title: `Le Syndicat des Trois Mouettes`,
+    text: `Trois mouettes bloquent la proue. Une seule dit la vérité :\n• Mouette A : « Le cap sûr est à l'Est. »\n• Mouette B : « Mouette A ment ! »\n• Mouette C : « Le cap sûr n'est pas au Nord. »\nOù est le passage sans récif ?`,
+    choices: [
+      { label: `Cap à l'Est`, correct: false },
+      { label: `Cap au Nord (B dit vrai, donc A et C mentent)`, correct: true },
+      { label: `Cap au Sud`, correct: false }
+    ],
+    bluff: `Solo d'accordéon assourdissant : les mouettes partent manifester ailleurs !`,
+    reward: { eau: 14, vivres: 14, moral: 10, gold: 12 }
+  },
+  {
+    title: `Le Coffre du Crabe Notaire`,
+    text: `Un crabe à lunettes garde un coffre étanche : « Mon code à 3 chiffres a une somme de 9. Le 1er chiffre est le double du 3e, et le 2e vaut 0. »`,
+    choices: [
+      { label: `Code 6 - 0 - 3`, correct: true },
+      { label: `Code 4 - 0 - 5`, correct: false },
+      { label: `Code 3 - 0 - 6`, correct: false }
+    ],
+    bluff: `Présenter un faux formulaire Cerfa-Mer signé à l'encre de seiche.`,
+    reward: { eau: 16, vivres: 12, coque: 10, gold: 16 }
+  },
+  {
+    title: `Le Gardien de Phare Insomniaque`,
+    text: `« J'allume mon phare uniquement les jours pairs. Hier n'était pas un jour impair, et demain nous serons jeudi. Quel jour sommes-nous ? »`,
+    choices: [
+      { label: `Mercredi (Hier était mardi, pair !)`, correct: true },
+      { label: `Mardi`, correct: false },
+      { label: `Vendredi`, correct: false }
+    ],
+    bluff: `Lancer une fusée éclairante en prétendant être l'inspecteur des phares.`,
+    reward: { eau: 12, moral: 16, reveal: 8, gold: 14 }
+  },
+  {
+    title: `Le Duel des Deux Tonneaux`,
+    text: `Un pirate philosophe vous tend deux tonneaux : « L'étiquette du tonneau gauche dit : "Au moins un tonneau contient de l'eau douce", et cette étiquette est fausse ! »`,
+    choices: [
+      { label: `Boire le tonneau de gauche`, correct: false },
+      { label: `N'en boire aucun (les deux contiennent de la saumure)`, correct: true },
+      { label: `Boire le tonneau de droite`, correct: false }
+    ],
+    bluff: `Échanger discretos les tonneaux pendant un accord majeur.`,
+    reward: { vivres: 18, moral: 12, gold: 15 }
+  },
+  {
+    title: `L'Horloge de l'Équipage`,
+    text: `Le mousse affirme : « Dans 2 heures, il manquera deux fois moins de temps avant minuit qu'il n'en manquait il y a 1 heure. » Quelle heure est-il ?`,
+    choices: [
+      { label: `20h00`, correct: false },
+      { label: `21h00`, correct: false },
+      { label: `19h00 (À 18h il manquait 6h avant minuit ; à 21h il n'en manque plus que 3h)`, correct: true }
+    ],
+    bluff: `Casser l'horloge et décréter qu'il est l'heure de la soupe.`,
+    reward: { eau: 15, vivres: 15, moral: 10, gold: 14 }
+  },
+  {
+    title: `Le Péage du Pélican Douanier`,
+    text: `Un pélican exige un droit de passage : « J'ai autant de poissons dans mon bec que la moitié de mon butin plus 4 poissons. Combien ai-je de poissons ? »`,
+    choices: [
+      { label: `6 poissons`, correct: false },
+      { label: `8 poissons (8 = 4 + 4)`, correct: true },
+      { label: `12 poissons`, correct: false }
+    ],
+    bluff: `Lui offrir un chapeau de capitaine en papier journal en guise de quittance.`,
+    reward: { vivres: 20, moral: 10, gold: 12 }
+  }
+];
+
+const RANKS = [
+  { minScore: 0, title: `Mousse Égaré` },
+  { minScore: 600, title: `Timonier Débrouillard` },
+  { minScore: 1400, title: `Capitaine de Haut Bord` },
+  { minScore: 2400, title: `Amiral des 10 000 Cases` }
+];
+
+// ============================================================================
+// 3. ETAT GLOBAL & PERSISTANCE (notebookAppApi)
+// ============================================================================
+let museum = {
+  runs: 0,
+  wins: 0,
+  bestScore: 0,
+  totalIslands: 0,
+  totalPirates: 0,
+  discoveredRelics: []
+};
+
+let state = {
+  active: false,
+  seed: `MARSEILLE2026`,
+  selectedShip: `goelette`,
+  turn: 1,
+  x: 50,
+  y: 50,
+  prevX: 50,
+  prevY: 50,
+  targetX: 82,
+  targetY: 18,
+  eau: 115,
+  vivres: 95,
+  coque: 95,
+  moral: 100,
+  gold: 30,
+  shipUpgradeLevel: 0,
+  fleet: [], // array of ESCORT_TYPES copies
+  momentum: 0,
+  comboMult: 1.0,
+  idleTurns: 0,
+  wind: { dx: 1, dy: 0, label: `Est` },
+  relics: [],
+  grid: [],
+  pirates: [], // { id, x, y, hp, maxHp, power, name, rewardGold }
+  merchants: [], // { id, x, y, stock }
+  islands: {}, // key "x,y" -> { x, y, name, owner: 'neutral'|'pirate'|'player', garrisonPower, building: null|'watchtower'|'market'|'port'|'battery', underAttack: false }
+  contract: null, // { x, y, turnsLeft, rewardGold }
+  explored: 0,
+  sunkPirates: 0,
+  conqueredCount: 0,
+  logs: [],
+  hoverTile: null,
+  gameOver: false,
+  highQuality: true
+};
+
+// Mulberry32 PRNG
+function mulberry32(a) {
+  return function() {
+    let t = a += 0x6D2B79F5;
+    t = Math.imul(t ^ t >>> 15, t | 1);
+    t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function hashStr(str) {
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+async function loadPersistentData() {
+  try {
+    if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+      const saved = await window.notebookAppApi.getAppState();
+      if (saved && typeof saved === `object`) {
+        if (saved.museum) museum = Object.assign({}, museum, saved.museum);
+        if (saved.activeRun && saved.activeRun.active && Array.isArray(saved.activeRun.grid) && saved.activeRun.grid.length === GRID_SIZE * GRID_SIZE) {
+          state = Object.assign({}, state, saved.activeRun);
+          renderMuseumBox();
+          initShipCards();
+          document.getElementById(`startModal`)?.classList.remove(`open`);
+          addLog(`Expédition reprise au tour ${state.turn} (${state.seed}).`, `good`);
+          renderAll();
+          return;
+        }
+      }
+    }
+  } catch (e) {}
+  renderMuseumBox();
+  initShipCards();
+  preparePreviewGrid();
+}
+
+async function persistAppState() {
+  try {
+    if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === `function`) {
+      const compactRun = state.active ? {
+        active: state.active,
+        seed: state.seed,
+        selectedShip: state.selectedShip,
+        turn: state.turn,
+        x: state.x,
+        y: state.y,
+        prevX: state.prevX,
+        prevY: state.prevY,
+        targetX: state.targetX,
+        targetY: state.targetY,
+        eau: state.eau,
+        vivres: state.vivres,
+        coque: state.coque,
+        moral: state.moral,
+        gold: state.gold,
+        shipUpgradeLevel: state.shipUpgradeLevel,
+        fleet: state.fleet,
+        momentum: state.momentum,
+        comboMult: state.comboMult,
+        idleTurns: state.idleTurns,
+        wind: state.wind,
+        relics: state.relics,
+        grid: state.grid,
+        pirates: state.pirates,
+        merchants: state.merchants,
+        islands: state.islands,
+        contract: state.contract,
+        explored: state.explored,
+        sunkPirates: state.sunkPirates,
+        conqueredCount: state.conqueredCount,
+        logs: state.logs.slice(0, 40),
+        gameOver: state.gameOver,
+        highQuality: state.highQuality
+      } : null;
+      await window.notebookAppApi.setAppState({ museum, activeRun: compactRun });
+    }
+  } catch (e) {}
+}
+
+// ============================================================================
+// 4. GENERATION PROCEDURALE DE LA CARTE 100 x 100 & ENTITES
+// ============================================================================
+function generateWorld(seedStr) {
+  const rng = mulberry32(hashStr(seedStr || `OCEAN`));
+  const grid = new Array(GRID_SIZE * GRID_SIZE);
+
+  // Phare du Salut loin du depart (50,50)
+  state.targetX = rng() > 0.5 ? Math.floor(76 + rng() * 18) : Math.floor(6 + rng() * 18);
+  state.targetY = rng() > 0.5 ? Math.floor(6 + rng() * 18) : Math.floor(76 + rng() * 18);
+
+  state.islands = {};
+  state.pirates = [];
+  state.merchants = [];
+
+  const islandNames = [`Île Cormoran`, `Archipel Brumeux`, `Atoll Corail`, `Rocher du Crabe`, `Anse Dorée`, `Crique Basalte`, `Baie des Alizés`, `Îlot Toucan`, `Cap Saphir`, `Port Écume`];
+  let islandIdx = 0;
+
+  for (let y = 0; y < GRID_SIZE; y++) {
+    for (let x = 0; x < GRID_SIZE; x++) {
+      const idx = y * GRID_SIZE + x;
+      const r = rng();
+      let type = `sea`;
+      let current = null;
+
+      if (x === state.targetX && y === state.targetY) {
+        type = `lighthouse`;
+      } else if (Math.abs(x - 50) <= 1 && Math.abs(y - 50) <= 1) {
+        type = `sea`;
+      } else if (r < 0.065) {
+        type = `storm`;
+      } else if (r < 0.13) {
+        type = `fog`;
+      } else if (r < 0.18) {
+        type = `reef`;
+      } else if (r < 0.255) {
+        type = `fish`;
+      } else if (r < 0.305) {
+        type = `wreck`;
+      } else if (r < 0.335) {
+        type = `riddle`;
+      } else if (r < 0.355) {
+        type = `bottle`;
+      } else if (r < 0.39) {
+        type = `island`;
+        const ownerRoll = rng();
+        const owner = ownerRoll < 0.35 ? `pirate` : `neutral`;
+        state.islands[`${x},${y}`] = {
+          x, y,
+          name: `${islandNames[islandIdx % islandNames.length]} #${islandIdx + 1}`,
+          owner,
+          garrisonPower: owner === `pirate` ? Math.floor(14 + rng() * 12) : 8,
+          building: null,
+          underAttack: false
+        };
+        islandIdx++;
+      } else if (r < 0.48) {
+        type = `current`;
+        const dirs = [
+          { dx: 1, dy: 0, s: `E` },
+          { dx: -1, dy: 0, s: `O` },
+          { dx: 0, dy: 1, s: `S` },
+          { dx: 0, dy: -1, s: `N` }
+        ];
+        current = dirs[Math.floor(rng() * 4)];
+      }
+
+      grid[idx] = { x, y, type, current, revealed: false, visited: false, used: false };
+    }
+  }
+
+  // Ensure a few rich nearby encounters around (50,50) for immediate excitement
+  const seedNearby = [
+    { dx: 2, dy: -1, type: `fish` },
+    { dx: -2, dy: 1, type: `island`, owner: `neutral` },
+    { dx: 1, dy: 2, type: `wreck` },
+    { dx: -1, dy: -2, type: `riddle` }
+  ];
+  seedNearby.forEach((n, idx) => {
+    const nx = 50 + n.dx, ny = 50 + n.dy;
+    const cell = grid[ny * GRID_SIZE + nx];
+    if (cell) {
+      cell.type = n.type;
+      cell.current = null;
+      if (n.type === `island`) {
+        state.islands[`${nx},${ny}`] = {
+          x: nx, y: ny,
+          name: `Îlot de la Passe`,
+          owner: `neutral`,
+          garrisonPower: 8,
+          building: null,
+          underAttack: false
+        };
+      }
+    }
+  });
+
+  // Spawn 45 roaming Pirate ships across the 100x100 sea (and 1 nearby at distance ~4)
+  const pirateNames = [`Brick « Dent-de-Fer »`, `Sloop « Pieuvre Noire »`, `Corsaire « Boulet Fou »`, `Galion « Crâne Doré »`];
+  for (let i = 0; i < 45; i++) {
+    let px, py;
+    if (i === 0) { px = 53; py = 48; }
+    else {
+      px = Math.floor(rng() * GRID_SIZE);
+      py = Math.floor(rng() * GRID_SIZE);
+      if (Math.abs(px - 50) <= 2 && Math.abs(py - 50) <= 2) px = (px + 12) % GRID_SIZE;
+    }
+    const power = i === 0 ? 12 : Math.floor(12 + rng() * 18);
+    state.pirates.push({
+      id: `pir_${i}`,
+      x: px,
+      y: py,
+      power,
+      name: pirateNames[i % pirateNames.length],
+      rewardGold: Math.floor(14 + power * 1.1)
+    });
+  }
+
+  // Spawn 18 Traveling Merchants (1 close to start)
+  for (let i = 0; i < 18; i++) {
+    const mx = i === 0 ? 48 : Math.floor(rng() * GRID_SIZE);
+    const my = i === 0 ? 49 : Math.floor(rng() * GRID_SIZE);
+    const allRels = Object.values(RELICS);
+    state.merchants.push({
+      id: `mer_${i}`,
+      x: mx,
+      y: my,
+      relicId: allRels[Math.floor(rng() * allRels.length)].id,
+      escortId: ESCORT_TYPES[Math.floor(rng() * ESCORT_TYPES.length)].id
+    });
+  }
+
+  state.grid = grid;
+}
+
+function preparePreviewGrid() {
+  generateWorld(state.seed);
+  revealRadius(50, 50, 5);
+  renderAll();
+}
+
+// ============================================================================
+// 5. LOGIQUE DE JEU, FLOTTE, TERRITOIRE & TOUR PAR TOUR
+// ============================================================================
+function hasRelic(id) {
+  return state.relics.some(r => r.id === id);
+}
+
+function getVisionRadius() {
+  let r = 3;
+  if (hasRelic(`boussole`)) r += 2;
+  state.fleet.forEach(f => { if (f.id === `corvette`) r += 1; });
+  return Math.min(7, r);
+}
+
+function getFleetPower() {
+  const ship = SHIPS.find(s => s.id === state.selectedShip) || SHIPS[0];
+  let p = ship.basePower + state.shipUpgradeLevel * 5;
+  state.fleet.forEach(f => { p += f.power; });
+  if (state.moral >= 80) p += 3;
+  else if (state.moral < 35) p -= 3;
+  return Math.max(5, p);
+}
+
+function revealRadius(cx, cy, radius) {
+  for (let dy = -radius; dy <= radius; dy++) {
+    for (let dx = -radius; dx <= radius; dx++) {
+      if (dx * dx + dy * dy <= radius * radius) {
+        const nx = cx + dx, ny = cy + dy;
+        if (nx >= 0 && nx < GRID_SIZE && ny >= 0 && ny < GRID_SIZE) {
+          const cell = state.grid[ny * GRID_SIZE + nx];
+          if (cell && !cell.revealed) {
+            cell.revealed = true;
+            state.explored++;
+          }
+        }
+      }
+    }
+  }
+}
+
+function initShipCards() {
+  const container = document.getElementById(`shipGrid`);
+  if (!container) return;
+  container.innerHTML = SHIPS.map(s => `
+    <button type="button" class="ship-tile ${s.id === state.selectedShip ? `selected` : ``}" onclick="selectShip('${s.id}')">
+      <div class="ship-name">${s.name}</div>
+      <div class="ship-desc">${s.desc}</div>
+      <div class="mono-val" style="font-size:0.75rem; color:var(--primary);">Pui ${s.basePower} · Eau ${s.stats.eau} · Coque ${s.stats.coque}</div>
+    </button>
+  `).join(``);
+}
+
+function selectShip(id) {
+  state.selectedShip = id;
+  initShipCards();
+}
+
+function setDailySeed() {
+  const d = new Date().toISOString().slice(0, 10);
+  const el = document.getElementById(`seedInput`);
+  if (el) el.value = `DAILY-${d}`;
+}
+
+function renderMuseumBox() {
+  const el = document.getElementById(`museumSummary`);
+  if (!el) return;
+  const rank = [...RANKS].reverse().find(r => museum.bestScore >= r.minScore) || RANKS[0];
+  el.innerHTML = `
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+      <div>
+        <div class="field-label">Musée des Capitaines · Grade actuel</div>
+        <div style="font-weight:700; font-size:1rem;">${rank.title}</div>
+      </div>
+      <div class="mono-val" style="font-size:0.8rem; color:var(--on-surface-variant);">
+        Record : ${museum.bestScore} · Victoires : ${museum.wins}/${museum.runs} · Îles : ${museum.totalIslands} · Pirates : ${museum.totalPirates}
+      </div>
+    </div>
+  `;
+}
+
+function openStartModal() {
+  renderMuseumBox();
+  initShipCards();
+  const closeBtn = document.getElementById(`btnCloseStart`);
+  if (closeBtn) closeBtn.style.display = state.active && !state.gameOver ? `inline-flex` : `none`;
+  document.getElementById(`startModal`)?.classList.add(`open`);
+}
+
+function closeStartIfActive() {
+  if (state.active && !state.gameOver) {
+    document.getElementById(`startModal`)?.classList.remove(`open`);
+  }
+}
+
+function toggleQuality() {
+  state.highQuality = !state.highQuality;
+  const btn = document.getElementById(`btnQuality`);
+  if (btn) btn.textContent = state.highQuality ? `Qualité 3D : Élevée` : `Qualité 3D : Fluide Mobile`;
+  if (Engine3D.resize) Engine3D.resize();
+}
+
+function startGame() {
+  const inputSeed = document.getElementById(`seedInput`)?.value.trim();
+  state.seed = inputSeed || (`MER-${Math.floor(Math.random() * 99999)}`);
+  const ship = SHIPS.find(s => s.id === state.selectedShip) || SHIPS[0];
+
+  state.active = true;
+  state.turn = 1;
+  state.x = 50;
+  state.y = 50;
+  state.prevX = 50;
+  state.prevY = 50;
+  state.eau = ship.stats.eau;
+  state.vivres = ship.stats.vivres;
+  state.coque = ship.stats.coque;
+  state.moral = ship.stats.moral;
+  state.gold = 30;
+  state.shipUpgradeLevel = 0;
+  state.fleet = [];
+  state.momentum = 0;
+  state.comboMult = 1.0;
+  state.idleTurns = 0;
+  state.relics = [RELICS[ship.startRelic]];
+  state.contract = null;
+  state.explored = 0;
+  state.sunkPirates = 0;
+  state.conqueredCount = 0;
+  state.logs = [];
+  state.gameOver = false;
+
+  if (!museum.discoveredRelics.includes(ship.startRelic)) {
+    museum.discoveredRelics.push(ship.startRelic);
+  }
+
+  generateWorld(state.seed);
+  revealRadius(state.x, state.y, getVisionRadius());
+  document.getElementById(`startModal`)?.classList.remove(`open`);
+
+  addLog(`Expédition lancée sur « ${state.seed} » avec ${ship.name}.`, `good`);
+  showTelegraph(`Cap vers le Phare du Salut !`);
+  AudioFX.fanfare();
+  Engine3D.resetCameraToShip();
+  persistAppState();
+  renderAll();
+}
+
+function getPredictedEndPos(tx, ty) {
+  let fx = tx, fy = ty;
+  const cell = state.grid[ty * GRID_SIZE + tx];
+  if (cell && cell.type === `current` && !hasRelic(`ancre_liege`)) {
+    fx = Math.max(0, Math.min(GRID_SIZE - 1, fx + cell.current.dx));
+    fy = Math.max(0, Math.min(GRID_SIZE - 1, fy + cell.current.dy));
+  }
+  return { fx, fy };
+}
+
+function attemptMove(dx, dy) {
+  if (!state.active || state.gameOver) return;
+  if (document.querySelector(`.modal-backdrop.open`)) return;
+
+  if (hasRelic(`boussole`) && state.moral < 35 && Math.random() < 0.25) {
+    dx = -dx;
+    dy = -dy;
+    addLog(`Boussole Bipolaire : le moral bas inverse votre barre !`, `warn`);
+  }
+
+  let steps = 1;
+  const currentCell = state.grid[state.y * GRID_SIZE + state.x];
+  if (hasRelic(`voile_orage`) && currentCell && currentCell.type === `storm`) steps = 2;
+  if (dx === state.wind.dx && dy === state.wind.dy && state.selectedShip === `goelette`) steps = 2;
+
+  const nx = Math.max(0, Math.min(GRID_SIZE - 1, state.x + dx * steps));
+  const ny = Math.max(0, Math.min(GRID_SIZE - 1, state.y + dy * steps));
+
+  if (nx === state.x && ny === state.y) {
+    showTelegraph(`Limite de la carte atteinte`);
+    return;
+  }
+
+  state.prevX = state.x;
+  state.prevY = state.y;
+  state.idleTurns = 0;
+  state.x = nx;
+  state.y = ny;
+  state.hoverTile = null;
+  AudioFX.play(290, `sine`, 0.09, 0.05, 340);
+  resolveTurn(true);
+}
+
+function stayTurn() {
+  if (!state.active || state.gameOver) return;
+  if (document.querySelector(`.modal-backdrop.open`)) return;
+  state.prevX = state.x;
+  state.prevY = state.y;
+  state.idleTurns++;
+  if (hasRelic(`voile_orage`) && state.idleTurns >= 2) {
+    modifyStats({ moral: -1 });
+    addLog(`Voile en Patchwork : l'équipage s'ennuie en mer calme (-1 Moral).`, `warn`);
+  }
+  if (hasRelic(`ancre_liege`)) {
+    modifyStats({ vivres: -1 });
+  }
+  AudioFX.play(200, `sine`, 0.1, 0.05);
+  resolveTurn(false);
+}
+
+function resolveTurn(moved) {
+  const cell = state.grid[state.y * GRID_SIZE + state.x];
+  if (!cell) return;
+  cell.visited = true;
+
+  // Drift from current
+  if (cell.type === `current` && !hasRelic(`ancre_liege`)) {
+    state.x = Math.max(0, Math.min(GRID_SIZE - 1, state.x + cell.current.dx));
+    state.y = Math.max(0, Math.min(GRID_SIZE - 1, state.y + cell.current.dy));
+    addLog(`Courant marin : dérive vers (${state.x}, ${state.y}).`);
+  }
+
+  const finalCell = state.grid[state.y * GRID_SIZE + state.x];
+  revealRadius(state.x, state.y, getVisionRadius());
+
+  // Base turn consumption (balanced with fleet & ship type)
+  let dEau = state.selectedShip === `radeau` ? -1 : -2;
+  let dVivres = state.selectedShip === `radeau` ? -1 : -2;
+  let dCoque = 0;
+  let dMoral = 0;
+  let dGold = 0;
+
+  state.fleet.forEach(f => {
+    dEau -= f.upkeepEau;
+    dVivres -= f.upkeepVivres;
+  });
+
+  // Territory passive income & defense
+  Object.values(state.islands).forEach(isl => {
+    if (isl.owner === `player`) {
+      if (isl.building === `market`) dGold += 4;
+      if (isl.building === `port`) { dEau += 2; dVivres += 2; }
+      if (isl.building === `watchtower`) { revealRadius(isl.x, isl.y, 4); dMoral += 1; }
+      if (isl.underAttack) {
+        if (isl.building === `battery`) {
+          isl.underAttack = false;
+          dGold += 8;
+          addLog(`Batterie côtière de ${isl.name} repousse un raid pirate (+8 Doublons) !`, `good`);
+        } else {
+          // Chance of losing unprotected island if ignored
+          if (Math.random() < 0.35) {
+            isl.owner = `pirate`;
+            isl.underAttack = false;
+            state.conqueredCount = Math.max(0, state.conqueredCount - 1);
+            addLog(`Alerte : ${isl.name} sans défense a été reprise par les pirates !`, `bad`);
+          }
+        }
+      }
+    }
+  });
+
+  // Random raid trigger on player islands
+  const ownedIslands = Object.values(state.islands).filter(i => i.owner === `player` && !i.underAttack);
+  if (ownedIslands.length > 0 && state.turn % 7 === 0) {
+    const targetIsl = ownedIslands[Math.floor(Math.random() * ownedIslands.length)];
+    targetIsl.underAttack = true;
+    addLog(`Raid pirate repéré vers ${targetIsl.name} (${targetIsl.x},${targetIsl.y}) !`, `warn`);
+  }
+
+  // Synergies weather & relics
+  if ((finalCell.type === `fog` || finalCell.type === `storm`) && hasRelic(`distillateur`)) {
+    dEau += 4;
+    addLog(`Distillateur : humidité convertie en +4 Eau.`, `good`);
+  }
+
+  if (finalCell.type === `storm`) {
+    if (hasRelic(`paratonnerre`)) {
+      dVivres += 5;
+      dMoral += 4;
+      addLog(`Paratonnerre à Sardines : foudre convertie en +5 Vivres et +4 Moral !`, `good`);
+    } else {
+      dCoque -= 9;
+      dMoral -= 3;
+      addLog(`Tempête ! Coque -9 et Moral -3.`, `bad`);
+      AudioFX.play(110, `sawtooth`, 0.25, 0.08);
+    }
+  } else if (finalCell.type === `reef`) {
+    dCoque -= 10;
+    addLog(`Récifs tranchants ! Coque -10.`, `bad`);
+    AudioFX.play(140, `square`, 0.2, 0.07);
+  }
+
+  state.gold = Math.max(0, state.gold + dGold);
+  modifyStats({ eau: dEau, vivres: dVivres, coque: dCoque, moral: dMoral });
+
+  // Timed bottle contract check
+  if (state.contract) {
+    if (state.x === state.contract.x && state.y === state.contract.y) {
+      const reward = Math.round(state.contract.rewardGold * state.comboMult);
+      state.gold += reward;
+      modifyStats({ moral: 10, eau: 10, vivres: 10 });
+      addLog(`Contrat Bouteille à la Mer accompli ! +${reward} Doublons, +10 Eau/Vivres/Moral !`, `good`);
+      AudioFX.fanfare();
+      gainMomentum();
+      state.contract = null;
+    } else {
+      state.contract.turnsLeft--;
+      if (state.contract.turnsLeft <= 0) {
+        addLog(`Le contrat Bouteille vers (${state.contract.x},${state.contract.y}) a expiré.`, `warn`);
+        state.contract = null;
+      }
+    }
+  }
+
+  // Wind shifts every 4 turns
+  if (state.turn % 4 === 0) {
+    const winds = [
+      { dx: 1, dy: 0, label: `Est` },
+      { dx: -1, dy: 0, label: `Ouest` },
+      { dx: 0, dy: 1, label: `Sud` },
+      { dx: 0, dy: -1, label: `Nord` }
+    ];
+    state.wind = winds[Math.floor(Math.random() * winds.length)];
+  }
+
+  // Move Roaming Pirates & Merchants slightly
+  moveDynamicEntities();
+
+  // Victory check: Phare du Salut
+  if (finalCell.type === `lighthouse`) {
+    endGame(true, `Vous avez atteint le Phare du Salut !`);
+    return;
+  }
+
+  // Check Pirate or Merchant encounter on exact tile
+  const pirateHere = state.pirates.find(p => p.x === state.x && p.y === state.y);
+  const merchantHere = state.merchants.find(m => m.x === state.x && m.y === state.y);
+
+  if (pirateHere) {
+    openPirateCombatModal(pirateHere);
+  } else if (merchantHere) {
+    openMerchantModal(merchantHere);
+  } else if (finalCell.type === `island`) {
+    const isl = state.islands[`${finalCell.x},${finalCell.y}`];
+    if (isl) openIslandModal(isl);
+  } else if (!finalCell.used) {
+    if (finalCell.type === `fish`) {
+      finalCell.used = true;
+      openFishingMinigame();
+    } else if (finalCell.type === `wreck`) {
+      finalCell.used = true;
+      openWreckMinigame();
+    } else if (finalCell.type === `riddle`) {
+      finalCell.used = true;
+      openRiddleModal();
+    } else if (finalCell.type === `bottle`) {
+      finalCell.used = true;
+      triggerBottleContract();
+    }
+  }
+
+  state.turn++;
+  if (state.turn > MAX_TURNS && !state.gameOver) {
+    endGame(true, `Vous avez survécu aux 60 tours en haute mer !`);
+    return;
+  }
+
+  checkDefeat();
+  persistAppState();
+  renderAll();
+}
+
+function moveDynamicEntities() {
+  // Pirates step toward player if within distance 4, else patrol
+  state.pirates.forEach(p => {
+    const dist = Math.abs(p.x - state.x) + Math.abs(p.y - state.y);
+    if (dist <= 4 && dist > 0) {
+      if (Math.random() < 0.65) {
+        if (Math.abs(p.x - state.x) >= Math.abs(p.y - state.y)) p.x += Math.sign(state.x - p.x);
+        else p.y += Math.sign(state.y - p.y);
+      }
+    } else if (Math.random() < 0.45) {
+      const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+      const d = dirs[Math.floor(Math.random() * 4)];
+      p.x = Math.max(0, Math.min(GRID_SIZE - 1, p.x + d[0]));
+      p.y = Math.max(0, Math.min(GRID_SIZE - 1, p.y + d[1]));
+    }
+  });
+
+  // Merchants drift gently every other turn
+  if (state.turn % 2 === 0) {
+    state.merchants.forEach(m => {
+      const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+      const d = dirs[Math.floor(Math.random() * 4)];
+      m.x = Math.max(0, Math.min(GRID_SIZE - 1, m.x + d[0]));
+      m.y = Math.max(0, Math.min(GRID_SIZE - 1, m.y + d[1]));
+    });
+  }
+}
+
+// ============================================================================
+// 6. ACTIONS DU NAVIRE & ELAN MARITIME
+// ============================================================================
+function actionScout() {
+  if (!state.active || state.gameOver) return;
+  if (state.eau < 2) return showTelegraph(`Pas assez d'eau pour la vigie`);
+  modifyStats({ eau: -2 });
+  revealRadius(state.x, state.y, getVisionRadius() + 3);
+  addLog(`Vigie : horizon dégagé sur un large rayon.`);
+  showTelegraph(`Horizon révélé autour du navire`);
+  AudioFX.play(520, `sine`, 0.12, 0.05);
+  persistAppState();
+  renderAll();
+}
+
+function actionRepair() {
+  if (!state.active || state.gameOver) return;
+  if (state.vivres < 6) return showTelegraph(`Vivres insuffisants (-6 requis)`);
+  modifyStats({ vivres: -6, coque: 18 });
+  addLog(`Coque colmatée (+18 Coque, -6 Vivres).`, `good`);
+  showTelegraph(`Coque réparée (+18)`);
+  AudioFX.play(320, `triangle`, 0.15, 0.06);
+  persistAppState();
+  renderAll();
+}
+
+function actionDistill() {
+  if (!state.active || state.gameOver) return;
+  if (state.moral < 5) return showTelegraph(`Moral trop bas (-5 requis)`);
+  modifyStats({ moral: -5, eau: 16 });
+  addLog(`Distillation d'eau douce (+16 Eau, -5 Moral).`, `good`);
+  showTelegraph(`Eau distillée (+16)`);
+  AudioFX.play(410, `sine`, 0.14, 0.05);
+  persistAppState();
+  renderAll();
+}
+
+function actionChant() {
+  if (!state.active || state.gameOver) return;
+  if (state.eau < 4) return showTelegraph(`Eau insuffisante (-4 requise)`);
+  modifyStats({ eau: -4, moral: 15 });
+  addLog(`Chant marin fédérateur (+15 Moral, -4 Eau).`, `good`);
+  showTelegraph(`Moral revigoré (+15)`);
+  AudioFX.play(587, `triangle`, 0.18, 0.06);
+  persistAppState();
+  renderAll();
+}
+
+function gainMomentum() {
+  state.momentum++;
+  state.comboMult = Math.min(3.0, Number((state.comboMult + 0.5).toFixed(1)));
+  if (state.momentum >= 3) {
+    state.momentum = 0;
+    revealRadius(state.x, state.y, getVisionRadius() + 4);
+    modifyStats({ moral: 8 });
+    state.gold += 10;
+    addLog(`ÉLAN MARITIME ! Combo maximal : carte révélée, +8 Moral, +10 Doublons !`, `good`);
+    showTelegraph(`Élan Maritime ×${state.comboMult} !`);
+  }
+}
+
+function triggerBottleContract() {
+  const dx = (Math.random() > 0.5 ? 1 : -1) * Math.floor(4 + Math.random() * 6);
+  const dy = (Math.random() > 0.5 ? 1 : -1) * Math.floor(4 + Math.random() * 6);
+  const cx = Math.max(2, Math.min(GRID_SIZE - 3, state.x + dx));
+  const cy = Math.max(2, Math.min(GRID_SIZE - 3, state.y + dy));
+  const dist = Math.abs(cx - state.x) + Math.abs(cy - state.y);
+  state.contract = {
+    x: cx,
+    y: cy,
+    turnsLeft: dist + 5,
+    rewardGold: 32 + dist * 2
+  };
+  revealRadius(cx, cy, 1);
+  addLog(`Bouteille à la mer ! Contrat vers (${cx},${cy}) en ${state.contract.turnsLeft} tours (+${state.contract.rewardGold} Doublons).`, `good`);
+  showTelegraph(`Contrat Bouteille : (${cx},${cy}) !`);
+  AudioFX.coin();
+}
+
+function triggerCurrentTileAction() {
+  if (!state.active || state.gameOver) return;
+  const pirateHere = state.pirates.find(p => p.x === state.x && p.y === state.y);
+  if (pirateHere) return openPirateCombatModal(pirateHere);
+  const merchantHere = state.merchants.find(m => m.x === state.x && m.y === state.y);
+  if (merchantHere) return openMerchantModal(merchantHere);
+  const isl = state.islands[`${state.x},${state.y}`];
+  if (isl) return openIslandModal(isl);
+}
+
+// ============================================================================
+// 7. MODALES INTERACTIVES: MINI-JEUX, ENIGMES, PIRATES, MARCHANDS, ILES
+// ============================================================================
+let mgInterval = null;
+
+function openFishingMinigame() {
+  let mult = 1;
+  let pos = 0;
+  let dir = 2.4;
+  const zoneWidth = hasRelic(`harpon`) ? 38 : 25;
+  const zoneStart = 50 - zoneWidth / 2;
+
+  const modal = document.getElementById(`eventModalBody`);
+  if (!modal) return;
+
+  function renderMG() {
+    modal.innerHTML = `
+      <div class="modal-head">
+        <div>
+          <div class="modal-eyebrow">Mini-Jeu · Stop ou Encore</div>
+          <h2 class="modal-title">Banc de Poissons (×${mult})</h2>
+        </div>
+      </div>
+      <p style="margin:0; color:var(--on-surface-variant);">
+        Appuyez sur <strong>Harponner</strong> quand le curseur est dans la zone verte. Enchaînez pour multiplier le butin ou encaissez maintenant.
+      </p>
+      <div class="mg-track">
+        <div class="mg-zone" style="left:${zoneStart}%; width:${zoneWidth}%;"></div>
+        <div class="mg-cursor" id="mgCursor" style="left:${pos}%;"></div>
+      </div>
+      <div class="choice-col">
+        <button class="btn-primary" id="btnStrike">Harponner (Tenter ×${mult + 1})</button>
+        <button class="btn-secondary" id="btnCashOut">Encaisser +${8 * mult} Vivres, +${3 * mult} Moral &amp; +${4 * mult} Doublons</button>
+      </div>
+    `;
+    document.getElementById(`btnStrike`).onclick = () => {
+      if (pos >= zoneStart && pos <= zoneStart + zoneWidth) {
+        mult++;
+        dir = Math.sign(dir) * Math.min(5.2, Math.abs(dir) * 1.22);
+        AudioFX.play(440 + mult * 90, `sine`, 0.12, 0.06);
+        renderMG();
+      } else {
+        clearInterval(mgInterval);
+        AudioFX.play(150, `sawtooth`, 0.24, 0.07);
+        modifyStats({ vivres: 2 });
+        addLog(`Un requin vole la prise au dernier moment (+2 Vivres).`, `warn`);
+        closeModal(`eventModal`);
+      }
+    };
+    document.getElementById(`btnCashOut`).onclick = () => {
+      clearInterval(mgInterval);
+      const v = 8 * mult, m = 3 * mult, g = 4 * mult;
+      modifyStats({ vivres: v, moral: m });
+      state.gold += g;
+      gainMomentum();
+      addLog(`Pêche miraculeuse (×${mult}) : +${v} Vivres, +${m} Moral, +${g} Doublons !`, `good`);
+      AudioFX.coin();
+      closeModal(`eventModal`);
+    };
+  }
+
+  renderMG();
+  document.getElementById(`eventModal`)?.classList.add(`open`);
+  clearInterval(mgInterval);
+  mgInterval = setInterval(() => {
+    pos += dir;
+    if (pos >= 97 || pos <= 0) dir = -dir;
+    const el = document.getElementById(`mgCursor`);
+    if (el) el.style.left = `${pos}%`;
+  }, 20);
+}
+
+function openWreckMinigame() {
+  let depth = 1;
+  let goldGain = 12;
+  let supplyGain = 10;
+  const pool = Object.values(RELICS).filter(r => !hasRelic(r.id));
+  const foundRelic = pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
+
+  const modal = document.getElementById(`eventModalBody`);
+  if (!modal) return;
+
+  function renderDive() {
+    const riskPct = Math.min(75, depth * 18 - (hasRelic(`harpon`) ? 10 : 0));
+    modal.innerHTML = `
+      <div class="modal-head">
+        <div>
+          <div class="modal-eyebrow">Fouille en Profondeur · Palier ${depth}</div>
+          <h2 class="modal-title">Épave Engloutie</h2>
+        </div>
+      </div>
+      <p style="margin:0; color:var(--on-surface-variant);">
+        Butin actuel : <strong>+${goldGain} Doublons</strong>, <strong>+${supplyGain} Vivres/Coque</strong>${foundRelic && depth >= 2 ? ` + <strong>${foundRelic.name}</strong>` : ``}. Risque d'effondrement au prochain palier : <strong>${riskPct}%</strong>.
+      </p>
+      <div class="choice-col">
+        <button class="btn-primary" id="btnDiveDeeper">Plonger au palier ${depth + 1} (×1.5 butin)</button>
+        <button class="btn-secondary" id="btnSurface">Remonter avec le butin</button>
+      </div>
+    `;
+    document.getElementById(`btnDiveDeeper`).onclick = () => {
+      if (Math.random() * 100 < riskPct) {
+        modifyStats({ coque: -7, moral: -4 });
+        addLog(`L'épave s'effondre ! Vous échappez de justesse (-7 Coque, -4 Moral).`, `bad`);
+        AudioFX.play(120, `sawtooth`, 0.25, 0.08);
+        closeModal(`eventModal`);
+      } else {
+        depth++;
+        goldGain = Math.round(goldGain * 1.5);
+        supplyGain = Math.round(supplyGain * 1.4);
+        AudioFX.play(520 + depth * 60, `triangle`, 0.14, 0.05);
+        renderDive();
+      }
+    };
+    document.getElementById(`btnSurface`).onclick = () => {
+      state.gold += goldGain;
+      modifyStats({ vivres: supplyGain, coque: Math.round(supplyGain * 0.7) });
+      gainMomentum();
+      addLog(`Épave fouillée (palier ${depth}) : +${goldGain} Doublons, +${supplyGain} Vivres !`, `good`);
+      AudioFX.coin();
+      if (foundRelic && depth >= 2) {
+        offerRelicChoice(foundRelic);
+      } else {
+        closeModal(`eventModal`);
+      }
+    };
+  }
+
+  renderDive();
+  document.getElementById(`eventModal`)?.classList.add(`open`);
+}
+
+function offerRelicChoice(newRelic) {
+  if (!museum.discoveredRelics.includes(newRelic.id)) {
+    museum.discoveredRelics.push(newRelic.id);
+  }
+  if (state.relics.length < 4) {
+    state.relics.push(newRelic);
+    addLog(`Relique équipée : ${newRelic.name} !`, `good`);
+    closeModal(`eventModal`);
+    return;
+  }
+
+  const modal = document.getElementById(`eventModalBody`);
+  if (!modal) return;
+  modal.innerHTML = `
+    <div class="modal-head">
+      <div>
+        <div class="modal-eyebrow">Cale à Reliques Pleine (4/4)</div>
+        <h2 class="modal-title">${newRelic.name}</h2>
+      </div>
+    </div>
+    <div class="tile">${newRelic.desc}</div>
+    <p style="margin:0; color:var(--on-surface-variant);">Choisissez quelle relique remplacer ou revendez la trouvaille pour +22 Doublons.</p>
+    <div class="choice-col">
+      ${state.relics.map((r, i) => `
+        <button class="btn-secondary" onclick="replaceRelicSlot(${i}, '${newRelic.id}')">Remplacer : ${r.name}</button>
+      `).join(``)}
+      <button class="btn-warn" onclick="sellNewRelic('${newRelic.id}')">Revendre pour +22 Doublons</button>
+    </div>
+  `;
+  document.getElementById(`eventModal`)?.classList.add(`open`);
+}
+
+function replaceRelicSlot(idx, relicId) {
+  const newRel = RELICS[relicId];
+  if (!newRel) return closeModal(`eventModal`);
+  const old = state.relics[idx];
+  state.relics[idx] = newRel;
+  addLog(`${newRel.name} remplace ${old ? old.name : `un emplacement`}.`, `good`);
+  closeModal(`eventModal`);
+}
+
+function sellNewRelic(relicId) {
+  state.gold += 22;
+  addLog(`Relique revendue à un collectionneur : +22 Doublons.`, `good`);
+  AudioFX.coin();
+  closeModal(`eventModal`);
+}
+
+function openRiddleModal() {
+  const r = RIDDLES[Math.floor(Math.random() * RIDDLES.length)];
+  const mult = hasRelic(`perroquet`) ? 2 : 1;
+  const modal = document.getElementById(`eventModalBody`);
+  if (!modal) return;
+
+  modal.innerHTML = `
+    <div class="modal-head">
+      <div>
+        <div class="modal-eyebrow">Rencontre Logique ${mult > 1 ? `· Perroquet ×2` : ``}</div>
+        <h2 class="modal-title">${r.title}</h2>
+      </div>
+    </div>
+    <p style="white-space:pre-line; margin:0;">${r.text}</p>
+    <div class="choice-col">
+      ${r.choices.map((c, i) => `<button class="btn-secondary" onclick="answerRiddle(${i}, false)">${c.label}</button>`).join(``)}
+      ${hasRelic(`accordeon`) ? `<button class="btn-warn" onclick="answerRiddle(-1, true)">Coup de Bluff : ${r.bluff}</button>` : ``}
+    </div>
+  `;
+
+  window._activeRiddle = r;
+  document.getElementById(`eventModal`)?.classList.add(`open`);
+}
+
+function answerRiddle(idx, isBluff) {
+  const r = window._activeRiddle;
+  if (!r) return closeModal(`eventModal`);
+  const mult = hasRelic(`perroquet`) ? 2 : 1;
+  const ok = isBluff || (r.choices[idx] && r.choices[idx].correct);
+
+  if (ok) {
+    const rw = r.reward;
+    modifyStats({
+      eau: (rw.eau || 0) * mult,
+      vivres: (rw.vivres || 0) * mult,
+      coque: (rw.coque || 0) * mult,
+      moral: (rw.moral || 0) * mult
+    });
+    state.gold += (rw.gold || 10) * mult;
+    if (rw.reveal) revealRadius(state.x, state.y, rw.reveal);
+    gainMomentum();
+    addLog(`Énigme résolue ! ${isBluff ? `Coup de bluff à l'accordéon réussi !` : `Déduction parfaite !`} (+${(rw.gold || 10) * mult} Doublons)`, `good`);
+    AudioFX.fanfare();
+  } else {
+    const mDelta = hasRelic(`accordeon`) ? 5 : -8;
+    modifyStats({ vivres: -4, moral: mDelta });
+    addLog(`Mauvaise réponse ! Le mousse sale la soupe par dépit (-4 Vivres, ${mDelta} Moral).`, `bad`);
+    AudioFX.play(150, `sawtooth`, 0.25, 0.08);
+  }
+  closeModal(`eventModal`);
+}
+
+// --- COMBAT NAVAL CONTRE PIRATES ---
+function openPirateCombatModal(pirate) {
+  let pirateHp = pirate.power * 2;
+  const pirateMaxHp = pirateHp;
+  const modal = document.getElementById(`eventModalBody`);
+  if (!modal) return;
+
+  function renderCombat(lastMsg = `Le pavillon noir flotte à tribord ! Préparez votre escadre.`) {
+    const fleetPwr = getFleetPower();
+    modal.innerHTML = `
+      <div class="modal-head">
+        <div>
+          <div class="modal-eyebrow">Combat Naval Tactique</div>
+          <h2 class="modal-title">${pirate.name}</h2>
+        </div>
+      </div>
+      <div class="tile" style="display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+        <div>
+          <div class="field-label">Votre Flotte</div>
+          <div class="mono-val" style="font-size:1.1rem; color:var(--primary);">Puissance ${fleetPwr} · Coque ${state.coque}</div>
+        </div>
+        <div>
+          <div class="field-label">Navire Pirate</div>
+          <div class="mono-val" style="font-size:1.1rem; color:var(--error);">Coque ${pirateHp}/${pirateMaxHp} · Pui ${pirate.power}</div>
+        </div>
+      </div>
+      <p style="margin:0; color:var(--on-surface-variant);">${lastMsg}</p>
+      <div class="choice-col">
+        <button class="btn-primary" id="btnBroadside">Salve de Bâbord (Dégâts fiables)</button>
+        <button class="btn-warn" id="btnBoard">Abordage d'Escadre (Gros dégâts, risque coque)</button>
+        <button class="btn-secondary" id="btnFlee">Écran de Fumée (Repli, -4 Moral)</button>
+      </div>
+    `;
+
+    document.getElementById(`btnBroadside`).onclick = () => resolveRound(`broadside`);
+    document.getElementById(`btnBoard`).onclick = () => resolveRound(`board`);
+    document.getElementById(`btnFlee`).onclick = () => {
+      modifyStats({ moral: -4 });
+      addLog(`Repli tactique devant ${pirate.name} (-4 Moral).`, `warn`);
+      closeModal(`eventModal`);
+    };
+  }
+
+  function resolveRound(mode) {
+    const fleetPwr = getFleetPower();
+    let dmgToPirate = mode === `board` ? Math.round(fleetPwr * 1.15) : Math.round(fleetPwr * 0.8);
+    if (state.selectedShip === `goelette`) dmgToPirate += 2;
+    let dmgToPlayer = Math.max(2, Math.round(pirate.power * (mode === `board` ? 0.55 : 0.32) - state.fleet.length * 1.5));
+
+    pirateHp = Math.max(0, pirateHp - dmgToPirate);
+    AudioFX.cannon();
+
+    if (pirateHp <= 0) {
+      state.pirates = state.pirates.filter(p => p.id !== pirate.id);
+      state.gold += pirate.rewardGold;
+      state.sunkPirates++;
+      museum.totalPirates++;
+      modifyStats({ vivres: 8, eau: 6, moral: 10 });
+      gainMomentum();
+
+      // Chance to capture a free escort if fleet < 4
+      let captureMsg = ``;
+      if (state.fleet.length < 4 && Math.random() < 0.35) {
+        const captured = Object.assign({}, ESCORT_TYPES[0]);
+        state.fleet.push(captured);
+        captureMsg = ` Vous capturez leur ${captured.name} dans votre escadre !`;
+      }
+      addLog(`Victoire navale contre ${pirate.name} ! +${pirate.rewardGold} Doublons, +8 Vivres, +10 Moral.${captureMsg}`, `good`);
+      AudioFX.fanfare();
+      closeModal(`eventModal`);
+      return;
+    }
+
+    modifyStats({ coque: -dmgToPlayer });
+    if (state.coque <= 0) {
+      closeModal(`eventModal`);
+      return;
+    }
+    renderCombat(`Vous infligez ${dmgToPirate} dégâts ! Le pirate riposte (-${dmgToPlayer} Coque).`);
+  }
+
+  renderCombat();
+  document.getElementById(`eventModal`)?.classList.add(`open`);
+}
+
+// --- MARCHAND FLOTTANT ITINERANT ---
+function openMerchantModal(merchant) {
+  const modal = document.getElementById(`eventModalBody`);
+  if (!modal) return;
+  const discount = hasRelic(`perroquet`) ? 0.8 : 1.0;
+  const rel = RELICS[merchant.relicId];
+  const esc = ESCORT_TYPES.find(e => e.id === merchant.escortId) || ESCORT_TYPES[0];
+
+  function renderShop() {
+    const pWater = Math.round(10 * discount);
+    const pFood = Math.round(10 * discount);
+    const pRepair = Math.round(12 * discount);
+    const pUpgrade = Math.round((24 + state.shipUpgradeLevel * 12) * discount);
+    const pRelic = Math.round(28 * discount);
+    const pEscort = Math.round(esc.cost * discount);
+
+    modal.innerHTML = `
+      <div class="modal-head">
+        <div>
+          <div class="modal-eyebrow">Marchand Itinérant · Doublons : ${state.gold}</div>
+          <h2 class="modal-title">Bazar Flottant</h2>
+        </div>
+        <button class="modal-close" onclick="closeModal('eventModal')" aria-label="Fermer">✕</button>
+      </div>
+      <div class="choice-col">
+        <button class="btn-secondary" ${state.gold < pWater ? `disabled` : ``} onclick="buyMerchant('water', ${pWater})"><span>+18 Eau potable</span><span class="mono-val">${pWater} D</span></button>
+        <button class="btn-secondary" ${state.gold < pFood ? `disabled` : ``} onclick="buyMerchant('food', ${pFood})"><span>+18 Vivres</span><span class="mono-val">${pFood} D</span></button>
+        <button class="btn-secondary" ${state.gold < pRepair ? `disabled` : ``} onclick="buyMerchant('repair', ${pRepair})"><span>Radoub express (+24 Coque)</span><span class="mono-val">${pRepair} D</span></button>
+        <button class="btn-secondary" ${state.gold < pUpgrade ? `disabled` : ``} onclick="buyMerchant('upgrade', ${pUpgrade})"><span>Renforcer canons (+5 Puissance, Niv ${state.shipUpgradeLevel + 1})</span><span class="mono-val">${pUpgrade} D</span></button>
+        <button class="btn-secondary" ${state.gold < pEscort || state.fleet.length >= 4 ? `disabled` : ``} onclick="buyMerchant('escort', ${pEscort}, '${esc.id}')"><span>Recruter ${esc.name} (${esc.perk})</span><span class="mono-val">${state.fleet.length >= 4 ? `Flotte pleine` : `${pEscort} D`}</span></button>
+        <button class="btn-primary" ${state.gold < pRelic || hasRelic(rel.id) ? `disabled` : ``} onclick="buyMerchant('relic', ${pRelic}, '${rel.id}')"><span>Relique : ${rel.name}</span><span class="mono-val">${hasRelic(rel.id) ? `Possédée` : `${pRelic} D`}</span></button>
+      </div>
+    `;
+  }
+
+  window._refreshMerchant = renderShop;
+  renderShop();
+  document.getElementById(`eventModal`)?.classList.add(`open`);
+}
+
+function buyMerchant(kind, cost, extraId) {
+  if (state.gold < cost) return;
+  state.gold -= cost;
+  AudioFX.coin();
+  if (kind === `water`) modifyStats({ eau: 18 });
+  else if (kind === `food`) modifyStats({ vivres: 18 });
+  else if (kind === `repair`) modifyStats({ coque: 24 });
+  else if (kind === `upgrade`) state.shipUpgradeLevel++;
+  else if (kind === `escort`) {
+    const esc = ESCORT_TYPES.find(e => e.id === extraId);
+    if (esc && state.fleet.length < 4) state.fleet.push(Object.assign({}, esc));
+  } else if (kind === `relic`) {
+    const rel = RELICS[extraId];
+    if (rel) {
+      offerRelicChoice(rel);
+      return;
+    }
+  }
+  addLog(`Achat chez le Marchand Flottant (${cost} Doublons).`, `good`);
+  persistAppState();
+  renderAll();
+  if (window._refreshMerchant) window._refreshMerchant();
+}
+
+// --- CONQUETE, DEVELOPPEMENT & DEFENSE D'ILES ---
+function openIslandModal(isl) {
+  const modal = document.getElementById(`eventModalBody`);
+  if (!modal) return;
+
+  function renderIsland() {
+    const ownerLabel = isl.owner === `player` ? `Territoire sous votre pavillon` : (isl.owner === `pirate` ? `Bastion Pirate (Garnison Pui ${isl.garrisonPower})` : `Île Neutre`);
+    const bNames = { watchtower: `Tour de Guet`, market: `Comptoir (+4 D/tour)`, port: `Port (+2 Eau/Vivres)`, battery: `Batterie Côtière` };
+
+    let actionsHtml = ``;
+    if (isl.owner !== `player`) {
+      actionsHtml = `
+        <button class="btn-primary" onclick="conquerIsland('${isl.x},${isl.y}', 'assault')">Assaut &amp; Conquête (Votre Pui ${getFleetPower()} vs ${isl.garrisonPower})</button>
+        ${isl.owner === `neutral` ? `<button class="btn-secondary" ${state.gold < 22 ? `disabled` : ``} onclick="conquerIsland('${isl.x},${isl.y}', 'buy')">Charte pacifique (22 Doublons)</button>` : ``}
+        <button class="btn-secondary" onclick="forageIsland('${isl.x},${isl.y}')">Simple escale (+10 Eau, +8 Vivres)</button>
+      `;
+    } else {
+      actionsHtml = `
+        ${isl.underAttack ? `<button class="btn-danger" onclick="defendIsland('${isl.x},${isl.y}')">Repousser les pillards pirates !</button>` : ``}
+        <button class="btn-secondary" onclick="forageIsland('${isl.x},${isl.y}')">Ravitaillement du port (+14 Eau, +12 Vivres, +6 Moral)</button>
+        <div class="field-label" style="margin-top:6px;">Développer ce territoire (18 Doublons) : ${isl.building ? bNames[isl.building] : `Aucun bâtiment`}</div>
+        <button class="btn-secondary" ${state.gold < 18 || isl.building === `market` ? `disabled` : ``} onclick="buildOnIsland('${isl.x},${isl.y}', 'market')">Comptoir Commercial (+4 Doublons/tour)</button>
+        <button class="btn-secondary" ${state.gold < 18 || isl.building === `port` ? `disabled` : ``} onclick="buildOnIsland('${isl.x},${isl.y}', 'port')">Port de Ravitaillement (+2 Eau &amp; +2 Vivres/tour)</button>
+        <button class="btn-secondary" ${state.gold < 18 || isl.building === `battery` ? `disabled` : ``} onclick="buildOnIsland('${isl.x},${isl.y}', 'battery')">Batterie Côtière (Défense auto contre raids)</button>
+        <button class="btn-secondary" ${state.gold < 18 || isl.building === `watchtower` ? `disabled` : ``} onclick="buildOnIsland('${isl.x},${isl.y}', 'watchtower')">Tour de Guet (Vision +1 Moral/tour)</button>
+      `;
+    }
+
+    modal.innerHTML = `
+      <div class="modal-head">
+        <div>
+          <div class="modal-eyebrow">${ownerLabel} · (${isl.x}, ${isl.y})</div>
+          <h2 class="modal-title">${isl.name}</h2>
+        </div>
+        <button class="modal-close" onclick="closeModal('eventModal')" aria-label="Fermer">✕</button>
+      </div>
+      <div class="choice-col">${actionsHtml}</div>
+    `;
+  }
+
+  window._refreshIsland = renderIsland;
+  renderIsland();
+  document.getElementById(`eventModal`)?.classList.add(`open`);
+}
+
+function forageIsland(key) {
+  const isl = state.islands[key];
+  if (!isl) return closeModal(`eventModal`);
+  const bonus = isl.owner === `player` ? 1.4 : 1.0;
+  modifyStats({ eau: Math.round(10 * bonus), vivres: Math.round(8 * bonus), moral: 6 });
+  addLog(`Escale sur ${isl.name} : réserves reconstituées.`, `good`);
+  AudioFX.play(440, `triangle`, 0.14, 0.05);
+  closeModal(`eventModal`);
+}
+
+function conquerIsland(key, mode) {
+  const isl = state.islands[key];
+  if (!isl) return closeModal(`eventModal`);
+  if (mode === `buy`) {
+    if (state.gold < 22) return;
+    state.gold -= 22;
+    isl.owner = `player`;
+    state.conqueredCount++;
+    museum.totalIslands++;
+    gainMomentum();
+    addLog(`${isl.name} rejoint votre territoire maritime !`, `good`);
+    AudioFX.fanfare();
+  } else {
+    const pwr = getFleetPower();
+    AudioFX.cannon();
+    if (pwr >= isl.garrisonPower) {
+      isl.owner = `player`;
+      state.conqueredCount++;
+      museum.totalIslands++;
+      state.gold += 14;
+      modifyStats({ moral: 8, coque: -3 });
+      gainMomentum();
+      addLog(`Conquête réussie de ${isl.name} ! +14 Doublons, +8 Moral.`, `good`);
+      AudioFX.fanfare();
+    } else {
+      modifyStats({ coque: -10, moral: -6 });
+      addLog(`L'assaut sur ${isl.name} échoue (Pui ${pwr} < ${isl.garrisonPower}). Renforcez votre flotte !`, `bad`);
+    }
+  }
+  persistAppState();
+  renderAll();
+  if (window._refreshIsland) window._refreshIsland();
+}
+
+function defendIsland(key) {
+  const isl = state.islands[key];
+  if (!isl) return;
+  isl.underAttack = false;
+  state.gold += 16;
+  modifyStats({ moral: 8, coque: -4 });
+  addLog(`Raid repoussé à ${isl.name} (+16 Doublons, +8 Moral) !`, `good`);
+  AudioFX.cannon();
+  persistAppState();
+  renderAll();
+  if (window._refreshIsland) window._refreshIsland();
+}
+
+function buildOnIsland(key, buildingType) {
+  const isl = state.islands[key];
+  if (!isl || state.gold < 18) return;
+  state.gold -= 18;
+  isl.building = buildingType;
+  addLog(`Bâtiment construit sur ${isl.name} !`, `good`);
+  AudioFX.coin();
+  persistAppState();
+  renderAll();
+  if (window._refreshIsland) window._refreshIsland();
+}
+
+// ============================================================================
+// 8. COMMAND MODAL (FLOTTE, RELIQUES, TERRITOIRE, JOURNAL)
+// ============================================================================
+let activeCommandTab = `fleet`;
+
+function openCommandModal(tab) {
+  activeCommandTab = tab || `fleet`;
+  document.getElementById(`commandModal`)?.classList.add(`open`);
+  switchCommandTab(activeCommandTab);
+}
+
+function switchCommandTab(tab) {
+  activeCommandTab = tab;
+  [`fleet`, `relics`, `territory`, `log`].forEach(t => {
+    const el = document.getElementById(`tab${t.charAt(0).toUpperCase() + t.slice(1)}`);
+    if (el) el.classList.toggle(`active`, t === tab);
+  });
+
+  const body = document.getElementById(`commandBody`);
+  if (!body) return;
+
+  if (tab === `fleet`) {
+    const ship = SHIPS.find(s => s.id === state.selectedShip) || SHIPS[0];
+    body.innerHTML = `
+      <div class="tile" style="margin-bottom:10px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <div>
+            <div class="field-label">Navire Amiral (Niv. Canons ${state.shipUpgradeLevel})</div>
+            <div style="font-weight:700; font-size:1.05rem;">${ship.name}</div>
+          </div>
+          <div class="mono-val" style="color:var(--primary); font-weight:700;">Puissance Totale : ${getFleetPower()}</div>
+        </div>
+      </div>
+      <div class="field-label" style="margin-bottom:6px;">Escadre d'escorte (${state.fleet.length} / 4 navires)</div>
+      <div class="choice-col">
+        ${state.fleet.length === 0 ? `<div class="tile" style="color:var(--on-surface-variant);">Aucune escorte pour le moment. Recrutez des navires chez les Marchands Itinérants ou capturez des sloops pirates !</div>` : state.fleet.map((f, idx) => `
+          <div class="tile" style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <div>
+              <div style="font-weight:700;">${f.name}</div>
+              <div style="font-size:var(--label-size); color:var(--on-surface-variant);">${f.perk}</div>
+            </div>
+            <button class="btn-secondary" style="min-height:36px; padding:4px 10px;" onclick="dismissEscort(${idx})">Licencier</button>
+          </div>
+        `).join(``)}
+      </div>
+    `;
+  } else if (tab === `relics`) {
+    const syns = [];
+    if (hasRelic(`voile_orage`) && hasRelic(`paratonnerre`)) syns.push(`Chasseur d'Orages : tempêtes = vitesse + vivres + moral`);
+    if (hasRelic(`boussole`) && hasRelic(`distillateur`)) syns.push(`Brume Lucide : brouillard = eau douce + vision longue`);
+    if (hasRelic(`perroquet`) && hasRelic(`accordeon`)) syns.push(`Énigme à Haut Rendement : gains ×2 + coup de bluff garanti`);
+    if (hasRelic(`harpon`) && hasRelic(`ancre_liege`)) syns.push(`Pêche Miraculeuse Ancrée : position fixe + harpon élargi`);
+
+    body.innerHTML = `
+      ${syns.length ? `<div class="tile" style="background:var(--positive-bg); color:var(--positive); margin-bottom:10px; font-weight:600;">Synergies actives :<br>${syns.join(`<br>`)}</div>` : ``}
+      <div class="choice-col">
+        ${[0,1,2,3].map(i => {
+          const r = state.relics[i];
+          return r ? `<div class="tile"><div style="font-weight:700; color:var(--primary);">${r.name}</div><div style="font-size:var(--label-size); color:var(--on-surface-variant);">${r.desc}</div></div>`
+                   : `<div class="tile" style="color:var(--on-surface-variant);">Emplacement ${i + 1} vide (explorez les épaves ou marchands)</div>`;
+        }).join(``)}
+      </div>
+    `;
+  } else if (tab === `territory`) {
+    const owned = Object.values(state.islands).filter(i => i.owner === `player`);
+    body.innerHTML = `
+      <div class="tile" style="margin-bottom:10px;">
+        <strong>Territoire maritime contrôlé : ${owned.length} île(s)</strong><br>
+        <span style="font-size:var(--label-size); color:var(--on-surface-variant);">Chaque île conquise peut accueillir un Comptoir (+4 D/tour), un Port (+Eau/Vivres), une Tour de Guet ou une Batterie Côtière défensive.</span>
+      </div>
+      <div class="choice-col">
+        ${owned.length === 0 ? `<div class="tile" style="color:var(--on-surface-variant);">Aucune île conquise. Approchez une île neutre ou pirate pour l'annexer !</div>` : owned.map(isl => `
+          <div class="tile" style="display:flex; justify-content:space-between; align-items:center;">
+            <div>
+              <div style="font-weight:700;">${isl.name} (${isl.x}, ${isl.y})</div>
+              <div style="font-size:var(--label-size); color:var(--on-surface-variant);">Bâtiment : ${isl.building || `Aucun`} ${isl.underAttack ? `· RAID PIRATE EN COURS !` : ``}</div>
+            </div>
+            <span class="chip ${isl.underAttack ? `chip-danger` : `chip-good`}">${isl.underAttack ? `Menacée` : `Sécurisée`}</span>
+          </div>
+        `).join(``)}
+      </div>
+    `;
+  } else {
+    body.innerHTML = `
+      <div class="log-feed">
+        ${state.logs.length ? state.logs.map(l => `<div class="log-row ${l.cls}">[T${l.turn}] ${l.msg}</div>`).join(``) : `<div class="tile">Aucune entrée pour le moment.</div>`}
+      </div>
+    `;
+  }
+}
+
+function dismissEscort(idx) {
+  state.fleet.splice(idx, 1);
+  persistAppState();
+  renderAll();
+  switchCommandTab(`fleet`);
+}
+
+// ============================================================================
+// 9. CARTE STRATEGIQUE 100 x 100
+// ============================================================================
+function openMapModal() {
+  document.getElementById(`mapModal`)?.classList.add(`open`);
+  drawStrategicMap(document.getElementById(`fullMapCanvas`), true);
+}
+
+function drawStrategicMap(cvs, interactive) {
+  if (!cvs) return;
+  const c2 = cvs.getContext(`2d`);
+  if (!c2) return;
+  const w = cvs.width, h = cvs.height;
+  c2.fillStyle = `#dce8f5`;
+  c2.fillRect(0, 0, w, h);
+
+  const s = w / GRID_SIZE;
+  for (let i = 0; i < state.grid.length; i++) {
+    const cell = state.grid[i];
+    if (!cell.revealed) continue;
+    let col = `#8cc4f0`;
+    if (cell.type === `storm`) col = `#5057a8`;
+    else if (cell.type === `fog`) col = `#b8cadb`;
+    else if (cell.type === `reef`) col = `#6e7785`;
+    else if (cell.type === `island`) {
+      const isl = state.islands[`${cell.x},${cell.y}`];
+      col = isl && isl.owner === `player` ? `#248a3d` : (isl && isl.owner === `pirate` ? `#d70015` : `#d9a441`);
+    } else if (cell.type === `lighthouse`) col = `#ffcf33`;
+    c2.fillStyle = col;
+    c2.fillRect(cell.x * s, cell.y * s, Math.ceil(s), Math.ceil(s));
+  }
+
+  // Merchants
+  c2.fillStyle = `#f59e0b`;
+  state.merchants.forEach(m => {
+    const cell = state.grid[m.y * GRID_SIZE + m.x];
+    if (cell && cell.revealed) c2.fillRect(m.x * s - 1, m.y * s - 1, Math.max(3, s * 1.4), Math.max(3, s * 1.4));
+  });
+
+  // Pirates
+  c2.fillStyle = `#d70015`;
+  state.pirates.forEach(p => {
+    const cell = state.grid[p.y * GRID_SIZE + p.x];
+    if (cell && cell.revealed) c2.fillRect(p.x * s - 1, p.y * s - 1, Math.max(3, s * 1.4), Math.max(3, s * 1.4));
+  });
+
+  // Contract target
+  if (state.contract) {
+    c2.strokeStyle = `#8944ab`;
+    c2.lineWidth = 2;
+    c2.strokeRect(state.contract.x * s - 2, state.contract.y * s - 2, Math.max(5, s + 4), Math.max(5, s + 4));
+  }
+
+  // Player ship
+  c2.fillStyle = `#006bd6`;
+  c2.fillRect(state.x * s - 2, state.y * s - 2, Math.max(4, s + 3), Math.max(4, s + 3));
+  c2.strokeStyle = `#ffffff`;
+  c2.lineWidth = 1.5;
+  c2.strokeRect(state.x * s - 2, state.y * s - 2, Math.max(4, s + 3), Math.max(4, s + 3));
+}
+
+// ============================================================================
+// 10. STATS, FIN DE PARTIE, LOGS & HUD
+// ============================================================================
+function modifyStats({ eau = 0, vivres = 0, coque = 0, moral = 0 }) {
+  state.eau = Math.max(0, Math.min(130, state.eau + eau));
+  state.vivres = Math.max(0, Math.min(130, state.vivres + vivres));
+  state.coque = Math.max(0, Math.min(140, state.coque + coque));
+  state.moral = Math.max(0, Math.min(140, state.moral + moral));
+}
+
+function checkDefeat() {
+  if (state.gameOver || !state.active) return;
+  if (state.eau <= 0) endGame(false, `Soif fatale : vos barriques d'eau douce sont à sec.`);
+  else if (state.vivres <= 0) endGame(false, `Famine : l'équipage a mangé les sandales du timonier.`);
+  else if (state.coque <= 0) endGame(false, `Naufrage : votre coque a cédé sous les flots.`);
+  else if (state.moral <= 0) endGame(false, `Mutinerie : l'équipage vous laisse sur un îlot avec une cuillère.`);
+}
+
+function endGame(win, reason) {
+  state.gameOver = true;
+  state.active = false;
+  const score = Math.round((state.turn * 25 + state.explored * 0.4 + state.sunkPirates * 120 + state.conqueredCount * 160 + state.gold * 3 + (win ? 600 : 0)) * state.comboMult);
+
+  museum.runs++;
+  if (win) museum.wins++;
+  if (score > museum.bestScore) museum.bestScore = score;
+  persistAppState();
+
+  const modal = document.getElementById(`eventModalBody`);
+  if (!modal) return;
+  modal.innerHTML = `
+    <div class="modal-head">
+      <div>
+        <div class="modal-eyebrow">${win ? `Expédition Triomphale` : `Fin de Voyage`}</div>
+        <h2 class="modal-title" style="color:${win ? `var(--positive)` : `var(--error)`};">${win ? `Victoire en Haute Mer` : `Expédition Perdue`}</h2>
+      </div>
+    </div>
+    <p style="margin:0;">${reason}</p>
+    <div class="tile" style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px;">
+      <div><div class="field-label">Score Final</div><div class="mono-val" style="font-size:1.3rem;">${score}</div></div>
+      <div><div class="field-label">Tours Survécus</div><div class="mono-val" style="font-size:1.3rem;">${state.turn}/${MAX_TURNS}</div></div>
+      <div><div class="field-label">Îles Conquises</div><div class="mono-val">${state.conqueredCount}</div></div>
+      <div><div class="field-label">Pirates Coulés</div><div class="mono-val">${state.sunkPirates}</div></div>
+    </div>
+    <button class="btn-primary" onclick="closeModal('eventModal'); openStartModal();">Nouvelle Expédition</button>
+  `;
+  document.getElementById(`eventModal`)?.classList.add(`open`);
+}
+
+function closeModal(id) {
+  clearInterval(mgInterval);
+  document.getElementById(id)?.classList.remove(`open`);
+  checkDefeat();
+  persistAppState();
+  renderAll();
+}
+
+function addLog(msg, cls = ``) {
+  state.logs.unshift({ turn: state.turn, msg, cls });
+  if (state.logs.length > 50) state.logs.pop();
+}
+
+let telegraphTimer = null;
+function showTelegraph(text) {
+  const el = document.getElementById(`telegraphPill`);
+  if (!el) return;
+  el.textContent = text;
+  el.classList.add(`visible`);
+  clearTimeout(telegraphTimer);
+  telegraphTimer = setTimeout(() => el.classList.remove(`visible`), 2600);
+}
+
+function renderAll() {
+  const setText = (id, txt) => { const e = document.getElementById(id); if (e) e.textContent = txt; };
+  setText(`turnBadge`, `T${Math.min(state.turn, MAX_TURNS)}/${MAX_TURNS}`);
+  setText(`posBadge`, `(${state.x},${state.y})`);
+  setText(`windBadge`, `Vent ${state.wind.label}`);
+
+  [`Eau`, `Vivres`, `Coque`, `Moral`].forEach(k => {
+    const val = state[k.toLowerCase()];
+    const numEl = document.getElementById(`val${k}`);
+    const barEl = document.getElementById(`bar${k}`);
+    if (numEl) {
+      numEl.textContent = val;
+      numEl.classList.toggle(`low`, val <= 25);
+    }
+    if (barEl) barEl.style.width = `${Math.min(100, val)}%`;
+  });
+
+  // Compass to Lighthouse
+  const dx = state.targetX - state.x;
+  const dy = state.targetY - state.y;
+  const dist = Math.round(Math.hypot(dx, dy));
+  const ns = dy < -1 ? `N` : (dy > 1 ? `S` : ``);
+  const eo = dx > 1 ? `E` : (dx < -1 ? `O` : ``);
+  setText(`lighthouseCompass`, `Phare ${ns}${eo || `·`} · ${dist}c`);
+  setText(`goldChip`, `Doublons : ${state.gold}`);
+  setText(`fleetChip`, `Flotte : ${1 + state.fleet.length} · Pui ${getFleetPower()}`);
+  setText(`territoryChip`, `Territoire : ${state.conqueredCount} île${state.conqueredCount > 1 ? `s` : ``}`);
+  setText(`momentumChip`, `Élan : ${state.momentum}/3 (×${state.comboMult.toFixed(1)})`);
+  setText(`exploredCap`, `Carte ${((state.explored / 10000) * 100).toFixed(1)}%`);
+
+  const cChip = document.getElementById(`contractChip`);
+  if (cChip) {
+    if (state.contract) {
+      cChip.style.display = `inline-flex`;
+      cChip.textContent = `Bouteille (${state.contract.x},${state.contract.y}) · ${state.contract.turnsLeft}t`;
+    } else {
+      cChip.style.display = `none`;
+    }
+  }
+
+  // Contextual tile button
+  const ctxBtn = document.getElementById(`contextActionBtn`);
+  if (ctxBtn) {
+    const pirateHere = state.pirates.find(p => p.x === state.x && p.y === state.y);
+    const merchantHere = state.merchants.find(m => m.x === state.x && m.y === state.y);
+    const isl = state.islands[`${state.x},${state.y}`];
+    if (pirateHere) {
+      ctxBtn.textContent = `Combattre ${pirateHere.name}`;
+      ctxBtn.classList.add(`show`);
+    } else if (merchantHere) {
+      ctxBtn.textContent = `Commercer (Bazar)`;
+      ctxBtn.classList.add(`show`);
+    } else if (isl) {
+      ctxBtn.textContent = isl.owner === `player` ? `Gérer ${isl.name}` : `Explorer / Conquérir`;
+      ctxBtn.classList.add(`show`);
+    } else {
+      ctxBtn.classList.remove(`show`);
+    }
+  }
+
+  drawStrategicMap(document.getElementById(`miniCanvas`), false);
+}
+
+// ============================================================================
+// 11. MOTEUR 3D WEBGL2 PBR PROCEDURAL (OMBRES DOUCES, GI HEMISPHERIQUE, TEXTURES)
+//     + FALLBACK CANVAS 2D SI WEBGL ABSENT
+// ============================================================================
+const Engine3D = (() => {
+  const VIEW_R = 7; // 15x15 visible 3D tiles around ship
+  const TILE_SIZE = 4.0;
+  let canvas, gl, isWebGL2 = false;
+  let fallbackCtx = null;
+
+  // Camera spherical orbit state
+  let camYaw = 0.35;
+  let camPitch = 0.62;
+  let camDist = 26.0;
+  let smoothShipX = 50, smoothShipY = 50;
+  let shipHeading = 0;
+
+  // Programs & Resources
+  let oceanProg = null, pbrProg = null, skyProg = null, shadowProg = null, lineProg = null;
+  let shadowFBO = null, shadowTex = null;
+  const SHADOW_RES = 1024;
+
+  let meshes = {};
+  let textures = {};
+  let animId = 0;
+  let startTime = performance.now();
+
+  // Preallocated math buffers (zero GC per frame)
+  const tmpM4 = new Float32Array(16);
+  const viewM4 = new Float32Array(16);
+  const projM4 = new Float32Array(16);
+  const vpM4 = new Float32Array(16);
+  const lightVP = new Float32Array(16);
+  const invVP = new Float32Array(16);
+  const normM3 = new Float32Array(9);
+
+  function m4Identity(out) {
+    out.fill(0);
+    out[0] = out[5] = out[10] = out[15] = 1;
+    return out;
+  }
+  function m4Mul(out, a, b) {
+    for (let c = 0; c < 4; c++) {
+      const b0 = b[c*4], b1 = b[c*4+1], b2 = b[c*4+2], b3 = b[c*4+3];
+      out[c*4]   = a[0]*b0 + a[4]*b1 + a[8]*b2  + a[12]*b3;
+      out[c*4+1] = a[1]*b0 + a[5]*b1 + a[9]*b2  + a[13]*b3;
+      out[c*4+2] = a[2]*b0 + a[6]*b1 + a[10]*b2 + a[14]*b3;
+      out[c*4+3] = a[3]*b0 + a[7]*b1 + a[11]*b2 + a[15]*b3;
+    }
+    return out;
+  }
+  function m4Perspective(out, fov, aspect, near, far) {
+    const f = 1.0 / Math.tan(fov / 2), nf = 1 / (near - far);
+    out.fill(0);
+    out[0] = f / aspect; out[5] = f;
+    out[10] = (far + near) * nf; out[11] = -1;
+    out[14] = 2 * far * near * nf;
+    return out;
+  }
+  function m4Ortho(out, l, r, b, t, n, f) {
+    out.fill(0);
+    out[0] = 2 / (r - l); out[5] = 2 / (t - b); out[10] = -2 / (f - n);
+    out[12] = -(r + l) / (r - l); out[13] = -(t + b) / (t - b); out[14] = -(f + n) / (f - n);
+    out[15] = 1;
+    return out;
+  }
+  function m4LookAt(out, ex, ey, ez, cx, cy, cz, ux, uy, uz) {
+    let zx = ex - cx, zy = ey - cy, zz = ez - cz;
+    let len = Math.hypot(zx, zy, zz) || 1;
+    zx /= len; zy /= len; zz /= len;
+    let xx = uy * zz - uz * zy, xy = uz * zx - ux * zz, xz = ux * zy - uy * zx;
+    len = Math.hypot(xx, xy, xz) || 1;
+    xx /= len; xy /= len; xz /= len;
+    const yx = zy * xz - zz * xy, yy = zz * xx - zx * xz, yz = zx * xy - zy * xx;
+    out[0] = xx; out[1] = yx; out[2] = zx; out[3] = 0;
+    out[4] = xy; out[5] = yy; out[6] = zy; out[7] = 0;
+    out[8] = xz; out[9] = yz; out[10] = zz; out[11] = 0;
+    out[12] = -(xx*ex + xy*ey + xz*ez);
+    out[13] = -(yx*ex + yy*ey + yz*ez);
+    out[14] = -(zx*ex + zy*ey + zz*ez);
+    out[15] = 1;
+    return out;
+  }
+  function m4Compose(out, tx, ty, tz, rx, ry, rz, sx, sy, sz) {
+    const cx = Math.cos(rx), sxr = Math.sin(rx);
+    const cy = Math.cos(ry), syr = Math.sin(ry);
+    const cz = Math.cos(rz), szr = Math.sin(rz);
+    // R = Ry * Rx * Rz
+    const r00 = cy*cz + syr*sxr*szr, r01 = cz*syr*sxr - cy*szr, r02 = cx*syr;
+    const r10 = cx*szr,              r11 = cx*cz,               r12 = -sxr;
+    const r20 = cy*sxr*szr - cz*syr, r21 = syr*szr + cy*cz*sxr, r22 = cy*cx;
+    out[0] = r00 * sx; out[1] = r10 * sx; out[2] = r20 * sx; out[3] = 0;
+    out[4] = r01 * sy; out[5] = r11 * sy; out[6] = r21 * sy; out[7] = 0;
+    out[8] = r02 * sz; out[9] = r12 * sz; out[10] = r22 * sz; out[11] = 0;
+    out[12] = tx; out[13] = ty; out[14] = tz; out[15] = 1;
+    return out;
+  }
+  function m4Invert(out, m) {
+    const a00=m[0],a01=m[1],a02=m[2],a03=m[3],a10=m[4],a11=m[5],a12=m[6],a13=m[7],
+          a20=m[8],a21=m[9],a22=m[10],a23=m[11],a30=m[12],a31=m[13],a32=m[14],a33=m[15];
+    const b00=a00*a11-a01*a10, b01=a00*a12-a02*a10, b02=a00*a13-a03*a10,
+          b03=a01*a12-a02*a11, b04=a01*a13-a03*a11, b05=a02*a13-a03*a12,
+          b06=a20*a31-a21*a30, b07=a20*a32-a22*a30, b08=a20*a33-a23*a30,
+          b09=a21*a32-a22*a31, b10=a21*a33-a23*a31, b11=a22*a33-a23*a32;
+    let det = b00*b11 - b01*b10 + b02*b09 + b03*b08 - b04*b07 + b05*b06;
+    if (!det) return m4Identity(out);
+    det = 1 / det;
+    out[0]=(a11*b11-a12*b10+a13*b09)*det; out[1]=(a02*b10-a01*b11-a03*b09)*det;
+    out[2]=(a31*b05-a32*b04+a33*b03)*det; out[3]=(a22*b04-a21*b05-a23*b03)*det;
+    out[4]=(a12*b08-a10*b11-a13*b07)*det; out[5]=(a00*b11-a02*b08+a03*b07)*det;
+    out[6]=(a32*b02-a30*b05-a33*b01)*det; out[7]=(a20*b05-a22*b02+a23*b01)*det;
+    out[8]=(a10*b10-a11*b08+a13*b06)*det; out[9]=(a01*b08-a00*b10-a03*b06)*det;
+    out[10]=(a30*b04-a31*b02+a33*b00)*det; out[11]=(a21*b02-a20*b04-a23*b00)*det;
+    out[12]=(a11*b07-a10*b09-a12*b06)*det; out[13]=(a00*b09-a01*b07+a02*b06)*det;
+    out[14]=(a31*b01-a30*b03-a32*b00)*det; out[15]=(a20*b03-a21*b01+a22*b00)*det;
+    return out;
+  }
+
+  // Procedural PBR Textures (Albedo + Normal/Roughness encoded via Offscreen Canvas)
+  function createProceduralTexture(kind) {
+    const size = 256;
+    const c = document.createElement(`canvas`);
+    c.width = size; c.height = size;
+    const ctx = c.getContext(`2d`);
+    if (!ctx) return null;
+
+    if (kind === `wood`) {
+      ctx.fillStyle = `#7c4b27`;
+      ctx.fillRect(0, 0, size, size);
+      for (let p = 0; p < 8; p++) {
+        const y = p * (size / 8);
+        ctx.fillStyle = p % 2 === 0 ? `#84512b` : `#704220`;
+        ctx.fillRect(0, y, size, size / 8 - 2);
+        ctx.fillStyle = `#3f2310`;
+        ctx.fillRect(0, y + size / 8 - 2, size, 2);
+        for (let i = 0; i < 60; i++) {
+          ctx.fillStyle = `rgba(45, 22, 8, 0.14)`;
+          ctx.fillRect(0, y + Math.random() * (size / 8 - 3), size, 1);
+        }
+      }
+    } else if (kind === `sail`) {
+      ctx.fillStyle = `#f7f1e1`;
+      ctx.fillRect(0, 0, size, size);
+      for (let x = 0; x < size; x += 32) {
+        ctx.fillStyle = `rgba(180, 165, 138, 0.25)`;
+        ctx.fillRect(x, 0, 2, size);
+      }
+      for (let y = 0; y < size; y += 6) {
+        ctx.fillStyle = `rgba(120, 108, 86, 0.05)`;
+        ctx.fillRect(0, y, size, 1);
+      }
+    } else if (kind === `sand`) {
+      ctx.fillStyle = `#e6cf9b`;
+      ctx.fillRect(0, 0, size, size);
+      for (let i = 0; i < 1600; i++) {
+        ctx.fillStyle = Math.random() > 0.5 ? `rgba(255,248,225,0.22)` : `rgba(176,144,88,0.22)`;
+        ctx.fillRect(Math.random() * size, Math.random() * size, 3, 2);
+      }
+    } else if (kind === `rock`) {
+      ctx.fillStyle = `#6e757e`;
+      ctx.fillRect(0, 0, size, size);
+      for (let i = 0; i < 900; i++) {
+        const v = Math.floor(85 + Math.random() * 55);
+        ctx.fillStyle = `rgba(${v},${v+2},${v+5},0.35)`;
+        ctx.fillRect(Math.random() * size, Math.random() * size, 6 + Math.random() * 12, 4 + Math.random() * 8);
+      }
+    } else if (kind === `metal`) {
+      const grad = ctx.createLinearGradient(0, 0, size, size);
+      grad.addColorStop(0, `#d4a948`);
+      grad.addColorStop(0.5, `#f0d07a`);
+      grad.addColorStop(1, `#9e7724`);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, size, size);
+      for (let i = 0; i < 200; i++) {
+        ctx.fillStyle = `rgba(255,255,255,0.08)`;
+        ctx.fillRect(0, Math.random() * size, size, 1);
+      }
+    } else if (kind === `oceanNormal`) {
+      // Tileable normal map from overlapping wave harmonics
+      const img = ctx.createImageData(size, size);
+      const d = img.data;
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const u = (x / size) * Math.PI * 2;
+          const v = (y / size) * Math.PI * 2;
+          const dx = Math.cos(u * 3 + v) * 0.25 + Math.cos(u * 7 - v * 4) * 0.14 + Math.cos(u * 13 + v * 9) * 0.08;
+          const dy = Math.sin(v * 4 - u * 2) * 0.25 + Math.sin(v * 6 + u * 5) * 0.14 + Math.sin(v * 11 - u * 8) * 0.08;
+          const len = Math.hypot(dx, dy, 1.0);
+          const idx = (y * size + x) * 4;
+          d[idx]     = Math.floor(((dx / len) * 0.5 + 0.5) * 255);
+          d[idx + 1] = Math.floor(((dy / len) * 0.5 + 0.5) * 255);
+          d[idx + 2] = Math.floor(((1.0 / len) * 0.5 + 0.5) * 255);
+          d[idx + 3] = 255;
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+    }
+
+    const tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    return tex;
+  }
+
+  function compileProgram(vsSrc, fsSrc) {
+    const vs = gl.createShader(gl.VERTEX_SHADER);
+    gl.shaderSource(vs, vsSrc);
+    gl.compileShader(vs);
+    const fs = gl.createShader(gl.FRAGMENT_SHADER);
+    gl.shaderSource(fs, fsSrc);
+    gl.compileShader(fs);
+    const prog = gl.createProgram();
+    gl.attachShader(prog, vs);
+    gl.attachShader(prog, fs);
+    gl.linkProgram(prog);
+    return prog;
+  }
+
+  // Geometry Builders (pos3 + norm3 + uv2)
+  function uploadMesh(verts, indices) {
+    const vao = gl.createVertexArray();
+    gl.bindVertexArray(vao);
+    const vbo = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(verts), gl.STATIC_DRAW);
+    const ibo = gl.createBuffer();
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(indices), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 32, 0);
+    gl.enableVertexAttribArray(1);
+    gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 32, 12);
+    gl.enableVertexAttribArray(2);
+    gl.vertexAttribPointer(2, 2, gl.FLOAT, false, 32, 24);
+    gl.bindVertexArray(null);
+    return { vao, count: indices.length };
+  }
+
+  function buildBox() {
+    const p = [
+      // +Z
+      -0.5,-0.5, 0.5, 0,0,1, 0,0,  0.5,-0.5, 0.5, 0,0,1, 1,0,  0.5, 0.5, 0.5, 0,0,1, 1,1, -0.5, 0.5, 0.5, 0,0,1, 0,1,
+      // -Z
+       0.5,-0.5,-0.5, 0,0,-1,0,0, -0.5,-0.5,-0.5, 0,0,-1,1,0, -0.5, 0.5,-0.5, 0,0,-1,1,1,  0.5, 0.5,-0.5, 0,0,-1,0,1,
+      // +Y
+      -0.5, 0.5, 0.5, 0,1,0, 0,0,  0.5, 0.5, 0.5, 0,1,0, 1,0,  0.5, 0.5,-0.5, 0,1,0, 1,1, -0.5, 0.5,-0.5, 0,1,0, 0,1,
+      // -Y
+      -0.5,-0.5,-0.5, 0,-1,0,0,0,  0.5,-0.5,-0.5, 0,-1,0,1,0,  0.5,-0.5, 0.5, 0,-1,0,1,1, -0.5,-0.5, 0.5, 0,-1,0,0,1,
+      // +X
+       0.5,-0.5, 0.5, 1,0,0, 0,0,  0.5,-0.5,-0.5, 1,0,0, 1,0,  0.5, 0.5,-0.5, 1,0,0, 1,1,  0.5, 0.5, 0.5, 1,0,0, 0,1,
+      // -X
+      -0.5,-0.5,-0.5,-1,0,0, 0,0, -0.5,-0.5, 0.5,-1,0,0, 1,0, -0.5, 0.5, 0.5,-1,0,0, 1,1, -0.5, 0.5,-0.5,-1,0,0, 0,1
+    ];
+    const idx = [];
+    for (let f = 0; f < 6; f++) {
+      const o = f * 4;
+      idx.push(o, o+1, o+2, o, o+2, o+3);
+    }
+    return uploadMesh(p, idx);
+  }
+
+  function buildCylinder(segs = 14, topR = 0.5, botR = 0.5) {
+    const v = [], idx = [];
+    for (let y = 0; y <= 1; y++) {
+      const r = y === 0 ? botR : topR;
+      const py = y - 0.5;
+      for (let i = 0; i <= segs; i++) {
+        const a = (i / segs) * Math.PI * 2;
+        const cx = Math.cos(a), cz = Math.sin(a);
+        v.push(cx * r, py, cz * r, cx, 0.25, cz, i / segs, y);
+      }
+    }
+    const stride = segs + 1;
+    for (let i = 0; i < segs; i++) {
+      idx.push(i, i + stride, i + 1, i + 1, i + stride, i + stride + 1);
+    }
+    // Top cap
+    const topCenter = v.length / 8;
+    v.push(0, 0.5, 0, 0, 1, 0, 0.5, 0.5);
+    for (let i = 0; i <= segs; i++) {
+      const a = (i / segs) * Math.PI * 2;
+      v.push(Math.cos(a) * topR, 0.5, Math.sin(a) * topR, 0, 1, 0, 0.5 + Math.cos(a)*0.5, 0.5 + Math.sin(a)*0.5);
+    }
+    for (let i = 0; i < segs; i++) {
+      idx.push(topCenter, topCenter + 1 + i + 1, topCenter + 1 + i);
+    }
+    return uploadMesh(v, idx);
+  }
+
+  function buildHull() {
+    // Sleek boat hull with pointed bow (+Z) and transom stern (-Z)
+    const v = [], idx = [];
+    const rings = [
+      { z: -1.1, w: 0.48, h: 0.35, y0: -0.22 },
+      { z: -0.4, w: 0.68, h: 0.42, y0: -0.28 },
+      { z:  0.35, w: 0.62, h: 0.42, y0: -0.26 },
+      { z:  1.05, w: 0.26, h: 0.44, y0: -0.18 },
+      { z:  1.45, w: 0.02, h: 0.48, y0: -0.05 }
+    ];
+    const prof = [
+      [-1, 1.0], [-0.85, 0.2], [-0.4, -0.5], [0, -0.7], [0.4, -0.5], [0.85, 0.2], [1, 1.0]
+    ];
+    for (let r = 0; r < rings.length; r++) {
+      const rg = rings[r];
+      for (let p = 0; p < prof.length; p++) {
+        const px = prof[p][0] * rg.w;
+        const py = rg.y0 + prof[p][1] * rg.h;
+        const nx = prof[p][0], ny = prof[p][1] < 0 ? -0.7 : 0.25, nz = r === 4 ? 0.8 : 0;
+        const nl = Math.hypot(nx, ny, nz) || 1;
+        v.push(px, py, rg.z, nx/nl, ny/nl, nz/nl, p / (prof.length - 1), r / (rings.length - 1));
+      }
+    }
+    const stride = prof.length;
+    for (let r = 0; r < rings.length - 1; r++) {
+      for (let p = 0; p < stride - 1; p++) {
+        const a = r * stride + p, b = a + 1, c = (r + 1) * stride + p, d = c + 1;
+        idx.push(a, c, b, b, c, d);
+      }
+    }
+    // Deck surface
+    const deckOff = v.length / 8;
+    for (let r = 0; r < rings.length; r++) {
+      const rg = rings[r];
+      v.push(-rg.w * 0.92, rg.y0 + rg.h * 0.92, rg.z, 0, 1, 0, 0, r / 4);
+      v.push( rg.w * 0.92, rg.y0 + rg.h * 0.92, rg.z, 0, 1, 0, 1, r / 4);
+    }
+    for (let r = 0; r < rings.length - 1; r++) {
+      const a = deckOff + r * 2, b = a + 1, c = a + 2, d = a + 3;
+      idx.push(a, b, c, b, d, c);
+    }
+    return uploadMesh(v, idx);
+  }
+
+  function buildBillowingSail() {
+    const segX = 8, segY = 8;
+    const v = [], idx = [];
+    for (let j = 0; j <= segY; j++) {
+      const ty = j / segY;
+      for (let i = 0; i <= segX; i++) {
+        const tx = i / segX;
+        const x = tx - 0.5;
+        const y = ty - 0.5;
+        const curve = Math.sin(tx * Math.PI) * Math.sin(ty * Math.PI) * 0.28;
+        v.push(x, y, curve, 0, 0.15, 1, tx, ty);
+      }
+    }
+    const s = segX + 1;
+    for (let j = 0; j < segY; j++) {
+      for (let i = 0; i < segX; i++) {
+        const a = j * s + i, b = a + 1, c = (j + 1) * s + i, d = c + 1;
+        idx.push(a, b, c, b, d, c);
+      }
+    }
+    return uploadMesh(v, idx);
+  }
+
+  function buildSphere(segs = 14, rings = 10) {
+    const v = [], idx = [];
+    for (let j = 0; j <= rings; j++) {
+      const phi = (j / rings) * Math.PI;
+      for (let i = 0; i <= segs; i++) {
+        const th = (i / segs) * Math.PI * 2;
+        const x = Math.sin(phi) * Math.cos(th);
+        const y = Math.cos(phi);
+        const z = Math.sin(phi) * Math.sin(th);
+        v.push(x * 0.5, y * 0.5, z * 0.5, x, y, z, i / segs, j / rings);
+      }
+    }
+    const s = segs + 1;
+    for (let j = 0; j < rings; j++) {
+      for (let i = 0; i < segs; i++) {
+        const a = j * s + i, b = a + 1, c = (j + 1) * s + i, d = c + 1;
+        idx.push(a, b, c, b, d, c);
+      }
+    }
+    return uploadMesh(v, idx);
+  }
+
+  function buildOceanGrid(res = 88) {
+    const v = [], idx = [];
+    const span = (VIEW_R * 2 + 2) * TILE_SIZE;
+    for (let j = 0; j <= res; j++) {
+      const vz = j / res;
+      for (let i = 0; i <= res; i++) {
+        const vx = i / res;
+        v.push((vx - 0.5) * span, 0, (vz - 0.5) * span, 0, 1, 0, vx * 16, vz * 16);
+      }
+    }
+    const s = res + 1;
+    for (let j = 0; j < res; j++) {
+      for (let i = 0; i < res; i++) {
+        const a = j * s + i, b = a + 1, c = (j + 1) * s + i, d = c + 1;
+        idx.push(a, c, b, b, c, d);
+      }
+    }
+    return uploadMesh(v, idx);
+  }
+
+  function buildPlane() {
+    return uploadMesh(
+      [-0.5,0,-0.5, 0,1,0, 0,0,  0.5,0,-0.5, 0,1,0, 1,0,  0.5,0,0.5, 0,1,0, 1,1, -0.5,0,0.5, 0,1,0, 0,1],
+      [0, 2, 1, 0, 3, 2]
+    );
+  }
+
+  function initShaders() {
+    const skyVS = `#version 300 es
+      layout(location=0) in vec3 aPos;
+      out vec3 vDir;
+      uniform mat4 uInvVP;
+      void main() {
+        vec4 p = vec4(aPos.xy * 2.0, 0.9999, 1.0);
+        vec4 w = uInvVP * p;
+        vDir = normalize(w.xyz / w.w);
+        gl_Position = p;
+      }
+    `;
+    const skyFS = `#version 300 es
+      precision highp float;
+      in vec3 vDir;
+      out vec4 fragColor;
+      uniform vec3 uSunDir;
+      void main() {
+        vec3 d = normalize(vDir);
+        float h = clamp(d.y, 0.0, 1.0);
+        vec3 zenith = vec3(0.24, 0.56, 0.88);
+        vec3 horizon = vec3(0.76, 0.89, 0.98);
+        vec3 sky = mix(horizon, zenith, pow(h, 0.55));
+        float sunAmt = max(dot(d, normalize(uSunDir)), 0.0);
+        sky += vec3(1.0, 0.94, 0.78) * pow(sunAmt, 24.0) * 0.45;
+        sky += vec3(1.0, 0.98, 0.92) * smoothstep(0.9985, 0.9996, sunAmt) * 1.4;
+        fragColor = vec4(sky, 1.0);
+      }
+    `;
+
+    const shadowVS = `#version 300 es
+      layout(location=0) in vec3 aPos;
+      uniform mat4 uLightVP;
+      uniform mat4 uModel;
+      void main() {
+        gl_Position = uLightVP * uModel * vec4(aPos, 1.0);
+      }
+    `;
+    const shadowFS = `#version 300 es
+      precision mediump float;
+      void main() {}
+    `;
+
+    const pbrVS = `#version 300 es
+      layout(location=0) in vec3 aPos;
+      layout(location=1) in vec3 aNorm;
+      layout(location=2) in vec2 aUv;
+      uniform mat4 uVP;
+      uniform mat4 uModel;
+      uniform mat4 uLightVP;
+      uniform float uTime;
+      uniform float uWindFlutter;
+      out vec3 vWorldPos;
+      out vec3 vNormal;
+      out vec2 vUv;
+      out vec4 vLightSpace;
+      void main() {
+        vec3 pos = aPos;
+        if (uWindFlutter > 0.01) {
+          pos.z += sin(uTime * 4.2 + aPos.y * 5.0 + aPos.x * 3.0) * 0.05 * uWindFlutter * (0.5 - abs(aPos.x));
+        }
+        vec4 wp = uModel * vec4(pos, 1.0);
+        vWorldPos = wp.xyz;
+        vNormal = normalize(mat3(uModel) * aNorm);
+        vUv = aUv;
+        vLightSpace = uLightVP * wp;
+        gl_Position = uVP * wp;
+      }
+    `;
+
+    const pbrFS = `#version 300 es
+      precision highp float;
+      in vec3 vWorldPos;
+      in vec3 vNormal;
+      in vec2 vUv;
+      in vec4 vLightSpace;
+      out vec4 fragColor;
+
+      uniform sampler2D uTex;
+      uniform sampler2D uShadowMap;
+      uniform vec3 uCamPos;
+      uniform vec3 uSunDir;
+      uniform vec3 uTint;
+      uniform float uRoughness;
+      uniform float uMetallic;
+      uniform float uUseTex;
+      uniform float uEmissive;
+
+      float calcShadow(vec4 ls, vec3 N, vec3 L) {
+        vec3 proj = ls.xyz / ls.w;
+        proj = proj * 0.5 + 0.5;
+        if (proj.z > 1.0 || proj.x < 0.0 || proj.x > 1.0 || proj.y < 0.0 || proj.y > 1.0) return 1.0;
+        float bias = max(0.0028 * (1.0 - dot(N, L)), 0.0009);
+        float shadow = 0.0;
+        vec2 texel = 1.0 / vec2(textureSize(uShadowMap, 0));
+        for (int x = -1; x <= 1; x++) {
+          for (int y = -1; y <= 1; y++) {
+            float d = texture(uShadowMap, proj.xy + vec2(x, y) * texel).r;
+            shadow += (proj.z - bias > d) ? 0.35 : 1.0;
+          }
+        }
+        return shadow / 9.0;
+      }
+
+      void main() {
+        vec3 N = normalize(vNormal);
+        vec3 V = normalize(uCamPos - vWorldPos);
+        vec3 L = normalize(uSunDir);
+        vec3 H = normalize(V + L);
+
+        vec3 baseCol = uTint;
+        if (uUseTex > 0.5) {
+          baseCol *= texture(uTex, vUv).rgb;
+        }
+
+        // Cook-Torrance specular + Hemisphere GI
+        float NdotL = max(dot(N, L), 0.0);
+        float NdotV = max(dot(N, V), 0.001);
+        float NdotH = max(dot(N, H), 0.0);
+        float rough = clamp(uRoughness, 0.08, 0.98);
+        float a2 = rough * rough * rough * rough;
+        float denom = (NdotH * NdotH * (a2 - 1.0) + 1.0);
+        float D = a2 / (3.14159 * denom * denom + 0.0001);
+        vec3 F0 = mix(vec3(0.04), baseCol, uMetallic);
+        vec3 F = F0 + (1.0 - F0) * pow(1.0 - max(dot(H, V), 0.0), 5.0);
+        vec3 kD = (vec3(1.0) - F) * (1.0 - uMetallic);
+
+        float sh = calcShadow(vLightSpace, N, L);
+        vec3 sunLight = vec3(1.05, 0.99, 0.90) * 1.85;
+        vec3 direct = (kD * baseCol / 3.14159 + D * F * 0.25) * sunLight * NdotL * sh;
+
+        // Hemispherical GI + Environment specular bounce
+        float hemi = N.y * 0.5 + 0.5;
+        vec3 skyEnv = vec3(0.55, 0.76, 0.96);
+        vec3 seaBounce = vec3(0.18, 0.38, 0.48);
+        vec3 ambient = mix(seaBounce, skyEnv, hemi) * baseCol * 0.62;
+        vec3 R = reflect(-V, N);
+        vec3 envRefl = mix(seaBounce, skyEnv, clamp(R.y * 0.5 + 0.5, 0.0, 1.0));
+        ambient += envRefl * F * (1.0 - rough) * 0.45;
+
+        vec3 col = direct + ambient + baseCol * uEmissive;
+
+        // Daylight aerial perspective
+        float dist = length(uCamPos - vWorldPos);
+        float fog = 1.0 - exp(-pow(dist * 0.011, 2.0));
+        col = mix(col, vec3(0.76, 0.89, 0.98), clamp(fog, 0.0, 0.72));
+
+        // Reinhard + gamma
+        col = col / (col + vec3(1.0));
+        col = pow(col, vec3(1.0 / 2.2));
+        fragColor = vec4(col, 1.0);
+      }
+    `;
+
+    const oceanVS = `#version 300 es
+      layout(location=0) in vec3 aPos;
+      layout(location=2) in vec2 aUv;
+      uniform mat4 uVP;
+      uniform mat4 uLightVP;
+      uniform vec2 uWorldOffset;
+      uniform float uTime;
+      out vec3 vWorldPos;
+      out vec3 vWaveNorm;
+      out vec2 vWorldXZ;
+      out vec4 vLightSpace;
+      out float vCrest;
+
+      void main() {
+        float wx = aPos.x + uWorldOffset.x;
+        float wz = aPos.z + uWorldOffset.y;
+
+        float w1 = sin(wx * 0.42 + wz * 0.25 + uTime * 1.9);
+        float w2 = cos(wx * 0.28 - wz * 0.52 + uTime * 1.45);
+        float w3 = sin(wx * 0.85 + wz * 0.75 - uTime * 2.4);
+        float h = w1 * 0.16 + w2 * 0.12 + w3 * 0.04;
+
+        float dhx = cos(wx * 0.42 + wz * 0.25 + uTime * 1.9) * 0.42 * 0.16 - sin(wx * 0.28 - wz * 0.52 + uTime * 1.45) * 0.28 * 0.12;
+        float dhz = cos(wx * 0.42 + wz * 0.25 + uTime * 1.9) * 0.25 * 0.16 + sin(wx * 0.28 - wz * 0.52 + uTime * 1.45) * 0.52 * 0.12;
+        vWaveNorm = normalize(vec3(-dhx, 1.0, -dhz));
+        vCrest = clamp((h + 0.1) * 1.8, 0.0, 1.0);
+
+        vec4 wp = vec4(aPos.x, h, aPos.z, 1.0);
+        vWorldPos = wp.xyz;
+        vWorldXZ = vec2(wx, wz);
+        vLightSpace = uLightVP * wp;
+        gl_Position = uVP * wp;
+      }
+    `;
+
+    const oceanFS = `#version 300 es
+      precision highp float;
+      in vec3 vWorldPos;
+      in vec3 vWaveNorm;
+      in vec2 vWorldXZ;
+      in vec4 vLightSpace;
+      in float vCrest;
+      out vec4 fragColor;
+
+      uniform sampler2D uOceanNorm;
+      uniform sampler2D uShadowMap;
+      uniform vec3 uCamPos;
+      uniform vec3 uSunDir;
+      uniform float uTime;
+      uniform float uTileSize;
+      uniform vec2 uHoverOffset;
+      uniform float uHasHover;
+
+      float calcOceanShadow(vec4 ls) {
+        vec3 proj = ls.xyz / ls.w;
+        proj = proj * 0.5 + 0.5;
+        if (proj.z > 1.0 || proj.x < 0.0 || proj.x > 1.0 || proj.y < 0.0 || proj.y > 1.0) return 1.0;
+        float d = texture(uShadowMap, proj.xy).r;
+        return (proj.z - 0.0025 > d) ? 0.55 : 1.0;
+      }
+
+      void main() {
+        vec2 uv1 = vWorldXZ * 0.08 + vec2(uTime * 0.025, uTime * 0.015);
+        vec2 uv2 = vWorldXZ * 0.14 - vec2(uTime * 0.018, uTime * 0.028);
+        vec3 n1 = texture(uOceanNorm, uv1).xyz * 2.0 - 1.0;
+        vec3 n2 = texture(uOceanNorm, uv2).xyz * 2.0 - 1.0;
+        vec3 N = normalize(vWaveNorm + vec3(n1.x + n2.x, 0.0, n1.y + n2.y) * 0.28);
+
+        vec3 V = normalize(uCamPos - vWorldPos);
+        vec3 L = normalize(uSunDir);
+        vec3 H = normalize(V + L);
+
+        float fresnel = 0.03 + 0.97 * pow(1.0 - max(dot(N, V), 0.0), 5.0);
+        vec3 deepWater = vec3(0.02, 0.21, 0.38);
+        vec3 shallowTurquoise = vec3(0.06, 0.45, 0.58);
+        vec3 waterBase = mix(deepWater, shallowTurquoise, vCrest * 0.55);
+
+        vec3 R = reflect(-V, N);
+        vec3 skyRefl = mix(vec3(0.68, 0.85, 0.97), vec3(0.26, 0.58, 0.88), clamp(R.y, 0.0, 1.0));
+        float sunSpec = pow(max(dot(N, H), 0.0), 190.0) * 2.2;
+        float sh = calcOceanShadow(vLightSpace);
+
+        vec3 col = mix(waterBase, skyRefl, fresnel * 0.82) * sh;
+        col += vec3(1.0, 0.96, 0.86) * sunSpec * sh;
+
+        // Subtle nautical chart grid lines on water surface
+        vec2 g = abs(fract(vWorldXZ / uTileSize - 0.5) - 0.5) / fwidth(vWorldXZ / uTileSize);
+        float line = 1.0 - min(min(g.x, g.y), 1.0);
+        col = mix(col, vec3(0.75, 0.92, 1.0), line * 0.14);
+
+        // Highlight adjacent reachable tiles & hovered tile
+        vec2 rel = vWorldPos.xz;
+        if (abs(rel.x) < uTileSize * 1.5 && abs(rel.y) < uTileSize * 1.5) {
+          vec2 cellCenter = floor(rel / uTileSize + 0.5) * uTileSize;
+          float edge = max(abs(rel.x - cellCenter.x), abs(rel.y - cellCenter.y));
+          if (edge > uTileSize * 0.43 && edge < uTileSize * 0.48) {
+            col = mix(col, vec3(0.35, 0.82, 1.0), 0.48);
+          }
+        }
+        if (uHasHover > 0.5) {
+          vec2 hd = abs(rel - uHoverOffset);
+          if (hd.x < uTileSize * 0.49 && hd.y < uTileSize * 0.49) {
+            col = mix(col, vec3(1.0, 0.82, 0.25), 0.24);
+          }
+        }
+
+        // Daylight horizon haze
+        float dist = length(uCamPos - vWorldPos);
+        float fog = 1.0 - exp(-pow(dist * 0.011, 2.0));
+        col = mix(col, vec3(0.76, 0.89, 0.98), clamp(fog, 0.0, 0.78));
+
+        col = col / (col + vec3(1.0));
+        col = pow(col, vec3(1.0 / 2.2));
+        fragColor = vec4(col, 1.0);
+      }
+    `;
+
+    skyProg = compileProgram(skyVS, skyFS);
+    shadowProg = compileProgram(shadowVS, shadowFS);
+    pbrProg = compileProgram(pbrVS, pbrFS);
+    oceanProg = compileProgram(oceanVS, oceanFS);
+  }
+
+  function initShadowBuffer() {
+    shadowTex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, shadowTex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, SHADOW_RES, SHADOW_RES, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+    shadowFBO = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFBO);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, shadowTex, 0);
+    gl.drawBuffers([gl.NONE]);
+    gl.readBuffer(gl.NONE);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  }
+
+  function drawMeshPBR(mesh, tex, tx, ty, tz, rx, ry, rz, sx, sy, sz, tint, rough, metal, emissive = 0, flutter = 0, shadowOnly = false) {
+    m4Compose(tmpM4, tx, ty, tz, rx, ry, rz, sx, sy, sz);
+    if (shadowOnly) {
+      gl.uniformMatrix4fv(gl.getUniformLocation(shadowProg, `uModel`), false, tmpM4);
+      gl.bindVertexArray(mesh.vao);
+      gl.drawElements(gl.TRIANGLES, mesh.count, gl.UNSIGNED_SHORT, 0);
+      return;
+    }
+    gl.uniformMatrix4fv(gl.getUniformLocation(pbrProg, `uModel`), false, tmpM4);
+    gl.uniform3fv(gl.getUniformLocation(pbrProg, `uTint`), tint);
+    gl.uniform1f(gl.getUniformLocation(pbrProg, `uRoughness`), rough);
+    gl.uniform1f(gl.getUniformLocation(pbrProg, `uMetallic`), metal);
+    gl.uniform1f(gl.getUniformLocation(pbrProg, `uEmissive`), emissive);
+    gl.uniform1f(gl.getUniformLocation(pbrProg, `uWindFlutter`), flutter);
+    if (tex) {
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.uniform1f(gl.getUniformLocation(pbrProg, `uUseTex`), 1.0);
+    } else {
+      gl.uniform1f(gl.getUniformLocation(pbrProg, `uUseTex`), 0.0);
+    }
+    gl.bindVertexArray(mesh.vao);
+    gl.drawElements(gl.TRIANGLES, mesh.count, gl.UNSIGNED_SHORT, 0);
+  }
+
+  function drawVessel3D(wx, wy, wz, yaw, shipType, isPirate, isMerchant, time, shadowOnly) {
+    const bob = Math.sin(time * 2.1 + wx * 0.5 + wz * 0.5) * 0.1;
+    const roll = Math.sin(time * 1.7 + wx) * 0.05;
+    const hullTint = isPirate ? [0.22, 0.16, 0.16] : (isMerchant ? [0.85, 0.68, 0.34] : [0.85, 0.62, 0.42]);
+    const sailTint = isPirate ? [0.78, 0.16, 0.16] : (isMerchant ? [0.98, 0.85, 0.38] : [0.98, 0.96, 0.90]);
+    const scale = shipType === `galion` ? 1.18 : (shipType === `radeau` ? 0.92 : 1.0);
+
+    if (shipType === `radeau`) {
+      // Raft deck + crates + patchwork sail
+      drawMeshPBR(meshes.box, textures.wood, wx, wy + bob + 0.08, wz, roll, yaw, 0, 1.4, 0.22, 1.7, [0.88, 0.72, 0.5], 0.75, 0.05, 0, 0, shadowOnly);
+      drawMeshPBR(meshes.cyl, textures.wood, wx, wy + bob + 0.9, wz, roll, yaw, 0, 0.08, 1.7, 0.08, [0.6, 0.42, 0.25], 0.8, 0, 0, 0, shadowOnly);
+      drawMeshPBR(meshes.sail, textures.sail, wx, wy + bob + 1.05, wz + 0.1, roll, yaw, 0, 1.05, 1.0, 1.0, [0.95, 0.75, 0.45], 0.85, 0, 0, 1.0, shadowOnly);
+      return;
+    }
+
+    // Hull
+    drawMeshPBR(meshes.hull, textures.wood, wx, wy + bob + 0.12, wz, roll, yaw, 0, scale, scale, scale, hullTint, 0.62, 0.08, 0, 0, shadowOnly);
+    // Main mast + Sail
+    drawMeshPBR(meshes.cyl, textures.wood, wx, wy + bob + 1.15 * scale, wz, roll, yaw, 0, 0.09 * scale, 1.95 * scale, 0.09 * scale, [0.55, 0.38, 0.2], 0.7, 0.05, 0, 0, shadowOnly);
+    drawMeshPBR(meshes.sail, textures.sail, wx, wy + bob + 1.3 * scale, wz + 0.08 * scale, roll, yaw, 0, 1.25 * scale, 1.15 * scale, 1.0, sailTint, 0.85, 0.0, 0, 1.0, shadowOnly);
+
+    // Foremast or Stern Castle
+    if (shipType === `galion` || isMerchant) {
+      drawMeshPBR(meshes.box, textures.wood, wx - Math.sin(yaw)*0.55*scale, wy + bob + 0.58 * scale, wz - Math.cos(yaw)*0.55*scale, roll, yaw, 0, 0.8*scale, 0.45*scale, 0.7*scale, [0.78, 0.6, 0.35], 0.55, 0.25, 0, 0, shadowOnly);
+      drawMeshPBR(meshes.cyl, textures.wood, wx + Math.sin(yaw)*0.55*scale, wy + bob + 0.95 * scale, wz + Math.cos(yaw)*0.55*scale, roll, yaw, 0, 0.07*scale, 1.4*scale, 0.07*scale, [0.55, 0.38, 0.2], 0.7, 0.05, 0, 0, shadowOnly);
+      drawMeshPBR(meshes.sail, textures.sail, wx + Math.sin(yaw)*0.6*scale, wy + bob + 1.05 * scale, wz + Math.cos(yaw)*0.6*scale, roll, yaw, 0, 0.85*scale, 0.8*scale, 1.0, sailTint, 0.85, 0, 0, 1.0, shadowOnly);
+    } else {
+      // Fore jib sail
+      drawMeshPBR(meshes.sail, textures.sail, wx + Math.sin(yaw)*0.55*scale, wy + bob + 0.95 * scale, wz + Math.cos(yaw)*0.55*scale, roll, yaw, 0, 0.75*scale, 0.85*scale, 1.0, sailTint, 0.85, 0, 0, 1.0, shadowOnly);
+    }
+  }
+
+  function renderSceneGeometry(time, shadowOnly) {
+    const camCenterX = smoothShipX * TILE_SIZE;
+    const camCenterZ = smoothShipY * TILE_SIZE;
+
+    // 1. Player Flagship at origin (0,0,0) in camera-centered local world space
+    drawVessel3D(0, 0, 0, shipHeading, state.selectedShip, false, false, time, shadowOnly);
+
+    // 2. Allied Escort Fleet in echelon formation
+    const offsets = [[-2.1, -1.6], [2.1, -1.6], [-3.2, -3.2], [3.2, -3.2]];
+    state.fleet.forEach((f, idx) => {
+      const o = offsets[idx % offsets.length];
+      const ox = o[0] * Math.cos(shipHeading) - o[1] * Math.sin(shipHeading);
+      const oz = o[0] * Math.sin(shipHeading) + o[1] * Math.cos(shipHeading);
+      drawVessel3D(ox, 0, oz, shipHeading, `goelette`, false, false, time + idx, shadowOnly);
+    });
+
+    // 3. Visible 3D Grid Tiles (15x15 window)
+    for (let dy = -VIEW_R; dy <= VIEW_R; dy++) {
+      for (let dx = -VIEW_R; dx <= VIEW_R; dx++) {
+        const gx = state.x + dx;
+        const gy = state.y + dy;
+        if (gx < 0 || gx >= GRID_SIZE || gy < 0 || gy >= GRID_SIZE) continue;
+        const cell = state.grid[gy * GRID_SIZE + gx];
+        if (!cell) continue;
+
+        const wx = gx * TILE_SIZE - camCenterX;
+        const wz = gy * TILE_SIZE - camCenterZ;
+
+        if (!cell.revealed) {
+          // Soft daylight sea-mist cloud puff over unexplored tiles
+          if (!shadowOnly) {
+            drawMeshPBR(meshes.sphere, null, wx, 0.6, wz, 0, 0, 0, 3.6, 0.9, 3.6, [0.85, 0.93, 0.99], 0.95, 0, 0.08, 0, false);
+          }
+          continue;
+        }
+
+        if (cell.type === `island`) {
+          const isl = state.islands[`${gx},${gy}`];
+          // Sandy beach + rocky mound + palm / fort
+          drawMeshPBR(meshes.cyl, textures.sand, wx, 0.15, wz, 0, 0, 0, 3.1, 0.5, 3.1, [0.96, 0.9, 0.74], 0.88, 0, 0, 0, shadowOnly);
+          drawMeshPBR(meshes.sphere, textures.rock, wx + 0.2, 0.55, wz - 0.1, 0, 0, 0, 1.8, 1.0, 1.7, [0.42, 0.65, 0.35], 0.85, 0, 0, 0, shadowOnly);
+          // Flagpole showing territory ownership
+          const flagCol = isl && isl.owner === `player` ? [0.05, 0.45, 0.92] : (isl && isl.owner === `pirate` ? [0.85, 0.12, 0.12] : [0.95, 0.95, 0.95]);
+          drawMeshPBR(meshes.cyl, textures.wood, wx - 0.5, 1.4, wz + 0.4, 0, 0, 0, 0.08, 1.6, 0.08, [0.5, 0.35, 0.2], 0.7, 0, 0, 0, shadowOnly);
+          drawMeshPBR(meshes.sail, null, wx - 0.15, 1.9, wz + 0.4, 0, 0.3, 0, 0.7, 0.42, 0.2, flagCol, 0.8, 0, isl && isl.underAttack ? 0.35 : 0, 1.0, shadowOnly);
+        } else if (cell.type === `lighthouse`) {
+          drawMeshPBR(meshes.cyl, textures.rock, wx, 0.2, wz, 0, 0, 0, 2.8, 0.6, 2.8, [0.7, 0.72, 0.75], 0.85, 0, 0, 0, shadowOnly);
+          drawMeshPBR(meshes.cyl, null, wx, 1.7, wz, 0, 0, 0, 0.9, 2.6, 0.9, [0.96, 0.96, 0.94], 0.6, 0.1, 0, 0, shadowOnly);
+          drawMeshPBR(meshes.cyl, textures.metal, wx, 3.1, wz, 0, time, 0, 0.65, 0.55, 0.65, [1.0, 0.86, 0.35], 0.2, 0.8, 0.7, 0, shadowOnly);
+        } else if (cell.type === `reef`) {
+          drawMeshPBR(meshes.sphere, textures.rock, wx - 0.4, 0.15, wz + 0.3, 0.2, 0.4, 0, 1.3, 0.8, 1.1, [0.58, 0.62, 0.68], 0.88, 0.05, 0, 0, shadowOnly);
+          drawMeshPBR(meshes.sphere, textures.rock, wx + 0.5, 0.1, wz - 0.4, -0.3, 1.1, 0, 0.9, 0.6, 0.9, [0.52, 0.56, 0.62], 0.88, 0.05, 0, 0, shadowOnly);
+        } else if (cell.type === `storm`) {
+          const pulse = 0.92 + Math.sin(time * 3.0 + gx) * 0.08;
+          drawMeshPBR(meshes.sphere, null, wx, 2.4, wz, 0, 0, 0, 2.6 * pulse, 1.1, 2.4 * pulse, [0.32, 0.36, 0.48], 0.95, 0, 0.05, 0, shadowOnly);
+          drawMeshPBR(meshes.sphere, null, wx + 0.7, 2.2, wz + 0.5, 0, 0, 0, 1.7, 0.85, 1.7, [0.28, 0.32, 0.44], 0.95, 0, 0.05, 0, shadowOnly);
+        } else if (cell.type === `fog` && !shadowOnly) {
+          drawMeshPBR(meshes.sphere, null, wx, 0.8, wz, 0, 0, 0, 3.2, 0.75, 3.2, [0.88, 0.92, 0.96], 0.95, 0, 0.1, 0, false);
+        } else if (cell.type === `wreck` && !cell.used) {
+          drawMeshPBR(meshes.hull, textures.wood, wx, 0.05, wz, 0.35, 0.9, 0.45, 0.85, 0.85, 0.85, [0.55, 0.38, 0.24], 0.85, 0, 0, 0, shadowOnly);
+        } else if (cell.type === `fish` && !cell.used) {
+          for (let f = 0; f < 3; f++) {
+            const fa = time * 2.4 + f * 2.1;
+            drawMeshPBR(meshes.sphere, null, wx + Math.cos(fa) * 0.8, 0.05, wz + Math.sin(fa) * 0.8, 0, -fa, 0, 0.25, 0.16, 0.55, [0.2, 0.72, 0.95], 0.3, 0.2, 0.1, 0, shadowOnly);
+          }
+        } else if (cell.type === `riddle` && !cell.used) {
+          drawMeshPBR(meshes.cyl, textures.metal, wx, 0.45 + Math.sin(time * 2.5) * 0.12, wz, 0.1, time, 0, 0.65, 1.1, 0.65, [0.65, 0.35, 0.88], 0.3, 0.7, 0.25, 0, shadowOnly);
+        } else if (cell.type === `bottle` && !cell.used) {
+          drawMeshPBR(meshes.cyl, null, wx, 0.2 + Math.sin(time * 2.8) * 0.1, wz, 0.4, time * 0.8, 0.6, 0.4, 0.9, 0.4, [0.25, 0.82, 0.55], 0.2, 0.1, 0.2, 0, shadowOnly);
+        } else if (cell.type === `current` && !shadowOnly) {
+          const cyaw = Math.atan2(cell.current.dx, cell.current.dy);
+          drawMeshPBR(meshes.box, null, wx, 0.12, wz, 0, cyaw, 0, 0.32, 0.08, 1.8, [0.25, 0.82, 1.0], 0.3, 0, 0.35, 0, false);
+        }
+      }
+    }
+
+    // 4. Roaming Pirates & Merchants in visible radius
+    state.pirates.forEach(p => {
+      if (Math.abs(p.x - state.x) <= VIEW_R && Math.abs(p.y - state.y) <= VIEW_R) {
+        const cell = state.grid[p.y * GRID_SIZE + p.x];
+        if (cell && cell.revealed) {
+          const wx = p.x * TILE_SIZE - camCenterX;
+          const wz = p.y * TILE_SIZE - camCenterZ;
+          drawVessel3D(wx + 0.6, 0, wz - 0.5, Math.atan2(state.x - p.x, state.y - p.y), `goelette`, true, false, time, shadowOnly);
+        }
+      }
+    });
+
+    state.merchants.forEach(m => {
+      if (Math.abs(m.x - state.x) <= VIEW_R && Math.abs(m.y - state.y) <= VIEW_R) {
+        const cell = state.grid[m.y * GRID_SIZE + m.x];
+        if (cell && cell.revealed) {
+          const wx = m.x * TILE_SIZE - camCenterX;
+          const wz = m.y * TILE_SIZE - camCenterZ;
+          drawVessel3D(wx - 0.5, 0, wz + 0.5, time * 0.2, `galion`, false, true, time, shadowOnly);
+        }
+      }
+    });
+
+    // 5. 3D Telegraphy Marker (Drift prediction when hovering/selecting adjacent tile)
+    if (!shadowOnly && state.hoverTile && Math.abs(state.hoverTile.x - state.x) <= 1 && Math.abs(state.hoverTile.y - state.y) <= 1) {
+      const { fx, fy } = getPredictedEndPos(state.hoverTile.x, state.hoverTile.y);
+      if (fx !== state.hoverTile.x || fy !== state.hoverTile.y) {
+        const dx = (fx * TILE_SIZE - camCenterX);
+        const dz = (fy * TILE_SIZE - camCenterZ);
+        drawMeshPBR(meshes.cyl, textures.metal, dx, 0.35 + Math.sin(time * 6) * 0.1, dz, 0, time * 2, 0, 0.7, 0.3, 0.7, [1.0, 0.78, 0.15], 0.25, 0.8, 0.45, 0, false);
+      }
+    }
+  }
+
+  function renderFrame() {
+    animId = requestAnimationFrame(renderFrame);
+    const time = (performance.now() - startTime) * 0.001;
+
+    // Smooth ship interpolation & heading
+    const dx = state.x - smoothShipX;
+    const dy = state.y - smoothShipY;
+    smoothShipX += dx * 0.16;
+    smoothShipY += dy * 0.16;
+    if (Math.hypot(state.x - state.prevX, state.y - state.prevY) > 0.05) {
+      const targetAngle = Math.atan2(state.x - state.prevX, state.y - state.prevY);
+      let diff = targetAngle - shipHeading;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      shipHeading += diff * 0.14;
+    }
+
+    if (!gl) {
+      renderFallback2D(time);
+      return;
+    }
+
+    const sunDir = [0.52, 0.76, 0.38];
+    const camX = Math.sin(camYaw) * Math.cos(camPitch) * camDist;
+    const camY = Math.sin(camPitch) * camDist;
+    const camZ = Math.cos(camYaw) * Math.cos(camPitch) * camDist;
+
+    m4Perspective(projM4, 0.72, canvas.width / Math.max(1, canvas.height), 0.5, 160);
+    m4LookAt(viewM4, camX, camY, camZ, 0, 0.6, 0, 0, 1, 0);
+    m4Mul(vpM4, projM4, viewM4);
+    m4Invert(invVP, vpM4);
+
+    // Light view-projection for shadow map
+    m4Ortho(tmpM4, -24, 24, -24, 24, 1, 65);
+    m4LookAt(lightVP, sunDir[0] * 28, sunDir[1] * 28, sunDir[2] * 28, 0, 0, 0, 0, 1, 0);
+    m4Mul(lightVP, tmpM4, lightVP);
+
+    // PASS 1: Shadow Map
+    gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFBO);
+    gl.viewport(0, 0, SHADOW_RES, SHADOW_RES);
+    gl.clear(gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST);
+    gl.useProgram(shadowProg);
+    gl.uniformMatrix4fv(gl.getUniformLocation(shadowProg, `uLightVP`), false, lightVP);
+    renderSceneGeometry(time, true);
+
+    // PASS 2: Main Daylight Scene
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.depthFunc(gl.LEQUAL);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+    // Sky Dome
+    gl.depthMask(false);
+    gl.useProgram(skyProg);
+    gl.uniformMatrix4fv(gl.getUniformLocation(skyProg, `uInvVP`), false, invVP);
+    gl.uniform3fv(gl.getUniformLocation(skyProg, `uSunDir`), sunDir);
+    gl.bindVertexArray(meshes.skyQuad.vao);
+    gl.drawElements(gl.TRIANGLES, meshes.skyQuad.count, gl.UNSIGNED_SHORT, 0);
+    gl.depthMask(true);
+
+    // Ocean Surface
+    gl.useProgram(oceanProg);
+    gl.uniformMatrix4fv(gl.getUniformLocation(oceanProg, `uVP`), false, vpM4);
+    gl.uniformMatrix4fv(gl.getUniformLocation(oceanProg, `uLightVP`), false, lightVP);
+    gl.uniform2f(gl.getUniformLocation(oceanProg, `uWorldOffset`), smoothShipX * TILE_SIZE, smoothShipY * TILE_SIZE);
+    gl.uniform1f(gl.getUniformLocation(oceanProg, `uTime`), time);
+    gl.uniform1f(gl.getUniformLocation(oceanProg, `uTileSize`), TILE_SIZE);
+    gl.uniform3f(gl.getUniformLocation(oceanProg, `uCamPos`), camX, camY, camZ);
+    gl.uniform3fv(gl.getUniformLocation(oceanProg, `uSunDir`), sunDir);
+    if (state.hoverTile) {
+      gl.uniform1f(gl.getUniformLocation(oceanProg, `uHasHover`), 1.0);
+      gl.uniform2f(gl.getUniformLocation(oceanProg, `uHoverOffset`), (state.hoverTile.x - smoothShipX) * TILE_SIZE, (state.hoverTile.y - smoothShipY) * TILE_SIZE);
+    } else {
+      gl.uniform1f(gl.getUniformLocation(oceanProg, `uHasHover`), 0.0);
+    }
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, textures.oceanNorm);
+    gl.uniform1i(gl.getUniformLocation(oceanProg, `uOceanNorm`), 0);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, shadowTex);
+    gl.uniform1i(gl.getUniformLocation(oceanProg, `uShadowMap`), 1);
+    gl.bindVertexArray(meshes.ocean.vao);
+    gl.drawElements(gl.TRIANGLES, meshes.ocean.count, gl.UNSIGNED_SHORT, 0);
+
+    // PBR Props & Ships
+    gl.useProgram(pbrProg);
+    gl.uniformMatrix4fv(gl.getUniformLocation(pbrProg, `uVP`), false, vpM4);
+    gl.uniformMatrix4fv(gl.getUniformLocation(pbrProg, `uLightVP`), false, lightVP);
+    gl.uniform3f(gl.getUniformLocation(pbrProg, `uCamPos`), camX, camY, camZ);
+    gl.uniform3fv(gl.getUniformLocation(pbrProg, `uSunDir`), sunDir);
+    gl.uniform1f(gl.getUniformLocation(pbrProg, `uTime`), time);
+    gl.uniform1i(gl.getUniformLocation(pbrProg, `uTex`), 0);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, shadowTex);
+    gl.uniform1i(gl.getUniformLocation(pbrProg, `uShadowMap`), 1);
+    renderSceneGeometry(time, false);
+  }
+
+  function renderFallback2D(time) {
+    if (!fallbackCtx || !canvas) return;
+    const w = canvas.width, h = canvas.height;
+    const g = fallbackCtx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, `#bfe0f7`);
+    g.addColorStop(0.45, `#6db2e8`);
+    g.addColorStop(1, `#0c4f7d`);
+    fallbackCtx.fillStyle = g;
+    fallbackCtx.fillRect(0, 0, w, h);
+
+    const tile = Math.min(w, h) / 11;
+    const cx = w / 2, cy = h / 2;
+    for (let dy = -4; dy <= 4; dy++) {
+      for (let dx = -4; dx <= 4; dx++) {
+        const gx = state.x + dx, gy = state.y + dy;
+        if (gx < 0 || gx >= GRID_SIZE || gy < 0 || gy >= GRID_SIZE) continue;
+        const cell = state.grid[gy * GRID_SIZE + gx];
+        const px = cx + dx * tile - tile / 2;
+        const py = cy + dy * tile - tile / 2;
+        fallbackCtx.strokeStyle = `rgba(255,255,255,0.18)`;
+        fallbackCtx.strokeRect(px, py, tile, tile);
+        if (cell && cell.revealed && cell.type !== `sea`) {
+          fallbackCtx.fillStyle = cell.type === `island` ? `#248a3d` : (cell.type === `storm` ? `#3e468a` : `#f59e0b`);
+          fallbackCtx.beginPath();
+          fallbackCtx.arc(px + tile / 2, py + tile / 2, tile * 0.25, 0, Math.PI * 2);
+          fallbackCtx.fill();
+        }
+      }
+    }
+    fallbackCtx.fillStyle = `#ffffff`;
+    fallbackCtx.beginPath();
+    fallbackCtx.moveTo(cx, cy - tile * 0.35);
+    fallbackCtx.lineTo(cx + tile * 0.22, cy + tile * 0.25);
+    fallbackCtx.lineTo(cx - tile * 0.22, cy + tile * 0.25);
+    fallbackCtx.closePath();
+    fallbackCtx.fill();
+  }
+
+  // Raycast screen tap to ocean grid tile (y = 0 plane)
+  function pickTileFromScreen(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    const ndcX = ((clientX - rect.left) / rect.width) * 2 - 1;
+    const ndcY = 1 - ((clientY - rect.top) / rect.height) * 2;
+    const camX = Math.sin(camYaw) * Math.cos(camPitch) * camDist;
+    const camY = Math.sin(camPitch) * camDist;
+    const camZ = Math.cos(camYaw) * Math.cos(camPitch) * camDist;
+    m4Perspective(projM4, 0.72, canvas.width / Math.max(1, canvas.height), 0.5, 160);
+    m4LookAt(viewM4, camX, camY, camZ, 0, 0.6, 0, 0, 1, 0);
+    m4Mul(vpM4, projM4, viewM4);
+    m4Invert(invVP, vpM4);
+
+    // Unproject near/far
+    const unproj = (z) => {
+      const x = invVP[0]*ndcX + invVP[4]*ndcY + invVP[8]*z + invVP[12];
+      const y = invVP[1]*ndcX + invVP[5]*ndcY + invVP[9]*z + invVP[13];
+      const zz = invVP[2]*ndcX + invVP[6]*ndcY + invVP[10]*z + invVP[14];
+      const w = invVP[3]*ndcX + invVP[7]*ndcY + invVP[11]*z + invVP[15];
+      return [x/w, y/w, zz/w];
+    };
+    const p0 = unproj(-1), p1 = unproj(1);
+    const dy = p1[1] - p0[1];
+    if (Math.abs(dy) < 0.0001) return null;
+    const t = -p0[1] / dy;
+    if (t < 0) return null;
+    const hitX = p0[0] + (p1[0] - p0[0]) * t;
+    const hitZ = p0[2] + (p1[2] - p0[2]) * t;
+    const gx = Math.round(state.x + hitX / TILE_SIZE);
+    const gy = Math.round(state.y + hitZ / TILE_SIZE);
+    if (gx >= 0 && gx < GRID_SIZE && gy >= 0 && gy < GRID_SIZE) return { x: gx, y: gy };
+    return null;
+  }
+
+  function resize() {
+    if (!canvas) return;
+    const maxDpr = state.highQuality ? 1.75 : 1.0;
+    const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
+    const w = Math.max(300, Math.floor(canvas.clientWidth * dpr));
+    const h = Math.max(240, Math.floor(canvas.clientHeight * dpr));
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+    }
+  }
+
+  function setupInteractions() {
+    let dragging = false, movedDist = 0, lastX = 0, lastY = 0, pinchDist = 0;
+
+    canvas.addEventListener(`pointerdown`, e => {
+      dragging = true;
+      movedDist = 0;
+      lastX = e.clientX;
+      lastY = e.clientY;
+    });
+    window.addEventListener(`pointermove`, e => {
+      if (!dragging) {
+        if (state.active && e.pointerType === `mouse`) {
+          const hit = pickTileFromScreen(e.clientX, e.clientY);
+          state.hoverTile = hit;
+        }
+        return;
+      }
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      movedDist += Math.hypot(dx, dy);
+      lastX = e.clientX;
+      lastY = e.clientY;
+      camYaw -= dx * 0.006;
+      camPitch = Math.max(0.28, Math.min(1.22, camPitch + dy * 0.005));
+    });
+    window.addEventListener(`pointerup`, e => {
+      if (!dragging) return;
+      dragging = false;
+      if (movedDist < 9 && state.active && !state.gameOver && !document.querySelector(`.modal-backdrop.open`)) {
+        const hit = pickTileFromScreen(e.clientX, e.clientY);
+        if (hit) {
+          const adx = hit.x - state.x, ady = hit.y - state.y;
+          if (Math.abs(adx) <= 1 && Math.abs(ady) <= 1) {
+            if (state.hoverTile && state.hoverTile.x === hit.x && state.hoverTile.y === hit.y) {
+              if (adx === 0 && ady === 0) stayTurn();
+              else attemptMove(Math.sign(adx), Math.sign(ady));
+            } else {
+              state.hoverTile = hit;
+              const cell = state.grid[hit.y * GRID_SIZE + hit.x];
+              const { fx, fy } = getPredictedEndPos(hit.x, hit.y);
+              const names = { sea: `Haute mer`, storm: `Tempête`, fog: `Brouillard`, reef: `Récifs`, fish: `Banc de poissons`, wreck: `Épave`, riddle: `Rencontre logique`, island: `Île`, current: `Courant marin`, bottle: `Bouteille à la mer`, lighthouse: `Phare du Salut` };
+              const label = cell && cell.revealed ? (names[cell.type] || `Mer`) : `Zone inconnue`;
+              const driftMsg = (fx !== hit.x || fy !== hit.y) ? ` · Dérive prévue (${fx},${fy})` : ``;
+              showTelegraph(`(${hit.x},${hit.y}) ${label}${driftMsg} — Touchez encore pour naviguer`);
+            }
+          }
+        }
+      }
+    });
+
+    canvas.addEventListener(`wheel`, e => {
+      e.preventDefault();
+      camDist = Math.max(13, Math.min(44, camDist + e.deltaY * 0.02));
+    }, { passive: false });
+
+    canvas.addEventListener(`touchstart`, e => {
+      if (e.touches.length === 2) {
+        pinchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+      }
+    }, { passive: true });
+    canvas.addEventListener(`touchmove`, e => {
+      if (e.touches.length === 2) {
+        const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+        camDist = Math.max(13, Math.min(44, camDist - (d - pinchDist) * 0.08));
+        pinchDist = d;
+      }
+    }, { passive: true });
+  }
+
+  function init() {
+    canvas = document.getElementById(`glCanvas`);
+    if (!canvas) return;
+    resize();
+
+    try {
+      gl = canvas.getContext(`webgl2`, { antialias: true, powerPreference: `high-performance` });
+    } catch (e) { gl = null; }
+
+    if (gl) {
+      isWebGL2 = true;
+      initShaders();
+      initShadowBuffer();
+      meshes.box = buildBox();
+      meshes.cyl = buildCylinder(14, 0.5, 0.5);
+      meshes.hull = buildHull();
+      meshes.sail = buildBillowingSail();
+      meshes.sphere = buildSphere(14, 10);
+      meshes.ocean = buildOceanGrid(76);
+      meshes.skyQuad = uploadMesh([-0.5,-0.5,0, 0,0,1, 0,0,  0.5,-0.5,0, 0,0,1, 1,0,  0.5,0.5,0, 0,0,1, 1,1, -0.5,0.5,0, 0,0,1, 0,1], [0,1,2,0,2,3]);
+      textures.wood = createProceduralTexture(`wood`);
+      textures.sail = createProceduralTexture(`sail`);
+      textures.sand = createProceduralTexture(`sand`);
+      textures.rock = createProceduralTexture(`rock`);
+      textures.metal = createProceduralTexture(`metal`);
+      textures.oceanNorm = createProceduralTexture(`oceanNormal`);
+    } else {
+      fallbackCtx = canvas.getContext(`2d`);
+    }
+
+    setupInteractions();
+    window.addEventListener(`resize`, resize);
+    cancelAnimationFrame(animId);
+    renderFrame();
+  }
+
+  return {
+    init,
+    resize,
+    resetCameraToShip() {
+      smoothShipX = state.x;
+      smoothShipY = state.y;
+    }
+  };
+})();
+
+// ============================================================================
+// 12. CONTROLES CLAVIER DESKTOP + BOOTSTRAP
+// ============================================================================
+window.addEventListener(`keydown`, e => {
+  if (document.querySelector(`.modal-backdrop.open`)) return;
+  if (e.key === `ArrowUp` || e.key === `z` || e.key === `w`) attemptMove(0, -1);
+  else if (e.key === `ArrowDown` || e.key === `s`) attemptMove(0, 1);
+  else if (e.key === `ArrowLeft` || e.key === `q` || e.key === `a`) attemptMove(-1, 0);
+  else if (e.key === `ArrowRight` || e.key === `d`) attemptMove(1, 0);
+  else if (e.key === ` `) { e.preventDefault(); stayTurn(); }
+});
+
+document.getElementById(`fullMapCanvas`)?.addEventListener(`click`, e => {
+  const cvs = e.currentTarget;
+  const rect = cvs.getBoundingClientRect();
+  const gx = Math.floor(((e.clientX - rect.left) / rect.width) * GRID_SIZE);
+  const gy = Math.floor(((e.clientY - rect.top) / rect.height) * GRID_SIZE);
+  const cell = state.grid[gy * GRID_SIZE + gx];
+  const info = document.getElementById(`mapLegendInfo`);
+  if (info && cell) {
+    info.textContent = cell.revealed
+      ? `Case (${gx}, ${gy}) : ${cell.type.toUpperCase()}`
+      : `Case (${gx}, ${gy}) : Zone inconnue (Brouillard)`;
+  }
+});
+
+async function bootstrapApp() {
+  initShipCards();
+  Engine3D.init();
+  await loadPersistentData();
+  if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+    window.notebookAppApi.notifyAppReady();
+  }
+}
+
+bootstrapApp();
+</script>
+</body>
+</html>

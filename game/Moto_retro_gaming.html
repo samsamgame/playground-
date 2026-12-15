@@ -1,0 +1,4305 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="artifact-type" content="tool">
+  <meta name="design-style" content="neon_noir">
+  <title>CyberRider 2027 — Édition PBR Photoréaliste</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@100;200;300;400;500;600;700;800&family=Inter:wght@100;200;300;400;500;600;700;800;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+
+  <style>
+    :root {
+      color-scheme: dark;
+
+      /* 1. Neon Noir Style Palette */
+      --background: #0a0a12;
+      --surface-container-low: #111118;
+      --surface-container: #141422;
+      --surface-container-high: #1e1e30;
+
+      /* Text */
+      --on-surface: #e8e0f0;
+      --on-surface-variant: #a098b0;
+
+      /* Lines */
+      --outline: #5a5068;
+      --outline-variant: #302840;
+
+      /* Neon accents */
+      --primary: #ff2d78;
+      --on-primary: #1a0010;
+      --primary-container: #b3004e;
+      --on-primary-container: #ffe0ec;
+      --secondary: #00ffcc;
+      --on-secondary: #001a14;
+      --tertiary: #ffe04a;
+      --on-tertiary: #1a1500;
+      --error: #ff4444;
+      --on-error: #1a0000;
+
+      /* Data series */
+      --data-1: #ff2d78;
+      --data-2: #00ffcc;
+      --data-3: #ffe04a;
+      --data-4: #b388ff;
+      --data-context: #6e6680;
+
+      /* Fonts */
+      --font-headline: 'Sora', sans-serif;
+      --font-body: 'Inter', sans-serif;
+      --font-label: 'Space Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Effects */
+      --glow-text: 0 0 8px currentColor;
+      --glow-primary: 0 0 16px color-mix(in srgb, var(--primary) 40%, transparent);
+      --glow-secondary: 0 0 16px color-mix(in srgb, var(--secondary) 35%, transparent);
+      --glow-tertiary: 0 0 14px color-mix(in srgb, var(--tertiary) 35%, transparent);
+      --neon-border: 1px solid color-mix(in srgb, var(--primary) 30%, transparent);
+      --neon-border-lit: 1px solid color-mix(in srgb, var(--primary) 50%, transparent);
+      --cyan-border: 1px solid color-mix(in srgb, var(--secondary) 35%, transparent);
+      --neon-inset: inset 0 0 12px color-mix(in srgb, var(--primary) 10%, transparent);
+      --cyan-inset: inset 0 0 12px color-mix(in srgb, var(--secondary) 10%, transparent);
+      --glow-line: drop-shadow(0 0 4px currentColor);
+      --backdrop-scrim: color-mix(in srgb, var(--background) 84%, transparent);
+      --hud-bg: color-mix(in srgb, var(--surface-container-low) 82%, transparent);
+      --scanlines: repeating-linear-gradient(
+        to bottom,
+        transparent 0 3px,
+        color-mix(in srgb, var(--on-surface) 3%, transparent) 3px 4px
+      );
+
+      /* 3. Shared tokens */
+      --positive: #38ef7d;
+      --warning: #ffe04a;
+      --focus: #00ffcc;
+
+      /* Type scale (Focused Tool) */
+      --display-size: clamp(1.5rem, 1.2rem + 1.3vw, 2.2rem);
+      --headline-size: clamp(1.18rem, 1.05rem + 0.5vw, 1.45rem);
+      --subhead-size: clamp(1rem, 0.94rem + 0.25vw, 1.12rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.12vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      width: 100vw;
+      height: 100dvh;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      overflow-x: clip;
+      overscroll-behavior: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.5;
+    }
+
+    button, input, select {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    header { position: static !important; }
+
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100dvh;
+      background-color: var(--background);
+      background-image: var(--scanlines);
+      overflow: hidden;
+    }
+
+    /* Top Bar */
+    .topbar {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      padding-top: max(var(--space-xs), env(safe-area-inset-top));
+      padding-left: max(var(--space-md), env(safe-area-inset-left));
+      padding-right: max(var(--space-md), env(safe-area-inset-right));
+      padding-bottom: var(--space-xs);
+      background: var(--surface-container-low);
+      border-bottom: 1px solid var(--outline-variant);
+      z-index: 30;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      min-width: 0;
+    }
+
+    .brand-title {
+      font-family: var(--font-headline);
+      font-weight: 800;
+      font-size: clamp(0.95rem, 0.85rem + 0.5vw, 1.15rem);
+      letter-spacing: -0.02em;
+      color: var(--on-surface);
+      white-space: nowrap;
+      margin: 0;
+    }
+
+    .brand-badge {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--primary);
+      text-shadow: var(--glow-text);
+      border: var(--neon-border);
+      padding: 1px var(--space-xs);
+      border-radius: var(--rounded);
+      white-space: nowrap;
+    }
+
+    .topbar-stats {
+      display: flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+
+    .wallet-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      background: var(--surface-container);
+      border: 1px solid color-mix(in srgb, var(--tertiary) 45%, transparent);
+      border-radius: var(--rounded);
+      padding: var(--space-xs) var(--space-sm);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--tertiary);
+      white-space: nowrap;
+    }
+
+    .wallet-divider { color: var(--outline); }
+    .wallet-rec { color: var(--secondary); font-weight: 700; }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 44px;
+      min-height: 44px;
+      padding: var(--space-xs);
+      background: var(--surface-container);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      color: var(--on-surface-variant);
+      cursor: pointer;
+      transition: border-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out),
+                  box-shadow var(--dur-micro) var(--ease-out);
+    }
+
+    .icon-btn.is-active {
+      color: var(--secondary);
+      border-color: color-mix(in srgb, var(--secondary) 55%, transparent);
+      box-shadow: var(--cyan-inset);
+    }
+
+    .icon-btn:hover {
+      border-color: var(--secondary);
+      color: var(--secondary);
+    }
+
+    .icon-sm { width: 14px; height: 14px; flex-shrink: 0; }
+    .icon-md { width: 18px; height: 18px; flex-shrink: 0; }
+    .icon-lg { width: 20px; height: 20px; flex-shrink: 0; }
+    .icon-cyan { color: var(--secondary); }
+
+    /* Main Tab Stage */
+    .stage {
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .tab-panel {
+      display: none;
+      width: 100%;
+      height: 100%;
+    }
+
+    .tab-panel.is-active {
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Play Tab: strict locked viewport */
+    #tab-play {
+      position: relative;
+      overflow: hidden;
+      touch-action: none;
+      background: var(--background);
+    }
+
+    .game-viewport {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    #game-canvas, #fallback-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    #fallback-canvas {
+      display: none;
+      position: absolute;
+      inset: 0;
+    }
+
+    /* Non-overlapping top HUD strip */
+    .hud-top {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      padding: var(--space-sm) max(var(--space-sm), env(safe-area-inset-right)) 0 max(var(--space-sm), env(safe-area-inset-left));
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-xs);
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .hud-cell {
+      background: var(--hud-bg);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      padding: var(--space-xs) var(--space-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+      backdrop-filter: blur(4px);
+    }
+
+    .hud-cell.is-primary { border-color: color-mix(in srgb, var(--primary) 50%, transparent); }
+    .hud-cell.is-cyan { border-color: color-mix(in srgb, var(--secondary) 50%, transparent); }
+
+    .hud-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .hud-value {
+      font-family: var(--font-label);
+      font-weight: 700;
+      font-size: clamp(0.82rem, 0.74rem + 0.35vw, 1.05rem);
+      color: var(--on-surface);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .hud-value.is-pink { color: var(--primary); text-shadow: var(--glow-text); }
+    .hud-value.is-cyan { color: var(--secondary); text-shadow: var(--glow-text); }
+    .hud-value.is-yellow { color: var(--tertiary); }
+    .hud-value.is-danger { color: var(--error); }
+
+    /* Sub-HUD bar (Nitro, Quest, Combo, Pause) */
+    .hud-subbar {
+      position: absolute;
+      top: 62px;
+      left: max(var(--space-sm), env(safe-area-inset-left));
+      right: max(var(--space-sm), env(safe-area-inset-right));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-xs);
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .nitro-meter {
+      flex: 1;
+      max-width: 220px;
+      background: var(--hud-bg);
+      border: 1px solid color-mix(in srgb, var(--secondary) 40%, transparent);
+      border-radius: var(--rounded);
+      padding: 4px var(--space-sm);
+      display: flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+
+    .nitro-track {
+      flex: 1;
+      height: 8px;
+      background: var(--surface-container-high);
+      border-radius: var(--rounded);
+      overflow: hidden;
+    }
+
+    .nitro-fill {
+      height: 100%;
+      width: 75%;
+      background: var(--secondary);
+      box-shadow: var(--glow-secondary);
+      transition: width var(--dur-micro) linear;
+    }
+
+    .shield-badge {
+      color: var(--data-4);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      display: none;
+    }
+
+    .quest-pill {
+      display: none;
+      align-items: center;
+      gap: var(--space-xs);
+      background: var(--hud-bg);
+      border: 1px solid color-mix(in srgb, var(--tertiary) 65%, transparent);
+      border-radius: var(--rounded);
+      padding: 4px var(--space-sm);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--tertiary);
+    }
+
+    .quest-pill.is-active { display: inline-flex; }
+
+    .combo-pill {
+      background: var(--hud-bg);
+      border: 1px solid color-mix(in srgb, var(--tertiary) 60%, transparent);
+      border-radius: var(--rounded);
+      padding: 4px var(--space-sm);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      color: var(--tertiary);
+      opacity: 0.4;
+      transition: opacity var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+    }
+
+    .combo-pill.is-hot {
+      opacity: 1;
+      box-shadow: var(--glow-tertiary);
+      transform: scale(1.05);
+    }
+
+    .hud-pause-btn {
+      pointer-events: auto;
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0 var(--space-sm);
+      background: var(--hud-bg);
+      border: 1px solid var(--outline);
+      border-radius: var(--rounded);
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+    }
+
+    /* Live event banner placed safely below subbar */
+    .event-banner {
+      position: absolute;
+      top: 112px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      background: var(--surface-container-high);
+      border: var(--cyan-border);
+      border-radius: var(--rounded);
+      padding: var(--space-xs) var(--space-md);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      color: var(--secondary);
+      text-shadow: var(--glow-text);
+      pointer-events: none;
+      opacity: 0;
+      z-index: 12;
+      white-space: nowrap;
+      transition: opacity var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out);
+    }
+
+    .event-banner.is-visible { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .event-banner.is-warn { border-color: var(--error); color: var(--error); }
+
+    /* First-second touch cue */
+    .touch-guides {
+      position: absolute;
+      inset: auto 0 96px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 var(--space-md);
+      pointer-events: none;
+      z-index: 9;
+      opacity: 0;
+      transition: opacity var(--dur-short) var(--ease-out);
+    }
+
+    .touch-guides.is-visible { opacity: 1; }
+
+    .guide-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      background: var(--hud-bg);
+      border: 1px dashed var(--secondary);
+      border-radius: var(--rounded);
+      padding: var(--space-xs) var(--space-sm);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--secondary);
+    }
+
+    /* Thumb deck */
+    .thumb-deck {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: var(--space-sm) max(var(--space-md), env(safe-area-inset-right)) var(--space-sm) max(var(--space-md), env(safe-area-inset-left));
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      pointer-events: none;
+      z-index: 11;
+    }
+
+    .thumb-cluster {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      pointer-events: auto;
+    }
+
+    .ctrl-btn {
+      min-width: 56px;
+      min-height: 56px;
+      padding: var(--space-xs) var(--space-sm);
+      background: var(--hud-bg);
+      border: 1px solid color-mix(in srgb, var(--on-surface) 30%, transparent);
+      border-radius: var(--rounded-lg);
+      color: var(--on-surface);
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      cursor: pointer;
+      touch-action: none;
+      transition: transform var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out),
+                  box-shadow var(--dur-micro) var(--ease-out);
+    }
+
+    .ctrl-btn.is-pressed {
+      transform: scale(0.94);
+      border-color: var(--secondary);
+      box-shadow: var(--glow-secondary);
+      color: var(--secondary);
+    }
+
+    .ctrl-btn.is-turbo {
+      min-width: 72px;
+      min-height: 60px;
+      border-color: color-mix(in srgb, var(--secondary) 60%, transparent);
+      color: var(--secondary);
+    }
+
+    .ctrl-btn.is-turbo.is-pressed {
+      background: color-mix(in srgb, var(--secondary) 20%, var(--surface-container));
+      box-shadow: var(--glow-secondary);
+    }
+
+    .ctrl-btn.is-brake {
+      border-color: color-mix(in srgb, var(--primary) 55%, transparent);
+      color: var(--primary);
+    }
+
+    .ctrl-btn.is-brake.is-pressed {
+      background: color-mix(in srgb, var(--primary) 20%, var(--surface-container));
+      box-shadow: var(--glow-primary);
+    }
+
+    /* Overlay screens */
+    .game-overlay {
+      position: absolute;
+      inset: 0;
+      background: var(--backdrop-scrim);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: var(--space-md);
+      z-index: 20;
+      overflow-y: auto;
+    }
+
+    .game-overlay.is-hidden { display: none; }
+
+    .overlay-card {
+      width: 100%;
+      max-width: 520px;
+      max-height: 100%;
+      overflow-y: auto;
+      background: var(--surface-container);
+      border: var(--neon-border-lit);
+      box-shadow: var(--neon-inset);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    .kicker {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--secondary);
+      text-shadow: var(--glow-text);
+      margin: 0;
+    }
+
+    .overlay-title {
+      font-family: var(--font-headline);
+      font-weight: 800;
+      font-size: var(--display-size);
+      line-height: 1.08;
+      letter-spacing: -0.02em;
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    .mode-pills {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-xs);
+    }
+
+    .mode-chip {
+      min-height: 48px;
+      padding: var(--space-xs) var(--space-sm);
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      color: var(--on-surface-variant);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 2px;
+      transition: border-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out);
+    }
+
+    .mode-chip strong { color: var(--on-surface); font-size: 0.8rem; }
+    .mode-chip.is-selected {
+      border-color: var(--primary);
+      background: var(--surface-container-high);
+      box-shadow: var(--neon-inset);
+    }
+    .mode-chip.is-selected strong { color: var(--primary); text-shadow: var(--glow-text); }
+
+    /* Dedicated object legend */
+    .legend-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-xs);
+    }
+
+    .legend-item {
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      padding: var(--space-xs);
+      display: flex;
+      align-items: center;
+      gap: var(--space-xs);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface);
+    }
+
+    .legend-icon {
+      width: 24px;
+      height: 24px;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: var(--rounded);
+    }
+
+    .legend-icon.is-ride { color: var(--tertiary); border: 1px solid var(--tertiary); }
+    .legend-icon.is-turbo { color: var(--secondary); border: 1px solid var(--secondary); }
+    .legend-icon.is-fuel { color: var(--positive); border: 1px solid var(--positive); }
+    .legend-icon.is-shield { color: var(--data-4); border: 1px solid var(--data-4); }
+    .legend-icon.is-rival { color: var(--primary); border: 1px solid var(--primary); }
+    .legend-icon.is-hazard { color: var(--error); border: 1px solid var(--error); }
+
+    .btn-neon {
+      min-height: 48px;
+      background: var(--surface-container-high);
+      color: var(--primary);
+      border: var(--neon-border-lit);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-lg);
+      font-family: var(--font-label);
+      font-weight: 700;
+      font-size: 0.9rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-sm);
+      box-shadow: var(--glow-primary);
+      transition: transform var(--dur-micro) var(--ease-out),
+                  box-shadow var(--dur-short) var(--ease-out),
+                  border-color var(--dur-short) var(--ease-out);
+    }
+
+    .btn-neon:hover { border-color: var(--primary); text-shadow: var(--glow-text); }
+    .btn-neon:active { transform: scale(0.98); }
+    .btn-neon.is-cyan {
+      color: var(--secondary);
+      border-color: color-mix(in srgb, var(--secondary) 55%, transparent);
+      box-shadow: var(--glow-secondary);
+    }
+
+    .btn-row {
+      display: flex;
+      gap: var(--space-sm);
+      flex-wrap: wrap;
+    }
+    .btn-row > * { flex: 1; min-width: 120px; }
+
+    /* End-screen stats */
+    .result-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+
+    .result-tile {
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      padding: var(--space-sm);
+    }
+
+    .result-tile.is-record {
+      border-color: var(--tertiary);
+      box-shadow: var(--glow-tertiary);
+    }
+
+    .result-val {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: 1.35rem;
+      color: var(--on-surface);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .result-val.is-pink { color: var(--primary); text-shadow: var(--glow-text); }
+    .result-val.is-cyan { color: var(--secondary); text-shadow: var(--glow-text); }
+    .result-val.is-yellow { color: var(--tertiary); }
+
+    /* Scrollable content tabs */
+    .tab-scroll {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior-y: contain;
+      touch-action: pan-y;
+      -webkit-overflow-scrolling: touch;
+      padding: var(--space-md) max(var(--space-md), env(safe-area-inset-right)) var(--space-xl) max(var(--space-md), env(safe-area-inset-left));
+    }
+
+    .content-wrap {
+      max-width: 1100px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-lg);
+    }
+
+    .section-header {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      border-bottom: 1px solid var(--outline-variant);
+      padding-bottom: var(--space-sm);
+    }
+
+    .section-title {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: var(--headline-size);
+      margin: 0;
+      letter-spacing: -0.01em;
+    }
+
+    .section-lede {
+      color: var(--on-surface-variant);
+      margin: 0;
+      max-width: 68ch;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+
+    .grid-circuits {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+
+    .neon-panel {
+      background: var(--surface-container);
+      border: var(--neon-border);
+      box-shadow: var(--neon-inset);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+      min-width: 0;
+    }
+
+    .neon-panel.is-cyan {
+      border-color: color-mix(in srgb, var(--secondary) 35%, transparent);
+      box-shadow: var(--cyan-inset);
+    }
+
+    .neon-panel.is-neutral {
+      border-color: var(--outline-variant);
+      box-shadow: none;
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+
+    .panel-title {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: var(--subhead-size);
+      margin: 0;
+    }
+
+    .tag-badge {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 2px var(--space-xs);
+      border-radius: var(--rounded);
+      border: 1px solid var(--primary);
+      color: var(--primary);
+      white-space: nowrap;
+    }
+
+    .tag-badge.is-cyan { border-color: var(--secondary); color: var(--secondary); }
+    .tag-badge.is-yellow { border-color: var(--tertiary); color: var(--tertiary); }
+    .tag-badge.is-positive { border-color: var(--positive); color: var(--positive); }
+
+    .spec-list {
+      margin: 0;
+      padding-left: 1.1rem;
+      color: var(--on-surface-variant);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .spec-list strong { color: var(--on-surface); font-weight: 600; }
+
+    .market-row, .vote-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      padding: var(--space-sm);
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+    }
+
+    .market-row.is-owned, .vote-row.is-owned {
+      border-color: color-mix(in srgb, var(--secondary) 45%, transparent);
+      background: var(--surface-container-high);
+    }
+
+    .mini-btn {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-sm);
+      background: var(--surface-container-high);
+      border: 1px solid var(--secondary);
+      border-radius: var(--rounded);
+      color: var(--secondary);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .mini-btn.is-pink { border-color: var(--primary); color: var(--primary); }
+    .mini-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .inline-feedback {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--secondary);
+      min-height: 1.2em;
+      margin: 0;
+    }
+    .inline-feedback.is-error { color: var(--error); }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .field-row-aligned {
+      display: flex;
+      gap: var(--space-sm);
+      align-items: flex-end;
+      flex-wrap: wrap;
+    }
+
+    .field-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+    }
+
+    .neon-select {
+      min-height: 44px;
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline);
+      border-bottom: 2px solid var(--secondary);
+      border-radius: var(--rounded);
+      padding: var(--space-xs) 2.2rem var(--space-xs) var(--space-sm);
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-size: 0.8rem;
+      width: 100%;
+    }
+
+    .bar-track {
+      width: 100%;
+      height: 8px;
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: var(--primary);
+      transition: width var(--dur-short) var(--ease-out);
+    }
+    .bar-fill.is-cyan { background: var(--secondary); }
+
+    .muted-note { color: var(--on-surface-variant); font-size: 0.85rem; margin: 0; }
+    .sub-meta { color: var(--on-surface-variant); font-size: 0.78rem; }
+    .strong-title { display: block; font-size: 0.88rem; color: var(--on-surface); }
+    .tribe-stats-line {
+      display: flex;
+      gap: var(--space-xs);
+      flex-wrap: wrap;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface);
+    }
+    .legend-header-label { display: block; margin-bottom: var(--space-xs); }
+    .guild-pool-readout { color: var(--secondary); font-family: var(--font-label); font-size: 0.82rem; }
+    .circuit-meta {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-xs);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+    .circuit-meta strong { color: var(--on-surface); }
+
+    /* Bottom fixed nav */
+    .bottom-nav {
+      flex-shrink: 0;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-xs);
+      padding-top: var(--space-xs);
+      padding-left: max(var(--space-sm), env(safe-area-inset-left));
+      padding-right: max(var(--space-sm), env(safe-area-inset-right));
+      padding-bottom: max(var(--space-xs), env(safe-area-inset-bottom));
+      background: var(--surface-container-low);
+      border-top: 1px solid var(--outline-variant);
+      z-index: 30;
+    }
+
+    .nav-tab {
+      min-height: 48px;
+      padding: var(--space-xs) 4px;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: var(--rounded);
+      color: var(--on-surface-variant);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      cursor: pointer;
+      transition: color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out),
+                  background-color var(--dur-micro) var(--ease-out);
+    }
+
+    .nav-tab.is-active {
+      color: var(--primary);
+      text-shadow: var(--glow-text);
+      background: var(--surface-container);
+      border-color: color-mix(in srgb, var(--primary) 45%, transparent);
+    }
+
+    /* Data table */
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+    .data-table th {
+      text-align: left;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+      padding: var(--space-xs) var(--space-sm);
+      border-bottom: 1px solid var(--outline);
+    }
+    .data-table td {
+      padding: var(--space-xs) var(--space-sm);
+      border-bottom: 1px solid var(--outline-variant);
+      color: var(--on-surface);
+      vertical-align: top;
+    }
+    .data-table tr:nth-child(even) td { background: var(--surface-container-low); }
+
+    @media (max-width: 640px) {
+      .hud-top { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .legend-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .overlay-card { padding: var(--space-md); }
+      .brand-badge { display: none; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand-group">
+        <h1 class="brand-title">CYBERRIDER 2027</h1>
+        <span class="brand-badge">PBR 60FPS</span>
+      </div>
+      <div class="topbar-stats">
+        <div class="wallet-pill" aria-label="Solde RIDE et Record">
+          <i data-lucide="coins" aria-hidden="true" class="icon-sm"></i>
+          <span id="ui-ride-balance">250</span>&nbsp;$RIDE
+          <span class="wallet-divider">|</span>
+          <span>REC&nbsp;<strong id="ui-best-top" class="wallet-rec">0</strong></span>
+        </div>
+        <button type="button" id="btn-audio" class="icon-btn is-active" onclick="toggleAudio()" aria-label="Activer ou couper le son" title="Audio synthétique">
+          <i data-lucide="volume-2" aria-hidden="true" class="icon-md"></i>
+        </button>
+        <button type="button" id="btn-vibe" class="icon-btn is-active" onclick="toggleVibration()" aria-label="Activer ou couper les vibrations" title="Vibrations haptiques">
+          <i data-lucide="smartphone" aria-hidden="true" class="icon-md"></i>
+        </button>
+      </div>
+    </header>
+
+    <main class="stage">
+      <!-- TAB 1: COURSE 3D -->
+      <section id="tab-play" class="tab-panel is-active" aria-label="Course 3D PBR">
+        <div class="game-viewport" id="game-viewport">
+          <canvas id="game-canvas"></canvas>
+          <canvas id="fallback-canvas"></canvas>
+
+          <div class="hud-top">
+            <div class="hud-cell is-primary">
+              <span class="hud-label">Score</span>
+              <span class="hud-value is-pink" id="hud-score">0</span>
+            </div>
+            <div class="hud-cell is-cyan">
+              <span class="hud-label">Vitesse</span>
+              <span class="hud-value is-cyan" id="hud-speed">0 km/h</span>
+            </div>
+            <div class="hud-cell">
+              <span class="hud-label" id="hud-timer-label">Chrono</span>
+              <span class="hud-value is-yellow" id="hud-timer">45.0s</span>
+            </div>
+            <div class="hud-cell">
+              <span class="hud-label" id="hud-rank-label">Circuit</span>
+              <span class="hud-value" id="hud-rank">Tokyo</span>
+            </div>
+          </div>
+
+          <div class="hud-subbar">
+            <div class="nitro-meter">
+              <i data-lucide="zap" aria-hidden="true" class="icon-sm icon-cyan"></i>
+              <div class="nitro-track"><div class="nitro-fill" id="hud-nitro-fill"></div></div>
+              <span class="shield-badge" id="hud-shield-badge">BOUCLIER</span>
+            </div>
+            <div class="quest-pill" id="hud-quest-pill">
+              <i data-lucide="target" aria-hidden="true" class="icon-sm"></i>
+              <span id="hud-quest-text">QUÊTE 5.0s</span>
+            </div>
+            <div class="combo-pill" id="hud-combo">COMBO x1</div>
+            <button type="button" class="hud-pause-btn" onclick="togglePause()" aria-label="Mettre en pause">
+              <i data-lucide="pause" aria-hidden="true" class="icon-sm"></i>
+              <span>PAUSE</span>
+            </button>
+          </div>
+
+          <div class="event-banner" id="event-banner">ASPIRATION +50</div>
+
+          <div class="touch-guides" id="touch-guides">
+            <div class="guide-chip">
+              <i data-lucide="move-horizontal" aria-hidden="true" class="icon-sm"></i>
+              <span>Glisser ou Taper un PNJ (Quête 5s)</span>
+            </div>
+            <div class="guide-chip">
+              <i data-lucide="zap" aria-hidden="true" class="icon-sm"></i>
+              <span>Pouce Droit : Turbo</span>
+            </div>
+          </div>
+
+          <div class="thumb-deck" id="thumb-deck">
+            <div class="thumb-cluster">
+              <button type="button" class="ctrl-btn" id="ctrl-left" aria-label="Incliner à gauche">
+                <i data-lucide="chevron-left" aria-hidden="true" class="icon-lg"></i>
+                <span>Gauche</span>
+              </button>
+              <button type="button" class="ctrl-btn" id="ctrl-right" aria-label="Incliner à droite">
+                <i data-lucide="chevron-right" aria-hidden="true" class="icon-lg"></i>
+                <span>Droite</span>
+              </button>
+            </div>
+            <div class="thumb-cluster">
+              <button type="button" class="ctrl-btn is-brake" id="ctrl-brake" aria-label="Frein et attaque latérale">
+                <i data-lucide="shield-alert" aria-hidden="true" class="icon-md"></i>
+                <span>Frein/Coup</span>
+              </button>
+              <button type="button" class="ctrl-btn is-turbo" id="ctrl-turbo" aria-label="Activer le Turbo">
+                <i data-lucide="zap" aria-hidden="true" class="icon-lg"></i>
+                <span>Turbo</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Pre-Race Overlay -->
+          <div class="game-overlay" id="overlay-start">
+            <div class="overlay-card">
+              <p class="kicker">Rendu PBR Photoréaliste • 8 Circuits • 60 FPS</p>
+              <h2 class="overlay-title">Grille de Départ</h2>
+
+              <div class="mode-pills" id="start-mode-pills">
+                <button type="button" class="mode-chip is-selected" data-mode="competitive" onclick="selectGameMode('competitive')">
+                  <strong>Multijoueur 24J</strong>
+                  <span>SBR • Aspiration &amp; Ligues</span>
+                </button>
+                <button type="button" class="mode-chip" data-mode="route66" onclick="selectGameMode('route66')">
+                  <strong>Route 66 Détente</strong>
+                  <span>3 940 km • Sans chrono</span>
+                </button>
+                <button type="button" class="mode-chip" data-mode="roadtrip" onclick="selectGameMode('roadtrip')">
+                  <strong>Roadtrip Mondial</strong>
+                  <span>8 Étapes &amp; Carburant</span>
+                </button>
+                <button type="button" class="mode-chip" data-mode="arcade90" onclick="selectGameMode('arcade90')">
+                  <strong>Arcade 90s Checkpoints</strong>
+                  <span>Hang-On / Road Rash Rush</span>
+                </button>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="select-circuit-start">Circuit PBR Actif (débloquez les 8 étapes via Modes ou $RIDE)</label>
+                <select id="select-circuit-start" class="neon-select" onchange="selectCircuitFromDropdown(this.value)"></select>
+              </div>
+
+              <div>
+                <span class="hud-label legend-header-label">Icônes dédiées des objets &amp; PNJ en piste</span>
+                <div class="legend-grid">
+                  <div class="legend-item">
+                    <span class="legend-icon is-ride"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polygon points="12 2 22 12 12 22 2 12"/></svg></span>
+                    <span>$RIDE +Combo</span>
+                  </div>
+                  <div class="legend-item">
+                    <span class="legend-icon is-turbo"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10"/></svg></span>
+                    <span>Nitro Turbo</span>
+                  </div>
+                  <div class="legend-item">
+                    <span class="legend-icon is-fuel"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M3 22V6a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16"/><path d="M15 10h2a2 2 0 0 1 2 2v5a1 1 0 0 0 2 0v-7l-3-3"/></svg></span>
+                    <span>Carburant +4s</span>
+                  </div>
+                  <div class="legend-item">
+                    <span class="legend-icon is-shield"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
+                    <span>Bouclier</span>
+                  </div>
+                  <div class="legend-item">
+                    <span class="legend-icon is-rival"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12h8M12 8v8"/></svg></span>
+                    <span>PNJ (Tap Quête)</span>
+                  </div>
+                  <div class="legend-item">
+                    <span class="legend-icon is-hazard"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>
+                    <span>Barrière Laser</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="select-control-scheme">Ergonomie tactile &amp; Tribu active</label>
+                <div class="field-row-aligned">
+                  <div style="flex:1;min-width:190px;">
+                    <select id="select-control-scheme" class="neon-select" onchange="setControlScheme(this.value)">
+                      <option value="hybrid">Hybride (Glisser 1 pouce + Boutons 2 pouces)</option>
+                      <option value="one-thumb">1 Pouce uniquement (Glisser sur l'écran)</option>
+                      <option value="two-thumb">2 Pouces (Boutons G/D + Turbo)</option>
+                    </select>
+                  </div>
+                  <span class="tag-badge is-cyan" id="start-tribe-tag">Tribu : Cyber-Punks</span>
+                </div>
+              </div>
+
+              <button type="button" class="btn-neon" onclick="startRace()">
+                <i data-lucide="play" aria-hidden="true" class="icon-md"></i>
+                <span>Démarrer la course</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Pause Overlay -->
+          <div class="game-overlay is-hidden" id="overlay-pause">
+            <div class="overlay-card">
+              <p class="kicker">Système en veille</p>
+              <h2 class="overlay-title">Course en pause</h2>
+              <p class="muted-note">Votre transfert de masse, votre micro-quête et votre multiplicateur sont figés.</p>
+              <div class="btn-row">
+                <button type="button" class="btn-neon is-cyan" onclick="togglePause()">Reprendre</button>
+                <button type="button" class="btn-neon" onclick="startRace()">Rejouer</button>
+              </div>
+              <button type="button" class="mini-btn" onclick="abortToMenu()">Changer de mode / circuit</button>
+            </div>
+          </div>
+
+          <!-- End Overlay -->
+          <div class="game-overlay is-hidden" id="overlay-end">
+            <div class="overlay-card">
+              <p class="kicker" id="end-kicker">Arrivée enregistrée</p>
+              <h2 class="overlay-title" id="end-title">Fin de manche</h2>
+              <div class="result-grid">
+                <div class="result-tile" id="tile-score">
+                  <span class="hud-label">Score Final</span>
+                  <div class="result-val is-pink" id="end-score">0</div>
+                </div>
+                <div class="result-tile" id="tile-best">
+                  <span class="hud-label">Meilleur Score</span>
+                  <div class="result-val is-cyan" id="end-best">0</div>
+                </div>
+                <div class="result-tile">
+                  <span class="hud-label">Gains $RIDE</span>
+                  <div class="result-val is-yellow" id="end-ride">+0 $RIDE</div>
+                </div>
+                <div class="result-tile">
+                  <span class="hud-label">Combo Max / Dist.</span>
+                  <div class="result-val" id="end-combo">x1 • 0 m</div>
+                </div>
+              </div>
+              <p id="end-economy-note" class="muted-note"></p>
+              <div class="btn-row">
+                <button type="button" class="btn-neon" onclick="startRace()">
+                  <i data-lucide="rotate-ccw" aria-hidden="true" class="icon-md"></i>
+                  <span>Rejouer (1 Tap)</span>
+                </button>
+                <button type="button" class="btn-neon is-cyan" onclick="abortToMenu()">
+                  <span>Modes &amp; Circuits</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: MODES, 8 CIRCUITS PBR & HÉRITAGE 90s -->
+      <section id="tab-modes" class="tab-panel" aria-label="Modes de jeu, Circuits PBR et Plan 90s">
+        <div class="tab-scroll">
+          <div class="content-wrap">
+            <div class="section-header">
+              <p class="kicker">GDD CyberRider 2027 • 8 Circuits PBR Déblocables &amp; Arcade 90s</p>
+              <h2 class="section-title">Circuits PBR, Modes de Jeu et Héritage Arcade</h2>
+              <p class="section-lede">
+                Chaque circuit génère ses propres textures procédurales PBR (rugosité d'asphalte, givre, sable, titane orbital), son illumination globale simulée par carte d'environnement et ses conditions climatiques dynamiques.
+              </p>
+            </div>
+
+            <p class="inline-feedback" id="modes-feedback" role="status"></p>
+
+            <!-- 8 Unlockable PBR Circuits Grid -->
+            <div>
+              <div class="panel-head" style="margin-bottom:var(--space-sm);">
+                <h3 class="panel-title">Circuits &amp; Étapes PBR (8 Environnements)</h3>
+                <span class="tag-badge is-cyan" id="circuits-unlocked-badge">2 / 8 Débloqués</span>
+              </div>
+              <div class="grid-circuits" id="circuits-grid"></div>
+            </div>
+
+            <!-- 4 Core Modes -->
+            <div class="grid-2">
+              <article class="neon-panel">
+                <div class="panel-head">
+                  <h3 class="panel-title">Course Multijoueur Compétitive</h3>
+                  <span class="tag-badge">24 Joueurs • SBR</span>
+                </div>
+                <ul class="spec-list">
+                  <li><strong>Matchmaking SBR</strong> et simulation 24 pilotes avec aspiration dynamique et clignotants IA 0,6 s avant manœuvre.</li>
+                  <li><strong>Micro-quêtes au Tap :</strong> touchez un PNJ en piste pour lancer un duel d'aspiration ou un pari éclair de 5 secondes.</li>
+                  <li><strong>Physique avancée :</strong> transfert de masse dynamique (roulis &amp; tangage), adhérence multi-couches selon la météo du circuit.</li>
+                </ul>
+                <button type="button" class="mini-btn is-pink" onclick="launchModeFromTab('competitive')">Jouer en Compétitive 24J</button>
+              </article>
+
+              <article class="neon-panel is-cyan">
+                <div class="panel-head">
+                  <h3 class="panel-title">Course Détente Route 66</h3>
+                  <span class="tag-badge is-cyan">3 940 km • Open-World</span>
+                </div>
+                <ul class="spec-list">
+                  <li><strong>Open-world chill sans chrono :</strong> 3 940 km d'horizon américain à croiser librement sans pression temporelle.</li>
+                  <li><strong>Radio synthwave / rock dynamique</strong> synthétisée en temps réel via Web Audio API.</li>
+                  <li><strong>Collecte sereine :</strong> enchaînez les jetons $RIDE et admirez les reflets PBR crépusculaires.</li>
+                </ul>
+                <div class="field-row-aligned">
+                  <div class="field-group" style="flex:1;min-width:190px;">
+                    <label class="field-label" for="radio-station">Station Radio Route 66</label>
+                    <select id="radio-station" class="neon-select" onchange="changeRadioStation(this.value)">
+                      <option value="synthwave">FM 88.4 Synthwave Horizon</option>
+                      <option value="rock">FM 66.0 Desert Rock Riff</option>
+                    </select>
+                  </div>
+                  <button type="button" class="mini-btn" onclick="toggleRadio()">
+                    <span id="radio-btn-label">Allumer Radio</span>
+                  </button>
+                </div>
+                <button type="button" class="mini-btn" onclick="launchModeFromTab('route66')">Croiser sur la Route 66</button>
+              </article>
+
+              <article class="neon-panel">
+                <div class="panel-head">
+                  <h3 class="panel-title">Défi Voyage Roadtrip Mondial</h3>
+                  <span class="tag-badge is-yellow">8 Étapes • Logistique</span>
+                </div>
+                <ul class="spec-list">
+                  <li><strong>Campagne intercontinentale :</strong> enchaînez les 8 étapes débloquées tous les 850 m avec transition climatique instantanée.</li>
+                  <li><strong>Gestion logistique :</strong> captez les bidons verts pour éviter la panne sèche et prolongez votre autonomie.</li>
+                  <li><strong>Adhérence adaptative :</strong> verglas alpin, tempête saharienne et micro-gravité orbitale modifient le pilotage.</li>
+                </ul>
+                <button type="button" class="mini-btn is-pink" onclick="launchModeFromTab('roadtrip')">Lancer le Roadtrip Mondial</button>
+              </article>
+
+              <article class="neon-panel is-cyan">
+                <div class="panel-head">
+                  <h3 class="panel-title">Mécaniques Arcade des Années 90</h3>
+                  <span class="tag-badge is-cyan">Checkpoints • Road Rash</span>
+                </div>
+                <ul class="spec-list">
+                  <li><strong>Course à checkpoints :</strong> chrono arcade nerveux avec +12 s à chaque portique holographique franchi.</li>
+                  <li><strong>Combat urbain Road Rash :</strong> maintenez Frein/Coup au contact d'un rival pour le projeter hors de sa file.</li>
+                  <li><strong>Retry instantané :</strong> boucle rapide 60 FPS calibrée sur les bornes Hang-On et Super Hang-On.</li>
+                </ul>
+                <button type="button" class="mini-btn" onclick="launchModeFromTab('arcade90')">Jouer en Arcade 90s</button>
+              </article>
+            </div>
+
+            <!-- 90s Heritage & 4-Week Plan -->
+            <div class="grid-2">
+              <div class="neon-panel is-neutral">
+                <div class="panel-head">
+                  <h3 class="panel-title">Références &amp; Plateformes Rétro Web</h3>
+                  <span class="tag-badge is-yellow">Patrimoine 90s</span>
+                </div>
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Plateforme / Source</th>
+                      <th>Références &amp; Titres Clés</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><strong>Internet Archive</strong><br><span class="sub-meta">archive.org</span></td>
+                      <td>Jeux rétro et d'arcade jouables directement dans le navigateur.</td>
+                    </tr>
+                    <tr>
+                      <td><strong>PlayClassic.games</strong><br><span class="sub-meta">playclassic.games</span></td>
+                      <td>Classiques moto : Grand Prix 500 2, Action SuperCross, Motocross Maniacs, Jungle Strike.</td>
+                    </tr>
+                    <tr>
+                      <td><strong>WePlayRetro.games</strong><br><span class="sub-meta">weplayretro.games</span></td>
+                      <td>Historique arcade : Hang-On, Super Hang-On, Road Rash, Excitebike.</td>
+                    </tr>
+                    <tr>
+                      <td><strong>itch.io</strong><br><span class="sub-meta">tag-90s / tag-racing</span></td>
+                      <td>Créations indépendantes web &amp; rétro à pseudo-3D, sprite scaling et synthwave.</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <div class="neon-panel is-neutral">
+                <div class="panel-head">
+                  <h3 class="panel-title">Plan d'Action Direct (4 Semaines)</h3>
+                  <span class="tag-badge">Roadmap Production</span>
+                </div>
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Phase</th>
+                      <th>Livrables Techniques &amp; Game Feel</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><strong>Semaine 1</strong></td>
+                      <td>Prototype technique : route WebGL/PBR, parallaxe, contrôles moto et transfert de masse.</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Semaine 2</strong></td>
+                      <td>Boucle de jeu : mode checkpoints, trafic/adversaires, turbo et tableau des High Scores.</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Semaine 3</strong></td>
+                      <td>Direction artistique &amp; audio : carénages profilés, inclinaison gauche/droite, HUD arcade et synthèse Web Audio.</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Semaine 4</strong></td>
+                      <td>Finitions &amp; mise en ligne : 60 FPS stables, contrôles tactiles 1 ou 2 pouces, équilibrage et retry instantané.</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: ÉCONOMIE DUALISTE $RIDE -->
+      <section id="tab-economy" class="tab-panel" aria-label="Économie hybride dualiste $RIDE">
+        <div class="tab-scroll">
+          <div class="content-wrap">
+            <div class="section-header">
+              <p class="kicker">Token Utilitaire $RIDE • Gouvernance &amp; Évolution 3D</p>
+              <h2 class="section-title">Économie Hybride Dualiste : Capitalisme P2P vs Guildes d'État</h2>
+              <p class="section-lede">
+                Dépensez vos <strong>$RIDE</strong> sur la bourse libre pour équiper des pièces visibles directement sur votre moto 3D (ailettes aérodynamiques, double tuyère plasma, bouclier), signez des Smart Contracts ou mutualisez vos gains au sein de la guilde communautaire.
+              </p>
+            </div>
+
+            <div class="grid-3">
+              <div class="neon-panel">
+                <span class="hud-label">Trésorerie Pilote</span>
+                <div class="result-val is-yellow" id="eco-wallet">250 $RIDE</div>
+                <span class="sub-meta">Gagnés en piste, quêtes &amp; dividendes</span>
+              </div>
+              <div class="neon-panel is-cyan">
+                <span class="hud-label">Bonus Performance Moto</span>
+                <div class="result-val is-cyan" id="eco-stats">+0% Vitesse / +0% Turbo</div>
+                <span class="sub-meta">Actif en temps réel et visible en 3D</span>
+              </div>
+              <div class="neon-panel is-neutral">
+                <span class="hud-label">Régime Économique Actif</span>
+                <div class="result-val is-pink" id="eco-regime">Mixte (50/50)</div>
+                <div class="btn-row">
+                  <button type="button" class="mini-btn is-pink" onclick="setEconomicRegime('capitalist')">100% Capitaliste</button>
+                  <button type="button" class="mini-btn" onclick="setEconomicRegime('communist')">100% Communiste</button>
+                </div>
+              </div>
+            </div>
+
+            <p class="inline-feedback" id="eco-feedback" role="status"></p>
+
+            <div class="grid-2">
+              <article class="neon-panel">
+                <div class="panel-head">
+                  <h3 class="panel-title">Secteur Capitaliste — Bourse &amp; Smart Contracts</h3>
+                  <span class="tag-badge">Marché P2P</span>
+                </div>
+                <p class="muted-note">
+                  Les prix des composants fluctuent selon la demande. Chaque pièce équipée ajoute des éléments géométriques PBR visibles sur le châssis de votre moto 3D.
+                </p>
+
+                <div class="panel-head">
+                  <span class="hud-label">Cotation Bourse Composants</span>
+                  <button type="button" class="mini-btn is-pink" onclick="tickMarketPrices()">Actualiser le Marché</button>
+                </div>
+
+                <div id="capitalist-market-list" class="field-group"></div>
+
+                <div class="market-row">
+                  <div>
+                    <strong class="strong-title">Smart Contract Écurie Privée</strong>
+                    <span class="sub-meta" id="contract-desc">+40% de $RIDE sur chaque combo x3+ (Taxe écurie 10%)</span>
+                  </div>
+                  <button type="button" class="mini-btn is-pink" id="btn-smart-contract" onclick="toggleSmartContract()">Signer Contrat</button>
+                </div>
+              </article>
+
+              <article class="neon-panel is-cyan">
+                <div class="panel-head">
+                  <h3 class="panel-title">Secteur Communiste — Garage d'État &amp; Vote</h3>
+                  <span class="tag-badge is-cyan">Redistribution Égale</span>
+                </div>
+                <p class="muted-note">
+                  Mise en commun des pièces et outils au sein de la guilde d'État, redistribution égale des gains de course et attribution des pièces d'élite par vote démocratique.
+                </p>
+
+                <div class="market-row">
+                  <div>
+                    <strong class="strong-title">Caisse Commune de la Guilde</strong>
+                    <span class="guild-pool-readout" id="guild-pool-val">1 200 $RIDE</span>
+                  </div>
+                  <button type="button" class="mini-btn" onclick="contributeToGuild()">Mutualiser 50 $RIDE</button>
+                </div>
+
+                <span class="hud-label">Vote Démocratique — Attribution de la Pièce d'Élite</span>
+                <div id="communist-vote-list" class="field-group"></div>
+
+                <button type="button" class="mini-btn" onclick="claimEqualDividend()">Percevoir Dividende Égal (+35 $RIDE)</button>
+              </article>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: TRIBUS & SOCIOLOGIE -->
+      <section id="tab-tribes" class="tab-panel" aria-label="Tribus motardes et sociologie">
+        <div class="tab-scroll">
+          <div class="content-wrap">
+            <div class="section-header">
+              <p class="kicker">Sociologie, Culture &amp; Dynamiques Tribales</p>
+              <h2 class="section-title">Subcultures Motardes &amp; Contre-Cultures Autoroutières</h2>
+              <p class="section-lede">
+                Choisissez votre tribu pour transformer la livrée PBR de votre moto 3D et influencer le comportement des pilotes alliés ou rivaux sur la piste.
+              </p>
+            </div>
+
+            <div class="grid-3" id="tribe-cards-container"></div>
+
+            <div class="grid-2">
+              <article class="neon-panel">
+                <div class="panel-head">
+                  <h3 class="panel-title">Réputation Sociologique &amp; Pression de Pairs</h3>
+                  <span class="tag-badge" id="soc-rep-badge">420 REP</span>
+                </div>
+                <p class="muted-note">
+                  Vos dépassements serrés, votre choix économique et votre engagement tribal modulent la pression de pairs et votre rang dans les contre-cultures du réseau.
+                </p>
+                <div class="field-group">
+                  <span class="hud-label">Influence Tribale Globale</span>
+                  <div class="bar-track"><div class="bar-fill" id="soc-rep-bar" style="width:42%;"></div></div>
+                </div>
+                <div class="market-row">
+                  <div>
+                    <strong class="strong-title">Manifestation Virtuelle sur Autoroute</strong>
+                    <span class="sub-meta">Cortège pacifique de 500 pilotes revendiquant la gratuité des péages WebGPU.</span>
+                  </div>
+                  <button type="button" class="mini-btn is-pink" id="btn-protest" onclick="joinHighwayProtest()">Rejoindre (+40 REP)</button>
+                </div>
+              </article>
+
+              <article class="neon-panel is-cyan">
+                <div class="panel-head">
+                  <h3 class="panel-title">Événements Régionaux en Direct</h3>
+                  <span class="tag-badge is-cyan">Live Culture</span>
+                </div>
+                <div class="field-group">
+                  <div class="market-row">
+                    <div>
+                      <strong class="strong-title">Nuit Néo-Shibuya — Défilé Cyber-Punks</strong>
+                      <span class="sub-meta">Multiplicateur d'aspiration x1.5 actif sur Tokyo Cyber-Express.</span>
+                    </div>
+                    <span class="tag-badge is-cyan">ACTIF</span>
+                  </div>
+                  <div class="market-row">
+                    <div>
+                      <strong class="strong-title">Rassemblement Mojave — Classic Cruisers</strong>
+                      <span class="sub-meta">Convoi synthwave sur Route 66 et Grand Canyon Électrique.</span>
+                    </div>
+                    <span class="tag-badge is-yellow">CHILL</span>
+                  </div>
+                  <div class="market-row">
+                    <div>
+                      <strong class="strong-title">Sprint Orbital &amp; Alpes — Speed Demons</strong>
+                      <span class="sub-meta">Défi 340 km/h + coups latéraux Road Rash autorisés.</span>
+                    </div>
+                    <span class="tag-badge">COMPÉT</span>
+                  </div>
+                </div>
+              </article>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <nav class="bottom-nav" aria-label="Navigation principale">
+      <button type="button" class="nav-tab is-active" data-tab="play" onclick="switchTab('play')">
+        <i data-lucide="gamepad-2" aria-hidden="true" class="icon-md"></i>
+        <span>Course 3D</span>
+      </button>
+      <button type="button" class="nav-tab" data-tab="modes" onclick="switchTab('modes')">
+        <i data-lucide="compass" aria-hidden="true" class="icon-md"></i>
+        <span>Modes &amp; 90s</span>
+      </button>
+      <button type="button" class="nav-tab" data-tab="economy" onclick="switchTab('economy')">
+        <i data-lucide="coins" aria-hidden="true" class="icon-md"></i>
+        <span>Éco $RIDE</span>
+      </button>
+      <button type="button" class="nav-tab" data-tab="tribes" onclick="switchTab('tribes')">
+        <i data-lucide="users" aria-hidden="true" class="icon-md"></i>
+        <span>Tribus</span>
+      </button>
+    </nav>
+  </div>
+
+  <api-shim></api-shim>
+
+  <script>
+    /* =========================================================================
+       CYBERRIDER 2027 — ÉDITION PBR PHOTORÉALISTE
+       Procedural PBR Textures, Simulated GI (PMREM), 8 Circuits, 4 Modes,
+       Dualist Economy, Tribes, NPC 5s Tap Micro-Quests, Web Audio & Haptics
+       ========================================================================= */
+
+    const appState = {
+      bestScore: 0,
+      rideBalance: 250,
+      selectedMode: `competitive`,
+      selectedCircuitId: `tokyo`,
+      unlockedCircuits: [`tokyo`, `alpes`],
+      controlScheme: `hybrid`,
+      selectedTribe: `cyberpunks`,
+      economicRegime: `mixed`,
+      smartContractSigned: false,
+      ownedUpgrades: [],
+      guildPool: 1200,
+      communistVotes: { cryo: 14, grip: 11, chassis: 9 },
+      votedItem: null,
+      reputation: 420,
+      protestJoined: false,
+      audioEnabled: true,
+      vibeEnabled: true
+    };
+
+    const CIRCUITS = [
+      {
+        id: `tokyo`,
+        name: `Tokyo Cyber-Express`,
+        shortName: `Tokyo`,
+        weather: `Pluie néon`,
+        surface: `Asphalte mouillé PBR`,
+        grip: 1.0,
+        speedMult: 1.0,
+        unlockCost: 0,
+        unlockDist: 0,
+        sky: 0x070816,
+        horizon: 0xff2d78,
+        road: 0x101220,
+        lane: 0x00ffcc,
+        accent: 0xff2d78,
+        roughness: 0.22,
+        metalness: 0.35,
+        weatherType: `rain`,
+        propStyle: `towers`,
+        desc: `Autoroute urbaine détrempée aux reflets spéculaires intenses sous pluie battante.`
+      },
+      {
+        id: `alpes`,
+        name: `Alpes Cryo-Col`,
+        shortName: `Alpes`,
+        weather: `Chute de neige`,
+        surface: `Givre & bitume froid`,
+        grip: 0.90,
+        speedMult: 1.04,
+        unlockCost: 0,
+        unlockDist: 650,
+        sky: 0x071524,
+        horizon: 0x00ffcc,
+        road: 0x131d2c,
+        lane: 0xe8e0f0,
+        accent: 0x00ffcc,
+        roughness: 0.28,
+        metalness: 0.25,
+        weatherType: `snow`,
+        propStyle: `peaks`,
+        desc: `Col d'altitude gelé à faible adhérence latérale et sommets éclairés par balises cyan.`
+      },
+      {
+        id: `sahara`,
+        name: `Sahara Dune Grid`,
+        shortName: `Sahara`,
+        weather: `Tempête de sable`,
+        surface: `Bitume chaud sablé`,
+        grip: 0.94,
+        speedMult: 1.08,
+        unlockCost: 120,
+        unlockDist: 1300,
+        sky: 0x1e0d12,
+        horizon: 0xffe04a,
+        road: 0x1d1314,
+        lane: 0xffe04a,
+        accent: 0xff6b2d,
+        roughness: 0.72,
+        metalness: 0.12,
+        weatherType: `dust`,
+        propStyle: `dunes`,
+        desc: `Ligne droite désertique dorée balayée par les vents chauds et mirages solaires.`
+      },
+      {
+        id: `soie`,
+        name: `Route de la Soie`,
+        shortName: `Soie`,
+        weather: `Brume crépusculaire`,
+        surface: `Dallage basalte néon`,
+        grip: 1.02,
+        speedMult: 1.10,
+        unlockCost: 180,
+        unlockDist: 2000,
+        sky: 0x120a24,
+        horizon: 0xb388ff,
+        road: 0x171126,
+        lane: 0xff2d78,
+        accent: 0xb388ff,
+        roughness: 0.45,
+        metalness: 0.22,
+        weatherType: `embers`,
+        propStyle: `arches`,
+        desc: `Corridor eurasiatique sculpté mêlant basalte sombre, arches monumentales et brume violette.`
+      },
+      {
+        id: `neoparis`,
+        name: `Néo-Paris Souterrain`,
+        shortName: `Néo-Paris`,
+        weather: `Vapeur pressurisée`,
+        surface: `Béton métro verni`,
+        grip: 1.05,
+        speedMult: 1.12,
+        unlockCost: 260,
+        unlockDist: 2800,
+        sky: 0x06070f,
+        horizon: 0x00ffcc,
+        road: 0x12151f,
+        lane: 0xffe04a,
+        accent: 0x00ffcc,
+        roughness: 0.30,
+        metalness: 0.40,
+        weatherType: `sparks`,
+        propStyle: `tunnel`,
+        desc: `Tunnel souterrain voûté à arceaux lumineux et revêtement béton haute adhérence.`
+      },
+      {
+        id: `canyon`,
+        name: `Grand Canyon Électrique`,
+        shortName: `Canyon`,
+        weather: `Orage statique`,
+        surface: `Roche rouge & cuivre`,
+        grip: 0.98,
+        speedMult: 1.16,
+        unlockCost: 350,
+        unlockDist: 3600,
+        sky: 0x1a0918,
+        horizon: 0xff2d78,
+        road: 0x1f1215,
+        lane: 0x00ffcc,
+        accent: 0xff2d78,
+        roughness: 0.56,
+        metalness: 0.28,
+        weatherType: `electric`,
+        propStyle: `mesas`,
+        desc: `Viaduc suspendu entre falaises ocres striées d'arcs plasma et de bobines Tesla.`
+      },
+      {
+        id: `orbital`,
+        name: `Autoroute Orbitale`,
+        shortName: `Orbital`,
+        weather: `Micro-gravité`,
+        surface: `Pont titane chromé`,
+        grip: 0.92,
+        speedMult: 1.24,
+        unlockCost: 460,
+        unlockDist: 4500,
+        sky: 0x030510,
+        horizon: 0x00ffcc,
+        road: 0x161b2e,
+        lane: 0x00ffcc,
+        accent: 0xb388ff,
+        roughness: 0.16,
+        metalness: 0.78,
+        weatherType: `stars`,
+        propStyle: `orbital`,
+        desc: `Anneau stratosphérique en titane brossé à vitesse supersonique et flottement aérien.`
+      },
+      {
+        id: `toundra`,
+        name: `Toundra Magnétique`,
+        shortName: `Toundra`,
+        weather: `Aurore boréale`,
+        surface: `Glace supraconductrice`,
+        grip: 0.95,
+        speedMult: 1.28,
+        unlockCost: 600,
+        unlockDist: 5500,
+        sky: 0x051418,
+        horizon: 0x38ef7d,
+        road: 0x0d1b24,
+        lane: 0x38ef7d,
+        accent: 0x00ffcc,
+        roughness: 0.18,
+        metalness: 0.55,
+        weatherType: `aurora`,
+        propStyle: `monoliths`,
+        desc: `Steppes polaires illuminées par des aurores émeraude et rails magnétiques haute fréquence.`
+      }
+    ];
+
+    const TRIBES = [
+      {
+        id: `cyberpunks`,
+        name: `Cyber-Punks`,
+        tag: `Piratage & Néon`,
+        colorCss: `var(--primary)`,
+        bikeColor: 0xff2d78,
+        trimColor: 0x00ffcc,
+        speedBonus: 1.04,
+        handlingBonus: 1.08,
+        nitroBonus: 1.12,
+        desc: `Rebelles hyper-connectés du réseau WebGPU. Maniabilité accrue et recharge Nitro amplifiée.`
+      },
+      {
+        id: `cruisers`,
+        name: `Classic Cruisers`,
+        tag: `Route 66 & Rock`,
+        colorCss: `var(--tertiary)`,
+        bikeColor: 0xffe04a,
+        trimColor: 0xff2d78,
+        speedBonus: 1.00,
+        handlingBonus: 1.03,
+        nitroBonus: 1.25,
+        desc: `Amoureux de l'asphalte sans fin et de synthwave vintage. Réservoir Turbo longue durée.`
+      },
+      {
+        id: `demons`,
+        name: `Speed Demons`,
+        tag: `Vitesse Pure`,
+        colorCss: `var(--secondary)`,
+        bikeColor: 0x00ffcc,
+        trimColor: 0xb388ff,
+        speedBonus: 1.12,
+        handlingBonus: 0.97,
+        nitroBonus: 1.06,
+        desc: `Obsédés du chrono et de l'aspiration extrême. Vitesse de pointe maximale sur autoroute.`
+      }
+    ];
+
+    const MARKET_ITEMS = [
+      { id: `pneu`, name: `Ailettes & Pneus Multi-Couches`, basePrice: 120, curPrice: 120, speed: 4, turbo: 5, desc: `Ajoute des ailerons latéraux 3D et dope l'adhérence.` },
+      { id: `aero`, name: `Carénage Carbone PBR 2027`, basePrice: 180, curPrice: 180, speed: 8, turbo: 4, desc: `Réduit la traînée et élargit le cône d'aspiration.` },
+      { id: `inject`, name: `Double Tuyère Plasma WebGPU`, basePrice: 240, curPrice: 240, speed: 5, turbo: 14, desc: `Double cône plasma visible à l'arrière et Nitro prolongé.` }
+    ];
+
+    const ELITE_VOTE_PARTS = [
+      { id: `cryo`, name: `Turbo Cryogénique d'État`, bonus: `+10% Turbo collectif` },
+      { id: `grip`, name: `Gomme Synthétique Universelle`, bonus: `+8% Tenue de route` },
+      { id: `chassis`, name: `Châssis Titane Partagé`, bonus: `+1 Bouclier au départ` }
+    ];
+
+    // ---------- Persistent State via notebookAppApi ----------
+    async function loadSavedState() {
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && typeof saved === `object`) {
+            if (typeof saved.bestScore === `number`) appState.bestScore = saved.bestScore;
+            if (typeof saved.rideBalance === `number`) appState.rideBalance = saved.rideBalance;
+            if (typeof saved.selectedMode === `string`) appState.selectedMode = saved.selectedMode;
+            if (typeof saved.selectedCircuitId === `string`) appState.selectedCircuitId = saved.selectedCircuitId;
+            if (Array.isArray(saved.unlockedCircuits) && saved.unlockedCircuits.length > 0) {
+              appState.unlockedCircuits = saved.unlockedCircuits;
+            }
+            if (typeof saved.controlScheme === `string`) appState.controlScheme = saved.controlScheme;
+            if (typeof saved.selectedTribe === `string`) appState.selectedTribe = saved.selectedTribe;
+            if (typeof saved.economicRegime === `string`) appState.economicRegime = saved.economicRegime;
+            if (typeof saved.smartContractSigned === `boolean`) appState.smartContractSigned = saved.smartContractSigned;
+            if (Array.isArray(saved.ownedUpgrades)) appState.ownedUpgrades = saved.ownedUpgrades;
+            if (typeof saved.guildPool === `number`) appState.guildPool = saved.guildPool;
+            if (saved.communistVotes && typeof saved.communistVotes === `object`) appState.communistVotes = saved.communistVotes;
+            if (typeof saved.votedItem === `string` || saved.votedItem === null) appState.votedItem = saved.votedItem;
+            if (typeof saved.reputation === `number`) appState.reputation = saved.reputation;
+            if (typeof saved.protestJoined === `boolean`) appState.protestJoined = saved.protestJoined;
+            if (typeof saved.audioEnabled === `boolean`) appState.audioEnabled = saved.audioEnabled;
+            if (typeof saved.vibeEnabled === `boolean`) appState.vibeEnabled = saved.vibeEnabled;
+          }
+        }
+      } catch (e) {}
+    }
+
+    async function persistState() {
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === `function`) {
+          await window.notebookAppApi.setAppState({
+            bestScore: appState.bestScore,
+            rideBalance: appState.rideBalance,
+            selectedMode: appState.selectedMode,
+            selectedCircuitId: appState.selectedCircuitId,
+            unlockedCircuits: appState.unlockedCircuits,
+            controlScheme: appState.controlScheme,
+            selectedTribe: appState.selectedTribe,
+            economicRegime: appState.economicRegime,
+            smartContractSigned: appState.smartContractSigned,
+            ownedUpgrades: appState.ownedUpgrades,
+            guildPool: appState.guildPool,
+            communistVotes: appState.communistVotes,
+            votedItem: appState.votedItem,
+            reputation: appState.reputation,
+            protestJoined: appState.protestJoined,
+            audioEnabled: appState.audioEnabled,
+            vibeEnabled: appState.vibeEnabled
+          });
+        }
+      } catch (e) {}
+    }
+
+    // ---------- Procedural Web Audio API Engine ----------
+    const SoundFX = {
+      ctx: null,
+      engineOsc: null,
+      engineSubOsc: null,
+      engineGain: null,
+      engineFilter: null,
+      radioTimer: null,
+      radioOn: false,
+      radioStation: `synthwave`,
+      radioStep: 0,
+
+      unlock() {
+        if (!appState.audioEnabled) return;
+        try {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return;
+            this.ctx = new AudioCtx();
+          }
+          if (this.ctx.state === `suspended`) this.ctx.resume();
+          if (!this.engineOsc && this.ctx) {
+            this.engineOsc = this.ctx.createOscillator();
+            this.engineSubOsc = this.ctx.createOscillator();
+            this.engineFilter = this.ctx.createBiquadFilter();
+            this.engineGain = this.ctx.createGain();
+            this.engineOsc.type = `sawtooth`;
+            this.engineSubOsc.type = `triangle`;
+            this.engineOsc.frequency.value = 54;
+            this.engineSubOsc.frequency.value = 27;
+            this.engineFilter.type = `lowpass`;
+            this.engineFilter.frequency.value = 240;
+            this.engineGain.gain.value = 0;
+            this.engineOsc.connect(this.engineFilter);
+            this.engineSubOsc.connect(this.engineFilter);
+            this.engineFilter.connect(this.engineGain);
+            this.engineGain.connect(this.ctx.destination);
+            this.engineOsc.start();
+            this.engineSubOsc.start();
+          }
+        } catch (e) {}
+      },
+
+      updateEngine(speedRatio, isRacing, isTurbo) {
+        if (!this.ctx || !this.engineGain || !this.engineOsc || !this.engineSubOsc) return;
+        const now = this.ctx.currentTime;
+        if (!appState.audioEnabled || !isRacing) {
+          this.engineGain.gain.setTargetAtTime(0, now, 0.06);
+          return;
+        }
+        const baseFreq = 46 + speedRatio * 98 + (isTurbo ? 44 : 0);
+        const cutoff = 210 + speedRatio * 780 + (isTurbo ? 680 : 0);
+        this.engineOsc.frequency.setTargetAtTime(baseFreq, now, 0.05);
+        this.engineSubOsc.frequency.setTargetAtTime(baseFreq * 0.5, now, 0.05);
+        this.engineFilter.frequency.setTargetAtTime(cutoff, now, 0.05);
+        this.engineGain.gain.setTargetAtTime(isTurbo ? 0.062 : 0.036, now, 0.05);
+      },
+
+      playTone(freq, dur, type, vol, slideTo) {
+        if (!appState.audioEnabled || !this.ctx) return;
+        try {
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type || `triangle`;
+          osc.frequency.setValueAtTime(freq, now);
+          if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + dur);
+          gain.gain.setValueAtTime(vol || 0.11, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + dur);
+        } catch (e) {}
+      },
+
+      playCoin() {
+        this.playTone(880, 0.09, `sine`, 0.1, 1320);
+        setTimeout(() => this.playTone(1320, 0.12, `triangle`, 0.09, 1760), 45);
+      },
+      playTurbo() { this.playTone(180, 0.28, `sawtooth`, 0.12, 640); },
+      playCheckpoint() {
+        this.playTone(523.25, 0.11, `square`, 0.08);
+        setTimeout(() => this.playTone(659.25, 0.11, `square`, 0.08), 80);
+        setTimeout(() => this.playTone(1046.5, 0.22, `triangle`, 0.11), 160);
+      },
+      playSlipstream() { this.playTone(420, 0.14, `sine`, 0.09, 980); },
+      playQuestStart() { this.playTone(660, 0.12, `triangle`, 0.11, 990); },
+      playHit() {
+        if (!appState.audioEnabled || !this.ctx) return;
+        try {
+          const now = this.ctx.currentTime;
+          const bufferSize = Math.floor(this.ctx.sampleRate * 0.22);
+          const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.35));
+          }
+          const noise = this.ctx.createBufferSource();
+          noise.buffer = buffer;
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = `lowpass`;
+          filter.frequency.value = 520;
+          const gain = this.ctx.createGain();
+          gain.gain.setValueAtTime(0.24, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.22);
+          noise.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.ctx.destination);
+          noise.start(now);
+        } catch (e) {}
+      },
+      playGameOver() {
+        this.playTone(392, 0.18, `sawtooth`, 0.11, 220);
+        setTimeout(() => this.playTone(220, 0.32, `sawtooth`, 0.11, 110), 170);
+      },
+      startRadio() {
+        this.unlock();
+        if (this.radioTimer) clearInterval(this.radioTimer);
+        this.radioOn = true;
+        const synthNotes = [110, 110, 164.8, 146.8, 130.8, 130.8, 196, 164.8];
+        const rockNotes = [98, 98, 116.5, 130.8, 98, 146.8, 130.8, 116.5];
+        this.radioTimer = setInterval(() => {
+          if (!this.radioOn || !appState.audioEnabled || !this.ctx) return;
+          const seq = this.radioStation === `synthwave` ? synthNotes : rockNotes;
+          const note = seq[this.radioStep % seq.length];
+          const wave = this.radioStation === `synthwave` ? `sawtooth` : `square`;
+          this.playTone(note, 0.18, wave, 0.045);
+          if (this.radioStep % 2 === 0) this.playTone(note * 2, 0.12, `triangle`, 0.03);
+          this.radioStep++;
+        }, 210);
+      },
+      stopRadio() {
+        this.radioOn = false;
+        if (this.radioTimer) {
+          clearInterval(this.radioTimer);
+          this.radioTimer = null;
+        }
+      }
+    };
+
+    function vibratePulse(pattern) {
+      if (!appState.vibeEnabled) return;
+      try {
+        if (typeof navigator !== `undefined` && typeof navigator.vibrate === `function`) {
+          navigator.vibrate(pattern);
+        }
+      } catch (e) {}
+    }
+
+    document.addEventListener(`pointerdown`, function onFirstPointer() {
+      SoundFX.unlock();
+    }, { once: true, passive: true });
+
+    // ---------- Procedural PBR Texture & Simulated GI Environment Generators ----------
+    function createProceduralPBRSet(circuit) {
+      // 1. Road Albedo + Wet/Frost/Sand Roughness Map (seamless canvas)
+      const size = 256;
+      const albedoCanvas = document.createElement(`canvas`);
+      albedoCanvas.width = size;
+      albedoCanvas.height = size;
+      const ag = albedoCanvas.getContext(`2d`);
+
+      const roughCanvas = document.createElement(`canvas`);
+      roughCanvas.width = size;
+      roughCanvas.height = size;
+      const rg = roughCanvas.getContext(`2d`);
+
+      const bumpCanvas = document.createElement(`canvas`);
+      bumpCanvas.width = size;
+      bumpCanvas.height = size;
+      const bg = bumpCanvas.getContext(`2d`);
+
+      const baseCol = new THREE.Color(circuit.road);
+      const r0 = Math.round(baseCol.r * 255);
+      const g0 = Math.round(baseCol.g * 255);
+      const b0 = Math.round(baseCol.b * 255);
+
+      ag.fillStyle = `rgb(${r0},${g0},${b0})`;
+      ag.fillRect(0, 0, size, size);
+
+      const baseRough = Math.round(circuit.roughness * 255);
+      rg.fillStyle = `rgb(${baseRough},${baseRough},${baseRough})`;
+      rg.fillRect(0, 0, size, size);
+
+      bg.fillStyle = `rgb(128,128,128)`;
+      bg.fillRect(0, 0, size, size);
+
+      // Micro asphalt / stone / titanium grain + puddles / ice patches
+      for (let i = 0; i < 3200; i++) {
+        const px = Math.random() * size;
+        const py = Math.random() * size;
+        const delta = Math.round((Math.random() - 0.5) * 26);
+        ag.fillStyle = `rgb(${Math.max(0, Math.min(255, r0 + delta))},${Math.max(0, Math.min(255, g0 + delta))},${Math.max(0, Math.min(255, b0 + delta))})`;
+        ag.fillRect(px, py, 2, 2);
+
+        const bVal = Math.max(0, Math.min(255, 128 + delta * 2));
+        bg.fillStyle = `rgb(${bVal},${bVal},${bVal})`;
+        bg.fillRect(px, py, 2, 2);
+      }
+
+      // Specular puddles or frost streaks for realistic PBR reflection variation
+      for (let j = 0; j < 18; j++) {
+        const rx = Math.random() * size;
+        const ry = Math.random() * size;
+        const rad = 10 + Math.random() * 24;
+        const grad = rg.createRadialGradient(rx, ry, 2, rx, ry, rad);
+        const puddleVal = Math.max(12, Math.round(baseRough * 0.25));
+        grad.addColorStop(0, `rgb(${puddleVal},${puddleVal},${puddleVal})`);
+        grad.addColorStop(1, `rgba(${baseRough},${baseRough},${baseRough},0)`);
+        rg.fillStyle = grad;
+        rg.beginPath();
+        rg.arc(rx, ry, rad, 0, Math.PI * 2);
+        rg.fill();
+      }
+
+      // Subtle tire wear tracks along lane centers
+      ag.fillStyle = `rgba(0,0,0,0.22)`;
+      [52, 128, 204].forEach((tx) => {
+        ag.fillRect(tx - 10, 0, 20, size);
+      });
+
+      const makeTex = (cvs, repeatY) => {
+        const t = new THREE.CanvasTexture(cvs);
+        t.wrapS = THREE.RepeatWrapping;
+        t.wrapT = THREE.RepeatWrapping;
+        t.repeat.set(1, repeatY || 1);
+        t.needsUpdate = true;
+        return t;
+      };
+
+      return {
+        map: makeTex(albedoCanvas, 1),
+        roughnessMap: makeTex(roughCanvas, 1),
+        bumpMap: makeTex(bumpCanvas, 1)
+      };
+    }
+
+    function createCarbonFiberTexture() {
+      const c = document.createElement(`canvas`);
+      c.width = 64;
+      c.height = 64;
+      const g = c.getContext(`2d`);
+      g.fillStyle = `#161624`;
+      g.fillRect(0, 0, 64, 64);
+      for (let y = 0; y < 64; y += 8) {
+        for (let x = 0; x < 64; x += 8) {
+          g.fillStyle = ((x + y) / 8) % 2 === 0 ? `#26263a` : `#10101a`;
+          g.fillRect(x, y, 4, 4);
+          g.fillRect(x + 4, y + 4, 4, 4);
+        }
+      }
+      const t = new THREE.CanvasTexture(c);
+      t.wrapS = THREE.RepeatWrapping;
+      t.wrapT = THREE.RepeatWrapping;
+      t.repeat.set(4, 4);
+      return t;
+    }
+
+    function buildSimulatedGIEnvMap(renderer, circuit) {
+      // Procedural HDR-like environment scene baked via PMREMGenerator for authentic metallic PBR reflections
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      pmrem.compileEquirectangularShader();
+      const envScene = new THREE.Scene();
+      envScene.background = new THREE.Color(circuit.sky);
+
+      const dome = new THREE.Mesh(
+        new THREE.SphereGeometry(20, 16, 12),
+        new THREE.MeshBasicMaterial({ color: circuit.sky, side: THREE.BackSide })
+      );
+      envScene.add(dome);
+
+      const neonStripL = new THREE.Mesh(
+        new THREE.BoxGeometry(1, 2, 24),
+        new THREE.MeshBasicMaterial({ color: circuit.accent })
+      );
+      neonStripL.position.set(-8, 4, 0);
+      envScene.add(neonStripL);
+
+      const neonStripR = new THREE.Mesh(
+        new THREE.BoxGeometry(1, 2, 24),
+        new THREE.MeshBasicMaterial({ color: circuit.lane })
+      );
+      neonStripR.position.set(8, 4, 0);
+      envScene.add(neonStripR);
+
+      const horizonDisc = new THREE.Mesh(
+        new THREE.CircleGeometry(6, 16),
+        new THREE.MeshBasicMaterial({ color: circuit.horizon })
+      );
+      horizonDisc.position.set(0, 6, -15);
+      envScene.add(horizonDisc);
+
+      const groundBounce = new THREE.Mesh(
+        new THREE.PlaneGeometry(30, 30),
+        new THREE.MeshBasicMaterial({ color: circuit.road })
+      );
+      groundBounce.rotation.x = -Math.PI / 2;
+      groundBounce.position.y = -4;
+      envScene.add(groundBounce);
+
+      const envRT = pmrem.fromScene(envScene, 0.04);
+      pmrem.dispose();
+      return envRT.texture;
+    }
+
+    function makeIconTexture(kind) {
+      const c = document.createElement(`canvas`);
+      c.width = 128;
+      c.height = 128;
+      const g = c.getContext(`2d`);
+      g.clearRect(0, 0, 128, 128);
+
+      const palette = {
+        ride: { bg: `#1a1500`, stroke: `#ffe04a`, fg: `#ffe04a` },
+        turbo: { bg: `#001a14`, stroke: `#00ffcc`, fg: `#00ffcc` },
+        fuel: { bg: `#041e12`, stroke: `#38ef7d`, fg: `#38ef7d` },
+        shield: { bg: `#170e2e`, stroke: `#b388ff`, fg: `#b388ff` },
+        rival: { bg: `#260414`, stroke: `#ff2d78`, fg: `#ff2d78` },
+        hazard: { bg: `#280505`, stroke: `#ff4444`, fg: `#ffe04a` },
+        checkpoint: { bg: `#001a14`, stroke: `#00ffcc`, fg: `#ffe04a` }
+      };
+      const p = palette[kind] || palette.ride;
+
+      g.fillStyle = p.bg;
+      g.beginPath();
+      g.arc(64, 64, 54, 0, Math.PI * 2);
+      g.fill();
+      g.lineWidth = 8;
+      g.strokeStyle = p.stroke;
+      g.stroke();
+
+      g.strokeStyle = p.fg;
+      g.fillStyle = p.fg;
+      g.lineWidth = 7;
+      g.lineCap = `round`;
+      g.lineJoin = `round`;
+
+      if (kind === `ride`) {
+        g.beginPath();
+        g.moveTo(64, 24);
+        g.lineTo(100, 64);
+        g.lineTo(64, 104);
+        g.lineTo(28, 64);
+        g.closePath();
+        g.stroke();
+        g.font = `bold 34px monospace`;
+        g.textAlign = `center`;
+        g.textBaseline = `middle`;
+        g.fillText(`R`, 64, 66);
+      } else if (kind === `turbo`) {
+        g.beginPath();
+        g.moveTo(72, 22);
+        g.lineTo(36, 68);
+        g.lineTo(62, 68);
+        g.lineTo(54, 106);
+        g.lineTo(92, 58);
+        g.lineTo(66, 58);
+        g.closePath();
+        g.fill();
+      } else if (kind === `fuel`) {
+        g.strokeRect(36, 36, 42, 62);
+        g.fillRect(44, 48, 26, 20);
+        g.beginPath();
+        g.moveTo(78, 48);
+        g.lineTo(94, 60);
+        g.lineTo(94, 88);
+        g.stroke();
+      } else if (kind === `shield`) {
+        g.beginPath();
+        g.moveTo(64, 24);
+        g.lineTo(96, 38);
+        g.lineTo(92, 74);
+        g.lineTo(64, 102);
+        g.lineTo(36, 74);
+        g.lineTo(32, 38);
+        g.closePath();
+        g.stroke();
+      } else if (kind === `rival`) {
+        g.beginPath();
+        g.arc(64, 64, 26, 0, Math.PI * 2);
+        g.stroke();
+        g.beginPath();
+        g.moveTo(32, 64);
+        g.lineTo(96, 64);
+        g.moveTo(64, 32);
+        g.lineTo(64, 96);
+        g.stroke();
+      } else if (kind === `hazard`) {
+        g.beginPath();
+        g.moveTo(64, 24);
+        g.lineTo(102, 96);
+        g.lineTo(26, 96);
+        g.closePath();
+        g.stroke();
+        g.fillRect(60, 48, 8, 26);
+        g.fillRect(60, 82, 8, 8);
+      } else if (kind === `checkpoint`) {
+        g.beginPath();
+        g.moveTo(36, 98);
+        g.lineTo(36, 28);
+        g.lineTo(94, 42);
+        g.lineTo(36, 58);
+        g.stroke();
+      }
+
+      if (window.THREE) {
+        const tex = new THREE.CanvasTexture(c);
+        tex.needsUpdate = true;
+        return tex;
+      }
+      return c;
+    }
+
+    // ---------- Sculpted 3D Bike Builder (Zero primitive box/sphere look) ----------
+    function createSculptedMotorcycle(bodyColor, trimColor, carbonTex, isPlayer) {
+      const root = new THREE.Group();
+
+      const bodyMat = new THREE.MeshPhysicalMaterial({
+        color: bodyColor,
+        roughness: 0.18,
+        metalness: 0.72,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.08
+      });
+
+      const carbonMat = new THREE.MeshStandardMaterial({
+        map: carbonTex,
+        color: 0x222234,
+        roughness: 0.42,
+        metalness: 0.45
+      });
+
+      const trimMat = new THREE.MeshBasicMaterial({ color: trimColor });
+      const glassMat = new THREE.MeshPhysicalMaterial({
+        color: 0x00ffcc,
+        roughness: 0.06,
+        metalness: 0.1,
+        transparent: true,
+        opacity: 0.55,
+        clearcoat: 1.0
+      });
+
+      // Soft ground contact shadow
+      const shadowGeo = new THREE.PlaneGeometry(1.5, 3.0);
+      const shadowCanvas = document.createElement(`canvas`);
+      shadowCanvas.width = 64;
+      shadowCanvas.height = 64;
+      const sg = shadowCanvas.getContext(`2d`);
+      const sGrad = sg.createRadialGradient(32, 32, 4, 32, 32, 30);
+      sGrad.addColorStop(0, `rgba(0,0,0,0.72)`);
+      sGrad.addColorStop(1, `rgba(0,0,0,0)`);
+      sg.fillStyle = sGrad;
+      sg.fillRect(0, 0, 64, 64);
+      const shadowMat = new THREE.MeshBasicMaterial({
+        map: new THREE.CanvasTexture(shadowCanvas),
+        transparent: true,
+        depthWrite: false
+      });
+      const shadow = new THREE.Mesh(shadowGeo, shadowMat);
+      shadow.rotation.x = -Math.PI / 2;
+      shadow.position.y = 0.02;
+      root.add(shadow);
+
+      // Hollow Wheel builder (tire + spoke hub + glowing rim + brake disc)
+      const buildWheel = (zPos) => {
+        const wg = new THREE.Group();
+        const tire = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.13, 12, 24), carbonMat);
+        tire.rotation.y = Math.PI / 2;
+        wg.add(tire);
+
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(0.31, 0.032, 8, 22), trimMat);
+        rim.rotation.y = Math.PI / 2;
+        wg.add(rim);
+
+        const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.18, 12), bodyMat);
+        hub.rotation.z = Math.PI / 2;
+        wg.add(hub);
+
+        for (let s = 0; s < 5; s++) {
+          const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.56, 0.035), carbonMat);
+          spoke.rotation.x = (s / 5) * Math.PI;
+          wg.add(spoke);
+        }
+        wg.position.set(0, 0.44, zPos);
+        return wg;
+      };
+
+      const wheelFront = buildWheel(-1.12);
+      const wheelRear = buildWheel(1.04);
+      root.add(wheelFront, wheelRear);
+
+      // Extruded aerodynamic side fairing silhouette
+      const fairingShape = new THREE.Shape();
+      fairingShape.moveTo(-1.35, 0.45);
+      fairingShape.quadraticCurveTo(-0.95, 1.05, -0.35, 1.08);
+      fairingShape.lineTo(0.45, 0.96);
+      fairingShape.quadraticCurveTo(1.05, 0.88, 1.25, 0.58);
+      fairingShape.lineTo(0.75, 0.42);
+      fairingShape.lineTo(-0.95, 0.36);
+      fairingShape.closePath();
+
+      const fairingGeo = new THREE.ExtrudeGeometry(fairingShape, {
+        depth: 0.44,
+        bevelEnabled: true,
+        bevelThickness: 0.09,
+        bevelSize: 0.07,
+        bevelSegments: 3
+      });
+      fairingGeo.center();
+      fairingGeo.rotateY(Math.PI / 2);
+
+      const fairingMesh = new THREE.Mesh(fairingGeo, bodyMat);
+      fairingMesh.position.set(0, 0.78, -0.05);
+      root.add(fairingMesh);
+
+      // Tinted aerodynamic windshield
+      const windShape = new THREE.Shape();
+      windShape.moveTo(-0.4, 0);
+      windShape.quadraticCurveTo(0, 0.42, 0.48, 0.28);
+      windShape.lineTo(0.15, 0);
+      windShape.closePath();
+      const windGeo = new THREE.ExtrudeGeometry(windShape, {
+        depth: 0.34,
+        bevelEnabled: true,
+        bevelThickness: 0.03,
+        bevelSize: 0.03,
+        bevelSegments: 2
+      });
+      windGeo.center();
+      windGeo.rotateY(Math.PI / 2);
+      const windshield = new THREE.Mesh(windGeo, glassMat);
+      windshield.position.set(0, 1.15, -0.68);
+      root.add(windshield);
+
+      // Angled front fork tubes
+      [-0.18, 0.18].forEach((fx) => {
+        const fork = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.032, 0.95, 8), carbonMat);
+        fork.position.set(fx, 0.74, -0.92);
+        fork.rotation.x = 0.42;
+        root.add(fork);
+      });
+
+      // Sculpted Rider (articulated lean group)
+      const riderGroup = new THREE.Group();
+      const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 0.48, 6, 12), carbonMat);
+      torso.position.set(0, 1.28, 0.22);
+      torso.rotation.x = 0.65;
+      riderGroup.add(torso);
+
+      const spineStrip = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.52, 0.06), trimMat);
+      spineStrip.position.set(0, 1.32, 0.46);
+      spineStrip.rotation.x = 0.65;
+      riderGroup.add(spineStrip);
+
+      // Rider helmet (aerodynamic tapered)
+      const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 14), bodyMat);
+      helmet.scale.set(0.95, 1.0, 1.22);
+      helmet.position.set(0, 1.56, -0.08);
+      riderGroup.add(helmet);
+
+      const visor = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.21, 0.11, 14, 1, true, -0.9, 1.8), trimMat);
+      visor.position.set(0, 1.55, -0.14);
+      visor.rotation.y = Math.PI;
+      riderGroup.add(visor);
+      root.add(riderGroup);
+
+      // Player-only dynamic upgrade visuals & twin exhausts
+      let winglets = null;
+      let dualExhaust = null;
+      let shieldAura = null;
+      let exhaustCone = null;
+      let blinkerL = null;
+      let blinkerR = null;
+
+      if (isPlayer) {
+        exhaustCone = new THREE.Mesh(
+          new THREE.ConeGeometry(0.16, 0.85, 12, 1, true),
+          new THREE.MeshBasicMaterial({ color: 0x00ffcc, transparent: true, opacity: 0.82 })
+        );
+        exhaustCone.rotation.x = Math.PI / 2;
+        exhaustCone.position.set(0, 0.66, 1.62);
+        root.add(exhaustCone);
+
+        // Aero winglets upgrade
+        winglets = new THREE.Group();
+        [-0.42, 0.42].forEach((wx) => {
+          const wing = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.04, 0.48), trimMat);
+          wing.position.set(wx, 0.82, -0.45);
+          wing.rotation.z = wx > 0 ? -0.25 : 0.25;
+          winglets.add(wing);
+        });
+        winglets.visible = false;
+        root.add(winglets);
+
+        // Dual plasma exhaust upgrade
+        dualExhaust = new THREE.Group();
+        [-0.22, 0.22].forEach((ex) => {
+          const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 0.42, 10), bodyMat);
+          nozzle.rotation.x = Math.PI / 2;
+          nozzle.position.set(ex, 0.66, 1.25);
+          dualExhaust.add(nozzle);
+        });
+        dualExhaust.visible = false;
+        root.add(dualExhaust);
+
+        // Energy shield aura
+        shieldAura = new THREE.Mesh(
+          new THREE.IcosahedronGeometry(1.55, 1),
+          new THREE.MeshBasicMaterial({ color: 0xb388ff, wireframe: true, transparent: true, opacity: 0.28 })
+        );
+        shieldAura.position.y = 0.95;
+        shieldAura.visible = false;
+        root.add(shieldAura);
+      } else {
+        // NPC lateral lane-change blinkers (0.6s warning before changing lanes!)
+        blinkerL = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.14, 0.25), new THREE.MeshBasicMaterial({ color: 0xffe04a }));
+        blinkerL.position.set(-0.42, 0.85, 0.95);
+        blinkerL.visible = false;
+        blinkerR = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.14, 0.25), new THREE.MeshBasicMaterial({ color: 0xffe04a }));
+        blinkerR.position.set(0.42, 0.85, 0.95);
+        blinkerR.visible = false;
+        root.add(blinkerL, blinkerR);
+      }
+
+      return {
+        root,
+        bodyMat,
+        trimMat,
+        wheelFront,
+        wheelRear,
+        riderGroup,
+        exhaustCone,
+        winglets,
+        dualExhaust,
+        shieldAura,
+        blinkerL,
+        blinkerR
+      };
+    }
+
+    // ---------- 3D Game Engine ----------
+    const Game = {
+      status: `idle`,
+      useThree: false,
+      renderer: null,
+      scene: null,
+      camera: null,
+      playerRig: null,
+      headlight: null,
+      hemiLight: null,
+      dirLight: null,
+      horizonSun: null,
+      roadMat: null,
+      curbMatL: null,
+      curbMatR: null,
+      dashMat: null,
+      carbonTex: null,
+      roadSegments: [],
+      weatherMesh: null,
+      entities: [],
+      particles: [],
+      iconTextures: {},
+      raycaster: null,
+      lastTime: 0,
+      animId: 0,
+      hitStop: 0,
+      shake: 0,
+      bannerTimer: 0,
+      guideTimer: 0,
+
+      // Physics & Player
+      laneX: 0,
+      velX: 0,
+      bikeRoll: 0,
+      bikePitch: 0,
+      speed: 0,
+      distance: 0,
+      nextCheckpointDist: 650,
+      checkpointGateSpawned: false,
+      nextStageDist: 850,
+      roadtripIdx: 0,
+      score: 0,
+      rideEarned: 0,
+      combo: 1,
+      maxCombo: 1,
+      comboTimer: 0,
+      timer: 45,
+      fuel: 100,
+      nitro: 75,
+      isTurbo: false,
+      shieldHits: 0,
+      overtakes: 0,
+      rank: 24,
+      spawnTimer: 0,
+
+      // Active 5-second Tap Micro-Quest
+      activeQuest: null, // { type, label, timeLeft, progress, targetEnt }
+
+      // Input state
+      steerLeft: false,
+      steerRight: false,
+      brakeDown: false,
+      turboDown: false,
+      dragSteerTarget: null,
+      activePointers: new Map(),
+
+      getCurrentCircuit() {
+        return CIRCUITS.find((c) => c.id === appState.selectedCircuitId) || CIRCUITS[0];
+      },
+
+      init() {
+        const viewport = document.getElementById(`game-viewport`);
+        const canvas = document.getElementById(`game-canvas`);
+        const fbCanvas = document.getElementById(`fallback-canvas`);
+        if (!viewport || !canvas) return;
+
+        const kinds = [`ride`, `turbo`, `fuel`, `shield`, `rival`, `hazard`, `checkpoint`];
+        for (let i = 0; i < kinds.length; i++) {
+          this.iconTextures[kinds[i]] = makeIconTexture(kinds[i]);
+        }
+
+        try {
+          if (!window.THREE) throw new Error(`Three.js unavailable`);
+          this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: `high-performance` });
+          this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+          this.renderer.toneMappingExposure = 1.25;
+
+          this.scene = new THREE.Scene();
+          this.scene.background = new THREE.Color(0x070816);
+          this.scene.fog = new THREE.FogExp2(0x070816, 0.012);
+
+          this.camera = new THREE.PerspectiveCamera(62, 1, 0.1, 190);
+          this.camera.position.set(0, 3.05, 6.4);
+          this.camera.lookAt(0, 1.0, -14);
+
+          this.raycaster = new THREE.Raycaster();
+          this.carbonTex = createCarbonFiberTexture();
+
+          // Dynamic lighting + simulated GI bounce
+          this.hemiLight = new THREE.HemisphereLight(0x00ffcc, 0xff2d78, 1.15);
+          this.scene.add(this.hemiLight);
+          this.dirLight = new THREE.DirectionalLight(0xffffff, 1.45);
+          this.dirLight.position.set(6, 14, 10);
+          this.scene.add(this.dirLight);
+
+          this.headlight = new THREE.PointLight(0x00ffcc, 2.6, 22);
+          this.headlight.position.set(0, 1.3, -1.8);
+          this.scene.add(this.headlight);
+
+          this.buildWorld();
+          this.playerRig = createSculptedMotorcycle(0xff2d78, 0x00ffcc, this.carbonTex, true);
+          this.scene.add(this.playerRig.root);
+          this.buildWeatherSystem();
+
+          this.useThree = true;
+        } catch (err) {
+          this.useThree = false;
+          canvas.style.display = `none`;
+          if (fbCanvas) fbCanvas.style.display = `block`;
+        }
+
+        this.handleResize();
+        window.addEventListener(`resize`, () => this.handleResize());
+        if (typeof ResizeObserver === `function`) {
+          const ro = new ResizeObserver(() => this.handleResize());
+          ro.observe(viewport);
+        }
+
+        this.bindInputs();
+        this.applyCircuitTheme(this.getCurrentCircuit());
+        this.applyTribeAndUpgrades();
+        this.loop(performance.now());
+      },
+
+      buildWorld() {
+        const sunGeo = new THREE.CircleGeometry(19, 36);
+        const sunMat = new THREE.MeshBasicMaterial({ color: 0xff2d78, fog: false });
+        const sun = new THREE.Mesh(sunGeo, sunMat);
+        sun.position.set(0, 13, -135);
+        this.scene.add(sun);
+        this.horizonSun = sun;
+
+        this.roadMat = new THREE.MeshStandardMaterial({
+          color: 0xffffff,
+          roughness: 0.25,
+          metalness: 0.35
+        });
+        this.curbMatL = new THREE.MeshBasicMaterial({ color: 0xff2d78 });
+        this.curbMatR = new THREE.MeshBasicMaterial({ color: 0x00ffcc });
+        this.dashMat = new THREE.MeshBasicMaterial({ color: 0x00ffcc });
+
+        const segLen = 10;
+        const numSegs = 17;
+        for (let i = 0; i < numSegs; i++) {
+          const seg = new THREE.Group();
+          const deck = new THREE.Mesh(new THREE.BoxGeometry(10.8, 0.24, segLen), this.roadMat);
+          deck.position.y = -0.12;
+          seg.add(deck);
+
+          // Beveled double-rail guardrails
+          [-5.45, 5.45].forEach((gx, sideIdx) => {
+            const mat = sideIdx === 0 ? this.curbMatL : this.curbMatR;
+            const railLow = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.22, segLen), mat);
+            railLow.position.set(gx, 0.12, 0);
+            const railHigh = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, segLen, 8), mat);
+            railHigh.rotation.x = Math.PI / 2;
+            railHigh.position.set(gx, 0.55, 0);
+            seg.add(railLow, railHigh);
+          });
+
+          // Lane markers
+          for (let lx = -1.75; lx <= 1.75; lx += 3.5) {
+            const dash = new THREE.Mesh(new THREE.PlaneGeometry(0.18, 4.4), this.dashMat);
+            dash.rotation.x = -Math.PI / 2;
+            dash.position.set(lx, 0.02, 0);
+            seg.add(dash);
+          }
+
+          // Sculpted oblique cyber pylons + side silhouettes
+          if (i % 2 === 0) {
+            [-7.2, 7.2].forEach((px, sIdx) => {
+              const post = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.28, 4.4, 8), sIdx === 0 ? this.curbMatR : this.curbMatL);
+              post.position.set(px, 2.2, 0);
+              post.rotation.z = sIdx === 0 ? -0.18 : 0.18;
+              seg.add(post);
+
+              const silhouette = new THREE.Mesh(
+                new THREE.ConeGeometry(2.4, 7.5, 5),
+                new THREE.MeshStandardMaterial({ color: 0x161628, roughness: 0.7, metalness: 0.3 })
+              );
+              silhouette.position.set(sIdx === 0 ? -12.5 : 12.5, 3.6, 0);
+              seg.add(silhouette);
+            });
+          }
+
+          seg.position.z = -i * segLen + 10;
+          this.scene.add(seg);
+          this.roadSegments.push(seg);
+        }
+      },
+
+      buildWeatherSystem() {
+        const count = 260;
+        const pos = new Float32Array(count * 3);
+        for (let i = 0; i < count; i++) {
+          pos[i * 3] = (Math.random() - 0.5) * 24;
+          pos[i * 3 + 1] = Math.random() * 11;
+          pos[i * 3 + 2] = -Math.random() * 65;
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute(`position`, new THREE.BufferAttribute(pos, 3));
+        const mat = new THREE.PointsMaterial({
+          color: 0x00ffcc,
+          size: 0.16,
+          transparent: true,
+          opacity: 0.72
+        });
+        this.weatherMesh = new THREE.Points(geo, mat);
+        this.scene.add(this.weatherMesh);
+      },
+
+      updateWeather(dt, circuit) {
+        if (!this.weatherMesh) return;
+        const posAttr = this.weatherMesh.geometry.getAttribute(`position`);
+        const arr = posAttr.array;
+        const fallSpeed = circuit.weatherType === `snow` || circuit.weatherType === `stars` ? 3.5 : 14;
+        const forwardSpeed = this.speed * 0.9 + 12;
+
+        for (let i = 0; i < arr.length; i += 3) {
+          arr[i + 1] -= fallSpeed * dt;
+          arr[i + 2] += forwardSpeed * dt;
+          if (arr[i + 1] < 0) arr[i + 1] = 10 + Math.random() * 2;
+          if (arr[i + 2] > 6) {
+            arr[i + 2] = -60 - Math.random() * 10;
+            arr[i] = (Math.random() - 0.5) * 24;
+          }
+        }
+        posAttr.needsUpdate = true;
+      },
+
+      applyCircuitTheme(circuit) {
+        if (!circuit) return;
+        if (this.useThree && this.scene && this.renderer) {
+          this.scene.background.setHex(circuit.sky);
+          this.scene.fog.color.setHex(circuit.sky);
+          if (this.horizonSun) this.horizonSun.material.color.setHex(circuit.horizon);
+          if (this.dashMat) this.dashMat.color.setHex(circuit.lane);
+          if (this.curbMatL) this.curbMatL.color.setHex(circuit.accent);
+          if (this.curbMatR) this.curbMatR.color.setHex(circuit.lane);
+          if (this.hemiLight) {
+            this.hemiLight.color.setHex(circuit.lane);
+            this.hemiLight.groundColor.setHex(circuit.accent);
+          }
+
+          // Apply procedural PBR maps & simulated Global Illumination environment map
+          const pbr = createProceduralPBRSet(circuit);
+          if (this.roadMat) {
+            this.roadMat.map = pbr.map;
+            this.roadMat.roughnessMap = pbr.roughnessMap;
+            this.roadMat.bumpMap = pbr.bumpMap;
+            this.roadMat.bumpScale = 0.04;
+            this.roadMat.roughness = circuit.roughness;
+            this.roadMat.metalness = circuit.metalness;
+            this.roadMat.needsUpdate = true;
+          }
+
+          if (this.weatherMesh) {
+            this.weatherMesh.material.color.setHex(circuit.weatherType === `dust` ? 0xffe04a : circuit.lane);
+          }
+
+          try {
+            this.scene.environment = buildSimulatedGIEnvMap(this.renderer, circuit);
+          } catch (e) {}
+        }
+      },
+
+      applyTribeAndUpgrades() {
+        const tribe = TRIBES.find((t) => t.id === appState.selectedTribe) || TRIBES[0];
+        if (this.playerRig) {
+          this.playerRig.bodyMat.color.setHex(tribe.bikeColor);
+          this.playerRig.trimMat.color.setHex(tribe.trimColor);
+          if (this.playerRig.winglets) {
+            this.playerRig.winglets.visible = appState.ownedUpgrades.includes(`pneu`) || appState.ownedUpgrades.includes(`aero`);
+          }
+          if (this.playerRig.dualExhaust) {
+            this.playerRig.dualExhaust.visible = appState.ownedUpgrades.includes(`inject`);
+          }
+        }
+        const tag = document.getElementById(`start-tribe-tag`);
+        if (tag) tag.textContent = `Tribu : ${tribe.name}`;
+      },
+
+      handleResize() {
+        const viewport = document.getElementById(`game-viewport`);
+        const canvas = document.getElementById(`game-canvas`);
+        const fbCanvas = document.getElementById(`fallback-canvas`);
+        if (!viewport) return;
+        const w = Math.max(viewport.clientWidth, 1);
+        const h = Math.max(viewport.clientHeight, 1);
+
+        if (this.useThree && this.renderer && this.camera) {
+          this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          this.renderer.setSize(w, h, false);
+          this.camera.aspect = w / h;
+          this.camera.updateProjectionMatrix();
+        }
+        if (fbCanvas) {
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          fbCanvas.width = Math.floor(w * dpr);
+          fbCanvas.height = Math.floor(h * dpr);
+        }
+        if (canvas && !this.useThree) {
+          canvas.width = w;
+          canvas.height = h;
+        }
+      },
+
+      getPlayerStats() {
+        const tribe = TRIBES.find((t) => t.id === appState.selectedTribe) || TRIBES[0];
+        const circuit = this.getCurrentCircuit();
+        let speedMult = tribe.speedBonus * circuit.speedMult;
+        let nitroMult = tribe.nitroBonus;
+        let handlingMult = tribe.handlingBonus * circuit.grip;
+        let startShield = 0;
+
+        for (let i = 0; i < appState.ownedUpgrades.length; i++) {
+          const item = MARKET_ITEMS.find((m) => m.id === appState.ownedUpgrades[i]);
+          if (item) {
+            speedMult += item.speed / 100;
+            nitroMult += item.turbo / 100;
+          }
+        }
+        const votes = appState.communistVotes;
+        if (votes.cryo >= votes.grip && votes.cryo >= votes.chassis) nitroMult += 0.1;
+        if (votes.grip > votes.cryo && votes.grip >= votes.chassis) handlingMult += 0.08;
+        if (votes.chassis > votes.cryo && votes.chassis > votes.grip) startShield = 1;
+
+        return { speedMult, nitroMult, handlingMult, startShield };
+      },
+
+      resetRun() {
+        if (this.useThree && this.scene) {
+          for (let i = 0; i < this.entities.length; i++) this.scene.remove(this.entities[i].mesh);
+          for (let i = 0; i < this.particles.length; i++) this.scene.remove(this.particles[i].mesh);
+        }
+        this.entities = [];
+        this.particles = [];
+
+        const stats = this.getPlayerStats();
+        this.laneX = 0;
+        this.velX = 0;
+        this.bikeRoll = 0;
+        this.bikePitch = 0;
+        this.speed = 38 * stats.speedMult;
+        this.distance = 0;
+        this.nextCheckpointDist = 650;
+        this.checkpointGateSpawned = false;
+        this.nextStageDist = 850;
+        this.roadtripIdx = CIRCUITS.findIndex((c) => c.id === appState.selectedCircuitId);
+        if (this.roadtripIdx < 0) this.roadtripIdx = 0;
+        this.score = 0;
+        this.rideEarned = 0;
+        this.combo = 1;
+        this.maxCombo = 1;
+        this.comboTimer = 0;
+        this.timer = appState.selectedMode === `arcade90` ? 36 : 45;
+        this.fuel = 100;
+        this.nitro = 75;
+        this.isTurbo = false;
+        this.shieldHits = stats.startShield;
+        this.overtakes = 0;
+        this.rank = 24;
+        this.spawnTimer = 0.4;
+        this.hitStop = 0;
+        this.shake = 0;
+        this.guideTimer = 3.2;
+        this.activeQuest = null;
+
+        this.applyCircuitTheme(this.getCurrentCircuit());
+        this.applyTribeAndUpgrades();
+        this.updateHUD();
+      },
+
+      spawnEntity() {
+        const lanes = [-3.4, -1.7, 0, 1.7, 3.4];
+        const x = lanes[Math.floor(Math.random() * lanes.length)];
+        const z = -125;
+
+        const r = Math.random();
+        let kind = `ride`;
+        if (r < 0.28) kind = `ride`;
+        else if (r < 0.42) kind = `turbo`;
+        else if (r < 0.52) kind = `fuel`;
+        else if (r < 0.58) kind = `shield`;
+        else if (r < 0.82) kind = `rival`;
+        else kind = `hazard`;
+
+        let mesh;
+        let npcRig = null;
+        let npcRole = `duel`;
+
+        if (this.useThree) {
+          const group = new THREE.Group();
+          if (kind === `ride` || kind === `turbo` || kind === `fuel` || kind === `shield`) {
+            const colorMap = { ride: 0xffe04a, turbo: 0x00ffcc, fuel: 0x38ef7d, shield: 0xb388ff };
+            const crystal = new THREE.Mesh(
+              new THREE.OctahedronGeometry(0.55, 1),
+              new THREE.MeshPhysicalMaterial({ color: colorMap[kind], roughness: 0.15, metalness: 0.6, clearcoat: 1.0 })
+            );
+            crystal.position.y = 0.78;
+            group.add(crystal);
+
+            const ring = new THREE.Mesh(
+              new THREE.RingGeometry(0.66, 0.84, 22),
+              new THREE.MeshBasicMaterial({ color: colorMap[kind], side: THREE.DoubleSide })
+            );
+            ring.rotation.x = -Math.PI / 2;
+            ring.position.y = 0.05;
+            group.add(ring);
+          } else if (kind === `rival`) {
+            const roleRoll = Math.random();
+            npcRole = roleRoll < 0.4 ? `duel` : (roleRoll < 0.72 ? `broker` : `tanker`);
+            const colMap = { duel: 0xff2d78, broker: 0xffe04a, tanker: 0x38ef7d };
+            npcRig = createSculptedMotorcycle(colMap[npcRole], 0x00ffcc, this.carbonTex, false);
+            group.add(npcRig.root);
+          } else {
+            const pylonMat = new THREE.MeshStandardMaterial({ color: 0xff4444, emissive: 0x440000, roughness: 0.3, metalness: 0.5 });
+            const postL = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.22, 1.1, 8), pylonMat);
+            postL.position.set(-0.8, 0.55, 0);
+            const postR = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.22, 1.1, 8), pylonMat);
+            postR.position.set(0.8, 0.55, 0);
+            const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 1.7, 8), new THREE.MeshBasicMaterial({ color: 0xffe04a }));
+            beam.rotation.z = Math.PI / 2;
+            beam.position.y = 0.86;
+            group.add(postL, postR, beam);
+          }
+
+          const spriteMat = new THREE.SpriteMaterial({
+            map: this.iconTextures[kind],
+            transparent: true,
+            depthTest: false
+          });
+          const sprite = new THREE.Sprite(spriteMat);
+          sprite.scale.set(1.25, 1.25, 1);
+          sprite.position.y = kind === `rival` ? 2.45 : 2.15;
+          group.add(sprite);
+
+          group.position.set(x, 0, z);
+          this.scene.add(group);
+          mesh = group;
+        } else {
+          mesh = { position: { x, y: 0, z } };
+        }
+
+        const ent = {
+          kind,
+          npcRole,
+          npcRig,
+          x,
+          targetX: x,
+          laneChangeTimer: kind === `rival` ? 1.5 + Math.random() * 2.2 : 99,
+          blinkingDir: 0,
+          z,
+          speedOffset: kind === `rival` ? 21 + Math.random() * 14 : 0,
+          nearMissed: false,
+          questTriggered: false,
+          mesh
+        };
+        this.entities.push(ent);
+      },
+
+      spawnCheckpointGate() {
+        if (!this.useThree || !this.scene) return;
+        const group = new THREE.Group();
+        const postMat = new THREE.MeshStandardMaterial({ color: 0x00ffcc, emissive: 0x00332a, roughness: 0.25, metalness: 0.7 });
+        const beamMat = new THREE.MeshBasicMaterial({ color: 0xffe04a });
+
+        const archCurve = new THREE.TorusGeometry(5.2, 0.28, 10, 28, Math.PI);
+        const arch = new THREE.Mesh(archCurve, postMat);
+        arch.position.set(0, 0.4, 0);
+        group.add(arch);
+
+        const banner = new THREE.Mesh(new THREE.PlaneGeometry(8.8, 0.65), beamMat);
+        banner.position.set(0, 4.4, 0);
+        group.add(banner);
+
+        const spriteMat = new THREE.SpriteMaterial({
+          map: this.iconTextures.checkpoint,
+          transparent: true,
+          depthTest: false
+        });
+        const sprite = new THREE.Sprite(spriteMat);
+        sprite.scale.set(1.6, 1.6, 1);
+        sprite.position.set(0, 3.3, 0);
+        group.add(sprite);
+
+        group.position.set(0, 0, -125);
+        this.scene.add(group);
+        this.entities.push({
+          kind: `checkpoint_gate`,
+          x: 0,
+          z: -125,
+          speedOffset: 0,
+          nearMissed: false,
+          mesh: group
+        });
+      },
+
+      spawnBurst(x, y, z, hexColor, count) {
+        if (!this.useThree || !this.scene) return;
+        const mat = new THREE.MeshBasicMaterial({ color: hexColor });
+        const geo = new THREE.OctahedronGeometry(0.14, 0);
+        for (let i = 0; i < count; i++) {
+          const m = new THREE.Mesh(geo, mat);
+          m.position.set(x, y, z);
+          this.scene.add(m);
+          this.particles.push({
+            mesh: m,
+            vx: (Math.random() - 0.5) * 9,
+            vy: Math.random() * 6 + 1.5,
+            vz: (Math.random() - 0.5) * 6,
+            life: 0.45 + Math.random() * 0.25
+          });
+        }
+      },
+
+      showBanner(text, isWarn) {
+        const el = document.getElementById(`event-banner`);
+        if (!el) return;
+        el.textContent = text;
+        el.classList.toggle(`is-warn`, !!isWarn);
+        el.classList.add(`is-visible`);
+        this.bannerTimer = 1.35;
+      },
+
+      addCombo(points, label) {
+        this.combo = Math.min(8, this.combo + 1);
+        if (this.combo > this.maxCombo) this.maxCombo = this.combo;
+        this.comboTimer = 3.6;
+        const gained = Math.round(points * this.combo);
+        this.score += gained;
+        if (label) this.showBanner(`${label} +${gained} (x${this.combo})`, false);
+      },
+
+      tryTapNPC(clientX, clientY) {
+        if (!this.useThree || !this.camera || !this.raycaster) return false;
+        const viewport = document.getElementById(`game-viewport`);
+        if (!viewport) return false;
+        const rect = viewport.getBoundingClientRect();
+        const ndc = new THREE.Vector2(
+          ((clientX - rect.left) / Math.max(rect.width, 1)) * 2 - 1,
+          -((clientY - rect.top) / Math.max(rect.height, 1)) * 2 + 1
+        );
+        this.raycaster.setFromCamera(ndc, this.camera);
+
+        // Generous mobile proximity check against rival entities in 3D view
+        let hitEnt = null;
+        let bestDist = 3.4;
+        for (let i = 0; i < this.entities.length; i++) {
+          const ent = this.entities[i];
+          if (ent.kind !== `rival` || ent.questTriggered || ent.z > 2 || ent.z < -90) continue;
+          const pt = new THREE.Vector3(ent.x, 1.2, ent.z);
+          const d = this.raycaster.ray.distanceToPoint(pt);
+          if (d < bestDist) {
+            bestDist = d;
+            hitEnt = ent;
+          }
+        }
+
+        if (hitEnt) {
+          hitEnt.questTriggered = true;
+          const questNames = {
+            duel: `Duel Aspiration`,
+            broker: `Pari $RIDE Sans Choc`,
+            tanker: `Transfert Bouclier`
+          };
+          this.activeQuest = {
+            type: hitEnt.npcRole || `duel`,
+            label: questNames[hitEnt.npcRole] || `Duel Aspiration`,
+            timeLeft: 5.0
+          };
+          SoundFX.playQuestStart();
+          vibratePulse([15, 20, 15]);
+          this.showBanner(`QUÊTE 5s : ${this.activeQuest.label}`, false);
+          this.spawnBurst(hitEnt.x, 1.5, hitEnt.z, 0xffe04a, 10);
+          return true;
+        }
+        return false;
+      },
+
+      bindInputs() {
+        window.addEventListener(`keydown`, (e) => {
+          if (e.key === `ArrowLeft` || e.key === `a` || e.key === `A`) this.steerLeft = true;
+          if (e.key === `ArrowRight` || e.key === `d` || e.key === `D`) this.steerRight = true;
+          if (e.key === `ArrowUp` || e.key === `w` || e.key === `W` || e.key === ` `) this.turboDown = true;
+          if (e.key === `ArrowDown` || e.key === `s` || e.key === `S`) this.brakeDown = true;
+          if (e.key === `Escape` && (this.status === `running` || this.status === `paused`)) togglePause();
+        });
+        window.addEventListener(`keyup`, (e) => {
+          if (e.key === `ArrowLeft` || e.key === `a` || e.key === `A`) this.steerLeft = false;
+          if (e.key === `ArrowRight` || e.key === `d` || e.key === `D`) this.steerRight = false;
+          if (e.key === `ArrowUp` || e.key === `w` || e.key === `W` || e.key === ` `) this.turboDown = false;
+          if (e.key === `ArrowDown` || e.key === `s` || e.key === `S`) this.brakeDown = false;
+        });
+
+        const bindHoldBtn = (id, prop) => {
+          const btn = document.getElementById(id);
+          if (!btn) return;
+          btn.addEventListener(`pointerdown`, (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            SoundFX.unlock();
+            this[prop] = true;
+            btn.classList.add(`is-pressed`);
+            btn.setPointerCapture(e.pointerId);
+          });
+          const release = (e) => {
+            e.preventDefault();
+            this[prop] = false;
+            btn.classList.remove(`is-pressed`);
+          };
+          btn.addEventListener(`pointerup`, release);
+          btn.addEventListener(`pointercancel`, release);
+        };
+        bindHoldBtn(`ctrl-left`, `steerLeft`);
+        bindHoldBtn(`ctrl-right`, `steerRight`);
+        bindHoldBtn(`ctrl-brake`, `brakeDown`);
+        bindHoldBtn(`ctrl-turbo`, `turboDown`);
+
+        const viewport = document.getElementById(`game-viewport`);
+        if (!viewport) return;
+
+        viewport.addEventListener(`pointerdown`, (e) => {
+          if (this.status !== `running`) return;
+          if (e.target && e.target.closest && e.target.closest(`button`)) return;
+          SoundFX.unlock();
+          const rect = viewport.getBoundingClientRect();
+          const normX = ((e.clientX - rect.left) / Math.max(rect.width, 1)) * 2 - 1;
+          this.activePointers.set(e.pointerId, {
+            startX: e.clientX,
+            startY: e.clientY,
+            downTime: performance.now(),
+            normX
+          });
+
+          if (appState.controlScheme !== `two-thumb`) {
+            this.dragSteerTarget = Math.max(-4.1, Math.min(4.1, normX * 4.4));
+          } else {
+            if (normX < 0) this.steerLeft = true;
+            else this.steerRight = true;
+          }
+        });
+
+        viewport.addEventListener(`pointermove`, (e) => {
+          if (!this.activePointers.has(e.pointerId)) return;
+          const prev = this.activePointers.get(e.pointerId);
+          const rect = viewport.getBoundingClientRect();
+          const normX = ((e.clientX - rect.left) / Math.max(rect.width, 1)) * 2 - 1;
+          prev.normX = normX;
+          if (appState.controlScheme !== `two-thumb`) {
+            this.dragSteerTarget = Math.max(-4.1, Math.min(4.1, normX * 4.4));
+          }
+        });
+
+        const endPtr = (e) => {
+          if (!this.activePointers.has(e.pointerId)) return;
+          const ptr = this.activePointers.get(e.pointerId);
+          const dtTap = performance.now() - ptr.downTime;
+          const moved = Math.hypot(e.clientX - ptr.startX, e.clientY - ptr.startY);
+          this.activePointers.delete(e.pointerId);
+
+          if (dtTap < 210 && moved < 16 && this.status === `running`) {
+            this.tryTapNPC(e.clientX, e.clientY);
+          }
+
+          if (this.activePointers.size === 0) {
+            this.dragSteerTarget = null;
+            if (appState.controlScheme === `two-thumb`) {
+              this.steerLeft = false;
+              this.steerRight = false;
+            }
+          }
+        };
+        viewport.addEventListener(`pointerup`, endPtr);
+        viewport.addEventListener(`pointercancel`, endPtr);
+      },
+
+      checkDistanceUnlocks() {
+        let newlyUnlocked = false;
+        for (let i = 0; i < CIRCUITS.length; i++) {
+          const c = CIRCUITS[i];
+          if (!appState.unlockedCircuits.includes(c.id) && c.unlockDist > 0 && this.distance >= c.unlockDist) {
+            appState.unlockedCircuits.push(c.id);
+            newlyUnlocked = true;
+            this.showBanner(`CIRCUIT DÉBLOQUÉ : ${c.name} !`, false);
+            SoundFX.playCheckpoint();
+          }
+        }
+        if (newlyUnlocked) {
+          renderCircuitsUI();
+          persistState();
+        }
+      },
+
+      update(dt) {
+        if (this.bannerTimer > 0) {
+          this.bannerTimer -= dt;
+          if (this.bannerTimer <= 0) {
+            const b = document.getElementById(`event-banner`);
+            if (b) b.classList.remove(`is-visible`);
+          }
+        }
+
+        if (this.status !== `running`) {
+          SoundFX.updateEngine(0, false, false);
+          if (this.useThree && this.playerRig) {
+            this.playerRig.root.position.y = Math.sin(performance.now() * 0.003) * 0.03;
+          }
+          return;
+        }
+
+        if (this.guideTimer > 0) {
+          this.guideTimer -= dt;
+          const g = document.getElementById(`touch-guides`);
+          if (g) g.classList.toggle(`is-visible`, this.guideTimer > 0);
+        }
+
+        if (this.hitStop > 0) {
+          this.hitStop -= dt;
+          return;
+        }
+
+        const stats = this.getPlayerStats();
+        const circuit = this.getCurrentCircuit();
+
+        // Update weather particles
+        this.updateWeather(dt, circuit);
+
+        // Micro-quest 5s countdown
+        if (this.activeQuest) {
+          this.activeQuest.timeLeft -= dt;
+          if (this.activeQuest.timeLeft <= 0) {
+            const bonusRide = this.activeQuest.type === `broker` ? 65 : 45;
+            this.rideEarned += bonusRide;
+            appState.rideBalance += bonusRide;
+            if (this.activeQuest.type === `tanker`) {
+              this.shieldHits = Math.min(2, this.shieldHits + 1);
+              this.timer = Math.min(60, this.timer + 8);
+            } else {
+              this.nitro = Math.min(100, this.nitro + 35);
+            }
+            this.addCombo(180, `QUÊTE RÉUSSIE +${bonusRide} $RIDE`);
+            SoundFX.playCheckpoint();
+            vibratePulse([20, 20, 25]);
+            this.activeQuest = null;
+            updateTopbarStats();
+          }
+        }
+
+        if (this.comboTimer > 0) {
+          this.comboTimer -= dt;
+          if (this.comboTimer <= 0) this.combo = 1;
+        }
+
+        if (this.turboDown && this.nitro > 4) {
+          if (!this.isTurbo) {
+            SoundFX.playTurbo();
+            vibratePulse(22);
+          }
+          this.isTurbo = true;
+          this.nitro = Math.max(0, this.nitro - dt * (28 / stats.nitroMult));
+          if (Math.random() < 0.65) {
+            this.spawnBurst(this.laneX, 0.55, 1.5, 0x00ffcc, 1);
+          }
+        } else {
+          this.isTurbo = false;
+          this.nitro = Math.min(100, this.nitro + dt * 5.8);
+        }
+
+        const maxCruise = (48 + Math.min(28, this.distance / 180)) * stats.speedMult;
+        const targetSpeed = this.isTurbo
+          ? maxCruise * 1.42
+          : (this.brakeDown ? maxCruise * 0.58 : maxCruise);
+
+        this.speed += (targetSpeed - this.speed) * Math.min(1, dt * 3.8);
+        this.distance += this.speed * dt;
+        this.score += Math.round(this.speed * dt * 0.55 * this.combo);
+        this.checkDistanceUnlocks();
+
+        if (appState.selectedMode === `competitive` || appState.selectedMode === `arcade90`) {
+          this.timer -= dt;
+          if (!this.checkpointGateSpawned && this.distance >= this.nextCheckpointDist - 125) {
+            this.checkpointGateSpawned = true;
+            this.spawnCheckpointGate();
+          }
+          if (this.distance >= this.nextCheckpointDist) {
+            this.nextCheckpointDist += 650;
+            this.checkpointGateSpawned = false;
+            this.timer = Math.min(60, this.timer + 12);
+            SoundFX.playCheckpoint();
+            vibratePulse([18, 25, 18]);
+            this.addCombo(150, `CHECKPOINT +12s`);
+          }
+          if (this.timer <= 0) {
+            this.timer = 0;
+            this.endRace(`Temps écoulé !`);
+            return;
+          }
+        } else if (appState.selectedMode === `roadtrip`) {
+          this.fuel -= dt * (this.isTurbo ? 4.3 : 2.5);
+          if (this.distance >= this.nextStageDist) {
+            this.nextStageDist += 850;
+            const unlockedList = CIRCUITS.filter((c) => appState.unlockedCircuits.includes(c.id));
+            if (unlockedList.length > 0) {
+              this.roadtripIdx = (this.roadtripIdx + 1) % unlockedList.length;
+              appState.selectedCircuitId = unlockedList[this.roadtripIdx].id;
+              const nextC = this.getCurrentCircuit();
+              this.applyCircuitTheme(nextC);
+              SoundFX.playCheckpoint();
+              this.addCombo(250, `ÉTAPE : ${nextC.name}`);
+            }
+          }
+          if (this.fuel <= 0) {
+            this.fuel = 0;
+            this.endRace(`Panne sèche sur le Roadtrip !`);
+            return;
+          }
+        }
+
+        // Steering & Mass transfer (Roll & Pitch)
+        let targetVelX = 0;
+        if (this.steerLeft) targetVelX -= 8.8 * stats.handlingMult;
+        if (this.steerRight) targetVelX += 8.8 * stats.handlingMult;
+
+        if (this.dragSteerTarget !== null && !this.steerLeft && !this.steerRight) {
+          const diff = this.dragSteerTarget - this.laneX;
+          targetVelX = Math.max(-10.5, Math.min(10.5, diff * 6.5 * stats.handlingMult));
+        }
+
+        this.velX += (targetVelX - this.velX) * Math.min(1, dt * 11);
+        this.laneX = Math.max(-4.15, Math.min(4.15, this.laneX + this.velX * dt));
+
+        const targetRoll = -this.velX * 0.054;
+        const targetPitch = this.isTurbo ? 0.08 : (this.brakeDown ? -0.09 : 0);
+        this.bikeRoll += (targetRoll - this.bikeRoll) * Math.min(1, dt * 10);
+        this.bikePitch += (targetPitch - this.bikePitch) * Math.min(1, dt * 8);
+
+        if (this.useThree && this.playerRig) {
+          this.playerRig.root.position.x = this.laneX;
+          this.playerRig.root.rotation.z = this.bikeRoll;
+          this.playerRig.root.rotation.x = this.bikePitch;
+          this.playerRig.riderGroup.rotation.z = this.bikeRoll * 0.45;
+          this.playerRig.wheelFront.rotation.x -= this.speed * dt * 0.9;
+          this.playerRig.wheelRear.rotation.x -= this.speed * dt * 0.9;
+
+          if (this.playerRig.exhaustCone) {
+            const sc = this.isTurbo ? 1.9 : 0.72;
+            this.playerRig.exhaustCone.scale.set(sc, sc + Math.random() * 0.25, sc);
+            this.playerRig.exhaustCone.material.color.setHex(this.isTurbo ? 0xff2d78 : 0x00ffcc);
+          }
+          if (this.playerRig.shieldAura) {
+            this.playerRig.shieldAura.visible = this.shieldHits > 0;
+            this.playerRig.shieldAura.rotation.y += dt * 1.5;
+          }
+          if (this.headlight) {
+            this.headlight.position.x = this.laneX;
+            this.headlight.intensity = this.isTurbo ? 4.0 : 2.6;
+          }
+
+          const targetFov = this.isTurbo ? 74 : 61 + (this.speed / 90) * 6;
+          this.camera.fov += (targetFov - this.camera.fov) * Math.min(1, dt * 5);
+          this.camera.updateProjectionMatrix();
+        }
+
+        if (this.useThree) {
+          for (let i = 0; i < this.roadSegments.length; i++) {
+            const seg = this.roadSegments[i];
+            seg.position.z += this.speed * dt;
+            if (seg.position.z > 16) seg.position.z -= 170;
+          }
+        }
+
+        this.spawnTimer -= dt;
+        if (this.spawnTimer <= 0) {
+          this.spawnEntity();
+          const minGap = Math.max(0.24, 0.72 - this.distance / 12000);
+          this.spawnTimer = minGap + Math.random() * 0.34;
+        }
+
+        for (let i = this.entities.length - 1; i >= 0; i--) {
+          const ent = this.entities[i];
+          const relSpeed = this.speed - ent.speedOffset;
+          ent.z += relSpeed * dt;
+
+          // NPC AI lane change anticipation (0.6s blinker warning)
+          if (ent.kind === `rival` && ent.z < -12 && ent.z > -95) {
+            ent.laneChangeTimer -= dt;
+            if (ent.laneChangeTimer <= 0.6 && ent.laneChangeTimer > 0 && ent.blinkingDir === 0) {
+              const dir = ent.x > 1.7 ? -1 : (ent.x < -1.7 ? 1 : (Math.random() < 0.5 ? -1 : 1));
+              ent.blinkingDir = dir;
+              ent.targetX = Math.max(-3.4, Math.min(3.4, ent.x + dir * 1.7));
+            }
+            if (ent.blinkingDir !== 0 && ent.npcRig) {
+              const flash = Math.floor(performance.now() / 110) % 2 === 0;
+              if (ent.npcRig.blinkerL) ent.npcRig.blinkerL.visible = ent.blinkingDir < 0 && flash;
+              if (ent.npcRig.blinkerR) ent.npcRig.blinkerR.visible = ent.blinkingDir > 0 && flash;
+            }
+            if (ent.laneChangeTimer <= 0) {
+              ent.x += (ent.targetX - ent.x) * Math.min(1, dt * 4.5);
+              if (Math.abs(ent.targetX - ent.x) < 0.05) {
+                ent.x = ent.targetX;
+                ent.blinkingDir = 0;
+                ent.laneChangeTimer = 3.0;
+                if (ent.npcRig) {
+                  if (ent.npcRig.blinkerL) ent.npcRig.blinkerL.visible = false;
+                  if (ent.npcRig.blinkerR) ent.npcRig.blinkerR.visible = false;
+                }
+              }
+            }
+          }
+
+          if (this.useThree && ent.mesh) {
+            ent.mesh.position.z = ent.z;
+            ent.mesh.position.x = ent.x;
+            if (ent.kind !== `rival` && ent.kind !== `hazard` && ent.kind !== `checkpoint_gate`) {
+              ent.mesh.children[0].rotation.y += dt * 3;
+            } else if (ent.kind === `rival` && ent.npcRig) {
+              ent.npcRig.wheelFront.rotation.x -= (this.speed - ent.speedOffset) * dt * 0.6;
+              ent.npcRig.wheelRear.rotation.x -= (this.speed - ent.speedOffset) * dt * 0.6;
+              ent.npcRig.root.rotation.z = (ent.x - ent.targetX) * 0.14;
+            }
+          }
+
+          if (ent.kind === `checkpoint_gate`) {
+            if (ent.z > 14) {
+              if (this.useThree && ent.mesh) this.scene.remove(ent.mesh);
+              this.entities.splice(i, 1);
+            }
+            continue;
+          }
+
+          const dx = Math.abs(ent.x - this.laneX);
+          const dz = Math.abs(ent.z);
+
+          // Near-miss / Slipstream
+          if (ent.kind === `rival` && !ent.nearMissed && ent.z > -1.8 && ent.z < 1.8 && dx > 0.85 && dx < 1.95) {
+            ent.nearMissed = true;
+            this.overtakes++;
+            this.rank = Math.max(1, 24 - Math.floor(this.overtakes / 2));
+            this.nitro = Math.min(100, this.nitro + 14);
+            SoundFX.playSlipstream();
+            vibratePulse(14);
+            this.addCombo(85, `ASPIRATION!`);
+          }
+
+          const hitWidth = ent.kind === `hazard` ? 1.25 : 0.92;
+          if (dz < 1.25 && dx < hitWidth) {
+            let removeNow = true;
+            if (ent.kind === `ride`) {
+              const bonusRide = appState.smartContractSigned && this.combo >= 3 ? 14 : 10;
+              this.rideEarned += bonusRide;
+              appState.rideBalance += bonusRide;
+              this.addCombo(60, `+${bonusRide} $RIDE`);
+              SoundFX.playCoin();
+              vibratePulse(12);
+              this.spawnBurst(ent.x, 0.9, 0, 0xffe04a, 8);
+              updateTopbarStats();
+            } else if (ent.kind === `turbo`) {
+              this.nitro = Math.min(100, this.nitro + 40);
+              this.addCombo(50, `NITRO +40%`);
+              SoundFX.playTurbo();
+              vibratePulse(18);
+              this.spawnBurst(ent.x, 0.9, 0, 0x00ffcc, 8);
+            } else if (ent.kind === `fuel`) {
+              this.fuel = Math.min(100, this.fuel + 35);
+              this.timer = Math.min(60, this.timer + 4);
+              this.addCombo(50, `CARBURANT +35%`);
+              SoundFX.playCoin();
+              vibratePulse(12);
+              this.spawnBurst(ent.x, 0.9, 0, 0x38ef7d, 8);
+            } else if (ent.kind === `shield`) {
+              this.shieldHits = Math.min(2, this.shieldHits + 1);
+              this.showBanner(`BOUCLIER ACTIF`, false);
+              SoundFX.playCheckpoint();
+              vibratePulse(18);
+              this.spawnBurst(ent.x, 0.9, 0, 0xb388ff, 8);
+            } else if (ent.kind === `rival` || ent.kind === `hazard`) {
+              if (ent.kind === `rival` && this.brakeDown) {
+                this.overtakes += 2;
+                this.rank = Math.max(1, 24 - Math.floor(this.overtakes / 2));
+                this.rideEarned += 15;
+                appState.rideBalance += 15;
+                this.addCombo(140, `COUP ROAD RASH!`);
+                this.shake = 0.25;
+                this.hitStop = 0.05;
+                SoundFX.playHit();
+                vibratePulse(28);
+                this.spawnBurst(ent.x, 1.0, 0, 0xff2d78, 12);
+                updateTopbarStats();
+              } else if (this.shieldHits > 0) {
+                this.shieldHits--;
+                this.shake = 0.22;
+                this.hitStop = 0.05;
+                this.showBanner(`BOUCLIER ABSORBÉ`, false);
+                SoundFX.playHit();
+                vibratePulse(25);
+                this.spawnBurst(ent.x, 1.0, 0, 0xb388ff, 12);
+              } else {
+                this.combo = 1;
+                this.speed *= 0.45;
+                this.shake = 0.42;
+                this.hitStop = 0.085;
+                this.timer = Math.max(0, this.timer - 5);
+                this.fuel = Math.max(0, this.fuel - 18);
+                if (this.activeQuest && this.activeQuest.type === `broker`) {
+                  this.activeQuest = null;
+                  this.showBanner(`PARI PERDU (CHOC)!`, true);
+                } else {
+                  this.showBanner(`COLLISION! -5s`, true);
+                }
+                SoundFX.playHit();
+                vibratePulse([35, 25, 45]);
+                this.spawnBurst(ent.x, 0.9, 0, 0xff4444, 14);
+                if (appState.selectedMode === `arcade90` && this.timer <= 0) {
+                  removeNow = false;
+                  this.endRace(`Chute fatale en Arcade 90s !`);
+                  return;
+                }
+              }
+            }
+
+            if (removeNow) {
+              if (this.useThree && ent.mesh) this.scene.remove(ent.mesh);
+              this.entities.splice(i, 1);
+              continue;
+            }
+          }
+
+          if (ent.z > 14) {
+            if (this.useThree && ent.mesh) this.scene.remove(ent.mesh);
+            this.entities.splice(i, 1);
+          }
+        }
+
+        for (let i = this.particles.length - 1; i >= 0; i--) {
+          const p = this.particles[i];
+          p.life -= dt;
+          p.mesh.position.x += p.vx * dt;
+          p.mesh.position.y += p.vy * dt;
+          p.mesh.position.z += p.vz * dt;
+          p.vy -= 14 * dt;
+          p.mesh.scale.setScalar(Math.max(0.01, p.life * 2));
+          if (p.life <= 0) {
+            this.scene.remove(p.mesh);
+            this.particles.splice(i, 1);
+          }
+        }
+
+        if (this.useThree && this.camera) {
+          if (this.shake > 0) this.shake = Math.max(0, this.shake - dt * 1.8);
+          const sx = (Math.random() - 0.5) * this.shake;
+          const sy = (Math.random() - 0.5) * this.shake;
+          this.camera.position.x = this.laneX * 0.42 + sx;
+          this.camera.position.y = 3.05 + sy;
+          this.camera.lookAt(this.laneX * 0.55, 1.0, -14);
+        }
+
+        SoundFX.updateEngine(Math.min(1, this.speed / 88), true, this.isTurbo);
+        this.updateHUD();
+      },
+
+      updateHUD() {
+        const sEl = document.getElementById(`hud-score`);
+        const spEl = document.getElementById(`hud-speed`);
+        const tEl = document.getElementById(`hud-timer`);
+        const tLab = document.getElementById(`hud-timer-label`);
+        const rEl = document.getElementById(`hud-rank`);
+        const rLab = document.getElementById(`hud-rank-label`);
+        const nFill = document.getElementById(`hud-nitro-fill`);
+        const cPill = document.getElementById(`hud-combo`);
+        const shBadge = document.getElementById(`hud-shield-badge`);
+        const qPill = document.getElementById(`hud-quest-pill`);
+        const qText = document.getElementById(`hud-quest-text`);
+
+        const circuit = this.getCurrentCircuit();
+        if (sEl) sEl.textContent = this.score.toLocaleString(`fr-FR`);
+        if (spEl) spEl.textContent = `${Math.round(this.speed * 4.4)} km/h`;
+
+        if (appState.selectedMode === `route66`) {
+          if (tLab) tLab.textContent = `Route 66`;
+          if (tEl) {
+            tEl.textContent = `${(this.distance / 1000).toFixed(2)} km`;
+            tEl.classList.remove(`is-danger`);
+          }
+          if (rLab) rLab.textContent = `Circuit`;
+          if (rEl) rEl.textContent = circuit.shortName;
+        } else if (appState.selectedMode === `roadtrip`) {
+          if (tLab) tLab.textContent = `Carburant`;
+          if (tEl) {
+            tEl.textContent = `${Math.round(this.fuel)}%`;
+            tEl.classList.toggle(`is-danger`, this.fuel < 25);
+          }
+          if (rLab) rLab.textContent = `Étape`;
+          if (rEl) rEl.textContent = circuit.shortName;
+        } else {
+          if (tLab) tLab.textContent = `Chrono`;
+          if (tEl) {
+            tEl.textContent = `${this.timer.toFixed(1)}s`;
+            tEl.classList.toggle(`is-danger`, this.timer < 10);
+          }
+          if (rLab) rLab.textContent = appState.selectedMode === `competitive` ? `Rang SBR` : `Circuit`;
+          if (rEl) rEl.textContent = appState.selectedMode === `competitive` ? `#${this.rank}/24` : circuit.shortName;
+        }
+
+        if (nFill) nFill.style.width = `${Math.round(this.nitro)}%`;
+        if (cPill) {
+          cPill.textContent = `COMBO x${this.combo}`;
+          cPill.classList.toggle(`is-hot`, this.combo > 1);
+        }
+        if (shBadge) shBadge.style.display = this.shieldHits > 0 ? `inline` : `none`;
+        if (qPill && qText) {
+          qPill.classList.toggle(`is-active`, !!this.activeQuest);
+          if (this.activeQuest) qText.textContent = `QUÊTE ${this.activeQuest.timeLeft.toFixed(1)}s`;
+        }
+      },
+
+      renderFallback2D() {
+        const fb = document.getElementById(`fallback-canvas`);
+        if (!fb) return;
+        const g = fb.getContext(`2d`);
+        const w = fb.width;
+        const h = fb.height;
+        g.fillStyle = `#0a0a12`;
+        g.fillRect(0, 0, w, h);
+
+        const horizonY = h * 0.36;
+        g.fillStyle = `#ff2d78`;
+        g.beginPath();
+        g.arc(w / 2, horizonY, w * 0.14, Math.PI, 0);
+        g.fill();
+
+        g.fillStyle = `#141422`;
+        g.beginPath();
+        g.moveTo(w * 0.44, horizonY);
+        g.lineTo(w * 0.56, horizonY);
+        g.lineTo(w * 0.96, h);
+        g.lineTo(w * 0.04, h);
+        g.closePath();
+        g.fill();
+
+        for (let i = 0; i < this.entities.length; i++) {
+          const ent = this.entities[i];
+          if (ent.z > 4 || ent.z < -120) continue;
+          const t = (ent.z + 120) / 120;
+          const py = horizonY + Math.pow(t, 1.8) * (h - horizonY);
+          const scale = 0.2 + Math.pow(t, 1.6) * 1.1;
+          const px = w / 2 + ent.x * 36 * scale;
+          const tex = this.iconTextures[ent.kind];
+          if (tex) {
+            const sz = 44 * scale;
+            g.drawImage(tex, px - sz / 2, py - sz, sz, sz);
+          }
+        }
+
+        const bx = w / 2 + this.laneX * 42;
+        const by = h * 0.82;
+        g.save();
+        g.translate(bx, by);
+        g.rotate(-this.bikeRoll);
+        g.fillStyle = `#ff2d78`;
+        g.fillRect(-16, -34, 32, 48);
+        g.fillStyle = `#00ffcc`;
+        g.fillRect(-8, -42, 16, 12);
+        g.restore();
+      },
+
+      loop(now) {
+        if (!this.lastTime) this.lastTime = now;
+        const dt = Math.min((now - this.lastTime) / 1000, 0.05);
+        this.lastTime = now;
+
+        this.update(dt);
+        if (this.useThree && this.renderer && this.scene && this.camera) {
+          this.renderer.render(this.scene, this.camera);
+        } else {
+          this.renderFallback2D();
+        }
+        this.animId = requestAnimationFrame((t) => this.loop(t));
+      },
+
+      endRace(reason) {
+        this.status = `ended`;
+        SoundFX.updateEngine(0, false, false);
+        SoundFX.playGameOver();
+
+        const scoreBonusRide = Math.floor(this.score / 250);
+        const commBonus = appState.economicRegime === `communist` ? 25 : 0;
+        const finalRide = this.rideEarned + scoreBonusRide + commBonus;
+        appState.rideBalance += scoreBonusRide + commBonus;
+
+        const isNewBest = this.score > appState.bestScore;
+        if (isNewBest) appState.bestScore = this.score;
+
+        const kEl = document.getElementById(`end-kicker`);
+        const tEl = document.getElementById(`end-title`);
+        const sEl = document.getElementById(`end-score`);
+        const bEl = document.getElementById(`end-best`);
+        const rEl = document.getElementById(`end-ride`);
+        const cEl = document.getElementById(`end-combo`);
+        const noteEl = document.getElementById(`end-economy-note`);
+        const tileBest = document.getElementById(`tile-best`);
+
+        if (kEl) kEl.textContent = isNewBest ? `NOUVEAU RECORD PERSONNEL !` : `COURSE TERMINÉE`;
+        if (tEl) tEl.textContent = reason || `Arrivée enregistrée`;
+        if (sEl) sEl.textContent = this.score.toLocaleString(`fr-FR`);
+        if (bEl) bEl.textContent = appState.bestScore.toLocaleString(`fr-FR`);
+        if (rEl) rEl.textContent = `+${finalRide} $RIDE`;
+        if (cEl) cEl.textContent = `x${this.maxCombo} • ${Math.round(this.distance)} m`;
+        if (tileBest) tileBest.classList.toggle(`is-record`, isNewBest);
+        if (noteEl) {
+          noteEl.textContent = appState.smartContractSigned
+            ? `Smart Contract actif : vos combos x3+ ont majoré vos gains $RIDE.`
+            : `Débloquez de nouveaux circuits PBR ou des pièces 3D avec vos $RIDE.`;
+        }
+
+        const ovEnd = document.getElementById(`overlay-end`);
+        if (ovEnd) ovEnd.classList.remove(`is-hidden`);
+        updateTopbarStats();
+        renderCircuitsUI();
+        renderEconomyTab();
+        persistState();
+      }
+    };
+
+    // ---------- Hoisted UI / Tab / Circuit / Economy / Tribe Handlers ----------
+    function switchTab(tabId) {
+      const tabs = [`play`, `modes`, `economy`, `tribes`];
+      for (let i = 0; i < tabs.length; i++) {
+        const id = tabs[i];
+        const panel = document.getElementById(`tab-${id}`);
+        if (panel) panel.classList.toggle(`is-active`, id === tabId);
+      }
+      const navBtns = document.querySelectorAll(`.nav-tab`);
+      navBtns.forEach((btn) => {
+        btn.classList.toggle(`is-active`, btn.dataset.tab === tabId);
+      });
+      if (tabId !== `play` && Game.status === `running`) togglePause();
+      if (tabId === `play`) Game.handleResize();
+    }
+
+    function selectGameMode(mode) {
+      appState.selectedMode = mode;
+      const chips = document.querySelectorAll(`#start-mode-pills .mode-chip`);
+      chips.forEach((ch) => {
+        ch.classList.toggle(`is-selected`, ch.dataset.mode === mode);
+      });
+      persistState();
+    }
+
+    function launchModeFromTab(mode) {
+      selectGameMode(mode);
+      switchTab(`play`);
+      startRace();
+    }
+
+    function setModesFeedback(msg, isErr) {
+      const el = document.getElementById(`modes-feedback`);
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.toggle(`is-error`, !!isErr);
+    }
+
+    function selectCircuit(circuitId) {
+      if (!appState.unlockedCircuits.includes(circuitId)) return;
+      appState.selectedCircuitId = circuitId;
+      const c = CIRCUITS.find((x) => x.id === circuitId) || CIRCUITS[0];
+      Game.applyCircuitTheme(c);
+      renderCircuitsUI();
+      persistState();
+    }
+
+    function selectCircuitFromDropdown(circuitId) {
+      selectCircuit(circuitId);
+    }
+
+    function unlockOrPlayCircuit(circuitId) {
+      const c = CIRCUITS.find((x) => x.id === circuitId);
+      if (!c) return;
+      const unlocked = appState.unlockedCircuits.includes(circuitId);
+      if (unlocked) {
+        selectCircuit(circuitId);
+        switchTab(`play`);
+        startRace();
+        return;
+      }
+      if (appState.rideBalance < c.unlockCost) {
+        setModesFeedback(`Il vous faut ${c.unlockCost} $RIDE pour débloquer ${c.name} (ou parcourez ${c.unlockDist} m en course).`, true);
+        return;
+      }
+      appState.rideBalance -= c.unlockCost;
+      appState.unlockedCircuits.push(c.id);
+      appState.selectedCircuitId = c.id;
+      SoundFX.playCheckpoint();
+      vibratePulse([18, 25, 18]);
+      setModesFeedback(`Circuit PBR débloqué : ${c.name} ! Sélectionné pour votre prochaine course.`, false);
+      updateTopbarStats();
+      Game.applyCircuitTheme(c);
+      renderCircuitsUI();
+      persistState();
+    }
+
+    function renderCircuitsUI() {
+      const badge = document.getElementById(`circuits-unlocked-badge`);
+      if (badge) badge.textContent = `${appState.unlockedCircuits.length} / ${CIRCUITS.length} Débloqués`;
+
+      const sel = document.getElementById(`select-circuit-start`);
+      if (sel) {
+        sel.innerHTML = CIRCUITS.filter((c) => appState.unlockedCircuits.includes(c.id))
+          .map((c) => `<option value="${c.id}" ${c.id === appState.selectedCircuitId ? `selected` : ``}>${c.name} (${c.weather} • Vit x${c.speedMult.toFixed(2)})</option>`)
+          .join(``);
+      }
+
+      const grid = document.getElementById(`circuits-grid`);
+      if (!grid) return;
+      grid.innerHTML = CIRCUITS.map((c) => {
+        const unlocked = appState.unlockedCircuits.includes(c.id);
+        const active = appState.selectedCircuitId === c.id;
+        return `
+          <article class="neon-panel ${active ? `is-cyan` : `is-neutral`}">
+            <div class="panel-head">
+              <h4 class="panel-title">${c.name}</h4>
+              <span class="tag-badge ${unlocked ? (active ? `is-cyan` : `is-positive`) : `is-yellow`}">
+                ${active ? `ACTIF` : (unlocked ? `DÉBLOQUÉ` : `${c.unlockCost} $RIDE`)}
+              </span>
+            </div>
+            <p class="muted-note">${c.desc}</p>
+            <div class="circuit-meta">
+              <span>Climat : <strong>${c.weather}</strong></span>
+              <span>Sol : <strong>${c.surface}</strong></span>
+              <span>Grip : <strong>x${c.grip.toFixed(2)}</strong></span>
+              <span>Vitesse : <strong>x${c.speedMult.toFixed(2)}</strong></span>
+            </div>
+            <button type="button" class="mini-btn ${unlocked ? `` : `is-pink`}" onclick="unlockOrPlayCircuit('${c.id}')">
+              ${unlocked ? (active ? `Courir maintenant` : `Sélectionner & Courir`) : `Débloquer (${c.unlockCost} $RIDE)`}
+            </button>
+          </article>
+        `;
+      }).join(``);
+    }
+
+    function setControlScheme(val) {
+      appState.controlScheme = val;
+      const deck = document.getElementById(`thumb-deck`);
+      if (deck) deck.style.opacity = val === `one-thumb` ? `0.25` : `1`;
+      persistState();
+    }
+
+    function startRace() {
+      SoundFX.unlock();
+      const sOv = document.getElementById(`overlay-start`);
+      const pOv = document.getElementById(`overlay-pause`);
+      const eOv = document.getElementById(`overlay-end`);
+      if (sOv) sOv.classList.add(`is-hidden`);
+      if (pOv) pOv.classList.add(`is-hidden`);
+      if (eOv) eOv.classList.add(`is-hidden`);
+      Game.resetRun();
+      Game.status = `running`;
+      vibratePulse(15);
+    }
+
+    function togglePause() {
+      const pOv = document.getElementById(`overlay-pause`);
+      if (Game.status === `running`) {
+        Game.status = `paused`;
+        if (pOv) pOv.classList.remove(`is-hidden`);
+      } else if (Game.status === `paused`) {
+        Game.status = `running`;
+        if (pOv) pOv.classList.add(`is-hidden`);
+      }
+    }
+
+    function abortToMenu() {
+      Game.status = `idle`;
+      const sOv = document.getElementById(`overlay-start`);
+      const pOv = document.getElementById(`overlay-pause`);
+      const eOv = document.getElementById(`overlay-end`);
+      if (pOv) pOv.classList.add(`is-hidden`);
+      if (eOv) eOv.classList.add(`is-hidden`);
+      if (sOv) sOv.classList.remove(`is-hidden`);
+    }
+
+    function toggleAudio() {
+      appState.audioEnabled = !appState.audioEnabled;
+      const btn = document.getElementById(`btn-audio`);
+      if (btn) btn.classList.toggle(`is-active`, appState.audioEnabled);
+      if (appState.audioEnabled) SoundFX.unlock();
+      else SoundFX.stopRadio();
+      persistState();
+    }
+
+    function toggleVibration() {
+      appState.vibeEnabled = !appState.vibeEnabled;
+      const btn = document.getElementById(`btn-vibe`);
+      if (btn) btn.classList.toggle(`is-active`, appState.vibeEnabled);
+      if (appState.vibeEnabled) vibratePulse(15);
+      persistState();
+    }
+
+    function toggleRadio() {
+      const label = document.getElementById(`radio-btn-label`);
+      if (SoundFX.radioOn) {
+        SoundFX.stopRadio();
+        if (label) label.textContent = `Allumer Radio`;
+      } else {
+        SoundFX.startRadio();
+        if (label) label.textContent = `Couper Radio (${SoundFX.radioStation})`;
+      }
+    }
+
+    function changeRadioStation(val) {
+      SoundFX.radioStation = val;
+      if (SoundFX.radioOn) {
+        const label = document.getElementById(`radio-btn-label`);
+        if (label) label.textContent = `Couper Radio (${val})`;
+      }
+    }
+
+    function updateTopbarStats() {
+      const bal = document.getElementById(`ui-ride-balance`);
+      const best = document.getElementById(`ui-best-top`);
+      if (bal) bal.textContent = appState.rideBalance.toLocaleString(`fr-FR`);
+      if (best) best.textContent = appState.bestScore.toLocaleString(`fr-FR`);
+    }
+
+    // ---------- Economy Logic ----------
+    function setEcoFeedback(msg, isErr) {
+      const el = document.getElementById(`eco-feedback`);
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.toggle(`is-error`, !!isErr);
+    }
+
+    function tickMarketPrices() {
+      for (let i = 0; i < MARKET_ITEMS.length; i++) {
+        const item = MARKET_ITEMS[i];
+        const delta = Math.round((Math.random() - 0.48) * 35);
+        item.curPrice = Math.max(70, item.basePrice + delta);
+      }
+      setEcoFeedback(`Cours du marché P2P actualisés en temps réel.`, false);
+      renderEconomyTab();
+    }
+
+    function buyMarketItem(itemId) {
+      const item = MARKET_ITEMS.find((m) => m.id === itemId);
+      if (!item) return;
+      if (appState.ownedUpgrades.includes(itemId)) {
+        setEcoFeedback(`Composant déjà installé sur votre moto.`, false);
+        return;
+      }
+      if (appState.rideBalance < item.curPrice) {
+        setEcoFeedback(`Solde insuffisant (${item.curPrice} $RIDE requis). Roulez pour gagner des $RIDE !`, true);
+        return;
+      }
+      appState.rideBalance -= item.curPrice;
+      appState.ownedUpgrades.push(itemId);
+      SoundFX.playCoin();
+      Game.applyTribeAndUpgrades();
+      setEcoFeedback(`${item.name} installé ! Géométrie 3D et bonus mis à jour.`, false);
+      updateTopbarStats();
+      renderEconomyTab();
+      persistState();
+    }
+
+    function toggleSmartContract() {
+      appState.smartContractSigned = !appState.smartContractSigned;
+      setEcoFeedback(
+        appState.smartContractSigned
+          ? `Smart Contract signé : bonus de +40% sur vos combos x3+.`
+          : `Contrat d'écurie résilié.`,
+        false
+      );
+      renderEconomyTab();
+      persistState();
+    }
+
+    function setEconomicRegime(regime) {
+      appState.economicRegime = regime;
+      setEcoFeedback(
+        regime === `capitalist`
+          ? `Régime Capitaliste activé : priorité aux cours P2P.`
+          : `Régime Communiste activé : redistribution égale de +25 $RIDE par course.`,
+        false
+      );
+      renderEconomyTab();
+      persistState();
+    }
+
+    function contributeToGuild() {
+      if (appState.rideBalance < 50) {
+        setEcoFeedback(`Il vous faut au moins 50 $RIDE pour contribuer à la caisse commune.`, true);
+        return;
+      }
+      appState.rideBalance -= 50;
+      appState.guildPool += 50;
+      appState.reputation = Math.min(1000, appState.reputation + 20);
+      SoundFX.playCoin();
+      setEcoFeedback(`50 $RIDE versés au garage communautaire (+20 Réputation).`, false);
+      updateTopbarStats();
+      renderEconomyTab();
+      renderTribesTab();
+      persistState();
+    }
+
+    function voteElitePart(partId) {
+      if (appState.votedItem === partId) return;
+      if (appState.votedItem && appState.communistVotes[appState.votedItem] > 0) {
+        appState.communistVotes[appState.votedItem]--;
+      }
+      appState.votedItem = partId;
+      appState.communistVotes[partId] = (appState.communistVotes[partId] || 0) + 1;
+      setEcoFeedback(`Votre vote démocratique a été enregistré dans la guilde d'État.`, false);
+      renderEconomyTab();
+      persistState();
+    }
+
+    function claimEqualDividend() {
+      if (appState.guildPool < 35) {
+        setEcoFeedback(`La caisse commune est temporairement épuisée.`, true);
+        return;
+      }
+      appState.guildPool -= 35;
+      appState.rideBalance += 35;
+      SoundFX.playCoin();
+      setEcoFeedback(`Dividende égal de 35 $RIDE perçu depuis la guilde !`, false);
+      updateTopbarStats();
+      renderEconomyTab();
+      persistState();
+    }
+
+    function renderEconomyTab() {
+      const walletEl = document.getElementById(`eco-wallet`);
+      const statsEl = document.getElementById(`eco-stats`);
+      const regEl = document.getElementById(`eco-regime`);
+      const scBtn = document.getElementById(`btn-smart-contract`);
+      const poolEl = document.getElementById(`guild-pool-val`);
+
+      if (walletEl) walletEl.textContent = `${appState.rideBalance.toLocaleString(`fr-FR`)} $RIDE`;
+      const pStats = Game.getPlayerStats();
+      if (statsEl) {
+        const sp = Math.round((pStats.speedMult - 1) * 100);
+        const tb = Math.round((pStats.nitroMult - 1) * 100);
+        statsEl.textContent = `+${sp}% Vitesse / +${tb}% Turbo`;
+      }
+      if (regEl) {
+        regEl.textContent = appState.economicRegime === `capitalist`
+          ? `Capitaliste P2P`
+          : (appState.economicRegime === `communist` ? `Communiste d'État` : `Mixte (50/50)`);
+      }
+      if (scBtn) scBtn.textContent = appState.smartContractSigned ? `Contrat Actif` : `Signer Contrat`;
+      if (poolEl) poolEl.textContent = `${appState.guildPool.toLocaleString(`fr-FR`)} $RIDE`;
+
+      const mList = document.getElementById(`capitalist-market-list`);
+      if (mList) {
+        mList.innerHTML = MARKET_ITEMS.map((item) => {
+          const owned = appState.ownedUpgrades.includes(item.id);
+          return `
+            <div class="market-row ${owned ? `is-owned` : ``}">
+              <div>
+                <strong class="strong-title">${item.name}</strong>
+                <span class="sub-meta">${item.desc} (+${item.speed}% Vit, +${item.turbo}% Turbo)</span>
+              </div>
+              <button type="button" class="mini-btn is-pink" ${owned ? `disabled` : ``} onclick="buyMarketItem('${item.id}')">
+                ${owned ? `Équipé` : `${item.curPrice} $RIDE`}
+              </button>
+            </div>
+          `;
+        }).join(``);
+      }
+
+      const vList = document.getElementById(`communist-vote-list`);
+      if (vList) {
+        vList.innerHTML = ELITE_VOTE_PARTS.map((part) => {
+          const count = appState.communistVotes[part.id] || 0;
+          const voted = appState.votedItem === part.id;
+          return `
+            <div class="vote-row ${voted ? `is-owned` : ``}">
+              <div>
+                <strong class="strong-title">${part.name}</strong>
+                <span class="sub-meta">${part.bonus} • <strong>${count} voix</strong></span>
+              </div>
+              <button type="button" class="mini-btn" onclick="voteElitePart('${part.id}')">
+                ${voted ? `Voté` : `Voter`}
+              </button>
+            </div>
+          `;
+        }).join(``);
+      }
+    }
+
+    // ---------- Tribes & Sociology Logic ----------
+    function selectTribe(tribeId) {
+      appState.selectedTribe = tribeId;
+      Game.applyTribeAndUpgrades();
+      SoundFX.playCoin();
+      renderTribesTab();
+      renderEconomyTab();
+      persistState();
+    }
+
+    function joinHighwayProtest() {
+      if (appState.protestJoined) return;
+      appState.protestJoined = true;
+      appState.reputation = Math.min(1000, appState.reputation + 40);
+      SoundFX.playCheckpoint();
+      renderTribesTab();
+      persistState();
+    }
+
+    function renderTribesTab() {
+      const container = document.getElementById(`tribe-cards-container`);
+      if (container) {
+        container.innerHTML = TRIBES.map((t) => {
+          const active = appState.selectedTribe === t.id;
+          return `
+            <article class="neon-panel ${active ? `is-cyan` : `is-neutral`}">
+              <div class="panel-head">
+                <h3 class="panel-title" style="color:${t.colorCss};">${t.name}</h3>
+                <span class="tag-badge ${active ? `is-cyan` : ``}">${t.tag}</span>
+              </div>
+              <p class="muted-note">${t.desc}</p>
+              <div class="tribe-stats-line">
+                <span>Vit x${t.speedBonus.toFixed(2)}</span> •
+                <span>Maniabilité x${t.handlingBonus.toFixed(2)}</span> •
+                <span>Turbo x${t.nitroBonus.toFixed(2)}</span>
+              </div>
+              <button type="button" class="mini-btn ${active ? `` : `is-pink`}" onclick="selectTribe('${t.id}')">
+                ${active ? `Tribu Active` : `Rejoindre ${t.name}`}
+              </button>
+            </article>
+          `;
+        }).join(``);
+      }
+
+      const repBadge = document.getElementById(`soc-rep-badge`);
+      const repBar = document.getElementById(`soc-rep-bar`);
+      const pBtn = document.getElementById(`btn-protest`);
+      if (repBadge) repBadge.textContent = `${appState.reputation} REP`;
+      if (repBar) repBar.style.width = `${Math.min(100, Math.round(appState.reputation / 10))}%`;
+      if (pBtn) {
+        pBtn.textContent = appState.protestJoined ? `Cortège rejoint` : `Rejoindre (+40 REP)`;
+        pBtn.disabled = appState.protestJoined;
+      }
+    }
+
+    // ---------- App Init ----------
+    async function initApp() {
+      await loadSavedState();
+
+      selectGameMode(appState.selectedMode);
+      const schemeEl = document.getElementById(`select-control-scheme`);
+      if (schemeEl) schemeEl.value = appState.controlScheme;
+      setControlScheme(appState.controlScheme);
+
+      const aBtn = document.getElementById(`btn-audio`);
+      if (aBtn) aBtn.classList.toggle(`is-active`, appState.audioEnabled);
+      const vBtn = document.getElementById(`btn-vibe`);
+      if (vBtn) vBtn.classList.toggle(`is-active`, appState.vibeEnabled);
+
+      updateTopbarStats();
+      renderCircuitsUI();
+      renderEconomyTab();
+      renderTribesTab();
+      Game.init();
+
+      if (window.lucide && typeof window.lucide.createIcons === `function`) {
+        window.lucide.createIcons();
+      }
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    initApp();
+  </script>
+</body>
+</html>

@@ -1,0 +1,3917 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+  <meta name="artifact-type" content="tool">
+  <meta name="design-style" content="terracotta">
+  <title>L’Éclat d’Oros — Aventure 3D Préhistorique</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Palette Terracotta (Style de référence) */
+      --background: #f9f3eb;
+      --surface-container-low: #f3e9dc;
+      --surface-container: #ede0d0;
+      --surface-container-high: #e4d4c0;
+
+      --on-surface: #261b15;
+      --on-surface-variant: #57483f;
+
+      --outline: #9e8a78;
+      --outline-variant: #dfd0be;
+
+      --primary: #b84a24;
+      --on-primary: #ffffff;
+      --primary-container: #f7ebe0;
+      --on-primary-container: #7d2e12;
+      --secondary: #8f6524;
+      --tertiary: #1d6356;
+      --tertiary-container: #e1efe9;
+      --on-tertiary-container: #13473d;
+      --error: #b82929;
+      --on-error: #ffffff;
+
+      /* Sémantique & HUD sur scène 3D */
+      --positive: #1d6356;
+      --warning: #b5893e;
+      --focus: #b84a24;
+
+      --data-1: #b84a24;
+      --data-2: #1d6356;
+      --data-3: #b5893e;
+      --data-4: #8c3838;
+      --data-context: #a39384;
+
+      /* Surfaces HUD & Overlay */
+      --hud-dark: rgba(28, 20, 15, 0.76);
+      --hud-dark-strong: rgba(24, 17, 13, 0.90);
+      --hud-dark-border: rgba(223, 208, 190, 0.24);
+      --hud-ink: #faf4ec;
+      --hud-ink-muted: #d6c5b3;
+      --hud-glass-warm: rgba(249, 243, 235, 0.96);
+      --hud-backdrop: rgba(22, 15, 11, 0.62);
+      --hud-health: #d94c38;
+      --hud-health-bg: rgba(217, 76, 56, 0.22);
+      --hud-vision: #d4a857;
+      --hud-vision-bg: rgba(212, 168, 87, 0.24);
+      --hud-emerald-glow: #42b89c;
+      --hud-danger-vignette: rgba(184, 41, 41, 0.45);
+      --hud-vision-tint: rgba(22, 32, 38, 0.26);
+      --featured-border: #c98a6b;
+      --badge-emerald-border: #b5d6c9;
+      --secondary-btn-border: #c4b29e;
+      --joy-ring: rgba(250, 244, 236, 0.34);
+      --joy-knob: rgba(250, 244, 236, 0.88);
+      --action-primary-glow: rgba(184, 74, 36, 0.42);
+
+      /* Typographie */
+      --font-headline: 'Cormorant Garamond', serif;
+      --font-body: 'Plus Jakarta Sans', sans-serif;
+      --font-label: 'Plus Jakarta Sans', sans-serif;
+
+      --display-size: clamp(2rem, 1.4rem + 2.5vw, 3.25rem);
+      --headline-size: clamp(1.375rem, 1.15rem + 0.8vw, 1.85rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.25rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Espacements */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+
+      /* Formes & Ombres */
+      --rounded: 0.375rem;
+      --rounded-lg: 0.75rem;
+      --rounded-arch: 28px 28px 6px 6px;
+      --rounded-full: 9999px;
+      --soft-shadow: 0 4px 18px rgb(38 27 21 / 0.08);
+      --soft-shadow-raised: 0 8px 28px rgb(38 27 21 / 0.18);
+      --brass-gradient: linear-gradient(90deg, #d8c3b0, #b5893e, #d8c3b0);
+
+      /* Mouvement */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+
+      /* Safe area */
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      width: 100vw;
+      height: 100dvh;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      overflow-x: clip;
+      overscroll-behavior: none;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.5;
+    }
+
+    header { position: static !important; }
+    button, input, select { font-family: inherit; }
+
+    :focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Coque Plein Écran 100dvh Mobile-First */
+    #game-shell {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      overscroll-behavior: none;
+      touch-action: none;
+      background: var(--on-surface);
+    }
+
+    #three-stage {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      transition: filter var(--dur-short) var(--ease-in-out);
+    }
+    #three-stage.vision-active {
+      filter: saturate(0.32) contrast(1.16) brightness(0.92);
+    }
+    #three-stage canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    #vision-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      background: radial-gradient(circle at center, transparent 42%, var(--hud-vision-tint) 100%);
+      transition: opacity var(--dur-short) var(--ease-out);
+    }
+    #vision-overlay.active { opacity: 1; }
+
+    #damage-vignette {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      background: radial-gradient(circle at center, transparent 48%, var(--hud-danger-vignette) 100%);
+      transition: opacity var(--dur-micro) var(--ease-out);
+    }
+    #damage-vignette.flash { opacity: 1; }
+
+    #floating-popups {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 12;
+    }
+    .float-msg {
+      position: absolute;
+      font-family: var(--font-label);
+      font-weight: 700;
+      font-size: 0.875rem;
+      color: var(--hud-ink);
+      text-shadow: 0 2px 6px var(--on-surface);
+      transform: translate(-50%, -50%);
+      animation: floatUp 950ms var(--ease-out) forwards;
+      white-space: nowrap;
+    }
+    .float-msg.is-crit { color: var(--hud-vision); font-size: 1.05rem; }
+    .float-msg.is-loot { color: var(--hud-emerald-glow); }
+    .float-msg.is-dmg { color: var(--hud-health); }
+
+    @keyframes floatUp {
+      0% { opacity: 0; transform: translate(-50%, -20%) scale(0.88); }
+      20% { opacity: 1; transform: translate(-50%, -55%) scale(1.04); }
+      100% { opacity: 0; transform: translate(-50%, -145%) scale(0.95); }
+    }
+
+    /* Couche HUD Safe-Area Sans Chevauchement */
+    #hud-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 15;
+      pointer-events: none;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      padding-top: calc(var(--space-sm) + var(--safe-top));
+      padding-right: calc(var(--space-sm) + var(--safe-right));
+      padding-bottom: calc(var(--space-sm) + var(--safe-bottom));
+      padding-left: calc(var(--space-sm) + var(--safe-left));
+      gap: var(--space-sm);
+    }
+
+    .hud-top {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      align-items: start;
+      gap: var(--space-sm);
+    }
+
+    .hud-card {
+      pointer-events: auto;
+      background: var(--hud-dark);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid var(--hud-dark-border);
+      border-radius: var(--rounded-lg);
+      color: var(--hud-ink);
+      padding: var(--space-sm);
+      box-shadow: var(--soft-shadow);
+    }
+
+    /* Statut Joueur Haut Gauche */
+    .status-panel {
+      justify-self: start;
+      width: min(220px, 100%);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .bar-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: var(--label-size);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .bar-track {
+      flex: 1;
+      height: 8px;
+      border-radius: var(--rounded-full);
+      background: var(--hud-health-bg);
+      overflow: hidden;
+    }
+    .bar-track.is-vision { background: var(--hud-vision-bg); height: 6px; }
+    .bar-fill {
+      height: 100%;
+      width: 100%;
+      border-radius: var(--rounded-full);
+      background: var(--hud-health);
+      transition: width var(--dur-micro) var(--ease-out);
+    }
+    .bar-fill.is-vision { background: var(--hud-vision); }
+    .status-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-xs);
+      font-size: 0.7rem;
+      color: var(--hud-ink-muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .beast-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: var(--rounded-full);
+      background: var(--tertiary);
+      color: var(--on-primary);
+      font-weight: 700;
+      font-size: 0.68rem;
+    }
+
+    /* Objectif Haut Centre */
+    .quest-pill {
+      justify-self: center;
+      max-width: min(340px, 40vw);
+      text-align: center;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding: 6px 12px;
+      min-height: 44px;
+      justify-content: center;
+      transition: transform var(--dur-micro) var(--ease-out);
+    }
+    .quest-pill:active { transform: scale(0.97); }
+    .quest-chapter {
+      font-size: 0.65rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--hud-vision);
+    }
+    .quest-goal {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--hud-ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Radar & Boutons Haut Droite */
+    .top-right-cluster {
+      justify-self: end;
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-xs);
+      pointer-events: none;
+    }
+    .radar-wrap {
+      pointer-events: auto;
+      position: relative;
+      width: 78px;
+      height: 78px;
+      border-radius: var(--rounded-full);
+      background: var(--hud-dark);
+      border: 2px solid var(--hud-dark-border);
+      overflow: hidden;
+      box-shadow: var(--soft-shadow);
+      cursor: pointer;
+    }
+    .radar-wrap canvas { width: 100%; height: 100%; display: block; }
+    .top-btn-col {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      pointer-events: auto;
+    }
+    .icon-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: var(--rounded-full);
+      border: 1px solid var(--hud-dark-border);
+      background: var(--hud-dark);
+      color: var(--hud-ink);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      transition: transform var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
+    }
+    .icon-btn:active { transform: scale(0.92); background: var(--primary); }
+    .icon-btn.is-active { background: var(--primary); border-color: var(--hud-ink); }
+    .icon-btn svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+    /* Zone Centrale : Réticule + Bannière Hibou + Prompt Contextuel */
+    .hud-middle {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    #reticle {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 22px;
+      height: 22px;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      transition: width var(--dur-micro) var(--ease-out), height var(--dur-micro) var(--ease-out);
+    }
+    #reticle.is-drawn { width: 12px; height: 12px; }
+    #reticle::before, #reticle::after {
+      content: "";
+      position: absolute;
+      background: var(--hud-ink);
+      opacity: 0.85;
+      border-radius: var(--rounded-full);
+    }
+    #reticle::before { width: 2px; height: 100%; left: 50%; transform: translateX(-50%); }
+    #reticle::after { height: 2px; width: 100%; top: 50%; transform: translateY(-50%); }
+    #reticle.hit-confirm::before, #reticle.hit-confirm::after { background: var(--hud-health); }
+
+    #target-hud {
+      position: absolute;
+      top: calc(50% - 58px);
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--hud-dark);
+      border: 1px solid var(--hud-dark-border);
+      border-radius: var(--rounded-full);
+      padding: 4px 12px;
+      color: var(--hud-ink);
+      font-size: 0.75rem;
+      font-weight: 600;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+    }
+    #target-hud.visible { display: inline-flex; }
+    .target-mini-bar {
+      width: 48px;
+      height: 5px;
+      background: var(--hud-health-bg);
+      border-radius: var(--rounded-full);
+      overflow: hidden;
+    }
+    .target-mini-fill {
+      height: 100%;
+      background: var(--hud-health);
+      width: 100%;
+    }
+
+    #owl-banner {
+      position: absolute;
+      top: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: none;
+      align-items: center;
+      gap: var(--space-sm);
+      pointer-events: auto;
+      background: var(--hud-dark-strong);
+      border: 1px solid var(--hud-vision);
+      border-radius: var(--rounded-full);
+      padding: 6px 14px;
+      color: var(--hud-ink);
+      font-size: 0.8rem;
+      font-weight: 600;
+      z-index: 16;
+    }
+    #owl-banner.active { display: inline-flex; }
+
+    #context-prompt {
+      position: absolute;
+      bottom: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: none;
+      pointer-events: auto;
+      background: var(--primary);
+      color: var(--on-primary);
+      border: 2px solid var(--hud-ink);
+      border-radius: var(--rounded-full);
+      padding: 10px 18px;
+      min-height: 44px;
+      font-weight: 700;
+      font-size: 0.875rem;
+      cursor: pointer;
+      box-shadow: var(--soft-shadow-raised);
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+    }
+    #context-prompt.visible { display: inline-flex; }
+
+    /* Contrôles Tactiles Bas (Joystick + Regard + Actions) */
+    .hud-bottom {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: end;
+      gap: var(--space-sm);
+      min-height: 164px;
+    }
+
+    #look-zone {
+      position: fixed;
+      top: 90px;
+      right: 0;
+      bottom: 0;
+      left: 42vw;
+      z-index: 10;
+      pointer-events: auto;
+      touch-action: none;
+    }
+
+    .left-controls {
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: var(--space-sm);
+      z-index: 16;
+    }
+
+    .stance-row {
+      pointer-events: auto;
+      display: flex;
+      gap: 8px;
+    }
+
+    .pill-mini {
+      min-height: 44px;
+      padding: 6px 12px;
+      border-radius: var(--rounded-full);
+      border: 1px solid var(--hud-dark-border);
+      background: var(--hud-dark);
+      color: var(--hud-ink);
+      font-size: 0.75rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+    .pill-mini.is-active { background: var(--tertiary); border-color: var(--hud-ink); }
+
+    #joystick-zone {
+      pointer-events: auto;
+      position: relative;
+      width: 124px;
+      height: 124px;
+      border-radius: var(--rounded-full);
+      border: 2px solid var(--joy-ring);
+      background: var(--hud-dark);
+      touch-action: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #joystick-knob {
+      width: 52px;
+      height: 52px;
+      border-radius: var(--rounded-full);
+      background: var(--joy-knob);
+      box-shadow: var(--soft-shadow-raised);
+      transform: translate(0px, 0px);
+      pointer-events: none;
+    }
+
+    .right-controls {
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: var(--space-sm);
+      z-index: 16;
+    }
+
+    .weapon-bar {
+      pointer-events: auto;
+      display: flex;
+      gap: 6px;
+      background: var(--hud-dark);
+      border: 1px solid var(--hud-dark-border);
+      border-radius: var(--rounded-full);
+      padding: 4px;
+    }
+    .weapon-slot {
+      min-width: 46px;
+      height: 44px;
+      padding: 4px 8px;
+      border-radius: var(--rounded-full);
+      border: 0;
+      background: transparent;
+      color: var(--hud-ink-muted);
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+      font-size: 0.62rem;
+      font-weight: 700;
+      gap: 1px;
+    }
+    .weapon-slot.is-selected {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .weapon-slot svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; }
+
+    .action-cluster {
+      pointer-events: auto;
+      display: grid;
+      grid-template-columns: repeat(3, 52px);
+      grid-template-rows: repeat(2, 52px);
+      gap: 8px;
+      align-items: center;
+      justify-items: center;
+    }
+    .act-btn {
+      width: 50px;
+      height: 50px;
+      border-radius: var(--rounded-full);
+      border: 1px solid var(--hud-dark-border);
+      background: var(--hud-dark);
+      color: var(--hud-ink);
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 0.6rem;
+      font-weight: 700;
+      gap: 2px;
+      padding: 0;
+      touch-action: none;
+    }
+    .act-btn svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2; }
+    .act-btn.is-active { background: var(--hud-vision); color: var(--on-surface); border-color: var(--hud-ink); }
+    .act-btn.is-primary {
+      grid-column: 3;
+      grid-row: 1 / span 2;
+      width: 68px;
+      height: 68px;
+      background: var(--primary);
+      color: var(--on-primary);
+      border: 2px solid var(--hud-ink);
+      box-shadow: 0 0 0 6px var(--action-primary-glow);
+      font-size: 0.68rem;
+    }
+    .act-btn.is-primary svg { width: 26px; height: 26px; }
+    .act-btn:active { transform: scale(0.92); }
+
+    /* Bannière Narrative Fluide */
+    #narrative-banner {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      padding: var(--space-lg);
+      padding-bottom: calc(var(--space-lg) + var(--safe-bottom));
+      background: var(--hud-backdrop);
+      pointer-events: auto;
+    }
+    #narrative-banner.visible { display: flex; }
+    .narrative-card {
+      width: min(640px, 100%);
+      background: var(--background);
+      color: var(--on-surface);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded-arch);
+      padding: var(--space-lg);
+      box-shadow: var(--soft-shadow-raised);
+      animation: slideUp var(--dur-long) var(--ease-out);
+    }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .ornament-rule {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-block: var(--space-sm);
+      color: var(--secondary);
+      font-family: var(--font-label);
+      font-size: 0.6875rem;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+    .ornament-rule::before, .ornament-rule::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--brass-gradient);
+    }
+    .narrative-title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: var(--headline-size);
+      line-height: 1.12;
+      margin: 0 0 var(--space-xs);
+    }
+    .narrative-title em { font-style: italic; color: var(--primary); }
+    .wenja-quote {
+      font-style: italic;
+      color: var(--tertiary);
+      font-weight: 600;
+      font-size: 0.875rem;
+      margin-bottom: var(--space-xs);
+    }
+    .narrative-text {
+      margin: 0 0 var(--space-md);
+      color: var(--on-surface-variant);
+      max-width: 65ch;
+    }
+
+    /* Tiroir Plein-Écran Village / Artisanat / Inventaire / Récit */
+    #drawer-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: none;
+      background: var(--hud-backdrop);
+      padding: calc(var(--space-sm) + var(--safe-top)) calc(var(--space-sm) + var(--safe-right)) calc(var(--space-sm) + var(--safe-bottom)) calc(var(--space-sm) + var(--safe-left));
+      pointer-events: auto;
+    }
+    #drawer-overlay.visible { display: flex; align-items: stretch; justify-content: center; }
+
+    .drawer-sheet {
+      width: min(920px, 100%);
+      height: 100%;
+      background: var(--background);
+      color: var(--on-surface);
+      border-radius: var(--rounded-lg);
+      border: 1px solid var(--outline-variant);
+      display: grid;
+      grid-template-rows: auto auto 1fr;
+      overflow: hidden;
+      box-shadow: var(--soft-shadow-raised);
+    }
+
+    .drawer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      padding: var(--space-md);
+      background: var(--surface-container-low);
+      border-bottom: 1px solid var(--outline-variant);
+    }
+    .drawer-title {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 600;
+      margin: 0;
+      line-height: 1.1;
+    }
+    .drawer-title em { font-style: italic; color: var(--primary); }
+
+    .drawer-tabs {
+      display: flex;
+      gap: var(--space-xs);
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container);
+      overflow-x: auto;
+      border-bottom: 1px solid var(--outline-variant);
+    }
+    .tab-btn {
+      min-height: 44px;
+      padding: 8px 16px;
+      border-radius: var(--rounded-full);
+      border: 1px solid var(--outline-variant);
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      font-weight: 700;
+      font-size: 0.85rem;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .tab-btn.is-active {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+
+    .drawer-body {
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+      padding: var(--space-md);
+    }
+
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+
+    .arch-card {
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded-arch);
+      padding: 18px 16px 14px;
+      box-shadow: var(--soft-shadow);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .arch-card.is-featured {
+      background: var(--primary-container);
+      border-color: var(--featured-border);
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .card-name {
+      font-family: var(--font-headline);
+      font-size: 1.35rem;
+      font-weight: 600;
+      margin: 0;
+    }
+    .badge-emerald {
+      background: var(--tertiary-container);
+      color: var(--on-tertiary-container);
+      border: 1px solid var(--badge-emerald-border);
+      padding: 3px 10px;
+      border-radius: var(--rounded-full);
+      font-family: var(--font-label);
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .badge-ochre {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border: 1px solid var(--featured-border);
+      padding: 3px 10px;
+      border-radius: var(--rounded-full);
+      font-size: 0.7rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .res-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .res-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: var(--rounded-full);
+      background: var(--surface-container);
+      font-size: 0.78rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+    .res-chip.is-ok { background: var(--tertiary-container); color: var(--on-tertiary-container); }
+    .res-chip.is-miss { background: var(--surface-container-high); color: var(--error); }
+
+    .btn-primary {
+      min-height: 44px;
+      padding: 10px 18px;
+      border-radius: var(--rounded-full);
+      border: 0;
+      background: var(--primary);
+      color: var(--on-primary);
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .btn-primary:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .btn-secondary {
+      min-height: 44px;
+      padding: 10px 18px;
+      border-radius: var(--rounded-full);
+      border: 1px solid var(--secondary-btn-border);
+      background: transparent;
+      color: var(--on-surface);
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    /* Inventaire Grille Tactile */
+    .inv-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+      gap: var(--space-sm);
+    }
+    .inv-tile {
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-sm) var(--space-md);
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .inv-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: var(--rounded);
+      background: var(--primary-container);
+      color: var(--primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .inv-icon svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2; }
+    .inv-count {
+      font-family: var(--font-headline);
+      font-size: 1.45rem;
+      font-weight: 700;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+    .inv-label { font-size: 0.76rem; color: var(--on-surface-variant); font-weight: 600; }
+
+    /* Écran Titre Terracotta sur Scène 3D Live */
+    #title-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: calc(var(--space-md) + var(--safe-top)) calc(var(--space-md) + var(--safe-right)) calc(var(--space-md) + var(--safe-bottom)) calc(var(--space-md) + var(--safe-left));
+      background: var(--hud-backdrop);
+      pointer-events: auto;
+    }
+    #title-screen.hidden { display: none; }
+    .title-panel {
+      width: min(560px, 100%);
+      max-height: 92dvh;
+      overflow-y: auto;
+      background: var(--hud-glass-warm);
+      color: var(--on-surface);
+      border-radius: var(--rounded-arch);
+      border: 1px solid var(--outline-variant);
+      padding: var(--space-lg);
+      box-shadow: var(--soft-shadow-raised);
+      text-align: center;
+    }
+    .hero-title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: var(--display-size);
+      line-height: 1.04;
+      margin: 0 0 var(--space-xs);
+    }
+    .hero-title em { font-style: italic; color: var(--primary); }
+    .score-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: var(--space-sm);
+      margin-block: var(--space-md);
+    }
+    .mini-stat {
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-sm);
+    }
+    .mini-stat-label {
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+    }
+    .mini-stat-val {
+      font-family: var(--font-headline);
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--primary);
+      font-variant-numeric: tabular-nums;
+    }
+    .title-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: var(--space-sm);
+      margin-top: var(--space-md);
+    }
+    .controls-hint {
+      margin-top: var(--space-md);
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container-low);
+      border-radius: var(--rounded-lg);
+      font-size: 0.8rem;
+      color: var(--on-surface-variant);
+      text-align: left;
+    }
+
+    @media (max-width: 640px) {
+      .quest-pill { max-width: 44vw; padding: 4px 8px; }
+      .quest-goal { font-size: 0.72rem; }
+      .status-panel { width: 144px; padding: 6px 8px; }
+      .radar-wrap { width: 64px; height: 64px; }
+      #joystick-zone { width: 108px; height: 108px; }
+      #joystick-knob { width: 46px; height: 46px; }
+      .action-cluster { grid-template-columns: repeat(3, 46px); grid-template-rows: repeat(2, 46px); gap: 6px; }
+      .act-btn { width: 46px; height: 46px; font-size: 0.56rem; }
+      .act-btn.is-primary { width: 60px; height: 60px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-shell">
+    <div id="three-stage"></div>
+    <div id="vision-overlay" aria-hidden="true"></div>
+    <div id="damage-vignette" aria-hidden="true"></div>
+    <div id="floating-popups" aria-hidden="true"></div>
+
+    <!-- Zone tactile de caméra à droite -->
+    <div id="look-zone" aria-label="Zone de rotation de la caméra"></div>
+
+    <div id="hud-layer">
+      <!-- Bandeau supérieur -->
+      <div class="hud-top">
+        <div class="hud-card status-panel">
+          <div class="bar-row">
+            <span>VIE</span>
+            <div class="bar-track"><div id="hp-fill" class="bar-fill"></div></div>
+            <span id="hp-text">100</span>
+          </div>
+          <div class="bar-row">
+            <span>VIS</span>
+            <div class="bar-track is-vision"><div id="vision-fill" class="bar-fill is-vision"></div></div>
+            <span id="vision-text">100</span>
+          </div>
+          <div class="status-meta">
+            <span id="score-hud">Score 0</span>
+            <span id="beast-badge" class="beast-pill" style="display:none;">Loup allié</span>
+          </div>
+        </div>
+
+        <button type="button" id="quest-pill-btn" class="hud-card quest-pill" onclick="openDrawerTab('recit')">
+          <span id="hud-chapter" class="quest-chapter">Chapitre I</span>
+          <span id="hud-goal" class="quest-goal">Allumer le premier feu Wenja</span>
+        </button>
+
+        <div class="top-right-cluster">
+          <div id="radar-wrap" class="radar-wrap" onclick="openDrawerTab('recit')" title="Carte et Journal d'Oros">
+            <canvas id="minimap-canvas" width="96" height="96"></canvas>
+          </div>
+          <div class="top-btn-col">
+            <button type="button" id="btn-village" class="icon-btn" onclick="openDrawerTab('village')" aria-label="Village et Inventaire">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 10v10h14V10"/><path d="M9 20v-6h6v6"/></svg>
+            </button>
+            <button type="button" id="btn-audio" class="icon-btn is-active" onclick="toggleAudio()" aria-label="Activer ou couper le son">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+            </button>
+            <button type="button" id="btn-menu" class="icon-btn" onclick="openTitleMenu()" aria-label="Menu et sauvegarde">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Zone centrale -->
+      <div class="hud-middle">
+        <div id="reticle" aria-hidden="true"></div>
+        <div id="target-hud">
+          <span id="target-name">Cible</span>
+          <div class="target-mini-bar"><div id="target-hp-fill" class="target-mini-fill"></div></div>
+        </div>
+
+        <div id="owl-banner">
+          <span>Reconnaissance du Hibou</span>
+          <button type="button" class="pill-mini" onclick="dropOwlBomb()">Lâcher Bombe</button>
+          <button type="button" class="pill-mini is-active" onclick="toggleOwlMode()">Revenir</button>
+        </div>
+
+        <button type="button" id="context-prompt" onclick="triggerContextAction()">Interagir</button>
+      </div>
+
+      <!-- Contrôles bas gauche / droite -->
+      <div class="hud-bottom">
+        <div class="left-controls">
+          <div class="stance-row">
+            <button type="button" id="btn-crouch" class="pill-mini" onclick="toggleCrouch()">Furtif</button>
+            <button type="button" id="btn-sprint" class="pill-mini" onclick="toggleSprint()">Sprint</button>
+          </div>
+          <div id="joystick-zone" aria-label="Joystick de déplacement">
+            <div id="joystick-knob"></div>
+          </div>
+        </div>
+
+        <div class="right-controls">
+          <div class="weapon-bar">
+            <button type="button" class="weapon-slot is-selected" id="wslot-bow" onclick="selectWeapon('bow')">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20L20 4"/><path d="M6 4c8 0 14 6 14 14"/></svg>
+              <span id="lbl-bow">Arc 8</span>
+            </button>
+            <button type="button" class="weapon-slot" id="wslot-spear" onclick="selectWeapon('spear')">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><line x1="4" y1="20" x2="19" y2="5"/><polygon points="15 5 20 4 19 9"/></svg>
+              <span id="lbl-spear">Épieu 2</span>
+            </button>
+            <button type="button" class="weapon-slot" id="wslot-club" onclick="selectWeapon('club')">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19l5-5 7-9 2 2-9 7-5 5z"/></svg>
+              <span id="lbl-club">Gourdin</span>
+            </button>
+            <button type="button" class="weapon-slot" id="wslot-heal" onclick="useHealHerb()">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V10"/><path d="M12 10c0-4 4-7 8-6-1 4-4 7-8 6z"/><path d="M12 12c0-4-4-7-8-6 1 4 4 7 8 6z"/></svg>
+              <span id="lbl-herb">Soin 2</span>
+            </button>
+          </div>
+
+          <div class="action-cluster">
+            <button type="button" id="btn-vision" class="act-btn" onclick="toggleHunterVision()" aria-label="Vision de Chasseur">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="3"/></svg>
+              <span>Vision</span>
+            </button>
+            <button type="button" id="btn-owl" class="act-btn" onclick="toggleOwlMode()" aria-label="Hibou">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c-4 0-7 3-7 8 0 4 2 8 7 10 5-2 7-6 7-10 0-5-3-8-7-8z"/><circle cx="9" cy="10" r="1.5"/><circle cx="15" cy="10" r="1.5"/></svg>
+              <span>Hibou</span>
+            </button>
+            <button type="button" id="btn-attack" class="act-btn is-primary" aria-label="Attaquer ou Tirer">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/></svg>
+              <span id="lbl-attack">Tirer</span>
+            </button>
+            <button type="button" id="btn-tame" class="act-btn" onclick="throwBaitOrTame()" aria-label="Appât ou Domptage">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 11c0 5.5-7 10-7 10z"/></svg>
+              <span>Appât</span>
+            </button>
+            <button type="button" id="btn-jump" class="act-btn" onclick="triggerJump()" aria-label="Sauter">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="17 11 12 6 7 11"/><line x1="12" y1="6" x2="12" y2="19"/></svg>
+              <span>Saut</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bannière Narrative de Chapitre -->
+    <div id="narrative-banner" role="dialog" aria-modal="true" aria-labelledby="nar-title">
+      <div class="narrative-card">
+        <div class="ornament-rule" id="nar-kicker">Chapitre I · 10 000 av. J.-C.</div>
+        <h2 id="nar-title" class="narrative-title">L’Étincelle <em>d’Oros</em></h2>
+        <div id="nar-wenja" class="wenja-quote">« Wenja shash, Takkar. »</div>
+        <p id="nar-body" class="narrative-text"></p>
+        <div style="display:flex; justify-content:flex-end; gap:8px;">
+          <button type="button" class="btn-primary" onclick="closeNarrativeBanner()">Poursuivre l’épopée</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tiroir Village / Artisanat / Inventaire / Récit -->
+    <div id="drawer-overlay" role="dialog" aria-modal="true" aria-labelledby="drawer-heading">
+      <div class="drawer-sheet">
+        <div class="drawer-header">
+          <h2 id="drawer-heading" class="drawer-title">Foyer <em>Wenja</em></h2>
+          <button type="button" class="btn-secondary" onclick="closeDrawer()">Fermer</button>
+        </div>
+        <div class="drawer-tabs">
+          <button type="button" class="tab-btn is-active" id="tab-btn-village" onclick="switchDrawerTab('village')">Village &amp; Huttes (8)</button>
+          <button type="button" class="tab-btn" id="tab-btn-craft" onclick="switchDrawerTab('craft')">Artisanat &amp; Arsenal</button>
+          <button type="button" class="tab-btn" id="tab-btn-inv" onclick="switchDrawerTab('inv')">Sac &amp; Ressources</button>
+          <button type="button" class="tab-btn" id="tab-btn-recit" onclick="switchDrawerTab('recit')">Récit &amp; Oros</button>
+        </div>
+        <div id="drawer-content" class="drawer-body"></div>
+      </div>
+    </div>
+
+    <!-- Écran Titre -->
+    <div id="title-screen">
+      <div class="title-panel">
+        <div class="ornament-rule">10 000 av. J.-C. · Vallée d’Oros</div>
+        <h1 class="hero-title">L’Éclat <em>d’Oros</em></h1>
+        <p style="margin:0; color:var(--on-surface-variant);">
+          Rassemblez la tribu Wenja, érigez les huttes des huit spécialistes, apprivoisez les prédateurs de la steppe et défiez les clans Udam et Izila.
+        </p>
+
+        <div class="score-strip">
+          <div class="mini-stat">
+            <div class="mini-stat-label">Chapitre</div>
+            <div id="title-chap" class="mini-stat-val">I / V</div>
+          </div>
+          <div class="mini-stat">
+            <div class="mini-stat-label">Score Actuel</div>
+            <div id="title-score" class="mini-stat-val">0</div>
+          </div>
+          <div class="mini-stat">
+            <div class="mini-stat-label">Meilleur Score</div>
+            <div id="title-best" class="mini-stat-val">0</div>
+          </div>
+        </div>
+
+        <div class="title-actions">
+          <button type="button" id="btn-resume" class="btn-primary" onclick="startOrResumeGame(false)">Commencer l’aventure</button>
+          <button type="button" id="btn-newgame" class="btn-secondary" onclick="handleResetGame(this)" style="display:none;">Nouvelle partie</button>
+        </div>
+
+        <div class="controls-hint">
+          <strong>Mobile :</strong> Joystick à gauche, glissez à droite pour la caméra, maintenez <em>Tirer</em> pour bander l’arc, activez <em>Vision</em> pour suivre pistes et menaces.<br>
+          <strong>Clavier / Souris :</strong> ZQSD bouger · Clic maintenu viser/tirer · V Vision · H Hibou · E Interagir · 1–3 Armes · I Village.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <api-shim></api-shim>
+  <script>
+    /* ============================================================
+       1. DONNÉES DU JEU (Chapitres, 8 Spécialistes Wenja, Artisanat)
+       ============================================================ */
+    const RESOURCE_DEFS = {
+      alder: { name: `Bois d’aulne`, short: `Aulne`, color: 0x8b5a2b },
+      slate: { name: `Ardoise`, short: `Ardoise`, color: 0x6f757a },
+      reeds: { name: `Roseaux`, short: `Roseaux`, color: 0xc4a45a },
+      herb: { name: `Herbe verte`, short: `Herbe`, color: 0x3b8c52 },
+      meat: { name: `Viande crue`, short: `Viande`, color: 0xb84a39 },
+      skin: { name: `Peau animale`, short: `Peau`, color: 0xa67449 },
+      northWood: { name: `Cèdre du Nord`, short: `Cèdre`, color: 0x5c4636 },
+      blackRock: { name: `Roche noire Udam`, short: `Roche N.`, color: 0x363b40 },
+      southMaple: { name: `Érable du Sud`, short: `Érable`, color: 0xa34f2c },
+      sunStone: { name: `Pierre solaire Izila`, short: `Pierre S.`, color: 0xd4963b },
+      rareHide: { name: `Peau rare d’apex`, short: `Peau Rare`, color: 0xc99c52 }
+    };
+
+    const SPECIALISTS = [
+      {
+        id: `takkar`,
+        name: `Takkar`,
+        hut: `Grotte de Takkar`,
+        tree: `Survie`,
+        role: `Chef chasseur Wenja — santé maximale et endurance.`,
+        pos: { x: -12, z: -6 },
+        lvl1Cost: { alder: 3, slate: 2, skin: 1 },
+        lvl2Cost: { alder: 5, slate: 4, skin: 2, rareHide: 1 },
+        bonus1: `+25 Santé max · Bombe d’abeilles`,
+        bonus2: `+50 Santé max · Régénération rapide`
+      },
+      {
+        id: `sayla`,
+        name: `Sayla`,
+        hut: `Hutte de Sayla`,
+        tree: `Cueillette`,
+        role: `Cueilleuse — soins, camouflage et réserve passive.`,
+        pos: { x: -4, z: -13 },
+        lvl1Cost: { alder: 3, reeds: 2, herb: 2 },
+        lvl2Cost: { alder: 5, reeds: 4, skin: 2 },
+        bonus1: `Réserve du foyer (+ressources / chapitre)`,
+        bonus2: `Soins doublés · Camouflage olfactif`
+      },
+      {
+        id: `tensay`,
+        name: `Tensay`,
+        hut: `Hutte de Tensay`,
+        tree: `Maître des Bêtes`,
+        role: `Chaman loup — éveille le Hibou et le domptage.`,
+        pos: { x: 8, z: -13 },
+        lvl1Cost: { alder: 2, slate: 2, reeds: 2 },
+        lvl2Cost: { alder: 4, northWood: 2, rareHide: 1 },
+        bonus1: `Hibou éclaireur · Domptage prédateurs`,
+        bonus2: `Bêtes alliées +50% vie et attaque`
+      },
+      {
+        id: `wogah`,
+        name: `Wogah`,
+        hut: `Hutte de Wogah`,
+        tree: `Artisanat`,
+        role: `Maître tailleur de silex — carquois et pièges.`,
+        pos: { x: 14, z: -4 },
+        lvl1Cost: { alder: 3, slate: 3, reeds: 2 },
+        lvl2Cost: { northWood: 3, blackRock: 2, skin: 2 },
+        bonus1: `Carquois étendu · Épieu barbelé`,
+        bonus2: `Ceinture de bombes · Réduction coût craft`
+      },
+      {
+        id: `jayma`,
+        name: `Jayma`,
+        hut: `Hutte de Jayma`,
+        tree: `Chasse`,
+        role: `Archère légendaire — portée, marquage et arc double.`,
+        pos: { x: 12, z: 9 },
+        lvl1Cost: { alder: 4, slate: 3, skin: 2 },
+        lvl2Cost: { southMaple: 3, sunStone: 2, rareHide: 1 },
+        bonus1: `Arc long (+35% dégâts) · Marquage Hibou`,
+        bonus2: `Arc double (2 flèches par tir !)`
+      },
+      {
+        id: `karoosh`,
+        name: `Karoosh`,
+        hut: `Hutte de Karoosh`,
+        tree: `Combat`,
+        role: `Guerrier borgne — gourdin lourd et robustesse.`,
+        pos: { x: 2, z: 14 },
+        lvl1Cost: { alder: 4, slate: 4, skin: 2 },
+        lvl2Cost: { northWood: 4, blackRock: 3, rareHide: 1 },
+        bonus1: `Gourdin à deux mains · Tenue d’hiver`,
+        bonus2: `Frappe sismique · +25% dégâts mêlée`
+      },
+      {
+        id: `dah`,
+        name: `Dah`,
+        hut: `Hutte de Dah`,
+        tree: `Savoir Udam`,
+        role: `Ancien capitaine Udam — bombes berserk et armure.`,
+        pos: { x: -10, z: 12 },
+        lvl1Cost: { northWood: 4, blackRock: 4, rareHide: 1 },
+        lvl2Cost: { northWood: 6, blackRock: 5, rareHide: 2 },
+        bonus1: `Résistance mêlée · Bombe Berserk`,
+        bonus2: `Peau d’acier (-25% dégâts subis)`
+      },
+      {
+        id: `roshani`,
+        name: `Roshani`,
+        hut: `Hutte de Roshani`,
+        tree: `Savoir Izila`,
+        role: `Maître du feu Izila — bombes solaires et immunité.`,
+        pos: { x: -15, z: 3 },
+        lvl1Cost: { southMaple: 4, sunStone: 4, rareHide: 1 },
+        lvl2Cost: { southMaple: 6, sunStone: 5, rareHide: 2 },
+        bonus1: `Résistance au feu · Bombe Incendiaire`,
+        bonus2: `Flèches ardentes permanentes`
+      }
+    ];
+
+    const CRAFT_RECIPES = [
+      { id: `arrows`, name: `Fagot de 6 Flèches`, desc: `Munitions rapides pour l’arc.`, cost: { alder: 2, slate: 1, reeds: 1 }, grant: { arrows: 6 } },
+      { id: `spears`, name: `Tailler 2 Épieux`, desc: `Lourds épieux de lancer ou d’estoc.`, cost: { alder: 3, slate: 2 }, grant: { spears: 2 } },
+      { id: `bait`, name: `Appât à Prédateur`, desc: `Attire loups, tigres et ours pour les dompter.`, cost: { meat: 1, reeds: 1 }, grant: { baits: 2 } },
+      { id: `bomb`, name: `Bombe d’Abeilles / Feu`, desc: `Explosif primitif lançable par le Hibou.`, cost: { slate: 2, herb: 1, reeds: 2 }, grant: { bombs: 2 } },
+      { id: `herbs`, name: `Cataplasme d’Herbes`, desc: `Prépare 2 doses de soin rapide.`, cost: { herb: 2, reeds: 1 }, grant: { heals: 2 } }
+    ];
+
+    const CHAPTERS = [
+      {
+        id: 1,
+        roman: `I`,
+        title: `L’Étincelle <em>d’Oros</em>`,
+        wenja: `« Wenja shash ! Réveille le feu qui sommeille dans la pierre. »`,
+        story: `Seul rescapé de l’embuscade d’un tigre à dents de sabre, Takkar rejoint le vallon d’Oros. Récoltez du bois d’aulne et de l’ardoise, allumez le Foyer Central Wenja et secourez Sayla pour poser les premières pierres du clan.`,
+        goalLabel: `Allumer le Foyer Central & construire la hutte de Sayla`,
+        check: (s) => s.bonfiresLit >= 1 && (s.huts.sayla || 0) >= 1
+      },
+      {
+        id: 2,
+        roman: `II`,
+        title: `L’Éveil du <em>Chaman</em>`,
+        wenja: `« Suis le cri du hibou ; les bêtes reconnaîtront ton sang. »`,
+        story: `Sayla vous confie que Tensay le chaman a trouvé refuge près des grands pins. Érigez la hutte de Tensay, éveillez la Vision de Chasseur et apprivoisez un prédateur d’Oros grâce à un appât.`,
+        goalLabel: `Construire la hutte de Tensay & dompter une bête`,
+        check: (s) => (s.huts.tensay || 0) >= 1 && s.tamedCount >= 1
+      },
+      {
+        id: 3,
+        roman: `III`,
+        title: `Silex et <em>Bannières</em>`,
+        wenja: `« Gwar Wenja ! Que nos flèches percent le brouillard d’Oros. »`,
+        story: `Les éclaireurs Udam et Izila encerclent la vallée. Ralliez Wogah, Jayma ou Karoosh en érigeant au moins 4 huttes au village et allumez 3 feux de camp pour repousser les ténèbres.`,
+        goalLabel: `Ériger 4 huttes Wenja & allumer 3 feux de camp`,
+        check: (s) => countBuiltHuts(s) >= 4 && s.bonfiresLit >= 3
+      },
+      {
+        id: 4,
+        roman: `IV`,
+        title: `L’Ombre <em>d’Ull</em>`,
+        wenja: `« Udam kuat ! Brise le Grand Fort Darwa au Nord glacé. »`,
+        story: `Au Nord rocheux se dresse le Grand Fort Darwa des guerriers Udam. Utilisez votre Hibou pour repérer les sentinelles, terrassez les gardes Udam ainsi que leur chef Ull, et ramenez Dah au village.`,
+        goalLabel: `Conquérir le Fort Darwa (Nord) & vaincre Ull`,
+        check: (s) => s.udamBossDefeated === true
+      },
+      {
+        id: 5,
+        roman: `V`,
+        title: `Les Cendres <em>de Batari</em>`,
+        wenja: `« Sula Oros ! La vallée tout entière répond désormais au feu Wenja. »`,
+        story: `Les Izila, maîtres du feu au Sud, menacent d’embraser la forêt. Marchez sur le Fort du Hurleur de Feu, triomphez de la garde solaire de Batari et ralliez Roshani pour unifier Oros à jamais.`,
+        goalLabel: `Conquérir le Fort Izila (Sud) & triompher d’Oros`,
+        check: (s) => s.izilaBossDefeated === true
+      }
+    ];
+
+    /* ============================================================
+       2. ÉTAT GLOBAL & PERSISTANCE (notebookAppApi)
+       ============================================================ */
+    const DEFAULT_STATE = {
+      chapter: 1,
+      score: 0,
+      bestScore: 0,
+      hp: 100,
+      maxHp: 100,
+      visionEnergy: 100,
+      population: 8,
+      inventory: {
+        alder: 4, slate: 3, reeds: 3, herb: 2, meat: 2, skin: 1,
+        northWood: 0, blackRock: 0, southMaple: 0, sunStone: 0, rareHide: 0
+      },
+      ammo: { arrows: 12, spears: 3, baits: 2, bombs: 2, heals: 2 },
+      selectedWeapon: `bow`,
+      huts: {}, // { sayla: 1, tensay: 1, ... }
+      litBonfires: [], // ids des feux allumés
+      bonfiresLit: 0,
+      tamedBeast: null, // 'wolf' | 'sabertooth' | 'bear'
+      tamedCount: 0,
+      udamBossDefeated: false,
+      izilaBossDefeated: false,
+      kills: 0,
+      discoveredHunts: 0
+    };
+
+    let gameState = JSON.parse(JSON.stringify(DEFAULT_STATE));
+    let isPlaying = false;
+    let isPaused = false;
+    let audioEnabled = true;
+    let currentTab = `village`;
+    let visionActive = false;
+    let owlActive = false;
+    let isCrouching = false;
+    let isSprinting = false;
+    let activeContextTarget = null;
+    let hitstopTimer = 0;
+    let shakeIntensity = 0;
+    let saveDebounceTimer = null;
+
+    function countBuiltHuts(s) {
+      return Object.values(s.huts || {}).filter(v => v >= 1).length;
+    }
+
+    function recomputeDerivedStats() {
+      let maxHp = 100;
+      if ((gameState.huts.takkar || 0) >= 1) maxHp += 25;
+      if ((gameState.huts.takkar || 0) >= 2) maxHp += 25;
+      if ((gameState.huts.karoosh || 0) >= 2) maxHp += 20;
+      gameState.maxHp = maxHp;
+      if (gameState.hp > maxHp) gameState.hp = maxHp;
+      gameState.bonfiresLit = (gameState.litBonfires || []).length;
+      gameState.population = 8 + countBuiltHuts(gameState) * 6 + gameState.bonfiresLit * 4;
+    }
+
+    async function loadPersistentState() {
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && typeof saved === `object`) {
+            gameState = Object.assign({}, JSON.parse(JSON.stringify(DEFAULT_STATE)), saved);
+            gameState.inventory = Object.assign({}, DEFAULT_STATE.inventory, saved.inventory || {});
+            gameState.ammo = Object.assign({}, DEFAULT_STATE.ammo, saved.ammo || {});
+            gameState.huts = saved.huts || {};
+            gameState.litBonfires = Array.isArray(saved.litBonfires) ? saved.litBonfires : [];
+            recomputeDerivedStats();
+            return true;
+          }
+        }
+      } catch (err) {
+        // Repli silencieux si non disponible
+      }
+      return false;
+    }
+
+    function scheduleSaveState() {
+      if (gameState.score > gameState.bestScore) {
+        gameState.bestScore = gameState.score;
+      }
+      if (saveDebounceTimer) clearTimeout(saveDebounceTimer);
+      saveDebounceTimer = setTimeout(async () => {
+        try {
+          if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === `function`) {
+            await window.notebookAppApi.setAppState(gameState);
+          }
+        } catch (err) {}
+      }, 250);
+    }
+
+    function addScore(points) {
+      gameState.score += points;
+      if (gameState.score > gameState.bestScore) {
+        gameState.bestScore = gameState.score;
+      }
+      updateHUD();
+      scheduleSaveState();
+    }
+
+    /* ============================================================
+       3. AUDIO PROCÉDURAL (Web Audio API)
+       ============================================================ */
+    const SoundEngine = {
+      ctx: null,
+      windGain: null,
+      fireGain: null,
+      ambienceStarted: false,
+
+      init() {
+        if (this.ctx) {
+          if (this.ctx.state === `suspended`) this.ctx.resume().catch(() => {});
+          return;
+        }
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          this.ctx = new AudioCtx();
+          this.startAmbience();
+        } catch (e) {}
+      },
+
+      startAmbience() {
+        if (!this.ctx || this.ambienceStarted) return;
+        this.ambienceStarted = true;
+        try {
+          const bufferSize = this.ctx.sampleRate * 2;
+          const noiseBuf = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+          const data = noiseBuf.getChannelData(0);
+          let last = 0;
+          for (let i = 0; i < bufferSize; i++) {
+            const white = Math.random() * 2 - 1;
+            data[i] = (last + 0.02 * white) / 1.02;
+            last = data[i];
+          }
+          const windSrc = this.ctx.createBufferSource();
+          windSrc.buffer = noiseBuf;
+          windSrc.loop = true;
+
+          const windFilter = this.ctx.createBiquadFilter();
+          windFilter.type = `bandpass`;
+          windFilter.frequency.value = 340;
+          windFilter.Q.value = 0.8;
+
+          this.windGain = this.ctx.createGain();
+          this.windGain.gain.value = audioEnabled ? 0.06 : 0;
+
+          windSrc.connect(windFilter);
+          windFilter.connect(this.windGain);
+          this.windGain.connect(this.ctx.destination);
+          windSrc.start();
+
+          // Crépitement de foyer
+          const fireSrc = this.ctx.createBufferSource();
+          fireSrc.buffer = noiseBuf;
+          fireSrc.loop = true;
+          const fireFilter = this.ctx.createBiquadFilter();
+          fireFilter.type = `highpass`;
+          fireFilter.frequency.value = 900;
+          this.fireGain = this.ctx.createGain();
+          this.fireGain.gain.value = 0;
+          fireSrc.connect(fireFilter);
+          fireFilter.connect(this.fireGain);
+          this.fireGain.connect(this.ctx.destination);
+          fireSrc.start();
+        } catch (e) {}
+      },
+
+      updateSpatialFire(nearestFireDist) {
+        if (!this.ctx || !this.fireGain || !this.windGain) return;
+        const t = this.ctx.currentTime;
+        if (!audioEnabled) {
+          this.windGain.gain.setTargetAtTime(0, t, 0.1);
+          this.fireGain.gain.setTargetAtTime(0, t, 0.1);
+          return;
+        }
+        this.windGain.gain.setTargetAtTime(owlActive ? 0.11 : 0.055, t, 0.2);
+        const fireVol = nearestFireDist < 18 ? Math.max(0, (1 - nearestFireDist / 18) * 0.09) : 0;
+        this.fireGain.gain.setTargetAtTime(fireVol, t, 0.15);
+      },
+
+      playTone(freq, dur, type = `sine`, vol = 0.12, slideTo = null) {
+        if (!audioEnabled || !this.ctx) return;
+        try {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          const t = this.ctx.currentTime;
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, t);
+          if (slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(30, slideTo), t + dur);
+          gain.gain.setValueAtTime(vol, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(t);
+          osc.stop(t + dur);
+        } catch (e) {}
+      },
+
+      playBowShoot() { this.playTone(320, 0.16, `triangle`, 0.14, 110); },
+      playSpearThrow() { this.playTone(460, 0.2, `sawtooth`, 0.08, 160); },
+      playClubSwing() { this.playTone(135, 0.15, `triangle`, 0.18, 55); },
+      playHit(isCrit) {
+        this.playTone(isCrit ? 520 : 210, 0.12, `square`, 0.11, isCrit ? 880 : 90);
+      },
+      playGather() {
+        this.playTone(540, 0.09, `sine`, 0.09, 760);
+      },
+      playVision(on) {
+        this.playTone(on ? 190 : 320, 0.35, `sine`, 0.13, on ? 420 : 140);
+      },
+      playOwl() {
+        this.playTone(680, 0.28, `triangle`, 0.1, 440);
+      },
+      playDrumFanfare() {
+        this.playTone(95, 0.3, `triangle`, 0.22, 48);
+        setTimeout(() => this.playTone(130, 0.25, `triangle`, 0.18, 65), 140);
+        setTimeout(() => this.playTone(392, 0.4, `sine`, 0.12, 523), 240);
+      }
+    };
+
+    function haptic(ms) {
+      try {
+        if (navigator && typeof navigator.vibrate === `function`) navigator.vibrate(ms);
+      } catch (e) {}
+    }
+
+    function toggleAudio() {
+      audioEnabled = !audioEnabled;
+      SoundEngine.init();
+      const btn = document.getElementById(`btn-audio`);
+      if (btn) btn.classList.toggle(`is-active`, audioEnabled);
+      SoundEngine.updateSpatialFire(999);
+    }
+
+    /* ============================================================
+       4. TERRAIN & BIOMES D'OROS (Hauteur partagée 3D + Collisions)
+       ============================================================ */
+    const WORLD_RADIUS = 128;
+
+    function getTerrainHeight(x, z) {
+      // Collines douces et vallée centrale
+      const wave1 = Math.sin(x * 0.042) * Math.cos(z * 0.038) * 3.4;
+      const wave2 = Math.sin(x * 0.11 + z * 0.09) * 0.85;
+      // Rivière serpentant autour de z = 28 + sin(x*0.04)*12
+      const riverCenterZ = 28 + Math.sin(x * 0.045) * 10;
+      const distRiver = Math.abs(z - riverCenterZ);
+      let riverDip = 0;
+      if (distRiver < 9) {
+        riverDip = -2.4 * Math.cos((distRiver / 9) * (Math.PI * 0.5));
+      }
+      // Nord Udam (z < -42) s'élève en plateau rocheux
+      let northRise = 0;
+      if (z < -40) northRise = Math.min(8.5, (-40 - z) * 0.16);
+      // Sud Izila (z > 52) s'élève doucement vers le temple solaire
+      let southRise = 0;
+      if (z > 52) southRise = Math.min(6.5, (z - 52) * 0.13);
+
+      let h = 1.2 + wave1 + wave2 + riverDip + northRise + southRise;
+
+      // Aplatissement propre du Village Wenja (autour de 0, 0)
+      const distVillage = Math.hypot(x, z);
+      if (distVillage < 24) {
+        const blend = Math.max(0, Math.min(1, (distVillage - 14) / 10));
+        h = 1.35 * (1 - blend) + h * blend;
+      }
+      // Aplatissement Fort Darwa (Nord: 0, -86)
+      const distUdamFort = Math.hypot(x - 0, z + 86);
+      if (distUdamFort < 20) {
+        const blend = Math.max(0, Math.min(1, (distUdamFort - 12) / 8));
+        h = 8.4 * (1 - blend) + h * blend;
+      }
+      // Aplatissement Fort Izila (Sud: 8, 92)
+      const distIzilaFort = Math.hypot(x - 8, z - 92);
+      if (distIzilaFort < 20) {
+        const blend = Math.max(0, Math.min(1, (distIzilaFort - 12) / 8));
+        h = 6.2 * (1 - blend) + h * blend;
+      }
+      return h;
+    }
+
+    function getBiomeAt(x, z) {
+      if (z < -38) return `north`; // Terre Udam glacée/rocheuse
+      if (z > 48) return `south`;  // Terre Izila ocre/solaire
+      return `central`;            // Prairie Wenja
+    }
+
+    /* ============================================================
+       5. MOTEUR 3D THREE.JS (Textures PBR Procédurales & Lumière)
+       ============================================================ */
+    let scene, camera, renderer, sunLight, hemiLight;
+    let terrainMesh, waterMesh, owlMesh, dustPoints;
+    let playerGroup, weaponHandGroup, bowMesh, spearMesh, clubMesh;
+    const colliders = []; // { x, z, r }
+    const worldBonfires = []; // { id, x, z, light, flames, lit }
+    const hutObjects = {}; // id -> { group, lvl1Group, lvl2Group, stakeGroup, npcMesh }
+    const resourceNodes = []; // { id, type, x, z, mesh, aura, collected, respawnTimer }
+    const entities = []; // Proies, prédateurs, ennemis Udam/Izila
+    const projectiles = []; // Flèches, épieux, bombes
+    const footprints = []; // Pistes visibles en Vision de Chasseur
+    const particles = []; // Étincelles, éclats
+
+    // Textures procédurales sécurisées pour jsdom et GPU réel
+    function createProceduralTexture(mode, baseHex, accentHex, repeat = 1) {
+      const canvas = document.createElement(`canvas`);
+      canvas.width = 128;
+      canvas.height = 128;
+      const ctx = canvas.getContext(`2d`);
+      if (ctx && typeof ctx.fillRect === `function`) {
+        ctx.fillStyle = baseHex;
+        ctx.fillRect(0, 0, 128, 128);
+        for (let i = 0; i < 420; i++) {
+          const px = (Math.sin(i * 12.9898) * 43758.5453) % 1;
+          const py = (Math.sin(i * 78.233) * 43758.5453) % 1;
+          const x = Math.abs(px) * 128;
+          const y = Math.abs(py) * 128;
+          ctx.fillStyle = accentHex;
+          ctx.globalAlpha = 0.18 + (i % 5) * 0.06;
+          if (mode === `bark`) {
+            ctx.fillRect(x, 0, 2 + (i % 3), 128);
+          } else if (mode === `stone`) {
+            ctx.fillRect(x, y, 6 + (i % 10), 4 + (i % 8));
+          } else {
+            ctx.fillRect(x, y, 3 + (i % 4), 3 + (i % 4));
+          }
+        }
+        ctx.globalAlpha = 1;
+      }
+      const tex = new THREE.CanvasTexture(canvas);
+      if (tex) {
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        if (tex.repeat && typeof tex.repeat.set === `function`) tex.repeat.set(repeat, repeat);
+      }
+      return tex;
+    }
+
+    let TEX_BARK, TEX_LEAF, TEX_STONE, TEX_THATCH, TEX_GROUND;
+
+    function initThreeScene() {
+      const container = document.getElementById(`three-stage`);
+      if (!container || typeof THREE === `undefined`) return;
+
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0xdbe8ef);
+      scene.fog = new THREE.FogExp2(0xd8e2e6, 0.0068);
+
+      const w = container.clientWidth || window.innerWidth || 360;
+      const h = container.clientHeight || window.innerHeight || 640;
+      camera = new THREE.PerspectiveCamera(64, w / h, 0.15, 260);
+      camera.rotation.order = `YXZ`;
+
+      try {
+        renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: `high-performance` });
+      } catch (e) {
+        renderer = null;
+      }
+      if (renderer) {
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(w, h);
+        if (renderer.shadowMap) {
+          renderer.shadowMap.enabled = true;
+          renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        }
+        if (typeof THREE.ACESFilmicToneMapping !== `undefined`) {
+          renderer.toneMapping = THREE.ACESFilmicToneMapping;
+          renderer.toneMappingExposure = 1.08;
+        }
+        if (renderer.domElement) container.appendChild(renderer.domElement);
+      }
+
+      // Éclairage Diurne Lumineux + Illumination Globale Hémisphérique + Ombres Douces
+      hemiLight = new THREE.HemisphereLight(0xf6f9ff, 0x9c7b56, 0.92);
+      scene.add(hemiLight);
+
+      sunLight = new THREE.DirectionalLight(0xfff1d6, 1.45);
+      sunLight.position.set(45, 72, 35);
+      sunLight.castShadow = true;
+      if (sunLight.shadow && sunLight.shadow.mapSize) {
+        sunLight.shadow.mapSize.width = 1024;
+        sunLight.shadow.mapSize.height = 1024;
+        sunLight.shadow.camera.near = 5;
+        sunLight.shadow.camera.far = 160;
+        const d = 44;
+        sunLight.shadow.camera.left = -d;
+        sunLight.shadow.camera.right = d;
+        sunLight.shadow.camera.top = d;
+        sunLight.shadow.camera.bottom = -d;
+        sunLight.shadow.bias = -0.0006;
+      }
+      scene.add(sunLight);
+      scene.add(sunLight.target);
+
+      // Textures PBR Procédurales
+      TEX_GROUND = createProceduralTexture(`ground`, `#748453`, `#5d6b41`, 24);
+      TEX_BARK = createProceduralTexture(`bark`, `#66452e`, `#472e1c`, 2);
+      TEX_LEAF = createProceduralTexture(`leaf`, `#3e6b40`, `#5c8a53`, 3);
+      TEX_STONE = createProceduralTexture(`stone`, `#7c7872`, `#595550`, 2);
+      TEX_THATCH = createProceduralTexture(`bark`, `#b5915b`, `#8c6b3d`, 3);
+
+      buildTerrainAndWater();
+      buildVillageAndHuts();
+      buildBonfires();
+      buildEnemyForts();
+      buildTreesAndRocks();
+      buildResourceNodes();
+      buildPlayerFirstPersonRig();
+      buildOwlAndDust();
+      spawnInitialEntities();
+    }
+
+    function buildTerrainAndWater() {
+      const segs = 72;
+      const geo = new THREE.PlaneGeometry(WORLD_RADIUS * 2.1, WORLD_RADIUS * 2.1, segs, segs);
+      geo.rotateX(-Math.PI / 2);
+
+      const pos = geo.attributes.position;
+      const colors = [];
+      if (pos && typeof pos.count === `number`) {
+        for (let i = 0; i < pos.count; i++) {
+          const vx = pos.getX(i);
+          const vz = pos.getZ(i);
+          const vy = getTerrainHeight(vx, vz);
+          pos.setY(i, vy);
+
+          // Coloration multi-biomes (sommets)
+          let r = 0.45, g = 0.56, b = 0.34; // Prairie Wenja
+          if (vy < 0.35) {
+            r = 0.72; g = 0.63; b = 0.47; // Sable de rivière
+          } else if (vz < -38) {
+            const k = Math.min(1, (-38 - vz) / 36);
+            r = 0.45 * (1 - k) + 0.76 * k;
+            g = 0.56 * (1 - k) + 0.79 * k;
+            b = 0.34 * (1 - k) + 0.82 * k; // Neige/roche Udam
+          } else if (vz > 48) {
+            const k = Math.min(1, (vz - 48) / 36);
+            r = 0.45 * (1 - k) + 0.72 * k;
+            g = 0.56 * (1 - k) + 0.45 * k;
+            b = 0.34 * (1 - k) + 0.29 * k; // Terracotta Izila
+          }
+          colors.push(r, g, b);
+        }
+        geo.setAttribute(`color`, new THREE.Float32BufferAttribute(colors, 3));
+        geo.computeVertexNormals();
+      }
+
+      const mat = new THREE.MeshStandardMaterial({
+        map: TEX_GROUND,
+        bumpMap: TEX_GROUND,
+        bumpScale: 0.25,
+        vertexColors: true,
+        roughness: 0.9,
+        metalness: 0.04
+      });
+      terrainMesh = new THREE.Mesh(geo, mat);
+      terrainMesh.receiveShadow = true;
+      scene.add(terrainMesh);
+
+      // Rivière d'Oros cristalline
+      const waterGeo = new THREE.PlaneGeometry(WORLD_RADIUS * 2.1, 32, 24, 4);
+      waterGeo.rotateX(-Math.PI / 2);
+      const waterMat = new THREE.MeshStandardMaterial({
+        color: 0x3b8ea5,
+        roughness: 0.18,
+        metalness: 0.25,
+        transparent: true,
+        opacity: 0.78
+      });
+      waterMesh = new THREE.Mesh(waterGeo, waterMat);
+      waterMesh.position.set(0, 0.05, 28);
+      waterMesh.receiveShadow = true;
+      scene.add(waterMesh);
+    }
+
+    function createHutGroup(spec) {
+      const group = new THREE.Group();
+      const y = getTerrainHeight(spec.pos.x, spec.pos.z);
+      group.position.set(spec.pos.x, y, spec.pos.z);
+      group.lookAt(0, y, 0);
+
+      // État 0 : Piquets de chantier
+      const stakeGroup = new THREE.Group();
+      const stakeGeo = new THREE.CylinderGeometry(0.08, 0.1, 1.4, 6);
+      const stakeMat = new THREE.MeshStandardMaterial({ map: TEX_BARK, roughness: 0.9 });
+      for (let i = 0; i < 4; i++) {
+        const ang = (i / 4) * Math.PI * 2;
+        const st = new THREE.Mesh(stakeGeo, stakeMat);
+        st.position.set(Math.cos(ang) * 1.8, 0.7, Math.sin(ang) * 1.8);
+        st.castShadow = true;
+        stakeGroup.add(st);
+      }
+      group.add(stakeGroup);
+
+      // État 1 : Hutte Niveau 1 (bois & peaux/chaume)
+      const lvl1Group = new THREE.Group();
+      const wallMat = new THREE.MeshStandardMaterial({ map: TEX_THATCH, color: 0xc29b68, roughness: 0.88 });
+      const baseCone = new THREE.Mesh(new THREE.ConeGeometry(2.6, 3.2, 8), wallMat);
+      baseCone.position.y = 1.6;
+      baseCone.castShadow = true;
+      baseCone.receiveShadow = true;
+      lvl1Group.add(baseCone);
+
+      const doorFrame = new THREE.Mesh(
+        new THREE.BoxGeometry(1.1, 1.6, 0.6),
+        new THREE.MeshStandardMaterial({ color: 0x261b15, roughness: 0.95 })
+      );
+      doorFrame.position.set(0, 0.8, 1.75);
+      lvl1Group.add(doorFrame);
+      lvl1Group.visible = false;
+      group.add(lvl1Group);
+
+      // État 2 : Grande Hutte Niveau 2 (toit doublé + totems)
+      const lvl2Group = new THREE.Group();
+      const upperRoof = new THREE.Mesh(
+        new THREE.ConeGeometry(3.1, 1.9, 8),
+        new THREE.MeshStandardMaterial({ map: TEX_THATCH, color: 0xb84a24, roughness: 0.82 })
+      );
+      upperRoof.position.y = 3.1;
+      upperRoof.castShadow = true;
+      lvl2Group.add(upperRoof);
+
+      const totem = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.14, 0.18, 2.8, 6),
+        new THREE.MeshStandardMaterial({ color: 0xd4a857, roughness: 0.6 })
+      );
+      totem.position.set(2.3, 1.4, 1.5);
+      totem.castShadow = true;
+      lvl2Group.add(totem);
+      lvl2Group.visible = false;
+      group.add(lvl2Group);
+
+      // PNJ Spécialiste devant sa hutte
+      const npcMesh = buildHumanoidMesh(0x4a7356, 0xd8a87e, `wenja`);
+      npcMesh.position.set(0, 0, 2.9);
+      group.add(npcMesh);
+
+      scene.add(group);
+      colliders.push({ x: spec.pos.x, z: spec.pos.z, r: 2.6 });
+      hutObjects[spec.id] = { group, stakeGroup, lvl1Group, lvl2Group, npcMesh };
+    }
+
+    function buildVillageAndHuts() {
+      SPECIALISTS.forEach(spec => createHutGroup(spec));
+      refreshHutVisuals();
+    }
+
+    function refreshHutVisuals() {
+      SPECIALISTS.forEach(spec => {
+        const obj = hutObjects[spec.id];
+        if (!obj) return;
+        const lvl = gameState.huts[spec.id] || 0;
+        obj.stakeGroup.visible = lvl === 0;
+        obj.lvl1Group.visible = lvl >= 1;
+        obj.lvl2Group.visible = lvl >= 2;
+        obj.npcMesh.visible = lvl >= 1 || spec.id === `sayla` || spec.id === `takkar`;
+      });
+    }
+
+    function createBonfire(id, name, x, z) {
+      const y = getTerrainHeight(x, z);
+      const grp = new THREE.Group();
+      grp.position.set(x, y, z);
+
+      const stoneMat = new THREE.MeshStandardMaterial({ map: TEX_STONE, roughness: 0.92 });
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        const st = new THREE.Mesh(new THREE.DodecahedronGeometry(0.32, 0), stoneMat);
+        st.position.set(Math.cos(a) * 1.15, 0.2, Math.sin(a) * 1.15);
+        st.castShadow = true;
+        grp.add(st);
+      }
+
+      const logMat = new THREE.MeshStandardMaterial({ map: TEX_BARK, roughness: 0.95 });
+      for (let i = 0; i < 3; i++) {
+        const log = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 1.5, 6), logMat);
+        log.rotation.z = Math.PI / 2.6;
+        log.rotation.y = (i / 3) * Math.PI * 2;
+        log.position.y = 0.28;
+        grp.add(log);
+      }
+
+      const flameMat = new THREE.MeshBasicMaterial({ color: 0xff7b29, transparent: true, opacity: 0.9 });
+      const flames = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.45, 7), flameMat);
+      flames.position.y = 0.85;
+      grp.add(flames);
+
+      const light = new THREE.PointLight(0xff8c32, 2.2, 18);
+      light.position.y = 1.6;
+      grp.add(light);
+
+      const isLit = (gameState.litBonfires || []).includes(id);
+      flames.visible = isLit;
+      light.intensity = isLit ? 2.4 : 0;
+
+      scene.add(grp);
+      colliders.push({ x, z, r: 1.3 });
+      worldBonfires.push({ id, name, x, z, y, grp, flames, light, lit: isLit });
+    }
+
+    function buildBonfires() {
+      createBonfire(`foyer_central`, `Foyer Central Wenja`, 0, 0);
+      createBonfire(`feu_pin`, `Feu des Grands Pins`, 34, -22);
+      createBonfire(`feu_riviere`, `Gué de la Rivière`, -32, 22);
+      createBonfire(`feu_nord`, `Avant-poste du Nord`, -22, -56);
+      createBonfire(`feu_sud`, `Campement Solaire du Sud`, 28, 62);
+    }
+
+    function buildEnemyForts() {
+      // Fort Darwa (Nord - Udam)
+      const udamGroup = new THREE.Group();
+      const uy = getTerrainHeight(0, -86);
+      udamGroup.position.set(0, uy, -86);
+      const palMat = new THREE.MeshStandardMaterial({ map: TEX_BARK, color: 0x4f443d, roughness: 0.9 });
+      for (let i = 0; i < 14; i++) {
+        const ang = (i / 14) * Math.PI * 2;
+        if (Math.abs(Math.sin(ang) - 1) < 0.22) continue; // Entrée côté sud
+        const px = Math.cos(ang) * 14;
+        const pz = Math.sin(ang) * 14;
+        const stake = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.45, 4.4, 6), palMat);
+        stake.position.set(px, 2.1, pz);
+        stake.castShadow = true;
+        udamGroup.add(stake);
+        colliders.push({ x: px, z: -86 + pz, r: 0.9 });
+      }
+      const skullTotem = new THREE.Mesh(new THREE.ConeGeometry(2.2, 5.2, 6), new THREE.MeshStandardMaterial({ map: TEX_STONE, color: 0xcfc7bc }));
+      skullTotem.position.set(0, 2.6, -4);
+      skullTotem.castShadow = true;
+      udamGroup.add(skullTotem);
+      scene.add(udamGroup);
+
+      // Fort du Hurleur de Feu (Sud - Izila)
+      const izilaGroup = new THREE.Group();
+      const iy = getTerrainHeight(8, 92);
+      izilaGroup.position.set(8, iy, 92);
+      const sunMat = new THREE.MeshStandardMaterial({ map: TEX_STONE, color: 0xc26e38, roughness: 0.85 });
+      for (let i = 0; i < 12; i++) {
+        const ang = (i / 12) * Math.PI * 2;
+        if (Math.abs(Math.sin(ang) + 1) < 0.24) continue; // Entrée côté nord
+        const px = Math.cos(ang) * 14;
+        const pz = Math.sin(ang) * 14;
+        const pillar = new THREE.Mesh(new THREE.BoxGeometry(1.4, 4.2, 1.4), sunMat);
+        pillar.position.set(px, 2.1, pz);
+        pillar.castShadow = true;
+        izilaGroup.add(pillar);
+        colliders.push({ x: 8 + px, z: 92 + pz, r: 1.1 });
+      }
+      const sunAltar = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 2.4, 4.5, 8), new THREE.MeshStandardMaterial({ color: 0xd4963b, roughness: 0.5 }));
+      sunAltar.position.set(0, 2.2, 3);
+      sunAltar.castShadow = true;
+      izilaGroup.add(sunAltar);
+      scene.add(izilaGroup);
+    }
+
+    function buildTreesAndRocks() {
+      const trunkGeo = new THREE.CylinderGeometry(0.22, 0.38, 4.2, 7);
+      const trunkMat = new THREE.MeshStandardMaterial({ map: TEX_BARK, roughness: 0.92 });
+      const crownGeo = new THREE.DodecahedronGeometry(2.1, 1);
+
+      const greenMat = new THREE.MeshStandardMaterial({ map: TEX_LEAF, color: 0x3f6e42, roughness: 0.85 });
+      const pineMat = new THREE.MeshStandardMaterial({ map: TEX_LEAF, color: 0x2c4f3b, roughness: 0.88 });
+      const autumnMat = new THREE.MeshStandardMaterial({ map: TEX_LEAF, color: 0x9c5a2b, roughness: 0.85 });
+      const rockGeo = new THREE.DodecahedronGeometry(1.3, 0);
+      const rockMat = new THREE.MeshStandardMaterial({ map: TEX_STONE, roughness: 0.92 });
+
+      for (let i = 0; i < 110; i++) {
+        const a = i * 2.39996;
+        const rad = 25 + ((i * 19.7) % 88);
+        const x = Math.cos(a) * rad;
+        const z = Math.sin(a) * rad;
+        // Éviter rivière et forts
+        const riverZ = 28 + Math.sin(x * 0.045) * 10;
+        if (Math.abs(z - riverZ) < 10) continue;
+        if (Math.hypot(x, z + 86) < 19 || Math.hypot(x - 8, z - 92) < 19) continue;
+
+        const y = getTerrainHeight(x, z);
+        if (i % 5 === 0) {
+          const rock = new THREE.Mesh(rockGeo, rockMat);
+          const sc = 0.8 + (i % 4) * 0.45;
+          rock.scale.set(sc, sc * 0.72, sc * 0.9);
+          rock.position.set(x, y + sc * 0.3, z);
+          rock.rotation.y = i;
+          rock.castShadow = true;
+          rock.receiveShadow = true;
+          scene.add(rock);
+          colliders.push({ x, z, r: 1.15 * sc });
+        } else {
+          const tree = new THREE.Group();
+          tree.position.set(x, y, z);
+          const trunk = new THREE.Mesh(trunkGeo, trunkMat);
+          trunk.position.y = 2.0;
+          trunk.castShadow = true;
+          tree.add(trunk);
+
+          const biome = getBiomeAt(x, z);
+          const leafMat = biome === `north` ? pineMat : (biome === `south` ? autumnMat : greenMat);
+          const crown1 = new THREE.Mesh(crownGeo, leafMat);
+          crown1.position.y = 4.6;
+          crown1.scale.set(1.1, 1.0, 1.1);
+          crown1.castShadow = true;
+          tree.add(crown1);
+
+          const crown2 = new THREE.Mesh(crownGeo, leafMat);
+          crown2.position.set(0.6, 5.7, -0.4);
+          crown2.scale.set(0.7, 0.75, 0.7);
+          tree.add(crown2);
+
+          scene.add(tree);
+          colliders.push({ x, z, r: 0.55 });
+        }
+      }
+    }
+
+    function createResourceMesh(type) {
+      const def = RESOURCE_DEFS[type] || RESOURCE_DEFS.alder;
+      const grp = new THREE.Group();
+      const mat = new THREE.MeshStandardMaterial({ color: def.color, roughness: 0.75 });
+      if (type === `slate` || type === `blackRock` || type === `sunStone`) {
+        const m = new THREE.Mesh(new THREE.DodecahedronGeometry(0.45, 0), mat);
+        m.position.y = 0.28;
+        grp.add(m);
+      } else if (type === `herb` || type === `reeds`) {
+        for (let k = 0; k < 3; k++) {
+          const blade = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.85, 5), mat);
+          blade.position.set((k - 1) * 0.16, 0.42, (k % 2) * 0.12);
+          blade.rotation.z = (k - 1) * 0.2;
+          grp.add(blade);
+        }
+      } else {
+        const log = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.95, 6), mat);
+        log.rotation.z = Math.PI / 2.3;
+        log.position.y = 0.22;
+        grp.add(log);
+      }
+      // Halo pour Vision de Chasseur
+      const aura = new THREE.Mesh(
+        new THREE.RingGeometry(0.55, 0.75, 16),
+        new THREE.MeshBasicMaterial({ color: 0x42b89c, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+      );
+      aura.rotation.x = -Math.PI / 2;
+      aura.position.y = 0.12;
+      aura.visible = false;
+      grp.add(aura);
+      return { grp, aura, mat };
+    }
+
+    function buildResourceNodes() {
+      const spots = [
+        [`alder`, -8, 18], [`alder`, 16, 16], [`alder`, -24, -12], [`alder`, 22, -16], [`alder`, 6, 20],
+        [`slate`, -18, 6], [`slate`, 20, 4], [`slate`, -28, -28], [`slate`, 28, -8],
+        [`reeds`, -18, 26], [`reeds`, 14, 29], [`reeds`, -36, 25], [`reeds`, 36, 31],
+        [`herb`, -10, -24], [`herb`, 18, -28], [`herb`, -26, 8], [`herb`, 26, 18],
+        [`northWood`, -16, -48], [`northWood`, 18, -52], [`northWood`, -28, -68],
+        [`blackRock`, 14, -64], [`blackRock`, -12, -72], [`blackRock`, 26, -74],
+        [`southMaple`, -14, 54], [`southMaple`, 22, 58], [`southMaple`, -26, 68],
+        [`sunStone`, 16, 68], [`sunStone`, -18, 74], [`sunStone`, 30, 76]
+      ];
+      spots.forEach((sp, idx) => {
+        const [type, x, z] = sp;
+        const y = getTerrainHeight(x, z);
+        const { grp, aura, mat } = createResourceMesh(type);
+        grp.position.set(x, y, z);
+        scene.add(grp);
+        resourceNodes.push({ id: `res_${idx}`, type, x, z, y, mesh: grp, aura, mat, collected: false, respawnTimer: 0 });
+      });
+    }
+
+    function buildHumanoidMesh(tunicHex, skinHex, faction) {
+      const grp = new THREE.Group();
+      const tunicMat = new THREE.MeshStandardMaterial({ color: tunicHex, roughness: 0.82 });
+      const skinMat = new THREE.MeshStandardMaterial({ color: skinHex, roughness: 0.72 });
+
+      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 0.95, 7), tunicMat);
+      torso.position.y = 1.05;
+      torso.castShadow = true;
+      grp.add(torso);
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), skinMat);
+      head.position.y = 1.72;
+      head.castShadow = true;
+      grp.add(head);
+
+      if (faction === `izila`) {
+        const crest = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.42, 5), new THREE.MeshStandardMaterial({ color: 0xe68a2e }));
+        crest.position.y = 2.04;
+        grp.add(crest);
+      } else if (faction === `udam`) {
+        const shoulder = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.24, 0.42), new THREE.MeshStandardMaterial({ color: 0xd9d2c7 }));
+        shoulder.position.y = 1.44;
+        grp.add(shoulder);
+      }
+
+      const legGeo = new THREE.CylinderGeometry(0.1, 0.09, 0.6, 6);
+      const legL = new THREE.Mesh(legGeo, skinMat);
+      legL.position.set(-0.14, 0.3, 0);
+      const legR = new THREE.Mesh(legGeo, skinMat);
+      legR.position.set(0.14, 0.3, 0);
+      grp.add(legL, legR);
+      grp.userData = { legL, legR, torso };
+      return grp;
+    }
+
+    function buildAnimalMesh(kind) {
+      const grp = new THREE.Group();
+      const colors = {
+        goat: 0xc2b59b,
+        deer: 0x9c6b3f,
+        wolf: 0x6f757a,
+        sabertooth: 0xd49b4b,
+        bear: 0x4f3a2c
+      };
+      const scales = {
+        goat: 0.85,
+        deer: 1.05,
+        wolf: 1.0,
+        sabertooth: 1.28,
+        bear: 1.55
+      };
+      const sc = scales[kind] || 1;
+      const bodyMat = new THREE.MeshStandardMaterial({ color: colors[kind] || 0x8b6b4a, roughness: 0.82 });
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.65 * sc, 0.58 * sc, 1.25 * sc), bodyMat);
+      body.position.y = 0.65 * sc;
+      body.castShadow = true;
+      grp.add(body);
+
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.42 * sc, 0.42 * sc, 0.52 * sc), bodyMat);
+      head.position.set(0, 0.92 * sc, 0.72 * sc);
+      head.castShadow = true;
+      grp.add(head);
+
+      if (kind === `deer` || kind === `goat`) {
+        const hornMat = new THREE.MeshStandardMaterial({ color: 0x4a3b2c });
+        const h1 = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.45 * sc, 5), hornMat);
+        h1.position.set(-0.14 * sc, 1.28 * sc, 0.65 * sc);
+        const h2 = h1.clone();
+        h2.position.x = 0.14 * sc;
+        grp.add(h1, h2);
+      } else if (kind === `sabertooth`) {
+        const fangMat = new THREE.MeshStandardMaterial({ color: 0xf7f2e8 });
+        const f1 = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.24, 5), fangMat);
+        f1.rotation.x = Math.PI;
+        f1.position.set(-0.09, 0.75, 1.2);
+        const f2 = f1.clone();
+        f2.position.x = 0.09;
+        grp.add(f1, f2);
+      }
+
+      const legGeo = new THREE.CylinderGeometry(0.08 * sc, 0.07 * sc, 0.48 * sc, 5);
+      const legs = [
+        [-0.22 * sc, 0.24 * sc, 0.4 * sc],
+        [0.22 * sc, 0.24 * sc, 0.4 * sc],
+        [-0.22 * sc, 0.24 * sc, -0.4 * sc],
+        [0.22 * sc, 0.24 * sc, -0.4 * sc]
+      ].map(p => {
+        const l = new THREE.Mesh(legGeo, bodyMat);
+        l.position.set(p[0], p[1], p[2]);
+        grp.add(l);
+        return l;
+      });
+      grp.userData = { legs, body };
+      return grp;
+    }
+
+    function spawnEntity(opts) {
+      const y = getTerrainHeight(opts.x, opts.z);
+      let mesh;
+      if (opts.category === `enemy`) {
+        const tunic = opts.faction === `udam` ? 0x5c534d : 0xc45427;
+        const skin = opts.faction === `udam` ? 0xb8a391 : 0xbd8159;
+        mesh = buildHumanoidMesh(tunic, skin, opts.faction);
+        if (opts.isBoss) mesh.scale.set(1.32, 1.32, 1.32);
+      } else {
+        mesh = buildAnimalMesh(opts.kind);
+      }
+      mesh.position.set(opts.x, y, opts.z);
+      // Aura de Vision de Chasseur
+      const auraColor = opts.category === `enemy` ? 0xd94c38 : (opts.category === `predator` ? 0xe08d3c : 0xd4a857);
+      const aura = new THREE.Mesh(
+        new THREE.RingGeometry(0.85, 1.1, 16),
+        new THREE.MeshBasicMaterial({ color: auraColor, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
+      );
+      aura.rotation.x = -Math.PI / 2;
+      aura.position.y = 0.14;
+      aura.visible = false;
+      mesh.add(aura);
+      scene.add(mesh);
+
+      entities.push({
+        id: `ent_${entities.length}_${Math.floor(Math.random() * 999)}`,
+        name: opts.name,
+        category: opts.category, // 'prey' | 'predator' | 'enemy'
+        kind: opts.kind,
+        faction: opts.faction || null,
+        isBoss: !!opts.isBoss,
+        x: opts.x,
+        z: opts.z,
+        homeX: opts.x,
+        homeZ: opts.z,
+        vx: 0,
+        vz: 0,
+        hp: opts.hp,
+        maxHp: opts.hp,
+        speed: opts.speed || 4.2,
+        dmg: opts.dmg || 12,
+        radius: opts.isBoss ? 1.1 : 0.75,
+        mesh,
+        aura,
+        state: `idle`, // 'idle' | 'flee' | 'aggro' | 'tamed' | 'dead'
+        tagged: false,
+        attackCooldown: 0,
+        loot: opts.loot || { meat: 1, skin: 1 },
+        wanderAngle: Math.random() * Math.PI * 2,
+        wanderTimer: 2 + Math.random() * 3
+      });
+    }
+
+    function spawnInitialEntities() {
+      // Proies
+      const preySpots = [
+        [`goat`, `Chèvre sauvage`, -16, 20, 35],
+        [`goat`, `Chèvre sauvage`, 22, 14, 35],
+        [`deer`, `Cerf d’Oros`, -28, -4, 48],
+        [`deer`, `Cerf d’Oros`, 32, 6, 48],
+        [`deer`, `Cerf des Pins`, 18, -32, 50]
+      ];
+      preySpots.forEach(p => spawnEntity({
+        category: `prey`, kind: p[0], name: p[1], x: p[2], z: p[3], hp: p[4], speed: 6.4, loot: { meat: 2, skin: 1 }
+      }));
+
+      // Prédateurs domptables
+      const predSpots = [
+        [`wolf`, `Loup gris`, -26, -24, 65, 11, { meat: 1, skin: 2 }],
+        [`wolf`, `Loup des steppes`, 30, -18, 65, 11, { meat: 1, skin: 2 }],
+        [`sabertooth`, `Tigre à dents de sabre`, -36, -42, 110, 18, { meat: 2, skin: 2, rareHide: 1 }],
+        [`bear`, `Ours des cavernes`, 36, 44, 135, 21, { meat: 3, skin: 2, rareHide: 1 }]
+      ];
+      predSpots.forEach(p => spawnEntity({
+        category: `predator`, kind: p[0], name: p[1], x: p[2], z: p[3], hp: p[4], dmg: p[5], speed: 5.8, loot: p[6]
+      }));
+
+      // Éclaireurs et Forts Udam (Nord)
+      spawnEntity({ category: `enemy`, faction: `udam`, kind: `udam`, name: `Éclaireur Udam`, x: -16, z: -42, hp: 75, dmg: 14, speed: 4.5, loot: { northWood: 1, blackRock: 1 } });
+      spawnEntity({ category: `enemy`, faction: `udam`, kind: `udam`, name: `Brute Udam`, x: 10, z: -64, hp: 95, dmg: 17, speed: 4.3, loot: { blackRock: 2, northWood: 1 } });
+      spawnEntity({ category: `enemy`, faction: `udam`, kind: `udam`, name: `Garde de Darwa`, x: -6, z: -80, hp: 100, dmg: 18, speed: 4.6, loot: { blackRock: 2, rareHide: 1 } });
+      spawnEntity({ category: `enemy`, faction: `udam`, kind: `udam`, isBoss: true, name: `Ull, Chef des Udam`, x: 0, z: -88, hp: 220, dmg: 24, speed: 4.8, loot: { blackRock: 4, northWood: 3, rareHide: 2 } });
+
+      // Éclaireurs et Fort Izila (Sud)
+      spawnEntity({ category: `enemy`, faction: `izila`, kind: `izila`, name: `Guetteur Izila`, x: 18, z: 46, hp: 70, dmg: 13, speed: 4.8, loot: { southMaple: 1, sunStone: 1 } });
+      spawnEntity({ category: `enemy`, faction: `izila`, kind: `izila`, name: `Pyromancien Izila`, x: -4, z: 72, hp: 85, dmg: 16, speed: 4.6, loot: { southMaple: 2, sunStone: 1 } });
+      spawnEntity({ category: `enemy`, faction: `izila`, kind: `izila`, name: `Sentinelle Solaire`, x: 14, z: 86, hp: 95, dmg: 17, speed: 4.9, loot: { sunStone: 2, rareHide: 1 } });
+      spawnEntity({ category: `enemy`, faction: `izila`, kind: `izila`, isBoss: true, name: `Batari, Prêtresse du Soleil`, x: 8, z: 93, hp: 230, dmg: 25, speed: 5.0, loot: { sunStone: 4, southMaple: 3, rareHide: 2 } });
+    }
+
+    function buildPlayerFirstPersonRig() {
+      playerGroup = new THREE.Group();
+      scene.add(playerGroup);
+      weaponHandGroup = new THREE.Group();
+      camera.add(weaponHandGroup);
+      scene.add(camera);
+
+      // Arc
+      bowMesh = new THREE.Group();
+      const bowCurve = new THREE.Mesh(
+        new THREE.TorusGeometry(0.32, 0.022, 6, 14, Math.PI * 0.85),
+        new THREE.MeshStandardMaterial({ color: 0x734827, roughness: 0.75 })
+      );
+      bowCurve.rotation.z = -Math.PI * 0.42;
+      const bowArrow = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.01, 0.01, 0.56, 5),
+        new THREE.MeshStandardMaterial({ color: 0xd9c7a3 })
+      );
+      bowArrow.rotation.x = Math.PI / 2;
+      bowArrow.position.set(0.02, 0, -0.18);
+      bowMesh.add(bowCurve, bowArrow);
+      bowMesh.position.set(0.28, -0.22, -0.46);
+      weaponHandGroup.add(bowMesh);
+
+      // Épieu
+      spearMesh = new THREE.Group();
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.025, 1.2, 6), new THREE.MeshStandardMaterial({ color: 0x6b4528 }));
+      shaft.rotation.x = Math.PI / 2.2;
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.048, 0.22, 4), new THREE.MeshStandardMaterial({ color: 0x9aa0a6 }));
+      tip.rotation.x = -Math.PI / 2.2;
+      tip.position.set(0, 0.14, -0.62);
+      spearMesh.add(shaft, tip);
+      spearMesh.position.set(0.32, -0.28, -0.45);
+      spearMesh.visible = false;
+      weaponHandGroup.add(spearMesh);
+
+      // Gourdin
+      clubMesh = new THREE.Group();
+      const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.065, 0.72, 7), new THREE.MeshStandardMaterial({ color: 0x4f321e }));
+      handle.rotation.x = Math.PI / 3;
+      clubMesh.add(handle);
+      clubMesh.position.set(0.34, -0.26, -0.42);
+      clubMesh.visible = false;
+      weaponHandGroup.add(clubMesh);
+    }
+
+    function buildOwlAndDust() {
+      // Hibou 3D
+      owlMesh = new THREE.Group();
+      const owlBody = new THREE.Mesh(new THREE.SphereGeometry(0.35, 8, 6), new THREE.MeshStandardMaterial({ color: 0xc2b29b, roughness: 0.8 }));
+      owlBody.scale.set(0.9, 0.7, 1.2);
+      const wingMat = new THREE.MeshStandardMaterial({ color: 0x8f7c66, side: THREE.DoubleSide });
+      const wL = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.45), wingMat);
+      wL.rotation.x = -Math.PI / 2;
+      wL.position.x = -0.65;
+      const wR = wL.clone();
+      wR.position.x = 0.65;
+      owlMesh.add(owlBody, wL, wR);
+      owlMesh.userData = { wL, wR };
+      scene.add(owlMesh);
+
+      // Poussière dorée diurne
+      const count = 120;
+      const pGeo = new THREE.BufferGeometry();
+      const verts = [];
+      for (let i = 0; i < count; i++) {
+        verts.push((Math.random() - 0.5) * 140, 2 + Math.random() * 14, (Math.random() - 0.5) * 140);
+      }
+      pGeo.setAttribute(`position`, new THREE.Float32BufferAttribute(verts, 3));
+      dustPoints = new THREE.Points(pGeo, new THREE.PointsMaterial({ color: 0xfff0c2, size: 0.28, transparent: true, opacity: 0.55 }));
+      scene.add(dustPoints);
+    }
+
+    /* ============================================================
+       6. JOUEUR, CONTRÔLES TACTILES MULTI-TOUCH & PHYSIQUE
+       ============================================================ */
+    const player = {
+      x: -4,
+      z: 10,
+      y: 2,
+      vy: 0,
+      yaw: Math.PI, // Regarde vers le Nord / Foyer
+      pitch: -0.05,
+      onGround: true,
+      drawProgress: 0,
+      isDrawing: false,
+      swingTimer: 0,
+      attackCooldown: 0,
+      camoTimer: 0
+    };
+
+    const owlPos = { x: 0, z: 0, y: 24, yaw: 0 };
+
+    const inputState = {
+      joyX: 0,
+      joyY: 0,
+      joyPointerId: null,
+      lookPointerId: null,
+      lastLookX: 0,
+      lastLookY: 0,
+      keys: {}
+    };
+
+    function setupControls() {
+      const joyZone = document.getElementById(`joystick-zone`);
+      const joyKnob = document.getElementById(`joystick-knob`);
+      const lookZone = document.getElementById(`look-zone`);
+      const atkBtn = document.getElementById(`btn-attack`);
+
+      if (joyZone && joyKnob) {
+        const updateJoy = (clientX, clientY) => {
+          const rect = joyZone.getBoundingClientRect();
+          const cx = rect.left + rect.width / 2;
+          const cy = rect.top + rect.height / 2;
+          const maxR = rect.width * 0.38;
+          let dx = clientX - cx;
+          let dy = clientY - cy;
+          const dist = Math.hypot(dx, dy);
+          if (dist > maxR) {
+            dx = (dx / dist) * maxR;
+            dy = (dy / dist) * maxR;
+          }
+          joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+          inputState.joyX = dx / maxR;
+          inputState.joyY = dy / maxR;
+        };
+
+        joyZone.addEventListener(`pointerdown`, e => {
+          e.preventDefault();
+          SoundEngine.init();
+          inputState.joyPointerId = e.pointerId;
+          if (joyZone.setPointerCapture) joyZone.setPointerCapture(e.pointerId);
+          updateJoy(e.clientX, e.clientY);
+        });
+        joyZone.addEventListener(`pointermove`, e => {
+          if (e.pointerId !== inputState.joyPointerId) return;
+          e.preventDefault();
+          updateJoy(e.clientX, e.clientY);
+        });
+        const endJoy = e => {
+          if (e.pointerId !== inputState.joyPointerId) return;
+          inputState.joyPointerId = null;
+          inputState.joyX = 0;
+          inputState.joyY = 0;
+          joyKnob.style.transform = `translate(0px, 0px)`;
+        };
+        joyZone.addEventListener(`pointerup`, endJoy);
+        joyZone.addEventListener(`pointercancel`, endJoy);
+      }
+
+      if (lookZone) {
+        lookZone.addEventListener(`pointerdown`, e => {
+          if (!isPlaying || isPaused) return;
+          SoundEngine.init();
+          inputState.lookPointerId = e.pointerId;
+          inputState.lastLookX = e.clientX;
+          inputState.lastLookY = e.clientY;
+          if (lookZone.setPointerCapture) lookZone.setPointerCapture(e.pointerId);
+        });
+        lookZone.addEventListener(`pointermove`, e => {
+          if (e.pointerId !== inputState.lookPointerId) return;
+          const dx = e.clientX - inputState.lastLookX;
+          const dy = e.clientY - inputState.lastLookY;
+          inputState.lastLookX = e.clientX;
+          inputState.lastLookY = e.clientY;
+          const sens = 0.0052;
+          if (owlActive) {
+            owlPos.yaw -= dx * sens;
+          } else {
+            player.yaw -= dx * sens;
+            player.pitch = Math.max(-1.05, Math.min(1.05, player.pitch - dy * sens));
+          }
+        });
+        const endLook = e => {
+          if (e.pointerId === inputState.lookPointerId) inputState.lookPointerId = null;
+        };
+        lookZone.addEventListener(`pointerup`, endLook);
+        lookZone.addEventListener(`pointercancel`, endLook);
+      }
+
+      if (atkBtn) {
+        atkBtn.addEventListener(`pointerdown`, e => {
+          e.preventDefault();
+          SoundEngine.init();
+          if (gameState.selectedWeapon === `bow` && !owlActive) {
+            player.isDrawing = true;
+            player.drawProgress = 0;
+          } else {
+            performPrimaryAttack(1);
+          }
+        });
+        const releaseAtk = e => {
+          if (player.isDrawing) {
+            e.preventDefault();
+            player.isDrawing = false;
+            performPrimaryAttack(0.45 + player.drawProgress * 0.85);
+            player.drawProgress = 0;
+          }
+        };
+        atkBtn.addEventListener(`pointerup`, releaseAtk);
+        atkBtn.addEventListener(`pointercancel`, releaseAtk);
+      }
+
+      // Support Clavier & Souris Desktop
+      window.addEventListener(`keydown`, e => {
+        const k = e.key.toLowerCase();
+        inputState.keys[k] = true;
+        if (!isPlaying || isPaused) return;
+        if (k === `v`) toggleHunterVision();
+        if (k === `h`) toggleOwlMode();
+        if (k === `e`) triggerContextAction();
+        if (k === ` `) triggerJump();
+        if (k === `c`) toggleCrouch();
+        if (k === `shift`) isSprinting = true;
+        if (k === `1`) selectWeapon(`bow`);
+        if (k === `2`) selectWeapon(`spear`);
+        if (k === `3`) selectWeapon(`club`);
+        if (k === `f`) useHealHerb();
+        if (k === `i` || k === `tab`) { e.preventDefault(); openDrawerTab(`village`); }
+      });
+      window.addEventListener(`keyup`, e => {
+        const k = e.key.toLowerCase();
+        inputState.keys[k] = false;
+        if (k === `shift`) isSprinting = false;
+      });
+    }
+
+    function toggleCrouch() {
+      isCrouching = !isCrouching;
+      if (isCrouching) isSprinting = false;
+      const btn = document.getElementById(`btn-crouch`);
+      if (btn) btn.classList.toggle(`is-active`, isCrouching);
+      const sp = document.getElementById(`btn-sprint`);
+      if (sp) sp.classList.toggle(`is-active`, isSprinting);
+    }
+
+    function toggleSprint() {
+      isSprinting = !isSprinting;
+      if (isSprinting) isCrouching = false;
+      const btn = document.getElementById(`btn-sprint`);
+      if (btn) btn.classList.toggle(`is-active`, isSprinting);
+      const cr = document.getElementById(`btn-crouch`);
+      if (cr) cr.classList.toggle(`is-active`, isCrouching);
+    }
+
+    function triggerJump() {
+      if (owlActive) { dropOwlBomb(); return; }
+      if (player.onGround) {
+        player.vy = 7.4;
+        player.onGround = false;
+        haptic(15);
+      }
+    }
+
+    function selectWeapon(w) {
+      gameState.selectedWeapon = w;
+      [`bow`, `spear`, `club`].forEach(id => {
+        const el = document.getElementById(`wslot-${id}`);
+        if (el) el.classList.toggle(`is-selected`, id === w);
+      });
+      if (bowMesh) bowMesh.visible = w === `bow`;
+      if (spearMesh) spearMesh.visible = w === `spear`;
+      if (clubMesh) clubMesh.visible = w === `club`;
+      const atkLbl = document.getElementById(`lbl-attack`);
+      if (atkLbl) atkLbl.textContent = w === `bow` ? `Tirer` : (w === `spear` ? `Épieu` : `Frapper`);
+      updateHUD();
+    }
+
+    function useHealHerb() {
+      if (gameState.ammo.heals <= 0) {
+        spawnFloatingPopup(`Plus d’herbe de soin !`, window.innerWidth / 2, window.innerHeight * 0.45, `is-dmg`);
+        return;
+      }
+      if (gameState.hp >= gameState.maxHp) return;
+      gameState.ammo.heals--;
+      const healAmt = (gameState.huts.sayla || 0) >= 2 ? 75 : 42;
+      gameState.hp = Math.min(gameState.maxHp, gameState.hp + healAmt);
+      SoundEngine.playGather();
+      haptic(25);
+      spawnFloatingPopup(`+${healAmt} Vie`, window.innerWidth / 2, window.innerHeight * 0.42, `is-loot`);
+      updateHUD();
+    }
+
+    function toggleHunterVision() {
+      if (gameState.visionEnergy < 10 && !visionActive) return;
+      visionActive = !visionActive;
+      SoundEngine.playVision(visionActive);
+      haptic(20);
+      const stage = document.getElementById(`three-stage`);
+      const ov = document.getElementById(`vision-overlay`);
+      const btn = document.getElementById(`btn-vision`);
+      if (stage) stage.classList.toggle(`vision-active`, visionActive);
+      if (ov) ov.classList.toggle(`active`, visionActive);
+      if (btn) btn.classList.toggle(`is-active`, visionActive);
+
+      resourceNodes.forEach(n => { if (n.aura) n.aura.visible = visionActive && !n.collected; });
+      entities.forEach(ent => { if (ent.aura) ent.aura.visible = (visionActive || ent.tagged) && ent.state !== `dead`; });
+      footprints.forEach(fp => { fp.mesh.visible = visionActive; });
+    }
+
+    function toggleOwlMode() {
+      if ((gameState.huts.tensay || 0) < 1 && gameState.chapter < 2) {
+        spawnFloatingPopup(`Construisez la hutte de Tensay !`, window.innerWidth / 2, window.innerHeight * 0.45, `is-dmg`);
+        return;
+      }
+      owlActive = !owlActive;
+      SoundEngine.playOwl();
+      haptic(25);
+      if (owlActive) {
+        owlPos.x = player.x;
+        owlPos.z = player.z;
+        owlPos.yaw = player.yaw;
+      }
+      const banner = document.getElementById(`owl-banner`);
+      const btn = document.getElementById(`btn-owl`);
+      if (banner) banner.classList.toggle(`active`, owlActive);
+      if (btn) btn.classList.toggle(`is-active`, owlActive);
+    }
+
+    function dropOwlBomb() {
+      if (!owlActive) return;
+      if (gameState.ammo.bombs <= 0) {
+        spawnFloatingPopup(`Plus de bombes ! Fabriquez-en.`, window.innerWidth / 2, window.innerHeight * 0.45, `is-dmg`);
+        return;
+      }
+      gameState.ammo.bombs--;
+      const dir = new THREE.Vector3(0, -1, 0);
+      const mesh = new THREE.Mesh(
+        new THREE.SphereGeometry(0.28, 8, 6),
+        new THREE.MeshStandardMaterial({ color: 0xe66a22, emissive: 0xaa3300 })
+      );
+      mesh.position.set(owlPos.x, owlPos.y - 1.5, owlPos.z);
+      scene.add(mesh);
+      projectiles.push({ type: `bomb`, mesh, vx: 0, vy: -8, vz: 0, dmg: 75, isPlayer: true, life: 4 });
+      SoundEngine.playSpearThrow();
+      updateHUD();
+    }
+
+    function throwBaitOrTame() {
+      // Chercher un prédateur proche à dompter
+      const nearPred = entities.find(e =>
+        e.category === `predator` && e.state !== `dead` && e.state !== `tamed` &&
+        Math.hypot(e.x - player.x, e.z - player.z) < 7.5
+      );
+      if (nearPred && (gameState.huts.tensay || 0) >= 1) {
+        tameBeast(nearPred);
+        return;
+      }
+      if (gameState.ammo.baits <= 0) {
+        spawnFloatingPopup(`Plus d’appâts !`, window.innerWidth / 2, window.innerHeight * 0.45, `is-dmg`);
+        return;
+      }
+      gameState.ammo.baits--;
+      // Attirer les prédateurs proches vers le joueur en mode calme
+      let attracted = 0;
+      entities.forEach(e => {
+        if (e.category === `predator` && e.state !== `dead` && e.state !== `tamed`) {
+          if (Math.hypot(e.x - player.x, e.z - player.z) < 28) {
+            e.state = `baited`;
+            e.wanderTimer = 8;
+            attracted++;
+          }
+        }
+      });
+      SoundEngine.playGather();
+      spawnFloatingPopup(attracted > 0 ? `Prédateur appâté ! Approchez pour dompter` : `Appât posé au sol`, window.innerWidth / 2, window.innerHeight * 0.45, `is-loot`);
+      updateHUD();
+    }
+
+    function tameBeast(ent) {
+      // Relâcher l'ancien compagnon s'il y en a un
+      entities.forEach(other => {
+        if (other.state === `tamed`) {
+          other.state = `idle`;
+        }
+      });
+      ent.state = `tamed`;
+      ent.hp = ent.maxHp * ((gameState.huts.tensay || 0) >= 2 ? 1.5 : 1);
+      ent.maxHp = ent.hp;
+      gameState.tamedBeast = ent.kind;
+      gameState.tamedCount++;
+      SoundEngine.playDrumFanfare();
+      haptic([30, 40, 50]);
+      spawnFloatingPopup(`${ent.name} dompté !`, window.innerWidth / 2, window.innerHeight * 0.4, `is-crit`);
+      addScore(150);
+      checkChapterProgress();
+      updateHUD();
+    }
+
+    /* ============================================================
+       7. COMBAT & COLLISIONS DE PRÉCISION
+       ============================================================ */
+    function performPrimaryAttack(power) {
+      if (owlActive) { dropOwlBomb(); return; }
+      if (player.attackCooldown > 0) return;
+
+      const w = gameState.selectedWeapon;
+      if (w === `bow`) {
+        if (gameState.ammo.arrows <= 0) {
+          spawnFloatingPopup(`Plus de flèches ! Fabriquez-en (Village)`, window.innerWidth / 2, window.innerHeight * 0.45, `is-dmg`);
+          selectWeapon(`club`);
+          return;
+        }
+        gameState.ammo.arrows--;
+        player.attackCooldown = 0.35;
+        SoundEngine.playBowShoot();
+        haptic(18);
+        const dir = new THREE.Vector3(0, 0, -1).applyEuler(camera.rotation).normalize();
+        const count = (gameState.huts.jayma || 0) >= 2 ? 2 : 1;
+        const baseDmg = ((gameState.huts.jayma || 0) >= 1 ? 42 : 30) * power;
+        for (let i = 0; i < count; i++) {
+          const arrowMesh = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.025, 0.025, 0.7, 5),
+            new THREE.MeshStandardMaterial({ color: (gameState.huts.roshani || 0) >= 2 ? 0xff7b29 : 0xdfd0be })
+          );
+          arrowMesh.rotation.x = Math.PI / 2;
+          const wrap = new THREE.Group();
+          wrap.add(arrowMesh);
+          const spread = count === 2 ? (i === 0 ? -0.025 : 0.025) : 0;
+          const shotDir = dir.clone();
+          shotDir.x += spread;
+          wrap.position.copy(camera.position).addScaledVector(shotDir, 0.7);
+          wrap.lookAt(wrap.position.clone().add(shotDir));
+          scene.add(wrap);
+          const speed = 38 * (0.7 + power * 0.4);
+          projectiles.push({
+            type: `arrow`, mesh: wrap,
+            vx: shotDir.x * speed, vy: shotDir.y * speed + 1.2, vz: shotDir.z * speed,
+            dmg: baseDmg, isPlayer: true, life: 2.5
+          });
+        }
+      } else if (w === `spear`) {
+        if (gameState.ammo.spears > 0) {
+          gameState.ammo.spears--;
+          player.attackCooldown = 0.48;
+          SoundEngine.playSpearThrow();
+          haptic(25);
+          const dir = new THREE.Vector3(0, 0, -1).applyEuler(camera.rotation).normalize();
+          const wrap = new THREE.Group();
+          const sp = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.35, 6), new THREE.MeshStandardMaterial({ color: 0x8b5a2b }));
+          sp.rotation.x = Math.PI / 2;
+          wrap.add(sp);
+          wrap.position.copy(camera.position).addScaledVector(dir, 0.8);
+          wrap.lookAt(wrap.position.clone().add(dir));
+          scene.add(wrap);
+          const dmg = (gameState.huts.wogah || 0) >= 1 ? 68 : 54;
+          projectiles.push({
+            type: `spear`, mesh: wrap,
+            vx: dir.x * 29, vy: dir.y * 29 + 2.2, vz: dir.z * 29,
+            dmg, isPlayer: true, life: 2.5
+          });
+        } else {
+          meleeStrike(3.4, 34);
+        }
+      } else {
+        // Gourdin
+        const baseMelee = (gameState.huts.karoosh || 0) >= 1 ? 45 : 30;
+        const mult = (gameState.huts.karoosh || 0) >= 2 ? 1.25 : 1;
+        meleeStrike(3.2, Math.round(baseMelee * mult));
+      }
+      updateHUD();
+    }
+
+    function meleeStrike(reach, dmg) {
+      player.attackCooldown = 0.42;
+      player.swingTimer = 0.25;
+      SoundEngine.playClubSwing();
+      haptic(22);
+
+      const forwardX = -Math.sin(player.yaw);
+      const forwardZ = -Math.cos(player.yaw);
+      let hitAny = false;
+      entities.forEach(ent => {
+        if (ent.state === `dead` || ent.state === `tamed`) return;
+        const dx = ent.x - player.x;
+        const dz = ent.z - player.z;
+        const dist = Math.hypot(dx, dz);
+        if (dist <= reach + ent.radius) {
+          const dot = (dx * forwardX + dz * forwardZ) / Math.max(0.01, dist);
+          if (dot > 0.35) {
+            damageEntity(ent, dmg, false);
+            // Recul
+            ent.x += forwardX * 1.4;
+            ent.z += forwardZ * 1.4;
+            hitAny = true;
+          }
+        }
+      });
+      if (hitAny) shakeIntensity = 0.14;
+    }
+
+    function damageEntity(ent, dmg, isHeadshot) {
+      if (!ent || ent.state === `dead`) return;
+      const finalDmg = Math.round(isHeadshot ? dmg * 1.65 : dmg);
+      ent.hp -= finalDmg;
+      if (ent.category === `prey` && ent.hp > 0) ent.state = `flee`;
+      if ((ent.category === `enemy` || ent.category === `predator`) && ent.state !== `tamed`) ent.state = `aggro`;
+
+      SoundEngine.playHit(isHeadshot);
+      spawnParticles(ent.x, getTerrainHeight(ent.x, ent.z) + 1.0, ent.z, 0xd94c38, 7);
+      const ret = document.getElementById(`reticle`);
+      if (ret) {
+        ret.classList.add(`hit-confirm`);
+        setTimeout(() => ret.classList.remove(`hit-confirm`), 140);
+      }
+
+      spawnFloatingPopup(isHeadshot ? `CRITIQUE -${finalDmg}` : `-${finalDmg}`, window.innerWidth / 2, window.innerHeight * 0.44, isHeadshot ? `is-crit` : `is-dmg`);
+
+      if (isHeadshot || ent.hp <= 0) {
+        hitstopTimer = 0.036; // Micro-pause d'impact
+        shakeIntensity = 0.18;
+        haptic(35);
+      }
+
+      if (ent.category === `prey` && ent.hp > 0) {
+        addFootprint(ent.x, ent.z, true);
+      }
+
+      if (ent.hp <= 0) {
+        ent.hp = 0;
+        ent.state = `dead`;
+        ent.mesh.rotation.z = Math.PI / 2;
+        if (ent.aura) ent.aura.visible = false;
+        gameState.kills++;
+        if (ent.isBoss && ent.faction === `udam`) {
+          gameState.udamBossDefeated = true;
+          gameState.huts.dah = Math.max(gameState.huts.dah || 0, 1);
+          refreshHutVisuals();
+        }
+        if (ent.isBoss && ent.faction === `izila`) {
+          gameState.izilaBossDefeated = true;
+          gameState.huts.roshani = Math.max(gameState.huts.roshani || 0, 1);
+          refreshHutVisuals();
+        }
+        // Donner le butin immédiatement aux ennemis, ou laisser dépouiller les animaux
+        if (ent.category === `enemy`) {
+          grantLoot(ent.loot);
+          addScore(ent.isBoss ? 500 : 110);
+        } else {
+          addScore(60);
+        }
+        checkChapterProgress();
+      }
+      updateHUD();
+    }
+
+    function grantLoot(loot) {
+      const parts = [];
+      Object.entries(loot || {}).forEach(([k, v]) => {
+        gameState.inventory[k] = (gameState.inventory[k] || 0) + v;
+        if (RESOURCE_DEFS[k]) parts.push(`+${v} ${RESOURCE_DEFS[k].short}`);
+      });
+      if (parts.length > 0) {
+        spawnFloatingPopup(parts.join(` · `), window.innerWidth / 2, window.innerHeight * 0.56, `is-loot`);
+      }
+      scheduleSaveState();
+    }
+
+    function damagePlayer(rawDmg) {
+      let dmg = rawDmg;
+      if ((gameState.huts.dah || 0) >= 2) dmg *= 0.75;
+      if ((gameState.huts.roshani || 0) >= 1) dmg *= 0.9;
+      gameState.hp = Math.max(0, Math.round(gameState.hp - dmg));
+      shakeIntensity = 0.22;
+      haptic(40);
+      const vig = document.getElementById(`damage-vignette`);
+      if (vig) {
+        vig.classList.add(`flash`);
+        setTimeout(() => vig.classList.remove(`flash`), 180);
+      }
+      if (gameState.hp <= 0) {
+        // Réanimation au Foyer Wenja sans perte de progression
+        gameState.hp = gameState.maxHp;
+        player.x = 0;
+        player.z = 8;
+        spawnFloatingPopup(`Secouru au Foyer Wenja !`, window.innerWidth / 2, window.innerHeight * 0.4, `is-crit`);
+      }
+      updateHUD();
+    }
+
+    /* ============================================================
+       8. INTERACTIONS CONTEXTUELLES & PARTICULES
+       ============================================================ */
+    function findContextAction() {
+      // 1. Feu de camp à allumer
+      for (const bf of worldBonfires) {
+        if (Math.hypot(bf.x - player.x, bf.z - player.z) < 4.5) {
+          if (!bf.lit) return { type: `bonfire`, target: bf, label: `Allumer : ${bf.name}` };
+          if (gameState.hp < gameState.maxHp) return { type: `rest`, target: bf, label: `Se réchauffer (+Vie)` };
+        }
+      }
+      // 2. Animal abattu à dépouiller
+      for (const ent of entities) {
+        if (ent.state === `dead` && ent.category !== `enemy` && !ent.looted && Math.hypot(ent.x - player.x, ent.z - player.z) < 3.8) {
+          return { type: `skin`, target: ent, label: `Dépouiller ${ent.name}` };
+        }
+      }
+      // 3. Prédateur domptable proche
+      if ((gameState.huts.tensay || 0) >= 1) {
+        for (const ent of entities) {
+          if (ent.category === `predator` && ent.state !== `dead` && ent.state !== `tamed` && Math.hypot(ent.x - player.x, ent.z - player.z) < 5.5) {
+            return { type: `tame`, target: ent, label: `Dompter ${ent.name}` };
+          }
+        }
+      }
+      // 4. Ressource à récolter
+      for (const node of resourceNodes) {
+        if (!node.collected && Math.hypot(node.x - player.x, node.z - player.z) < 3.6) {
+          return { type: `resource`, target: node, label: `Récolter ${RESOURCE_DEFS[node.type].name}` };
+        }
+      }
+      // 5. Hutte spécialiste du village
+      for (const spec of SPECIALISTS) {
+        if (Math.hypot(spec.pos.x - player.x, spec.pos.z - player.z) < 4.8) {
+          return { type: `hut`, target: spec, label: `Ouvrir ${spec.hut}` };
+        }
+      }
+      return null;
+    }
+
+    function triggerContextAction() {
+      const act = activeContextTarget || findContextAction();
+      if (!act) return;
+      if (act.type === `bonfire`) {
+        const bf = act.target;
+        bf.lit = true;
+        bf.flames.visible = true;
+        bf.light.intensity = 2.4;
+        if (!gameState.litBonfires.includes(bf.id)) gameState.litBonfires.push(bf.id);
+        recomputeDerivedStats();
+        SoundEngine.playDrumFanfare();
+        haptic(40);
+        addScore(180);
+        spawnFloatingPopup(`Feu allumé ! +180 pts`, window.innerWidth / 2, window.innerHeight * 0.42, `is-crit`);
+        checkChapterProgress();
+      } else if (act.type === `rest`) {
+        gameState.hp = gameState.maxHp;
+        gameState.visionEnergy = 100;
+        SoundEngine.playGather();
+        spawnFloatingPopup(`Foyer Wenja : Santé restaurée`, window.innerWidth / 2, window.innerHeight * 0.42, `is-loot`);
+      } else if (act.type === `skin`) {
+        act.target.looted = true;
+        act.target.mesh.visible = false;
+        grantLoot(act.target.loot);
+        SoundEngine.playGather();
+        haptic(20);
+      } else if (act.type === `tame`) {
+        tameBeast(act.target);
+      } else if (act.type === `resource`) {
+        const n = act.target;
+        n.collected = true;
+        n.respawnTimer = 45;
+        n.mesh.visible = false;
+        const qty = (gameState.huts.sayla || 0) >= 1 ? 2 : 1;
+        grantLoot({ [n.type]: qty });
+        SoundEngine.playGather();
+        haptic(15);
+        addScore(20);
+      } else if (act.type === `hut`) {
+        openDrawerTab(`village`);
+      }
+      updateHUD();
+    }
+
+    function addFootprint(x, z, isBlood) {
+      if (footprints.length > 40) {
+        const old = footprints.shift();
+        if (old && old.mesh) scene.remove(old.mesh);
+      }
+      const fpMesh = new THREE.Mesh(
+        new THREE.CircleGeometry(0.24, 6),
+        new THREE.MeshBasicMaterial({ color: isBlood ? 0xd94c38 : 0xd4a857, transparent: true, opacity: 0.85 })
+      );
+      fpMesh.rotation.x = -Math.PI / 2;
+      fpMesh.position.set(x, getTerrainHeight(x, z) + 0.08, z);
+      fpMesh.visible = visionActive;
+      scene.add(fpMesh);
+      footprints.push({ mesh: fpMesh, life: 22 });
+    }
+
+    function spawnParticles(x, y, z, hex, count) {
+      const mat = new THREE.MeshBasicMaterial({ color: hex });
+      const geo = new THREE.BoxGeometry(0.14, 0.14, 0.14);
+      for (let i = 0; i < count; i++) {
+        const m = new THREE.Mesh(geo, mat);
+        m.position.set(x, y, z);
+        scene.add(m);
+        particles.push({
+          mesh: m,
+          vx: (Math.random() - 0.5) * 6,
+          vy: 2 + Math.random() * 4,
+          vz: (Math.random() - 0.5) * 6,
+          life: 0.45 + Math.random() * 0.25
+        });
+      }
+    }
+
+    function spawnFloatingPopup(text, px, py, cls) {
+      const layer = document.getElementById(`floating-popups`);
+      if (!layer) return;
+      const div = document.createElement(`div`);
+      div.className = `float-msg ${cls || ``}`;
+      div.textContent = text;
+      div.style.left = `${px}px`;
+      div.style.top = `${py}px`;
+      layer.appendChild(div);
+      setTimeout(() => { if (div.parentNode) div.parentNode.removeChild(div); }, 950);
+    }
+
+    /* ============================================================
+       9. BOUCLE 60 FPS BORNÉE (deltaTime <= 0.05s)
+       ============================================================ */
+    let lastTime = performance.now();
+    let animFrameId = null;
+
+    function resolveCircleCollision(nx, nz, radius) {
+      let rx = Math.max(-WORLD_RADIUS + 4, Math.min(WORLD_RADIUS - 4, nx));
+      let rz = Math.max(-WORLD_RADIUS + 4, Math.min(WORLD_RADIUS - 4, nz));
+      for (let i = 0; i < colliders.length; i++) {
+        const c = colliders[i];
+        const dx = rx - c.x;
+        const dz = rz - c.z;
+        const minDist = radius + c.r;
+        const d2 = dx * dx + dz * dz;
+        if (d2 < minDist * minDist && d2 > 0.0001) {
+          const d = Math.sqrt(d2);
+          const push = (minDist - d) / d;
+          rx += dx * push;
+          rz += dz * push;
+        }
+      }
+      return { x: rx, z: rz };
+    }
+
+    function updateLoop(now) {
+      animFrameId = requestAnimationFrame(updateLoop);
+      const rawDt = (now - lastTime) / 1000;
+      lastTime = now;
+      const dt = Math.min(Math.max(rawDt, 0.001), 0.05);
+
+      if (!renderer || !scene || !camera) return;
+
+      // Mode Attracteur si sur écran titre
+      if (!isPlaying) {
+        const t = now * 0.00025;
+        camera.position.set(Math.sin(t) * 24, 11, Math.cos(t) * 24);
+        camera.lookAt(0, 2.5, 0);
+        renderer.render(scene, camera);
+        return;
+      }
+
+      if (isPaused) {
+        renderer.render(scene, camera);
+        return;
+      }
+
+      if (hitstopTimer > 0) {
+        hitstopTimer -= dt;
+        renderer.render(scene, camera);
+        return;
+      }
+
+      // Déplacement Clavier + Joystick
+      let moveForward = -inputState.joyY;
+      let moveRight = inputState.joyX;
+      if (inputState.keys[`w`] || inputState.keys[`z`] || inputState.keys[`arrowup`]) moveForward += 1;
+      if (inputState.keys[`s`] || inputState.keys[`arrowdown`]) moveForward -= 1;
+      if (inputState.keys[`d`] || inputState.keys[`arrowright`]) moveRight += 1;
+      if (inputState.keys[`a`] || inputState.keys[`q`] || inputState.keys[`arrowleft`]) moveRight -= 1;
+
+      const mag = Math.hypot(moveForward, moveRight);
+      if (mag > 1) { moveForward /= mag; moveRight /= mag; }
+
+      if (owlActive) {
+        // Vol du Hibou
+        const owlSpeed = 18;
+        const sinY = Math.sin(owlPos.yaw);
+        const cosY = Math.cos(owlPos.yaw);
+        owlPos.x = Math.max(-WORLD_RADIUS, Math.min(WORLD_RADIUS, owlPos.x + (-sinY * moveForward + cosY * moveRight) * owlSpeed * dt));
+        owlPos.z = Math.max(-WORLD_RADIUS, Math.min(WORLD_RADIUS, owlPos.z + (-cosY * moveForward - sinY * moveRight) * owlSpeed * dt));
+        owlPos.y = getTerrainHeight(owlPos.x, owlPos.z) + 18;
+        camera.position.set(owlPos.x, owlPos.y, owlPos.z);
+        camera.rotation.set(-0.92, owlPos.yaw, 0);
+        // Marquage automatique
+        entities.forEach(ent => {
+          if (ent.state !== `dead` && Math.hypot(ent.x - owlPos.x, ent.z - owlPos.z) < 22) {
+            if (!ent.tagged) {
+              ent.tagged = true;
+              if (ent.aura) ent.aura.visible = true;
+              addScore(15);
+            }
+          }
+        });
+      } else {
+        // Mouvement Takkar
+        const speed = isCrouching ? 4.2 : (isSprinting ? 10.6 : 7.2);
+        const sinY = Math.sin(player.yaw);
+        const cosY = Math.cos(player.yaw);
+        const stepX = (-sinY * moveForward + cosY * moveRight) * speed * dt;
+        const stepZ = (-cosY * moveForward - sinY * moveRight) * speed * dt;
+
+        const resolved = resolveCircleCollision(player.x + stepX, player.z + stepZ, 0.55);
+        player.x = resolved.x;
+        player.z = resolved.z;
+
+        const groundY = getTerrainHeight(player.x, player.z);
+        const eyeHeight = isCrouching ? 1.05 : 1.72;
+        if (!player.onGround) {
+          player.vy -= 19.5 * dt;
+          player.y += player.vy * dt;
+          if (player.y <= groundY + eyeHeight) {
+            player.y = groundY + eyeHeight;
+            player.vy = 0;
+            player.onGround = true;
+          }
+        } else {
+          player.y = groundY + eyeHeight;
+        }
+
+        // Bander l'arc & Secousse caméra
+        if (player.isDrawing) {
+          player.drawProgress = Math.min(1, player.drawProgress + dt * 1.45);
+        }
+        const ret = document.getElementById(`reticle`);
+        if (ret) ret.classList.toggle(`is-drawn`, player.isDrawing && player.drawProgress > 0.35);
+
+        const targetFov = player.isDrawing ? 54 : 64;
+        if (Math.abs(camera.fov - targetFov) > 0.2) {
+          camera.fov += (targetFov - camera.fov) * 0.18;
+          camera.updateProjectionMatrix();
+        }
+
+        let sx = 0, sy = 0;
+        if (shakeIntensity > 0.005) {
+          sx = (Math.random() - 0.5) * shakeIntensity;
+          sy = (Math.random() - 0.5) * shakeIntensity;
+          shakeIntensity *= 0.86;
+        }
+        camera.position.set(player.x + sx, player.y + sy, player.z);
+        camera.rotation.set(player.pitch, player.yaw, 0);
+
+        // Animation main / arme
+        if (weaponHandGroup) {
+          const bob = mag > 0.1 && player.onGround ? Math.sin(now * 0.012) * 0.025 : 0;
+          const swing = player.swingTimer > 0 ? Math.sin((player.swingTimer / 0.25) * Math.PI) * -0.85 : 0;
+          weaponHandGroup.position.set(0, bob, player.isDrawing ? 0.08 : 0);
+          weaponHandGroup.rotation.x = swing;
+        }
+      }
+
+      if (player.attackCooldown > 0) player.attackCooldown -= dt;
+      if (player.swingTimer > 0) player.swingTimer -= dt;
+
+      // Ombre dynamique centrée sur Takkar (60 FPS crisp)
+      if (sunLight && sunLight.target) {
+        const tx = Math.round(player.x / 2) * 2;
+        const tz = Math.round(player.z / 2) * 2;
+        sunLight.position.set(tx + 45, 72, tz + 35);
+        sunLight.target.position.set(tx, 0, tz);
+      }
+
+      // Hibou orbite
+      if (owlMesh) {
+        if (owlActive) {
+          owlMesh.position.set(owlPos.x, owlPos.y - 3, owlPos.z - 2);
+        } else {
+          const oa = now * 0.0008;
+          owlMesh.position.set(player.x + Math.cos(oa) * 6, player.y + 9, player.z + Math.sin(oa) * 6);
+        }
+        if (owlMesh.userData.wL) {
+          const flap = Math.sin(now * 0.012) * 0.38;
+          owlMesh.userData.wL.rotation.z = flap;
+          owlMesh.userData.wR.rotation.z = -flap;
+        }
+      }
+
+      // Vision de Chasseur jauge
+      if (visionActive) {
+        gameState.visionEnergy = Math.max(0, gameState.visionEnergy - dt * 11);
+        if (gameState.visionEnergy <= 0) toggleHunterVision();
+      } else {
+        gameState.visionEnergy = Math.min(100, gameState.visionEnergy + dt * 8.5);
+      }
+
+      // Feux de camp & Son spatial
+      let nearestFire = 999;
+      worldBonfires.forEach(bf => {
+        if (bf.lit) {
+          const d = Math.hypot(bf.x - player.x, bf.z - player.z);
+          if (d < nearestFire) nearestFire = d;
+          const flicker = 0.88 + Math.sin(now * 0.018 + bf.x) * 0.16;
+          bf.flames.scale.set(flicker, 0.9 + Math.cos(now * 0.024) * 0.18, flicker);
+          bf.light.intensity = 2.1 * flicker;
+        }
+      });
+      SoundEngine.updateSpatialFire(nearestFire);
+
+      // Respawn ressources
+      resourceNodes.forEach(n => {
+        if (n.collected) {
+          n.respawnTimer -= dt;
+          if (n.respawnTimer <= 0) {
+            n.collected = false;
+            n.mesh.visible = true;
+            if (n.aura) n.aura.visible = visionActive;
+          }
+        }
+      });
+
+      updateProjectiles(dt);
+      updateEntities(dt, now);
+      updateParticles(dt);
+
+      // Action contextuelle et cible sous le réticule
+      activeContextTarget = owlActive ? null : findContextAction();
+      const ctxBtn = document.getElementById(`context-prompt`);
+      if (ctxBtn) {
+        if (activeContextTarget) {
+          ctxBtn.textContent = activeContextTarget.label;
+          ctxBtn.classList.add(`visible`);
+        } else {
+          ctxBtn.classList.remove(`visible`);
+        }
+      }
+      updateTargetHUD();
+      drawRadarMinimap();
+      updateVitalsBar();
+
+      renderer.render(scene, camera);
+    }
+
+    function updateProjectiles(dt) {
+      for (let i = projectiles.length - 1; i >= 0; i--) {
+        const p = projectiles[i];
+        p.life -= dt;
+        p.vy -= 14 * dt;
+        const nx = p.mesh.position.x + p.vx * dt;
+        const ny = p.mesh.position.y + p.vy * dt;
+        const nz = p.mesh.position.z + p.vz * dt;
+        p.mesh.position.set(nx, ny, nz);
+
+        let remove = p.life <= 0 || ny <= getTerrainHeight(nx, nz);
+
+        if (p.type === `bomb` && remove) {
+          SoundEngine.playHit(true);
+          spawnParticles(nx, getTerrainHeight(nx, nz) + 0.5, nz, 0xff7b29, 14);
+          entities.forEach(ent => {
+            if (ent.state !== `dead` && ent.state !== `tamed` && Math.hypot(ent.x - nx, ent.z - nz) < 7.5) {
+              damageEntity(ent, p.dmg, false);
+            }
+          });
+        } else if (p.isPlayer && !remove) {
+          for (const ent of entities) {
+            if (ent.state === `dead` || ent.state === `tamed`) continue;
+            const ey = getTerrainHeight(ent.x, ent.z);
+            const horiz = Math.hypot(nx - ent.x, nz - ent.z);
+            if (horiz < ent.radius + 0.35 && ny >= ey && ny <= ey + 2.2) {
+              const isHead = ny >= ey + 1.35;
+              damageEntity(ent, p.dmg, isHead);
+              remove = true;
+              break;
+            }
+          }
+        } else if (!p.isPlayer && !remove) {
+          if (Math.hypot(nx - player.x, nz - player.z) < 0.75 && Math.abs(ny - player.y) < 1.2) {
+            damagePlayer(p.dmg);
+            remove = true;
+          }
+        }
+
+        if (remove) {
+          scene.remove(p.mesh);
+          projectiles.splice(i, 1);
+        }
+      }
+    }
+
+    function updateEntities(dt, now) {
+      const tamedAlly = entities.find(e => e.state === `tamed` && e.hp > 0);
+
+      for (const ent of entities) {
+        if (ent.state === `dead`) continue;
+        if (ent.attackCooldown > 0) ent.attackCooldown -= dt;
+
+        const distPlayer = Math.hypot(ent.x - player.x, ent.z - player.z);
+        const detectRange = isCrouching ? 11 : 19;
+
+        if (ent.state === `tamed`) {
+          // Suivre Takkar ou attaquer l'ennemi le plus proche
+          let targetEnemy = null;
+          let bestD = 16;
+          entities.forEach(o => {
+            if (o.state !== `dead` && o.state !== `tamed` && (o.category === `enemy` || o.state === `aggro`)) {
+              const d = Math.hypot(o.x - ent.x, o.z - ent.z);
+              if (d < bestD) { bestD = d; targetEnemy = o; }
+            }
+          });
+          if (targetEnemy) {
+            moveEntityToward(ent, targetEnemy.x, targetEnemy.z, ent.speed * 1.15, dt);
+            if (bestD < 2.2 && ent.attackCooldown <= 0) {
+              ent.attackCooldown = 1.1;
+              damageEntity(targetEnemy, 26, false);
+            }
+          } else if (distPlayer > 4.2) {
+            moveEntityToward(ent, player.x + 2.2, player.z + 2.2, ent.speed, dt);
+          }
+        } else if (ent.state === `flee`) {
+          const ang = Math.atan2(ent.z - player.z, ent.x - player.x);
+          moveEntityToward(ent, ent.x + Math.cos(ang) * 8, ent.z + Math.sin(ang) * 8, ent.speed * 1.25, dt);
+          if (distPlayer > 30) ent.state = `idle`;
+        } else if (ent.state === `baited`) {
+          moveEntityToward(ent, player.x, player.z, ent.speed * 0.65, dt);
+          ent.wanderTimer -= dt;
+          if (ent.wanderTimer <= 0) ent.state = `idle`;
+        } else if (ent.state === `aggro`) {
+          const targetX = tamedAlly && Math.hypot(tamedAlly.x - ent.x, tamedAlly.z - ent.z) < distPlayer ? tamedAlly.x : player.x;
+          const targetZ = tamedAlly && Math.hypot(tamedAlly.x - ent.x, tamedAlly.z - ent.z) < distPlayer ? tamedAlly.z : player.z;
+          const distTarget = Math.hypot(targetX - ent.x, targetZ - ent.z);
+
+          if (ent.faction === `izila` && distTarget > 8 && distTarget < 24) {
+            ent.mesh.lookAt(targetX, getTerrainHeight(ent.x, ent.z), targetZ);
+            if (ent.attackCooldown <= 0) {
+              ent.attackCooldown = 2.1;
+              fireEnemyArrow(ent, targetX, targetZ);
+            }
+          } else {
+            moveEntityToward(ent, targetX, targetZ, ent.speed, dt);
+            if (distTarget < 2.3 && ent.attackCooldown <= 0) {
+              ent.attackCooldown = 1.35;
+              damagePlayer(ent.dmg);
+            }
+          }
+          if (distPlayer > 36) ent.state = `idle`;
+        } else {
+          // Idle / Patrouille
+          if (ent.category === `prey` && distPlayer < (isCrouching ? 5.5 : 12)) {
+            ent.state = `flee`;
+          } else if ((ent.category === `enemy` || ent.category === `predator`) && distPlayer < detectRange && !owlActive) {
+            ent.state = `aggro`;
+          } else {
+            ent.wanderTimer -= dt;
+            if (ent.wanderTimer <= 0) {
+              ent.wanderTimer = 2.5 + Math.random() * 3;
+              ent.wanderAngle = Math.random() * Math.PI * 2;
+            }
+            const wx = ent.homeX + Math.cos(ent.wanderAngle) * 6;
+            const wz = ent.homeZ + Math.sin(ent.wanderAngle) * 6;
+            if (Math.hypot(wx - ent.x, wz - ent.z) > 1.2) {
+              moveEntityToward(ent, wx, wz, ent.speed * 0.42, dt);
+            }
+          }
+        }
+      }
+    }
+
+    function moveEntityToward(ent, tx, tz, spd, dt) {
+      const dx = tx - ent.x;
+      const dz = tz - ent.z;
+      const d = Math.hypot(dx, dz);
+      if (d < 0.15) return;
+      const nx = ent.x + (dx / d) * spd * dt;
+      const nz = ent.z + (dz / d) * spd * dt;
+      const res = resolveCircleCollision(nx, nz, ent.radius);
+      ent.x = res.x;
+      ent.z = res.z;
+      const ey = getTerrainHeight(ent.x, ent.z);
+      ent.mesh.position.set(ent.x, ey, ent.z);
+      ent.mesh.lookAt(tx, ey, tz);
+    }
+
+    function fireEnemyArrow(ent, tx, tz) {
+      const ey = getTerrainHeight(ent.x, ent.z) + 1.4;
+      const ty = getTerrainHeight(tx, tz) + 1.3;
+      const dir = new THREE.Vector3(tx - ent.x, ty - ey + 0.6, tz - ent.z).normalize();
+      const m = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.03, 0.03, 0.7, 5),
+        new THREE.MeshStandardMaterial({ color: 0xff5a1f, emissive: 0xaa2200 })
+      );
+      m.rotation.x = Math.PI / 2;
+      const wrap = new THREE.Group();
+      wrap.add(m);
+      wrap.position.set(ent.x, ey, ent.z);
+      wrap.lookAt(tx, ty, tz);
+      scene.add(wrap);
+      projectiles.push({ type: `arrow`, mesh: wrap, vx: dir.x * 22, vy: dir.y * 22, vz: dir.z * 22, dmg: ent.dmg, isPlayer: false, life: 2.2 });
+    }
+
+    function updateParticles(dt) {
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.life -= dt;
+        pt.vy -= 14 * dt;
+        pt.mesh.position.x += pt.vx * dt;
+        pt.mesh.position.y += pt.vy * dt;
+        pt.mesh.position.z += pt.vz * dt;
+        if (pt.life <= 0) {
+          scene.remove(pt.mesh);
+          particles.splice(i, 1);
+        }
+      }
+      for (let i = footprints.length - 1; i >= 0; i--) {
+        footprints[i].life -= dt;
+        if (footprints[i].life <= 0) {
+          scene.remove(footprints[i].mesh);
+          footprints.splice(i, 1);
+        }
+      }
+    }
+
+    /* ============================================================
+       10. HUD, RADAR, CHAPITRES & TIROIR VILLAGE / INVENTAIRE
+       ============================================================ */
+    function updateVitalsBar() {
+      const hpFill = document.getElementById(`hp-fill`);
+      const hpTxt = document.getElementById(`hp-text`);
+      const visFill = document.getElementById(`vision-fill`);
+      const visTxt = document.getElementById(`vision-text`);
+      if (hpFill) hpFill.style.width = `${Math.max(0, (gameState.hp / gameState.maxHp) * 100)}%`;
+      if (hpTxt) hpTxt.textContent = `${gameState.hp}`;
+      if (visFill) visFill.style.width = `${Math.round(gameState.visionEnergy)}%`;
+      if (visTxt) visTxt.textContent = `${Math.round(gameState.visionEnergy)}`;
+    }
+
+    function updateTargetHUD() {
+      const hud = document.getElementById(`target-hud`);
+      const nameEl = document.getElementById(`target-name`);
+      const fillEl = document.getElementById(`target-hp-fill`);
+      if (!hud || !nameEl || !fillEl || !camera) return;
+
+      const dir = new THREE.Vector3(0, 0, -1).applyEuler(camera.rotation).normalize();
+      let best = null;
+      let bestDist = 28;
+      for (const ent of entities) {
+        if (ent.state === `dead`) continue;
+        const vx = ent.x - player.x;
+        const vz = ent.z - player.z;
+        const d = Math.hypot(vx, vz);
+        if (d < bestDist && d > 1) {
+          const dot = (vx * dir.x + vz * dir.z) / d;
+          if (dot > 0.91) {
+            best = ent;
+            bestDist = d;
+          }
+        }
+      }
+      if (best) {
+        nameEl.textContent = `${best.name} (${Math.round(bestDist)}m)`;
+        fillEl.style.width = `${Math.max(0, (best.hp / best.maxHp) * 100)}%`;
+        hud.classList.add(`visible`);
+      } else {
+        hud.classList.remove(`visible`);
+      }
+    }
+
+    function drawRadarMinimap() {
+      const cv = document.getElementById(`minimap-canvas`);
+      if (!cv) return;
+      const ctx = cv.getContext(`2d`);
+      if (!ctx || typeof ctx.clearRect !== `function`) return;
+      const w = cv.width, h = cv.height;
+      const cx = w / 2, cy = h / 2;
+      ctx.clearRect(0, 0, w, h);
+
+      // Fond radar
+      ctx.fillStyle = `#1f1712`;
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = `rgba(223, 208, 190, 0.22)`;
+      ctx.beginPath();
+      ctx.arc(cx, cy, cx - 10, 0, Math.PI * 2);
+      ctx.stroke();
+
+      const scale = 0.72;
+      const cosY = Math.cos(player.yaw);
+      const sinY = Math.sin(player.yaw);
+
+      const toRadar = (wx, wz) => {
+        const dx = wx - player.x;
+        const dz = wz - player.z;
+        const rx = dx * cosY - dz * sinY;
+        const ry = dx * sinY + dz * cosY;
+        return { x: cx + rx * scale, y: cy + ry * scale };
+      };
+
+      // Feux de camp
+      worldBonfires.forEach(bf => {
+        const p = toRadar(bf.x, bf.z);
+        if (Math.hypot(p.x - cx, p.y - cy) < cx - 4) {
+          ctx.fillStyle = bf.lit ? `#ff9933` : `#7d7066`;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      });
+
+      // Entités
+      entities.forEach(ent => {
+        if (ent.state === `dead`) return;
+        const p = toRadar(ent.x, ent.z);
+        if (Math.hypot(p.x - cx, p.y - cy) < cx - 4) {
+          ctx.fillStyle = ent.state === `tamed` ? `#42b89c` : (ent.category === `enemy` ? `#d94c38` : `#d4a857`);
+          ctx.fillRect(p.x - 2, p.y - 2, 4, 4);
+        }
+      });
+
+      // Triangle joueur au centre
+      ctx.fillStyle = `#faf4ec`;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - 5);
+      ctx.lineTo(cx - 4, cy + 4);
+      ctx.lineTo(cx + 4, cy + 4);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function updateHUD() {
+      updateVitalsBar();
+      const sc = document.getElementById(`score-hud`);
+      if (sc) sc.textContent = `Score ${gameState.score}`;
+
+      const bb = document.getElementById(`beast-badge`);
+      if (bb) {
+        const ally = entities.find(e => e.state === `tamed` && e.hp > 0);
+        if (ally) {
+          bb.style.display = `inline-flex`;
+          bb.textContent = `${ally.name}`;
+        } else {
+          bb.style.display = `none`;
+        }
+      }
+
+      const chapObj = CHAPTERS.find(c => c.id === gameState.chapter) || CHAPTERS[CHAPTERS.length - 1];
+      const chapEl = document.getElementById(`hud-chapter`);
+      const goalEl = document.getElementById(`hud-goal`);
+      if (chapEl) chapEl.textContent = gameState.chapter > 5 ? `Oros Unifié` : `Chapitre ${chapObj.roman}`;
+      if (goalEl) goalEl.textContent = gameState.chapter > 5 ? `Mode Libre · Améliorer les 8 huttes` : chapObj.goalLabel;
+
+      const lb = document.getElementById(`lbl-bow`);
+      const ls = document.getElementById(`lbl-spear`);
+      const lh = document.getElementById(`lbl-herb`);
+      if (lb) lb.textContent = `Arc ${gameState.ammo.arrows}`;
+      if (ls) ls.textContent = `Épieu ${gameState.ammo.spears}`;
+      if (lh) lh.textContent = `Soin ${gameState.ammo.heals}`;
+
+      const tc = document.getElementById(`title-chap`);
+      const ts = document.getElementById(`title-score`);
+      const tb = document.getElementById(`title-best`);
+      if (tc) tc.textContent = `${Math.min(5, gameState.chapter)} / V`;
+      if (ts) ts.textContent = `${gameState.score}`;
+      if (tb) tb.textContent = `${gameState.bestScore}`;
+    }
+
+    function checkChapterProgress() {
+      const current = CHAPTERS.find(c => c.id === gameState.chapter);
+      if (!current) return;
+      if (current.check(gameState)) {
+        addScore(350);
+        // Bonus de réserve de Sayla entre chapitres
+        if ((gameState.huts.sayla || 0) >= 1) {
+          gameState.inventory.alder += 2;
+          gameState.inventory.slate += 2;
+          gameState.inventory.reeds += 2;
+          gameState.inventory.herb += 1;
+        }
+        gameState.chapter++;
+        SoundEngine.playDrumFanfare();
+        if (gameState.chapter <= 5) {
+          const next = CHAPTERS.find(c => c.id === gameState.chapter);
+          showNarrativeBanner(next);
+        } else {
+          showNarrativeBanner({
+            roman: `Épilogue`,
+            title: `Maître <em>d’Oros</em>`,
+            wenja: `« Sula Wenja ! Ton nom vit dans la pierre et les flammes. »`,
+            story: `Vous avez unifié la vallée d’Oros, libéré les Wenja et conquis les bastions Udam et Izila ! Vous pouvez poursuivre en exploration libre pour hisser les 8 huttes au niveau 2 et battre votre meilleur score.`
+          });
+        }
+        updateHUD();
+        scheduleSaveState();
+      }
+    }
+
+    function showNarrativeBanner(chap) {
+      if (!chap) return;
+      isPaused = true;
+      const kicker = document.getElementById(`nar-kicker`);
+      const title = document.getElementById(`nar-title`);
+      const wenja = document.getElementById(`nar-wenja`);
+      const body = document.getElementById(`nar-body`);
+      const banner = document.getElementById(`narrative-banner`);
+      if (kicker) kicker.textContent = `Chapitre ${chap.roman} · 10 000 av. J.-C.`;
+      if (title) title.innerHTML = chap.title;
+      if (wenja) wenja.textContent = chap.wenja;
+      if (body) body.textContent = chap.story;
+      if (banner) banner.classList.add(`visible`);
+    }
+
+    function closeNarrativeBanner() {
+      const banner = document.getElementById(`narrative-banner`);
+      if (banner) banner.classList.remove(`visible`);
+      isPaused = false;
+    }
+
+    function openDrawerTab(tab) {
+      isPaused = true;
+      const ov = document.getElementById(`drawer-overlay`);
+      if (ov) ov.classList.add(`visible`);
+      switchDrawerTab(tab || `village`);
+    }
+
+    function closeDrawer() {
+      const ov = document.getElementById(`drawer-overlay`);
+      if (ov) ov.classList.remove(`visible`);
+      isPaused = false;
+    }
+
+    function switchDrawerTab(tab) {
+      currentTab = tab;
+      [`village`, `craft`, `inv`, `recit`].forEach(t => {
+        const b = document.getElementById(`tab-btn-${t}`);
+        if (b) b.classList.toggle(`is-active`, t === tab);
+      });
+      renderDrawerContent();
+    }
+
+    function canAfford(cost) {
+      return Object.entries(cost).every(([k, req]) => (gameState.inventory[k] || 0) >= req);
+    }
+
+    function renderCostChips(cost) {
+      return Object.entries(cost).map(([k, req]) => {
+        const have = gameState.inventory[k] || 0;
+        const ok = have >= req;
+        const label = RESOURCE_DEFS[k] ? RESOURCE_DEFS[k].short : k;
+        return `<span class="res-chip ${ok ? `is-ok` : `is-miss`}">${label} ${have}/${req}</span>`;
+      }).join(``);
+    }
+
+    function buildOrUpgradeHut(specId) {
+      const spec = SPECIALISTS.find(s => s.id === specId);
+      if (!spec) return;
+      const lvl = gameState.huts[specId] || 0;
+      if (lvl >= 2) return;
+      const cost = lvl === 0 ? spec.lvl1Cost : spec.lvl2Cost;
+      if (!canAfford(cost)) return;
+
+      Object.entries(cost).forEach(([k, req]) => { gameState.inventory[k] -= req; });
+      gameState.huts[specId] = lvl + 1;
+      recomputeDerivedStats();
+      refreshHutVisuals();
+      SoundEngine.playDrumFanfare();
+      haptic([25, 30, 40]);
+      addScore(lvl === 0 ? 250 : 400);
+      checkChapterProgress();
+      renderDrawerContent();
+      updateHUD();
+    }
+
+    function craftRecipe(recId) {
+      const rec = CRAFT_RECIPES.find(r => r.id === recId);
+      if (!rec || !canAfford(rec.cost)) return;
+      Object.entries(rec.cost).forEach(([k, req]) => { gameState.inventory[k] -= req; });
+      Object.entries(rec.grant).forEach(([k, val]) => {
+        const mult = (k === `arrows` && (gameState.huts.wogah || 0) >= 2) ? 2 : 1;
+        gameState.ammo[k] = (gameState.ammo[k] || 0) + val * mult;
+      });
+      SoundEngine.playGather();
+      haptic(20);
+      addScore(35);
+      renderDrawerContent();
+      updateHUD();
+    }
+
+    function renderDrawerContent() {
+      const body = document.getElementById(`drawer-content`);
+      if (!body) return;
+
+      if (currentTab === `village`) {
+        body.innerHTML = `
+          <div style="margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <span class="badge-emerald">Population Wenja : ${gameState.population}</span>
+            <span class="badge-ochre">${countBuiltHuts(gameState)} / 8 Huttes érigées</span>
+          </div>
+          <div class="card-grid">
+            ${SPECIALISTS.map(spec => {
+              const lvl = gameState.huts[spec.id] || 0;
+              const nextCost = lvl === 0 ? spec.lvl1Cost : spec.lvl2Cost;
+              const affordable = lvl < 2 && canAfford(nextCost);
+              const badge = lvl === 0 ? `À bâtir` : (lvl === 1 ? `Niveau 1` : `Niveau 2 Max`);
+              return `
+                <div class="arch-card ${lvl >= 1 ? `is-featured` : ``}">
+                  <div class="card-top">
+                    <h3 class="card-name">${spec.hut}</h3>
+                    <span class="${lvl >= 1 ? `badge-emerald` : `badge-ochre`}">${badge}</span>
+                  </div>
+                  <div style="font-size:0.82rem; font-weight:700; color:var(--primary);">${spec.name} · Arbre ${spec.tree}</div>
+                  <p style="margin:0; font-size:0.85rem; color:var(--on-surface-variant);">${spec.role}</p>
+                  <div style="font-size:0.78rem; font-weight:600; color:var(--tertiary);">
+                    ${lvl === 0 ? `Niv. 1 : ${spec.bonus1}` : `Niv. 2 : ${spec.bonus2}`}
+                  </div>
+                  ${lvl < 2 ? `<div class="res-chips">${renderCostChips(nextCost)}</div>` : ``}
+                  ${lvl < 2
+                    ? `<button type="button" class="btn-primary" ${affordable ? `` : `disabled`} onclick="buildOrUpgradeHut('${spec.id}')">${lvl === 0 ? `Construire la hutte` : `Améliorer (Niv. 2)`}</button>`
+                    : `<button type="button" class="btn-secondary" disabled>Accomplie</button>`}
+                </div>
+              `;
+            }).join(``)}
+          </div>
+        `;
+      } else if (currentTab === `craft`) {
+        body.innerHTML = `
+          <div class="card-grid">
+            ${CRAFT_RECIPES.map(rec => {
+              const ok = canAfford(rec.cost);
+              return `
+                <div class="arch-card">
+                  <div class="card-top">
+                    <h3 class="card-name">${rec.name}</h3>
+                    <span class="badge-ochre">Artisanat</span>
+                  </div>
+                  <p style="margin:0; font-size:0.85rem; color:var(--on-surface-variant);">${rec.desc}</p>
+                  <div class="res-chips">${renderCostChips(rec.cost)}</div>
+                  <button type="button" class="btn-primary" ${ok ? `` : `disabled`} onclick="craftRecipe('${rec.id}')">Fabriquer</button>
+                </div>
+              `;
+            }).join(``)}
+          </div>
+        `;
+      } else if (currentTab === `inv`) {
+        body.innerHTML = `
+          <div class="ornament-rule">Matériaux &amp; Trophées d’Oros</div>
+          <div class="inv-grid">
+            ${Object.entries(RESOURCE_DEFS).map(([k, def]) => `
+              <div class="inv-tile">
+                <div class="inv-icon">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 3 21 9 18 20 6 20 3 9"/></svg>
+                </div>
+                <div>
+                  <div class="inv-count">${gameState.inventory[k] || 0}</div>
+                  <div class="inv-label">${def.name}</div>
+                </div>
+              </div>
+            `).join(``)}
+          </div>
+          <div class="ornament-rule" style="margin-top:20px;">Arsenal de Chasse</div>
+          <div class="inv-grid">
+            <div class="inv-tile"><div class="inv-icon"><svg viewBox="0 0 24 24"><path d="M4 20L20 4"/></svg></div><div><div class="inv-count">${gameState.ammo.arrows}</div><div class="inv-label">Flèches</div></div></div>
+            <div class="inv-tile"><div class="inv-icon"><svg viewBox="0 0 24 24"><line x1="4" y1="20" x2="20" y2="4"/></svg></div><div><div class="inv-count">${gameState.ammo.spears}</div><div class="inv-label">Épieux</div></div></div>
+            <div class="inv-tile"><div class="inv-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/></svg></div><div><div class="inv-count">${gameState.ammo.bombs}</div><div class="inv-label">Bombes</div></div></div>
+            <div class="inv-tile"><div class="inv-icon"><svg viewBox="0 0 24 24"><path d="M12 20V10"/></svg></div><div><div class="inv-count">${gameState.ammo.heals}</div><div class="inv-label">Cataplasmes</div></div></div>
+          </div>
+        `;
+      } else {
+        body.innerHTML = `
+          <div class="score-strip" style="margin-top:0;">
+            <div class="mini-stat"><div class="mini-stat-label">Score</div><div class="mini-stat-val">${gameState.score}</div></div>
+            <div class="mini-stat"><div class="mini-stat-label">Meilleur Score</div><div class="mini-stat-val">${gameState.bestScore}</div></div>
+            <div class="mini-stat"><div class="mini-stat-label">Feux allumés</div><div class="mini-stat-val">${gameState.bonfiresLit} / 5</div></div>
+          </div>
+          <div class="card-grid">
+            ${CHAPTERS.map(ch => {
+              const done = gameState.chapter > ch.id;
+              const active = gameState.chapter === ch.id;
+              return `
+                <div class="arch-card ${active ? `is-featured` : ``}">
+                  <div class="card-top">
+                    <h3 class="card-name">Chapitre ${ch.roman}</h3>
+                    <span class="${done ? `badge-emerald` : `badge-ochre`}">${done ? `Accompli` : (active ? `En cours` : `À venir`)}</span>
+                  </div>
+                  <div style="font-weight:700; font-size:0.9rem;">${ch.goalLabel}</div>
+                  <p style="margin:0; font-size:0.84rem; color:var(--on-surface-variant);">${ch.story}</p>
+                </div>
+              `;
+            }).join(``)}
+          </div>
+        `;
+      }
+    }
+
+    function openTitleMenu() {
+      isPaused = true;
+      const ts = document.getElementById(`title-screen`);
+      if (ts) ts.classList.remove(`hidden`);
+      const btnRes = document.getElementById(`btn-resume`);
+      const btnNew = document.getElementById(`btn-newgame`);
+      if (btnRes) btnRes.textContent = `Reprendre l’aventure`;
+      if (btnNew) btnNew.style.display = `inline-flex`;
+      updateHUD();
+    }
+
+    function startOrResumeGame(isFresh) {
+      SoundEngine.init();
+      const ts = document.getElementById(`title-screen`);
+      if (ts) ts.classList.add(`hidden`);
+      isPlaying = true;
+      isPaused = false;
+      if (isFresh || (gameState.chapter === 1 && gameState.score === 0)) {
+        showNarrativeBanner(CHAPTERS[0]);
+      }
+      updateHUD();
+    }
+
+    function handleResetGame(btn) {
+      if (btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        btn.textContent = `Confirmer réinitialisation`;
+        return;
+      }
+      btn.dataset.armed = `false`;
+      btn.textContent = `Nouvelle partie`;
+      const keepBest = gameState.bestScore;
+      gameState = JSON.parse(JSON.stringify(DEFAULT_STATE));
+      gameState.bestScore = keepBest;
+      player.x = -4;
+      player.z = 10;
+      player.yaw = Math.PI;
+      refreshHutVisuals();
+      worldBonfires.forEach(bf => { bf.lit = false; bf.flames.visible = false; bf.light.intensity = 0; });
+      scheduleSaveState();
+      startOrResumeGame(true);
+    }
+
+    window.addEventListener(`resize`, () => {
+      if (!renderer || !camera) return;
+      const c = document.getElementById(`three-stage`);
+      const w = (c && c.clientWidth) || window.innerWidth;
+      const h = (c && c.clientHeight) || window.innerHeight;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    });
+
+    /* ============================================================
+       11. INITIALISATION PRINCIPALE
+       ============================================================ */
+    async function bootGame() {
+      const hasSave = await loadPersistentState();
+      initThreeScene();
+      setupControls();
+      selectWeapon(gameState.selectedWeapon || `bow`);
+      updateHUD();
+
+      const btnRes = document.getElementById(`btn-resume`);
+      const btnNew = document.getElementById(`btn-newgame`);
+      if (hasSave && (gameState.score > 0 || gameState.chapter > 1)) {
+        if (btnRes) btnRes.textContent = `Reprendre (Chapitre ${gameState.chapter})`;
+        if (btnNew) btnNew.style.display = `inline-flex`;
+      }
+
+      if (animFrameId) cancelAnimationFrame(animFrameId);
+      lastTime = performance.now();
+      animFrameId = requestAnimationFrame(updateLoop);
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    bootGame();
+  </script>
+</body>
+</html>

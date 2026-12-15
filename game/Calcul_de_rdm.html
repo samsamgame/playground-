@@ -1,0 +1,2887 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="dashboard">
+  <meta name="design-style" content="carbon">
+  <title>Atelier Menuiserie &amp; RDM — Dessin Libre et Analyse Structurale</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&family=IBM+Plex+Mono:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.18.2/dist/katex.min.css">
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.18.2/dist/katex.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.18.2/dist/contrib/auto-render.min.js"></script>
+
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* 1. Carbon tokens */
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+
+      --primary: #0f62fe;
+      --on-primary: #ffffff;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --error: #da1e28;
+      --on-error: #ffffff;
+
+      --data-1: #0f62fe;
+      --data-2: #6929c4;
+      --data-3: #005d5d;
+      --data-4: #9f1853;
+      --data-context: #8d8d8d;
+
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+      --shadow-2: 0 4px 12px rgb(0 0 0 / 0.12);
+      --rule: 1px solid var(--outline-variant);
+      --field-rule: 1px solid var(--outline);
+      --indicator: 2px solid var(--primary);
+
+      /* 2. Wood & Canvas Palette tokens */
+      --wood-spruce: #b97d3b;
+      --wood-oak: #8c5a2b;
+      --wood-beech: #a36a43;
+      --wood-glulam: #9d6b38;
+      --wood-plywood: #7d6346;
+      --wood-mdf: #6e5c4f;
+      --canvas-grid: #e8e8e8;
+      --canvas-grid-major: #d0d0d0;
+      --canvas-bg: #ffffff;
+      --overlay-axis: #0f62fe;
+
+      /* 3. Shared semantic, focus, type, spacing, motion tokens */
+      --positive: #198038;
+      --warning: #855800;
+      --warning-bar: #b28600;
+      --focus: #0f62fe;
+
+      --display-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem);
+      --headline-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.5;
+    }
+    header { position: static; }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-lg);
+      padding: var(--space-lg);
+      max-width: 1400px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Carbon Typography & Treatments */
+    .label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--on-surface-variant);
+      display: block;
+    }
+
+    .headline {
+      font-family: var(--font-headline);
+      font-weight: 300;
+      font-size: var(--display-size);
+      letter-spacing: 0;
+      line-height: 1.15;
+      margin: 0;
+    }
+    .headline strong { font-weight: 600; }
+
+    .section-title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: var(--headline-size);
+      line-height: 1.25;
+      margin: 0;
+    }
+
+    .sub-title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: var(--subhead-size);
+      line-height: 1.3;
+      margin: 0;
+    }
+
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-md);
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-sm);
+    }
+
+    .layer {
+      background: var(--surface-container);
+      border-radius: 0;
+      padding: var(--space-md);
+    }
+    .layer .layer {
+      background: var(--surface-container-high);
+    }
+
+    /* Header */
+    .app-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-lg);
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-md);
+    }
+    .header-intro {
+      max-width: 65ch;
+    }
+    .header-sub {
+      margin: var(--space-xs) 0 0;
+      color: var(--on-surface-variant);
+      font-size: var(--body-size);
+    }
+    .preset-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+      align-items: end;
+    }
+
+    /* Buttons (Carbon square corners, 40px/44px touch targets) */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      border-radius: 0;
+      border: 1px solid transparent;
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+      font-weight: 400;
+      font-size: 0.875rem;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+      white-space: nowrap;
+    }
+    .btn:hover {
+      background: var(--outline-variant);
+    }
+    .btn:active {
+      background: var(--outline);
+      color: var(--on-primary);
+    }
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-primary:hover {
+      background: color-mix(in srgb, var(--primary), var(--on-surface) 25%);
+    }
+    .btn-secondary {
+      background: var(--background);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+    .btn-secondary:hover {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .btn-ghost {
+      background: transparent;
+      color: var(--primary);
+    }
+    .btn-ghost:hover {
+      background: var(--surface-container);
+    }
+    .btn-danger {
+      background: var(--background);
+      border-color: var(--error);
+      color: var(--error);
+    }
+    .btn-danger:hover {
+      background: var(--error);
+      color: var(--on-error);
+    }
+    .btn.is-active {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+    .btn-sm {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-sm);
+      font-size: 0.8125rem;
+    }
+
+    /* Inputs & Selects */
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .field label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+    }
+    .input-ctrl, .select-ctrl {
+      height: 44px;
+      background: var(--surface-container);
+      border: 0;
+      border-bottom: var(--field-rule);
+      border-radius: var(--rounded) var(--rounded) 0 0;
+      padding: 0 var(--space-md);
+      font-size: 0.875rem;
+      color: var(--on-surface);
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .select-ctrl {
+      padding-right: var(--space-xl);
+      cursor: pointer;
+    }
+    .layer .input-ctrl, .layer .select-ctrl {
+      background: var(--background);
+    }
+    .input-ctrl:hover, .select-ctrl:hover {
+      background: var(--surface-container-high);
+    }
+
+    /* KPI Summary Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+    .kpi-tile {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      border-bottom: 2px solid transparent;
+    }
+    .kpi-tile.key-tile {
+      border-bottom: var(--indicator);
+    }
+    .kpi-tile.status-ok { border-bottom: 2px solid var(--positive); }
+    .kpi-tile.status-warn { border-bottom: 2px solid var(--warning-bar); }
+    .kpi-tile.status-err { border-bottom: 2px solid var(--error); }
+
+    .kpi-value {
+      font-family: var(--font-label);
+      font-weight: 300;
+      font-size: clamp(1.35rem, 1.1rem + 0.9vw, 1.85rem);
+      line-height: 1.15;
+      color: var(--on-surface);
+    }
+    .kpi-value.val-ok { color: var(--positive); font-weight: 500; }
+    .kpi-value.val-warn { color: var(--warning); font-weight: 500; }
+    .kpi-value.val-err { color: var(--error); font-weight: 500; }
+
+    .kpi-helper {
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    /* Main Workspace Asymmetric Grid (8 + 4) */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    /* Paint Canvas Panel */
+    .paint-panel {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    .toolbar-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: end;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container);
+      border-bottom: var(--rule);
+    }
+    .toolbar-divider {
+      width: 1px;
+      height: 36px;
+      background: var(--outline-variant);
+      align-self: center;
+      margin-inline: var(--space-xs);
+    }
+
+    .tool-btn {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      min-width: 56px;
+      min-height: 48px;
+      padding: var(--space-xs) var(--space-sm);
+      border: 1px solid var(--outline-variant);
+      background: var(--background);
+      color: var(--on-surface);
+      font-size: 0.75rem;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .tool-btn:hover {
+      background: var(--surface-container-high);
+    }
+    .tool-btn.is-active {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-color: var(--primary);
+      border-bottom: 2px solid var(--primary);
+      font-weight: 600;
+    }
+
+    /* Thickness & Material chips */
+    .swatch-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+      align-items: center;
+    }
+    .wood-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-sm);
+      border: 1px solid var(--outline-variant);
+      background: var(--background);
+      font-size: 0.75rem;
+      cursor: pointer;
+    }
+    .wood-chip.is-active {
+      border-color: var(--primary);
+      border-bottom: 2px solid var(--primary);
+      background: var(--primary-container);
+      font-weight: 600;
+    }
+    .wood-dot {
+      width: 14px;
+      height: 14px;
+      display: inline-block;
+      border: 1px solid var(--on-surface);
+      flex-shrink: 0;
+    }
+
+    /* Drawing Canvas Container */
+    .canvas-stage {
+      position: relative;
+      background: var(--canvas-bg);
+      border: 1px solid var(--outline);
+      width: 100%;
+      height: 520px;
+      min-height: 420px;
+      touch-action: none;
+      cursor: crosshair;
+      overflow: hidden;
+    }
+    .canvas-stage canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .canvas-hud {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      padding: var(--space-xs) var(--space-md);
+      background: var(--surface-container);
+      border-top: var(--rule);
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      color: var(--on-surface-variant);
+    }
+
+    .params-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: var(--space-md);
+      background: var(--surface-container);
+      padding: var(--space-md);
+      align-items: end;
+    }
+
+    /* Professor Panel */
+    .prof-panel {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    .prof-header-box {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      border-left: 3px solid var(--primary);
+    }
+    .prof-badge {
+      display: inline-block;
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-radius: var(--rounded-full);
+      padding: 2px 10px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      margin-bottom: var(--space-xs);
+    }
+    .prof-summary {
+      margin: var(--space-xs) 0 0;
+      font-size: 0.9375rem;
+      max-width: 65ch;
+    }
+
+    .advice-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .advice-card {
+      background: var(--surface-container);
+      padding: var(--space-sm) var(--space-md);
+      border-left: 3px solid var(--primary);
+      display: flex;
+      gap: var(--space-sm);
+      align-items: flex-start;
+    }
+    .advice-card.type-ok { border-left-color: var(--positive); }
+    .advice-card.type-warn { border-left-color: var(--warning-bar); }
+    .advice-card.type-err { border-left-color: var(--error); }
+
+    .advice-icon {
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+    .advice-card.type-info .advice-icon { color: var(--primary); }
+    .advice-card.type-ok .advice-icon { color: var(--positive); }
+    .advice-card.type-warn .advice-icon { color: var(--warning); }
+    .advice-card.type-err .advice-icon { color: var(--error); }
+
+    .advice-title {
+      font-weight: 600;
+      font-size: 0.875rem;
+      margin: 0 0 2px;
+    }
+    .advice-body {
+      margin: 0;
+      font-size: 0.84rem;
+      color: var(--on-surface-variant);
+    }
+
+    /* Interactive Professor Q&A */
+    .qa-section {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .qa-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+    }
+    .qa-chip {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-sm);
+      background: var(--background);
+      border: 1px solid var(--outline-variant);
+      font-size: 0.8125rem;
+      cursor: pointer;
+      text-align: left;
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .qa-chip:hover {
+      background: var(--surface-container-high);
+    }
+    .qa-chip.is-active {
+      background: var(--primary-container);
+      border-color: var(--primary);
+      font-weight: 600;
+    }
+    .qa-answer {
+      background: var(--background);
+      padding: var(--space-md);
+      border-top: var(--rule);
+      font-size: 0.875rem;
+      line-height: 1.55;
+    }
+
+    /* Lower Analysis Grid (Bill of Materials + RDM Charts & Math) */
+    .analysis-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    /* Carbon Table */
+    .table-wrap {
+      overflow-x: auto;
+      border-top: var(--rule);
+    }
+    table.bom-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+    }
+    .bom-table thead th {
+      background: var(--surface-container-high);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+      font-weight: 500;
+      text-align: left;
+      padding: var(--space-sm) var(--space-sm);
+      border-bottom: var(--rule);
+      white-space: nowrap;
+    }
+    .bom-table thead th.num,
+    .bom-table tbody td.num {
+      text-align: right;
+      font-family: var(--font-label);
+    }
+    .bom-table tbody tr:nth-child(even) {
+      background: var(--surface-container);
+    }
+    .bom-table tbody tr:hover {
+      background: var(--primary-container);
+    }
+    .bom-table tbody td {
+      padding: var(--space-sm);
+      border-bottom: var(--rule);
+      vertical-align: middle;
+    }
+    .status-tag {
+      display: inline-block;
+      border-radius: var(--rounded-full);
+      padding: 2px 8px;
+      font-size: 0.75rem;
+      font-weight: 500;
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .status-tag.ok {
+      background: color-mix(in srgb, var(--positive) 15%, var(--background));
+      color: var(--positive);
+    }
+    .status-tag.warn {
+      background: color-mix(in srgb, var(--warning-bar) 18%, var(--background));
+      color: var(--warning);
+    }
+    .status-tag.err {
+      background: color-mix(in srgb, var(--error) 15%, var(--background));
+      color: var(--error);
+    }
+
+    .hardware-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: var(--space-sm);
+      margin-top: var(--space-md);
+    }
+
+    /* RDM Chart & Formulas Panel */
+    .chart-box {
+      background: var(--surface-container);
+      padding: var(--space-md);
+    }
+    .chart-canvas-wrap {
+      position: relative;
+      min-height: 270px;
+      height: 270px;
+      margin-top: var(--space-sm);
+    }
+
+    .math-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: var(--space-sm);
+      margin-top: var(--space-md);
+    }
+    .math-tile {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      border-top: var(--rule);
+    }
+    .math-formula {
+      margin: var(--space-xs) 0;
+      font-size: 0.95rem;
+      overflow-x: auto;
+    }
+    .math-result {
+      font-family: var(--font-label);
+      font-size: 0.84rem;
+      color: var(--on-surface);
+      font-weight: 500;
+    }
+
+    /* Notification banner */
+    .inline-notice {
+      background: var(--surface-container);
+      border-left: 3px solid var(--primary);
+      padding: var(--space-sm) var(--space-md);
+      font-size: 0.84rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-md);
+    }
+
+    /* Footer source note */
+    .source-footer {
+      border-top: var(--rule);
+      padding-top: var(--space-md);
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+
+    @media (max-width: 1080px) {
+      .workspace-grid,
+      .analysis-grid {
+        grid-template-columns: 1fr;
+      }
+      .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        grid-template-columns: 1fr;
+        padding: var(--space-sm);
+      }
+      .kpi-grid {
+        grid-template-columns: 1fr;
+      }
+      .canvas-stage {
+        height: 380px;
+        min-height: 320px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-grid">
+
+    <!-- Header & Presets -->
+    <header class="app-header">
+      <div class="header-intro">
+        <span class="label">Studio interactif · Menuiserie &amp; Résistance des Matériaux (Eurocode 5 / RDM)</span>
+        <h1 class="headline">Atelier <strong>Menuiserie &amp; RDM</strong> — Dessin &amp; Calcul</h1>
+        <p class="header-sub">
+          Esquissez librement votre meuble ou ouvrage à la main comme dans Paint. Le professeur analyse en temps réel les portées, les moments fléchissants, la flèche, le flambement et génère votre plan de débit bois.
+        </p>
+      </div>
+      <div class="preset-bar" role="group" aria-label="Modèles d'exemple">
+        <button type="button" class="btn btn-sm" onclick="loadPreset('bibliotheque')">Bibliothèque 3 niveaux</button>
+        <button type="button" class="btn btn-sm" onclick="loadPreset('table')">Table 4 pieds</button>
+        <button type="button" class="btn btn-sm" onclick="loadPreset('etabli')">Établi contreventé</button>
+        <button type="button" class="btn btn-sm" onclick="loadPreset('console')">Étagère console</button>
+        <button type="button" class="btn btn-sm btn-secondary" onclick="loadPreset('vierge')">Feuille vierge</button>
+      </div>
+    </header>
+
+    <!-- KPI Summary Row -->
+    <section aria-label="Synthèse RDM et Menuiserie" class="kpi-grid">
+      <div class="kpi-tile key-tile" id="kpi-verdict-tile">
+        <span class="label">Verdict Professeur RDM</span>
+        <span class="kpi-value" id="kpi-verdict">—</span>
+        <p class="kpi-helper" id="kpi-verdict-sub">Dessinez un ouvrage pour lancer l'analyse</p>
+      </div>
+      <div class="kpi-tile">
+        <span class="label">Poids total estimé</span>
+        <span class="kpi-value" id="kpi-weight">0,0 kg</span>
+        <p class="kpi-helper" id="kpi-weight-sub">Masse propre bois + quincaillerie</p>
+      </div>
+      <div class="kpi-tile">
+        <span class="label">Charge admissible (ELS)</span>
+        <span class="kpi-value" id="kpi-capacity">0 kg</span>
+        <p class="kpi-helper" id="kpi-capacity-sub">Limite L/300 &amp; flexion bois</p>
+      </div>
+      <div class="kpi-tile">
+        <span class="label">Débit matière total</span>
+        <span class="kpi-value" id="kpi-bom-summary">0 pièces</span>
+        <p class="kpi-helper" id="kpi-bom-sub">0,00 ml linéaires · 0,00 m²</p>
+      </div>
+    </section>
+
+    <!-- Primary Workspace: Paint Canvas (Left) + Professor (Right) -->
+    <main class="workspace-grid">
+
+      <!-- Left: Paint Manual Drawing Studio -->
+      <section class="paint-panel" aria-label="Zone de dessin manuel type Paint">
+        <div class="section-head">
+          <div>
+            <span class="label">Planche à dessin 2D · Échelle réelle</span>
+            <h2 class="section-title">Zone de dessin manuel (type Paint)</h2>
+          </div>
+          <div style="display:flex; gap: var(--space-xs); flex-wrap:wrap;">
+            <button type="button" class="btn btn-sm" id="btn-toggle-grid" onclick="toggleGrid()">
+              <i data-lucide="grid-3x3" aria-hidden="true" width="16" height="16"></i>
+              Grille : ON
+            </button>
+            <button type="button" class="btn btn-sm" id="btn-toggle-snap" onclick="toggleSnap()">
+              <i data-lucide="magnet" aria-hidden="true" width="16" height="16"></i>
+              Aimant : ON
+            </button>
+            <button type="button" class="btn btn-sm is-active" id="btn-toggle-overlay" onclick="toggleOverlay()">
+              <i data-lucide="scan-line" aria-hidden="true" width="16" height="16"></i>
+              Calque RDM : ON
+            </button>
+          </div>
+        </div>
+
+        <!-- Paint Toolbar Row 1: Tools & Actions -->
+        <div class="toolbar-group" role="toolbar" aria-label="Outils de dessin">
+          <button type="button" class="tool-btn is-active" data-tool="freehand" onclick="selectTool('freehand')" title="Crayon à main levée">
+            <i data-lucide="pencil" aria-hidden="true" width="18" height="18"></i>
+            <span>Crayon</span>
+          </button>
+          <button type="button" class="tool-btn" data-tool="line" onclick="selectTool('line')" title="Ligne droite cotée">
+            <i data-lucide="minus" aria-hidden="true" width="18" height="18"></i>
+            <span>Ligne</span>
+          </button>
+          <button type="button" class="tool-btn" data-tool="rect" onclick="selectTool('rect')" title="Rectangle / Caisson">
+            <i data-lucide="square" aria-hidden="true" width="18" height="18"></i>
+            <span>Rectangle</span>
+          </button>
+          <button type="button" class="tool-btn" data-tool="circle" onclick="selectTool('circle')" title="Cercle / Tourillon / Perçage">
+            <i data-lucide="circle" aria-hidden="true" width="18" height="18"></i>
+            <span>Cercle</span>
+          </button>
+          <button type="button" class="tool-btn" data-tool="eraser" onclick="selectTool('eraser')" title="Gomme (cliquer ou glisser sur un trait)">
+            <i data-lucide="eraser" aria-hidden="true" width="18" height="18"></i>
+            <span>Gomme</span>
+          </button>
+
+          <div class="toolbar-divider" aria-hidden="true"></div>
+
+          <button type="button" class="btn btn-sm" id="btn-undo" onclick="undoStroke()" title="Annuler (Ctrl+Z)">
+            <i data-lucide="undo-2" aria-hidden="true" width="16" height="16"></i>
+            Annuler
+          </button>
+          <button type="button" class="btn btn-sm" id="btn-redo" onclick="redoStroke()" title="Rétablir (Ctrl+Y)">
+            <i data-lucide="redo-2" aria-hidden="true" width="16" height="16"></i>
+            Rétablir
+          </button>
+          <button type="button" class="btn btn-sm btn-danger" id="btn-clear" onclick="clearCanvasAction(this)">
+            <i data-lucide="trash-2" aria-hidden="true" width="16" height="16"></i>
+            Effacer
+          </button>
+          <button type="button" class="btn btn-sm btn-primary" onclick="runFullAnalysis(true)">
+            <i data-lucide="cpu" aria-hidden="true" width="16" height="16"></i>
+            Analyser
+          </button>
+        </div>
+
+        <!-- Paint Toolbar Row 2: Thickness & Material Swatches -->
+        <div class="toolbar-group" aria-label="Épaisseur de section et essence de bois">
+          <div class="field" style="min-width: 150px;">
+            <label for="select-thickness">Épaisseur trait / bois</label>
+            <select id="select-thickness" class="select-ctrl" onchange="setThickness(this.value)">
+              <option value="18">Fin · 18 mm (Planche)</option>
+              <option value="28" selected>Moyen · 28 mm (Plateau)</option>
+              <option value="45">Fort · 45 mm (Chevron)</option>
+              <option value="70">Poutre · 70 mm (Bastaing)</option>
+            </select>
+          </div>
+
+          <div class="field" style="flex: 1;">
+            <span class="label">Matériau du tracé actif</span>
+            <div class="swatch-row" id="material-swatches" role="radiogroup" aria-label="Matériau du tracé actif"></div>
+          </div>
+        </div>
+
+        <!-- Interactive Canvas Stage -->
+        <div class="canvas-stage" id="canvas-stage">
+          <canvas id="paint-canvas" aria-label="Zone de dessin manuel menuiserie"></canvas>
+        </div>
+        <div class="canvas-hud">
+          <span id="hud-coords">Curseur : X 0 cm · Y 0 cm</span>
+          <span id="hud-measure">Prêt — Tracez un meuble ou une structure</span>
+          <span id="hud-scale-readout">Échelle : 220 × 150 cm (1 carreau = 10 cm)</span>
+        </div>
+
+        <!-- Structural Parameters Bar -->
+        <div class="params-bar" aria-label="Paramètres géométriques et charges">
+          <div class="field">
+            <label for="select-scale">Échelle du plan</label>
+            <select id="select-scale" class="select-ctrl" onchange="updateParam('scale', this.value)">
+              <option value="small">Petit meuble (120 × 85 cm)</option>
+              <option value="medium" selected>Meuble standard (220 × 150 cm)</option>
+              <option value="large">Grand ouvrage (400 × 275 cm)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="input-depth">Profondeur ouvrage Z (cm)</label>
+            <input type="number" id="input-depth" class="input-ctrl" min="10" max="150" step="5" value="40" oninput="updateParam('depthCm', this.value)">
+          </div>
+          <div class="field">
+            <label for="select-usage">Charge d'usage Q visée</label>
+            <select id="select-usage" class="select-ctrl" onchange="updateParam('usage', this.value)">
+              <option value="deco">Décoration légère (15 kg/m)</option>
+              <option value="livres" selected>Livres / Vaisselle (50 kg/m)</option>
+              <option value="assise">Table / Assise (100 kg/m)</option>
+              <option value="etabli">Établi / Stockage lourd (200 kg/m)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="select-deflection">Critère flèche ELS</label>
+            <select id="select-deflection" class="select-ctrl" onchange="updateParam('deflectionLimit', this.value)">
+              <option value="200">L / 200 (Charpente / Abri)</option>
+              <option value="300" selected>L / 300 (Menuiserie / Étagère)</option>
+              <option value="400">L / 400 (Plan de travail rigide)</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: Interactive Professor of Carpentry & RDM -->
+      <aside class="prof-panel" aria-label="Professeur interactif de menuiserie et RDM">
+        <div class="section-head">
+          <div>
+            <span class="label">Diagnostic en direct</span>
+            <h2 class="section-title">Professeur Menuiserie &amp; RDM</h2>
+          </div>
+        </div>
+
+        <div class="prof-header-box">
+          <span class="prof-badge" id="prof-detected-type">Analyse en attente</span>
+          <h3 class="sub-title" id="prof-headline">Observation de l'ouvrage</h3>
+          <p class="prof-summary" id="prof-summary">
+            Dessinez une structure ou sélectionnez un exemple ci-dessus pour obtenir les vérifications RDM et conseils d'assemblage.
+          </p>
+        </div>
+
+        <div class="advice-list" id="prof-advice-list"></div>
+
+        <!-- Interactive Professor Q&A -->
+        <div class="qa-section">
+          <span class="label">Interroger le professeur sur ce dessin</span>
+          <div class="qa-chips" id="qa-chips">
+            <button type="button" class="qa-chip is-active" onclick="selectProfQuestion('inertia', this)">Pourquoi l'orientation (à plat vs sur chant) change-t-elle tout ?</button>
+            <button type="button" class="qa-chip" onclick="selectProfQuestion('joints', this)">Quels assemblages menuiserie choisir ici ?</button>
+            <button type="button" class="qa-chip" onclick="selectProfQuestion('buckling', this)">Mes montants risquent-ils le flambement d'Euler ?</button>
+            <button type="button" class="qa-chip" onclick="selectProfQuestion('autocad', this)">Méthode AutoCAD (PROPMECA / Huygens) pour forme non symétrique</button>
+          </div>
+          <div class="qa-answer" id="qa-answer"></div>
+        </div>
+      </aside>
+
+    </main>
+
+    <!-- Lower Section: Bill of Materials + RDM Charts & Live Equations -->
+    <section class="analysis-grid" aria-label="Nomenclature et vérifications RDM détaillées">
+
+      <!-- Left Lower: Plan de débit / Nomenclature -->
+      <div>
+        <div class="section-head">
+          <div>
+            <span class="label">Plan de débit &amp; matières premières</span>
+            <h2 class="section-title">Nomenclature bois et sections adaptées</h2>
+          </div>
+          <button type="button" class="btn btn-sm btn-secondary" onclick="exportBomCsv()">
+            <i data-lucide="download" aria-hidden="true" width="16" height="16"></i>
+            Exporter débit (CSV)
+          </button>
+        </div>
+
+        <div class="table-wrap" style="margin-top: var(--space-md);">
+          <table class="bom-table">
+            <thead>
+              <tr>
+                <th>Rep.</th>
+                <th>Rôle &amp; Essence</th>
+                <th class="num">Long. finie</th>
+                <th class="num">Section adaptée</th>
+                <th class="num">Poids</th>
+                <th class="num">Taux RDM</th>
+                <th>État</th>
+              </tr>
+            </thead>
+            <tbody id="bom-tbody">
+              <tr>
+                <td colspan="7" style="text-align:center; color: var(--on-surface-variant); padding: var(--space-lg);">
+                  Aucune pièce détectée. Tracez des éléments sur la planche à dessin.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="hardware-strip" id="hardware-strip"></div>
+      </div>
+
+      <!-- Right Lower: RDM Charts & Live Formulas -->
+      <div>
+        <div class="section-head">
+          <div>
+            <span class="label">Vérifications mécaniques (ELU / ELS)</span>
+            <h2 class="section-title">Taux de sollicitation &amp; formules</h2>
+          </div>
+        </div>
+
+        <div class="chart-box" style="margin-top: var(--space-md);">
+          <span class="label">Comparaison des taux d'utilisation RDM (% de la limite admissible)</span>
+          <div class="chart-canvas-wrap">
+            <canvas id="rdm-chart"></canvas>
+          </div>
+        </div>
+
+        <div class="math-cards" id="math-cards"></div>
+      </div>
+
+    </section>
+
+    <footer class="source-footer">
+      <span>Référentiel technique : Résistance des Matériaux (Euler-Bernoulli, Huygens, flambement d'Euler), Eurocodes 0/1/5 (NF EN 1995-1-1 bois massif C24/D30 et lamellé-collé GL24h) et workflow DAO AutoCAD (PROPMECA / MASSPROP).</span>
+      <span>Note : Outil pédagogique de pré-dimensionnement ; toute structure portante doit être validée par un bureau d'études.</span>
+    </footer>
+
+  </div>
+
+  <api-shim></api-shim>
+
+  <script>
+    // =========================================================================
+    // 1. DOMAIN DATA: WOOD SPECIES, CARPENTRY SECTIONS, SCALES, USAGES
+    // =========================================================================
+    const MATERIALS = {
+      spruce: {
+        id: 'spruce',
+        name: `Épicéa / Pin C24`,
+        short: `Pin C24`,
+        E: 11000,       // MPa (EN 338 / EC5)
+        density: 450,   // kg/m3
+        fmd: 14.5,      // MPa (design bending strength approx f_m,k * k_mod / gamma_M)
+        fcd: 12.0,      // MPa (compression parallel)
+        fvd: 2.2,       // MPa (shear)
+        cssVar: '--wood-spruce'
+      },
+      oak: {
+        id: 'oak',
+        name: `Chêne massif D30`,
+        short: `Chêne D30`,
+        E: 11000,
+        density: 700,
+        fmd: 18.0,
+        fcd: 15.0,
+        fvd: 2.8,
+        cssVar: '--wood-oak'
+      },
+      beech: {
+        id: 'beech',
+        name: `Hêtre massif D35`,
+        short: `Hêtre D35`,
+        E: 14000,
+        density: 720,
+        fmd: 20.0,
+        fcd: 16.5,
+        fvd: 3.0,
+        cssVar: '--wood-beech'
+      },
+      glulam: {
+        id: 'glulam',
+        name: `Lamellé-collé GL24h`,
+        short: `GL24h`,
+        E: 11500,
+        density: 420,
+        fmd: 16.5,
+        fcd: 14.0,
+        fvd: 2.4,
+        cssVar: '--wood-glulam'
+      },
+      plywood: {
+        id: 'plywood',
+        name: `Contreplaqué Bouleau`,
+        short: `CP Bouleau`,
+        E: 9000,
+        density: 680,
+        fmd: 15.0,
+        fcd: 11.0,
+        fvd: 2.5,
+        cssVar: '--wood-plywood'
+      },
+      mdf: {
+        id: 'mdf',
+        name: `Panneau MDF`,
+        short: `MDF`,
+        E: 3500,
+        density: 750,
+        fmd: 8.0,
+        fcd: 6.5,
+        fvd: 1.5,
+        cssVar: '--wood-mdf'
+      }
+    };
+
+    const SCALES = {
+      small: { label: `120 × 85 cm`, widthCm: 120, heightCm: 85, gridStepCm: 5 },
+      medium: { label: `220 × 150 cm`, widthCm: 220, heightCm: 150, gridStepCm: 10 },
+      large: { label: `400 × 275 cm`, widthCm: 400, heightCm: 275, gridStepCm: 20 }
+    };
+
+    const USAGES = {
+      deco: { label: `Décoration légère`, qKgPerM: 15 },
+      livres: { label: `Livres / Vaisselle`, qKgPerM: 50 },
+      assise: { label: `Table / Assise`, qKgPerM: 100 },
+      etabli: { label: `Établi / Charge lourde`, qKgPerM: 200 }
+    };
+
+    // Standard carpentry thicknesses (mm) for shelves/boards and structural rails/legs
+    const BOARD_THICKNESSES_MM = [18, 22, 28, 34, 40, 45, 55, 70, 90];
+    const LEG_SECTIONS_MM = [
+      { b: 38, h: 38, label: `Tasseau 38×38` },
+      { b: 45, h: 45, label: `Carrelet 45×45` },
+      { b: 45, h: 70, label: `Montant 45×70` },
+      { b: 60, h: 60, label: `Pied 60×60` },
+      { b: 70, h: 70, label: `Poteau 70×70` },
+      { b: 90, h: 90, label: `Poteau 90×90` },
+      { b: 120, h: 120, label: `Poteau 120×120` }
+    ];
+
+    // =========================================================================
+    // 2. APPLICATION STATE
+    // =========================================================================
+    const appState = {
+      tool: 'freehand',
+      thicknessMm: 28,
+      materialId: 'spruce',
+      scale: 'medium',
+      depthCm: 40,
+      usage: 'livres',
+      deflectionLimit: 300,
+      showGrid: true,
+      snapToGrid: true,
+      showOverlay: true,
+      activeQuestion: 'inertia',
+      strokes: [],
+      redoStack: []
+    };
+
+    let lastAnalysis = null;
+    let rdmChart = null;
+    let saveDebounceTimer = null;
+
+    // Canvas drawing transient state
+    let isDrawing = false;
+    let currentPoints = [];
+    let dragStart = null;
+    let dragCurrent = null;
+    let activePointerId = null;
+
+    // =========================================================================
+    // 3. HELPER: READ CSS TOKENS FOR CANVAS / CHARTS
+    // =========================================================================
+    function getCssToken(name) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    }
+
+    function formatFr(num, decimals = 1) {
+      if (!Number.isFinite(num)) return '—';
+      return num.toFixed(decimals).replace('.', ',');
+    }
+
+    // =========================================================================
+    // 4. PRESET DRAWINGS (STORED IN REAL CM COORDINATES SO SCALING WORKS CLEANLY)
+    // =========================================================================
+    function createPresetStrokes(presetId) {
+      if (presetId === 'vierge') return [];
+      if (presetId === 'bibliotheque') {
+        // Medium scale: 220 x 150 cm. Shelf unit 140 cm wide x 110 cm high
+        return [
+          { id: 1, type: 'line', materialId: 'oak', thicknessMm: 28, points: [{ x: 40, y: 20 }, { x: 40, y: 130 }] },
+          { id: 2, type: 'line', materialId: 'oak', thicknessMm: 28, points: [{ x: 180, y: 20 }, { x: 180, y: 130 }] },
+          { id: 3, type: 'line', materialId: 'oak', thicknessMm: 28, points: [{ x: 40, y: 20 }, { x: 180, y: 20 }] },
+          { id: 4, type: 'line', materialId: 'oak', thicknessMm: 28, points: [{ x: 40, y: 55 }, { x: 180, y: 55 }] },
+          { id: 5, type: 'line', materialId: 'oak', thicknessMm: 28, points: [{ x: 40, y: 90 }, { x: 180, y: 90 }] },
+          { id: 6, type: 'line', materialId: 'oak', thicknessMm: 28, points: [{ x: 40, y: 125 }, { x: 180, y: 125 }] }
+        ];
+      }
+      if (presetId === 'table') {
+        return [
+          { id: 1, type: 'rect', materialId: 'oak', thicknessMm: 45, points: [{ x: 30, y: 45 }, { x: 190, y: 52 }] },
+          { id: 2, type: 'line', materialId: 'oak', thicknessMm: 70, points: [{ x: 40, y: 52 }, { x: 40, y: 127 }] },
+          { id: 3, type: 'line', materialId: 'oak', thicknessMm: 70, points: [{ x: 180, y: 52 }, { x: 180, y: 127 }] },
+          { id: 4, type: 'line', materialId: 'oak', thicknessMm: 28, points: [{ x: 40, y: 63 }, { x: 180, y: 63 }] }
+        ];
+      }
+      if (presetId === 'etabli') {
+        return [
+          { id: 1, type: 'line', materialId: 'beech', thicknessMm: 70, points: [{ x: 30, y: 40 }, { x: 190, y: 40 }] },
+          { id: 2, type: 'line', materialId: 'beech', thicknessMm: 70, points: [{ x: 40, y: 40 }, { x: 40, y: 130 }] },
+          { id: 3, type: 'line', materialId: 'beech', thicknessMm: 70, points: [{ x: 180, y: 40 }, { x: 180, y: 130 }] },
+          { id: 4, type: 'line', materialId: 'beech', thicknessMm: 45, points: [{ x: 40, y: 105 }, { x: 180, y: 105 }] },
+          { id: 5, type: 'line', materialId: 'spruce', thicknessMm: 45, points: [{ x: 40, y: 105 }, { x: 90, y: 40 }] },
+          { id: 6, type: 'line', materialId: 'spruce', thicknessMm: 45, points: [{ x: 180, y: 105 }, { x: 130, y: 40 }] }
+        ];
+      }
+      if (presetId === 'console') {
+        return [
+          { id: 1, type: 'line', materialId: 'spruce', thicknessMm: 28, points: [{ x: 40, y: 30 }, { x: 40, y: 120 }] },
+          { id: 2, type: 'line', materialId: 'spruce', thicknessMm: 28, points: [{ x: 40, y: 50 }, { x: 150, y: 50 }] },
+          { id: 3, type: 'line', materialId: 'spruce', thicknessMm: 28, points: [{ x: 40, y: 95 }, { x: 95, y: 50 }] },
+          { id: 4, type: 'circle', materialId: 'oak', thicknessMm: 18, points: [{ x: 40, y: 50 }, { x: 44, y: 50 }] }
+        ];
+      }
+      return [];
+    }
+
+    function loadPreset(presetId) {
+      if (presetId === 'table') {
+        appState.scale = 'medium';
+        appState.depthCm = 90;
+        appState.usage = 'assise';
+      } else if (presetId === 'etabli') {
+        appState.scale = 'medium';
+        appState.depthCm = 70;
+        appState.usage = 'etabli';
+      } else if (presetId === 'bibliotheque') {
+        appState.scale = 'medium';
+        appState.depthCm = 35;
+        appState.usage = 'livres';
+      } else if (presetId === 'console') {
+        appState.scale = 'medium';
+        appState.depthCm = 30;
+        appState.usage = 'deco';
+      }
+      appState.strokes = createPresetStrokes(presetId);
+      appState.redoStack = [];
+      syncControlsFromState();
+      renderCanvas();
+      runFullAnalysis(false);
+      persistStateDebounced();
+    }
+
+    // =========================================================================
+    // 5. CANVAS COORDINATE MAPPING & DRAWING ENGINE
+    // =========================================================================
+    function getCanvasMetrics() {
+      const canvas = document.getElementById('paint-canvas');
+      if (!canvas) return null;
+      const scaleCfg = SCALES[appState.scale] || SCALES.medium;
+      const w = canvas.clientWidth || 700;
+      const h = canvas.clientHeight || 500;
+      const pxPerCmX = w / scaleCfg.widthCm;
+      const pxPerCmY = h / scaleCfg.heightCm;
+      const pxPerCm = Math.min(pxPerCmX, pxPerCmY);
+      const offsetX = (w - scaleCfg.widthCm * pxPerCm) / 2;
+      const offsetY = (h - scaleCfg.heightCm * pxPerCm) / 2;
+      return { canvas, w, h, scaleCfg, pxPerCm, offsetX, offsetY };
+    }
+
+    function cmToPx(pt, m) {
+      return {
+        x: m.offsetX + pt.x * m.pxPerCm,
+        y: m.offsetY + pt.y * m.pxPerCm
+      };
+    }
+
+    function pxToCm(px, py, m, applySnap) {
+      let x = (px - m.offsetX) / m.pxPerCm;
+      let y = (py - m.offsetY) / m.pxPerCm;
+      x = Math.max(0, Math.min(m.scaleCfg.widthCm, x));
+      y = Math.max(0, Math.min(m.scaleCfg.heightCm, y));
+      if (applySnap && appState.snapToGrid) {
+        const step = m.scaleCfg.gridStepCm / 2;
+        x = Math.round(x / step) * step;
+        y = Math.round(y / step) * step;
+      }
+      return { x: Number(x.toFixed(1)), y: Number(y.toFixed(1)) };
+    }
+
+    function getStrokePxWidth(thicknessMm, pxPerCm) {
+      const cmThick = thicknessMm / 10;
+      return Math.max(2.5, Math.min(26, cmThick * pxPerCm));
+    }
+
+    function resizeCanvasHiDpi() {
+      const stage = document.getElementById('canvas-stage');
+      const canvas = document.getElementById('paint-canvas');
+      if (!stage || !canvas) return;
+      const dpr = window.devicePixelRatio || 1;
+      const rect = stage.getBoundingClientRect();
+      const targetW = Math.max(300, Math.floor(rect.width * dpr));
+      const targetH = Math.max(300, Math.floor(rect.height * dpr));
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+    }
+
+    function drawSingleStroke(ctx, stroke, m, alpha = 1) {
+      const mat = MATERIALS[stroke.materialId] || MATERIALS.spruce;
+      const matColor = getCssToken(mat.cssVar) || getCssToken('--on-surface');
+      const lineW = getStrokePxWidth(stroke.thicknessMm || 28, m.pxPerCm);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = matColor;
+      ctx.fillStyle = matColor;
+      ctx.lineWidth = lineW;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      const pts = stroke.points;
+      if (!pts || pts.length === 0) {
+        ctx.restore();
+        return;
+      }
+
+      if (stroke.type === 'freehand') {
+        if (pts.length === 1) {
+          const p0 = cmToPx(pts[0], m);
+          ctx.beginPath();
+          ctx.arc(p0.x, p0.y, lineW / 2, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.beginPath();
+          const p0 = cmToPx(pts[0], m);
+          ctx.moveTo(p0.x, p0.y);
+          for (let i = 1; i < pts.length - 1; i++) {
+            const pCurr = cmToPx(pts[i], m);
+            const pNext = cmToPx(pts[i + 1], m);
+            const midX = (pCurr.x + pNext.x) / 2;
+            const midY = (pCurr.y + pNext.y) / 2;
+            ctx.quadraticCurveTo(pCurr.x, pCurr.y, midX, midY);
+          }
+          const pLast = cmToPx(pts[pts.length - 1], m);
+          ctx.lineTo(pLast.x, pLast.y);
+          ctx.stroke();
+        }
+      } else if (stroke.type === 'line' && pts.length >= 2) {
+        const a = cmToPx(pts[0], m);
+        const b = cmToPx(pts[1], m);
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+      } else if (stroke.type === 'rect' && pts.length >= 2) {
+        const a = cmToPx(pts[0], m);
+        const b = cmToPx(pts[1], m);
+        const x = Math.min(a.x, b.x);
+        const y = Math.min(a.y, b.y);
+        const w = Math.abs(b.x - a.x);
+        const h = Math.abs(b.y - a.y);
+        ctx.lineCap = 'square';
+        ctx.lineJoin = 'miter';
+        ctx.strokeRect(x, y, w, h);
+      } else if (stroke.type === 'circle' && pts.length >= 2) {
+        const c = cmToPx(pts[0], m);
+        const edge = cmToPx(pts[1], m);
+        const r = Math.hypot(edge.x - c.x, edge.y - c.y);
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, Math.max(2, r), 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    function drawGrid(ctx, m) {
+      if (!appState.showGrid) return;
+      const step = m.scaleCfg.gridStepCm;
+      const gridColor = getCssToken('--canvas-grid');
+      const majorColor = getCssToken('--canvas-grid-major');
+      const labelColor = getCssToken('--on-surface-variant');
+
+      ctx.save();
+      for (let gx = 0; gx <= m.scaleCfg.widthCm; gx += step) {
+        const px = m.offsetX + gx * m.pxPerCm;
+        const isMajor = gx % (step * 5) === 0;
+        ctx.strokeStyle = isMajor ? majorColor : gridColor;
+        ctx.lineWidth = isMajor ? 1 : 0.75;
+        ctx.beginPath();
+        ctx.moveTo(px, m.offsetY);
+        ctx.lineTo(px, m.offsetY + m.scaleCfg.heightCm * m.pxPerCm);
+        ctx.stroke();
+
+        if (isMajor && gx > 0 && gx < m.scaleCfg.widthCm) {
+          ctx.fillStyle = labelColor;
+          ctx.font = `10px "IBM Plex Mono", monospace`;
+          ctx.fillText(`${gx}`, px + 3, m.offsetY + 11);
+        }
+      }
+
+      for (let gy = 0; gy <= m.scaleCfg.heightCm; gy += step) {
+        const py = m.offsetY + gy * m.pxPerCm;
+        const isMajor = gy % (step * 5) === 0;
+        ctx.strokeStyle = isMajor ? majorColor : gridColor;
+        ctx.lineWidth = isMajor ? 1 : 0.75;
+        ctx.beginPath();
+        ctx.moveTo(m.offsetX, py);
+        ctx.lineTo(m.offsetX + m.scaleCfg.widthCm * m.pxPerCm, py);
+        ctx.stroke();
+
+        if (isMajor && gy > 0 && gy < m.scaleCfg.heightCm) {
+          ctx.fillStyle = labelColor;
+          ctx.font = `10px "IBM Plex Mono", monospace`;
+          ctx.fillText(`${gy}`, m.offsetX + 3, py - 3);
+        }
+      }
+      ctx.restore();
+    }
+
+    function drawRdmOverlay(ctx, m) {
+      if (!appState.showOverlay || !lastAnalysis || lastAnalysis.elements.length === 0) return;
+      const blue = getCssToken('--primary');
+      const okCol = getCssToken('--positive');
+      const warnCol = getCssToken('--warning-bar');
+      const errCol = getCssToken('--error');
+      const onPrimary = getCssToken('--on-primary');
+
+      ctx.save();
+      for (const el of lastAnalysis.elements) {
+        if (el.kind === 'circle') continue;
+        const p1 = cmToPx(el.p1, m);
+        const p2 = cmToPx(el.p2, m);
+        const midX = (p1.x + p2.x) / 2;
+        const midY = (p1.y + p2.y) / 2;
+
+        let badgeCol = okCol;
+        if (el.status === 'warn') badgeCol = warnCol;
+        if (el.status === 'err') badgeCol = errCol;
+
+        // Draw structural axis & deflection curve hint on horizontal beams
+        if (el.kind === 'horizontal' && el.maxSpanCm > 0) {
+          ctx.strokeStyle = badgeCol;
+          ctx.lineWidth = 1.75;
+          ctx.setLineDash([4, 3]);
+          ctx.beginPath();
+          const sagPx = Math.min(18, Math.max(4, (el.deflectionMm || 1) * 2.2));
+          ctx.moveTo(p1.x, p1.y);
+          ctx.quadraticCurveTo(midX, midY + sagPx, p2.x, p2.y);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        // Element code tag
+        const tag = `${el.ref} (${Math.round(el.lengthCm)}cm)`;
+        ctx.font = `600 10px "IBM Plex Mono", monospace`;
+        const tw = ctx.measureText(tag).width + 8;
+        ctx.fillStyle = badgeCol;
+        ctx.fillRect(midX - tw / 2, midY - 9, tw, 16);
+        ctx.fillStyle = onPrimary;
+        ctx.fillText(tag, midX - tw / 2 + 4, midY + 2);
+      }
+
+      // Draw global Center of Gravity G (PROPMECA style)
+      if (lastAnalysis.cog) {
+        const gPx = cmToPx(lastAnalysis.cog, m);
+        ctx.strokeStyle = blue;
+        ctx.fillStyle = blue;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(gPx.x, gPx.y, 6, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(gPx.x - 10, gPx.y);
+        ctx.lineTo(gPx.x + 10, gPx.y);
+        ctx.moveTo(gPx.x, gPx.y - 10);
+        ctx.lineTo(gPx.x, gPx.y + 10);
+        ctx.stroke();
+        ctx.font = `600 11px "IBM Plex Mono", monospace`;
+        ctx.fillText(`G (${Math.round(lastAnalysis.cog.x)};${Math.round(lastAnalysis.cog.y)})`, gPx.x + 10, gPx.y - 6);
+      }
+      ctx.restore();
+    }
+
+    function renderCanvas() {
+      resizeCanvasHiDpi();
+      const m = getCanvasMetrics();
+      if (!m) return;
+      const ctx = m.canvas.getContext('2d');
+      const dpr = window.devicePixelRatio || 1;
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, m.w, m.h);
+
+      // Background
+      ctx.fillStyle = getCssToken('--canvas-bg');
+      ctx.fillRect(0, 0, m.w, m.h);
+
+      drawGrid(ctx, m);
+
+      // Existing strokes
+      for (const s of appState.strokes) {
+        drawSingleStroke(ctx, s, m, 1);
+      }
+
+      // In-progress stroke preview
+      if (isDrawing && appState.tool !== 'eraser') {
+        const preview = buildPreviewStroke();
+        if (preview) {
+          drawSingleStroke(ctx, preview, m, 0.78);
+        }
+      }
+
+      drawRdmOverlay(ctx, m);
+      ctx.restore();
+    }
+
+    function buildPreviewStroke() {
+      if (appState.tool === 'freehand' && currentPoints.length > 0) {
+        return {
+          type: 'freehand',
+          materialId: appState.materialId,
+          thicknessMm: appState.thicknessMm,
+          points: currentPoints
+        };
+      }
+      if ((appState.tool === 'line' || appState.tool === 'rect' || appState.tool === 'circle') && dragStart && dragCurrent) {
+        return {
+          type: appState.tool,
+          materialId: appState.materialId,
+          thicknessMm: appState.thicknessMm,
+          points: [dragStart, dragCurrent]
+        };
+      }
+      return null;
+    }
+
+    // =========================================================================
+    // 6. POINTER EVENTS FOR PAINT CANVAS
+    // =========================================================================
+    function getPointerPosInCanvas(e, canvas) {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        px: e.clientX - rect.left,
+        py: e.clientY - rect.top
+      };
+    }
+
+    function distancePointToSegment(p, a, b) {
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const lenSq = dx * dx + dy * dy;
+      if (lenSq === 0) return Math.hypot(p.x - a.x, p.y - a.y);
+      let t = ((p.x - a.x) * dx + (p.y - a.y) * dy) / lenSq;
+      t = Math.max(0, Math.min(1, t));
+      return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
+    }
+
+    function eraseAtPoint(cmPt) {
+      const tolCm = Math.max(6, SCALES[appState.scale].widthCm * 0.03);
+      const before = appState.strokes.length;
+      const kept = appState.strokes.filter(s => {
+        if (s.type === 'line' && s.points.length >= 2) {
+          return distancePointToSegment(cmPt, s.points[0], s.points[1]) > tolCm;
+        }
+        if (s.type === 'rect' && s.points.length >= 2) {
+          const p0 = s.points[0];
+          const p1 = s.points[1];
+          const c1 = { x: p0.x, y: p0.y };
+          const c2 = { x: p1.x, y: p0.y };
+          const c3 = { x: p1.x, y: p1.y };
+          const c4 = { x: p0.x, y: p1.y };
+          const dMin = Math.min(
+            distancePointToSegment(cmPt, c1, c2),
+            distancePointToSegment(cmPt, c2, c3),
+            distancePointToSegment(cmPt, c3, c4),
+            distancePointToSegment(cmPt, c4, c1)
+          );
+          return dMin > tolCm;
+        }
+        if (s.type === 'circle' && s.points.length >= 2) {
+          const r = Math.hypot(s.points[1].x - s.points[0].x, s.points[1].y - s.points[0].y);
+          const distCenter = Math.hypot(cmPt.x - s.points[0].x, cmPt.y - s.points[0].y);
+          return Math.abs(distCenter - r) > tolCm && distCenter > tolCm;
+        }
+        if (s.type === 'freehand') {
+          for (let i = 0; i < s.points.length; i++) {
+            const p = s.points[i];
+            if (Math.hypot(cmPt.x - p.x, cmPt.y - p.y) <= tolCm) return false;
+            if (i > 0 && distancePointToSegment(cmPt, s.points[i - 1], p) <= tolCm) return false;
+          }
+          return true;
+        }
+        return true;
+      });
+      if (kept.length !== before) {
+        appState.strokes = kept;
+        appState.redoStack = [];
+        renderCanvas();
+        runFullAnalysis(false);
+        persistStateDebounced();
+      }
+    }
+
+    function initCanvasEvents() {
+      const canvas = document.getElementById('paint-canvas');
+      if (!canvas) return;
+
+      canvas.addEventListener('pointerdown', (e) => {
+        if (activePointerId !== null) return;
+        const m = getCanvasMetrics();
+        if (!m) return;
+        activePointerId = e.pointerId;
+        canvas.setPointerCapture(e.pointerId);
+        const { px, py } = getPointerPosInCanvas(e, canvas);
+        const shouldSnap = appState.tool !== 'freehand' && appState.tool !== 'eraser';
+        const cm = pxToCm(px, py, m, shouldSnap);
+
+        isDrawing = true;
+        if (appState.tool === 'eraser') {
+          eraseAtPoint(cm);
+        } else if (appState.tool === 'freehand') {
+          currentPoints = [cm];
+        } else {
+          dragStart = cm;
+          dragCurrent = cm;
+        }
+        renderCanvas();
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        const m = getCanvasMetrics();
+        if (!m) return;
+        const { px, py } = getPointerPosInCanvas(e, canvas);
+        const shouldSnap = appState.tool !== 'freehand' && appState.tool !== 'eraser';
+        const cm = pxToCm(px, py, m, shouldSnap);
+
+        const coordsEl = document.getElementById('hud-coords');
+        if (coordsEl) {
+          coordsEl.textContent = `Curseur : X ${formatFr(cm.x, 0)} cm · Y ${formatFr(cm.y, 0)} cm`;
+        }
+
+        if (!isDrawing || e.pointerId !== activePointerId) return;
+
+        const measEl = document.getElementById('hud-measure');
+        if (appState.tool === 'eraser') {
+          eraseAtPoint(cm);
+          if (measEl) measEl.textContent = `Gomme active — survolez un trait pour le supprimer`;
+        } else if (appState.tool === 'freehand') {
+          const last = currentPoints[currentPoints.length - 1];
+          if (!last || Math.hypot(cm.x - last.x, cm.y - last.y) >= 1.5) {
+            currentPoints.push(cm);
+          }
+          if (measEl && currentPoints.length > 1) {
+            const dx = Math.abs(cm.x - currentPoints[0].x);
+            const dy = Math.abs(cm.y - currentPoints[0].y);
+            measEl.textContent = `Tracé libre : emprise ${Math.round(dx)} × ${Math.round(dy)} cm`;
+          }
+        } else {
+          dragCurrent = cm;
+          if (measEl && dragStart) {
+            const dx = Math.abs(dragCurrent.x - dragStart.x);
+            const dy = Math.abs(dragCurrent.y - dragStart.y);
+            const dist = Math.hypot(dx, dy);
+            if (appState.tool === 'line') {
+              measEl.textContent = `Ligne : L = ${formatFr(dist, 1)} cm (ΔX ${Math.round(dx)}, ΔY ${Math.round(dy)})`;
+            } else if (appState.tool === 'rect') {
+              measEl.textContent = `Rectangle : ${Math.round(dx)} × ${Math.round(dy)} cm`;
+            } else if (appState.tool === 'circle') {
+              measEl.textContent = `Cercle : Ø ${formatFr(dist * 2, 1)} cm (R = ${formatFr(dist, 1)} cm)`;
+            }
+          }
+        }
+        renderCanvas();
+      });
+
+      function finishPointer(e) {
+        if (e.pointerId !== activePointerId) return;
+        isDrawing = false;
+        activePointerId = null;
+
+        let newStroke = null;
+        if (appState.tool === 'freehand' && currentPoints.length >= 2) {
+          newStroke = {
+            id: Date.now(),
+            type: 'freehand',
+            materialId: appState.materialId,
+            thicknessMm: appState.thicknessMm,
+            points: currentPoints
+          };
+        } else if ((appState.tool === 'line' || appState.tool === 'rect' || appState.tool === 'circle') && dragStart && dragCurrent) {
+          const dist = Math.hypot(dragCurrent.x - dragStart.x, dragCurrent.y - dragStart.y);
+          if (dist >= 2) {
+            newStroke = {
+              id: Date.now(),
+              type: appState.tool,
+              materialId: appState.materialId,
+              thicknessMm: appState.thicknessMm,
+              points: [dragStart, dragCurrent]
+            };
+          }
+        }
+
+        currentPoints = [];
+        dragStart = null;
+        dragCurrent = null;
+
+        if (newStroke) {
+          appState.strokes.push(newStroke);
+          appState.redoStack = [];
+          runFullAnalysis(false);
+          persistStateDebounced();
+        }
+        renderCanvas();
+      }
+
+      canvas.addEventListener('pointerup', finishPointer);
+      canvas.addEventListener('pointercancel', finishPointer);
+    }
+
+    // =========================================================================
+    // 7. STRUCTURAL & CARPENTRY ANALYSIS ENGINE (RDM + EUROCODE 5)
+    // =========================================================================
+    function strokeToSegments(stroke) {
+      const pts = stroke.points || [];
+      if (pts.length < 2) return [];
+      const matId = stroke.materialId || 'spruce';
+      const thickMm = Number(stroke.thicknessMm) || 28;
+
+      if (stroke.type === 'line') {
+        return [{ p1: pts[0], p2: pts[1], matId, thickMm, fromType: 'line' }];
+      }
+
+      if (stroke.type === 'rect') {
+        const x1 = Math.min(pts[0].x, pts[1].x);
+        const x2 = Math.max(pts[0].x, pts[1].x);
+        const y1 = Math.min(pts[0].y, pts[1].y);
+        const y2 = Math.max(pts[0].y, pts[1].y);
+        const segs = [];
+        if (x2 - x1 >= 5 && y2 - y1 >= 5) {
+          segs.push({ p1: { x: x1, y: y1 }, p2: { x: x2, y: y1 }, matId, thickMm, fromType: 'rect-top' });
+          segs.push({ p1: { x: x1, y: y2 }, p2: { x: x2, y: y2 }, matId, thickMm, fromType: 'rect-bot' });
+          segs.push({ p1: { x: x1, y: y1 }, p2: { x: x1, y: y2 }, matId, thickMm, fromType: 'rect-left' });
+          segs.push({ p1: { x: x2, y: y1 }, p2: { x: x2, y: y2 }, matId, thickMm, fromType: 'rect-right' });
+        } else {
+          // Flat wide rectangle drawn as a plank/tabletop
+          segs.push({ p1: { x: x1, y: (y1 + y2) / 2 }, p2: { x: x2, y: (y1 + y2) / 2 }, matId, thickMm: Math.max(thickMm, Math.round((y2 - y1) * 10)), fromType: 'rect-plank' });
+        }
+        return segs;
+      }
+
+      if (stroke.type === 'circle') {
+        const r = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+        return [{ p1: pts[0], p2: pts[1], radiusCm: r, matId, thickMm, fromType: 'circle' }];
+      }
+
+      if (stroke.type === 'freehand') {
+        // Compute bounding box & check if closed shape or single stroke
+        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+        let pathLen = 0;
+        for (let i = 0; i < pts.length; i++) {
+          minX = Math.min(minX, pts[i].x);
+          maxX = Math.max(maxX, pts[i].x);
+          minY = Math.min(minY, pts[i].y);
+          maxY = Math.max(maxY, pts[i].y);
+          if (i > 0) pathLen += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+        }
+        const endDist = Math.hypot(pts[pts.length - 1].x - pts[0].x, pts[pts.length - 1].y - pts[0].y);
+        const w = maxX - minX;
+        const h = maxY - minY;
+
+        // If user sketched a closed loop rectangle by hand
+        if (pts.length > 8 && endDist < Math.max(12, pathLen * 0.14) && w > 12 && h > 12) {
+          return [
+            { p1: { x: minX, y: minY }, p2: { x: maxX, y: minY }, matId, thickMm, fromType: 'free-box' },
+            { p1: { x: minX, y: maxY }, p2: { x: maxX, y: maxY }, matId, thickMm, fromType: 'free-box' },
+            { p1: { x: minX, y: minY }, p2: { x: minX, y: maxY }, matId, thickMm, fromType: 'free-box' },
+            { p1: { x: maxX, y: minY }, p2: { x: maxX, y: maxY }, matId, thickMm, fromType: 'free-box' }
+          ];
+        }
+
+        // Otherwise simplify into linear segment (or split at major corner if L-shape)
+        let maxPerp = 0;
+        let splitIdx = -1;
+        for (let i = 1; i < pts.length - 1; i++) {
+          const d = distancePointToSegment(pts[i], pts[0], pts[pts.length - 1]);
+          if (d > maxPerp) {
+            maxPerp = d;
+            splitIdx = i;
+          }
+        }
+        if (maxPerp > Math.max(10, endDist * 0.25) && splitIdx > 2 && splitIdx < pts.length - 3) {
+          return [
+            { p1: pts[0], p2: pts[splitIdx], matId, thickMm, fromType: 'free-corner' },
+            { p1: pts[splitIdx], p2: pts[pts.length - 1], matId, thickMm, fromType: 'free-corner' }
+          ];
+        }
+        return [{ p1: pts[0], p2: pts[pts.length - 1], matId, thickMm, fromType: 'freehand' }];
+      }
+
+      return [];
+    }
+
+    function classifySegment(seg) {
+      if (seg.fromType === 'circle') {
+        return { ...seg, kind: 'circle', lengthCm: 2 * Math.PI * seg.radiusCm };
+      }
+      const dx = Math.abs(seg.p2.x - seg.p1.x);
+      const dy = Math.abs(seg.p2.y - seg.p1.y);
+      const lengthCm = Math.hypot(dx, dy);
+      if (lengthCm < 4) return null;
+
+      let kind = 'diagonal';
+      if (dy <= dx * 0.35) kind = 'horizontal';
+      else if (dx <= dy * 0.35) kind = 'vertical';
+
+      return { ...seg, kind, lengthCm };
+    }
+
+    function computeSegmentSupportInfo(seg, verticals) {
+      const xLeft = Math.min(seg.p1.x, seg.p2.x);
+      const xRight = Math.max(seg.p1.x, seg.p2.x);
+      const yBeam = (seg.p1.y + seg.p2.y) / 2;
+      const tolCm = 12;
+
+      const supportXs = [];
+      for (const v of verticals) {
+        const vx = (v.p1.x + v.p2.x) / 2;
+        const vyTop = Math.min(v.p1.y, v.p2.y);
+        const vyBot = Math.max(v.p1.y, v.p2.y);
+        if (vx >= xLeft - tolCm && vx <= xRight + tolCm && yBeam >= vyTop - tolCm && yBeam <= vyBot + tolCm) {
+          supportXs.push(Math.max(xLeft, Math.min(xRight, vx)));
+        }
+      }
+
+      // Deduplicate close supports
+      supportXs.sort((a, b) => a - b);
+      const cleanSupports = [];
+      for (const sx of supportXs) {
+        if (cleanSupports.length === 0 || sx - cleanSupports[cleanSupports.length - 1] > 10) {
+          cleanSupports.push(sx);
+        }
+      }
+
+      let isCantilever = false;
+      let maxSpanCm = seg.lengthCm;
+
+      if (cleanSupports.length >= 2) {
+        maxSpanCm = 0;
+        for (let i = 1; i < cleanSupports.length; i++) {
+          maxSpanCm = Math.max(maxSpanCm, cleanSupports[i] - cleanSupports[i - 1]);
+        }
+        const leftOverhang = cleanSupports[0] - xLeft;
+        const rightOverhang = xRight - cleanSupports[cleanSupports.length - 1];
+        if (Math.max(leftOverhang, rightOverhang) > 15) {
+          isCantilever = true;
+          maxSpanCm = Math.max(maxSpanCm, leftOverhang * 1.6, rightOverhang * 1.6);
+        }
+      } else if (cleanSupports.length === 1) {
+        isCantilever = true;
+        const leftArm = cleanSupports[0] - xLeft;
+        const rightArm = xRight - cleanSupports[0];
+        maxSpanCm = Math.max(leftArm, rightArm);
+      }
+
+      return { supportCount: cleanSupports.length, isCantilever, maxSpanCm: Math.max(5, maxSpanCm), cleanSupports };
+    }
+
+    function analyzeStructure() {
+      const rawSegs = [];
+      for (const s of appState.strokes) {
+        for (const seg of strokeToSegments(s)) {
+          const classified = classifySegment(seg);
+          if (classified) rawSegs.push(classified);
+        }
+      }
+
+      if (rawSegs.length === 0) {
+        return {
+          empty: true,
+          elements: [],
+          totalWeightKg: 0,
+          admissibleLoadKg: 0,
+          totalLinearM: 0,
+          totalAreaM2: 0,
+          verdict: 'empty',
+          cog: null,
+          advice: [],
+          criticalMath: null
+        };
+      }
+
+      const horizontals = rawSegs.filter(s => s.kind === 'horizontal');
+      const verticals = rawSegs.filter(s => s.kind === 'vertical');
+      const diagonals = rawSegs.filter(s => s.kind === 'diagonal');
+      const circles = rawSegs.filter(s => s.kind === 'circle');
+
+      const depthMm = appState.depthCm * 10;
+      const usageCfg = USAGES[appState.usage] || USAGES.livres;
+      const deflRatio = Number(appState.deflectionLimit) || 300;
+      const qLiveNPerMm = (usageCfg.qKgPerM * 9.81) / 1000; // N/mm
+
+      const elements = [];
+      let hIdx = 0, vIdx = 0, dIdx = 0, cIdx = 0;
+      let totalWeightKg = 0;
+      let totalLinearM = 0;
+      let totalAreaM2 = 0;
+      let sumAreaWeightX = 0, sumAreaWeightY = 0, sumAreaWeight = 0;
+
+      // 1. Analyze horizontal beams/shelves
+      for (const h of horizontals) {
+        hIdx++;
+        const mat = MATERIALS[h.matId] || MATERIALS.spruce;
+        const sup = computeSegmentSupportInfo(h, verticals);
+        const Lmm = sup.maxSpanCm * 10;
+        const totalLenMm = h.lengthCm * 10;
+        const bMm = depthMm; // width of shelf/tabletop = Z depth
+
+        // Find optimal standard thickness AND evaluate user's drawn thickness
+        let chosenThickMm = h.thickMm;
+        let recThickMm = BOARD_THICKNESSES_MM[BOARD_THICKNESSES_MM.length - 1];
+
+        function evalBeam(thickMm) {
+          const I_mm4 = (bMm * Math.pow(thickMm, 3)) / 12;
+          const W_mm3 = (bMm * Math.pow(thickMm, 2)) / 6;
+          // Self-weight linear load g (N/mm)
+          const gNPerMm = (bMm * thickMm * 1e-9) * mat.density * 9.81;
+          const qEls = gNPerMm + qLiveNPerMm;
+          const qElu = 1.35 * gNPerMm + 1.5 * qLiveNPerMm;
+
+          const MmaxNmm = sup.isCantilever
+            ? (qElu * Math.pow(Lmm, 2)) / 2
+            : (qElu * Math.pow(Lmm, 2)) / 8;
+          const sigmaMpa = MmaxNmm / W_mm3;
+          const stressRatio = (sigmaMpa / mat.fmd) * 100;
+
+          const deflMm = sup.isCantilever
+            ? (qEls * Math.pow(Lmm, 4)) / (8 * mat.E * I_mm4)
+            : (5 * qEls * Math.pow(Lmm, 4)) / (384 * mat.E * I_mm4);
+          const deflLimMm = Lmm / deflRatio;
+          const deflPct = (deflMm / deflLimMm) * 100;
+
+          // Max admissible live load Q_adm (kg) over entire beam length
+          const maxQfromDeflNmm = sup.isCantilever
+            ? (8 * mat.E * I_mm4 * deflLimMm) / Math.pow(Lmm, 4) - gNPerMm
+            : (384 * mat.E * I_mm4 * deflLimMm) / (5 * Math.pow(Lmm, 4)) - gNPerMm;
+          const maxQfromStressNmm = sup.isCantilever
+            ? ((2 * mat.fmd * W_mm3) / Math.pow(Lmm, 2) - 1.35 * gNPerMm) / 1.5
+            : ((8 * mat.fmd * W_mm3) / Math.pow(Lmm, 2) - 1.35 * gNPerMm) / 1.5;
+          const maxQNmm = Math.max(0, Math.min(maxQfromDeflNmm, maxQfromStressNmm));
+          const admKg = (maxQNmm * totalLenMm) / 9.81;
+
+          return { I_mm4, W_mm3, gNPerMm, qEls, qElu, MmaxNmm, sigmaMpa, stressRatio, deflMm, deflLimMm, deflPct, admKg };
+        }
+
+        for (const cand of BOARD_THICKNESSES_MM) {
+          const ev = evalBeam(cand);
+          if (ev.stressRatio <= 95 && ev.deflPct <= 95) {
+            recThickMm = cand;
+            break;
+          }
+        }
+
+        const evalUser = evalBeam(chosenThickMm);
+        const maxUtilPct = Math.max(evalUser.stressRatio, evalUser.deflPct);
+        let status = 'ok';
+        if (maxUtilPct > 100) status = 'err';
+        else if (maxUtilPct > 80) status = 'warn';
+
+        const weightKg = (totalLenMm * bMm * chosenThickMm * 1e-9) * mat.density;
+        totalWeightKg += weightKg;
+        totalLinearM += h.lengthCm / 100;
+        totalAreaM2 += (h.lengthCm / 100) * (appState.depthCm / 100);
+
+        const mx = (h.p1.x + h.p2.x) / 2;
+        const my = (h.p1.y + h.p2.y) / 2;
+        sumAreaWeightX += mx * weightKg;
+        sumAreaWeightY += my * weightKg;
+        sumAreaWeight += weightKg;
+
+        elements.push({
+          ref: `T${hIdx}`,
+          role: sup.isCantilever ? `Tablette console` : `Traverse / Tablette`,
+          kind: 'horizontal',
+          p1: h.p1,
+          p2: h.p2,
+          lengthCm: h.lengthCm,
+          maxSpanCm: sup.maxSpanCm,
+          isCantilever: sup.isCantilever,
+          supportCount: sup.supportCount,
+          mat,
+          userSection: `${chosenThickMm} × ${Math.round(bMm)} mm`,
+          recSection: `${recThickMm} × ${Math.round(bMm)} mm`,
+          chosenThickMm,
+          recThickMm,
+          weightKg,
+          stressRatio: evalUser.stressRatio,
+          deflPct: evalUser.deflPct,
+          deflMm: evalUser.deflMm,
+          deflLimMm: evalUser.deflLimMm,
+          MmaxKnm: evalUser.MmaxNmm / 1e6,
+          I_cm4: evalUser.I_mm4 / 1e4,
+          sigmaMpa: evalUser.sigmaMpa,
+          admKg: evalUser.admKg,
+          utilPct: maxUtilPct,
+          status
+        });
+      }
+
+      // 2. Analyze vertical uprights / legs (Compression + Euler Buckling)
+      const totalVerticalLoadN = horizontals.reduce((acc, h) => {
+        const mat = MATERIALS[h.matId] || MATERIALS.spruce;
+        const g = (appState.depthCm * 10 * h.thickMm * 1e-9) * mat.density * 9.81;
+        return acc + (1.35 * g + 1.5 * qLiveNPerMm) * (h.lengthCm * 10);
+      }, 0);
+      const loadPerLegN = verticals.length > 0 ? totalVerticalLoadN / verticals.length : 0;
+
+      for (const v of verticals) {
+        vIdx++;
+        const mat = MATERIALS[v.matId] || MATERIALS.spruce;
+        const H_mm = v.lengthCm * 10;
+        const isBraced = diagonals.length > 0 || horizontals.length >= 2;
+        // Euler buckling length: 1.0 * H if braced, 2.0 * H if unbraced sway frame
+        const lf_mm = isBraced ? H_mm : 1.6 * H_mm;
+
+        // Map user thickness to square/rectangular leg section
+        const bMm = Math.max(28, v.thickMm);
+        const hMm = Math.max(45, Math.round(appState.depthCm * 10 * 0.25)); // proportional leg depth or square
+        const legB = Math.min(bMm, hMm);
+        const legH = Math.max(bMm, hMm);
+
+        function evalLeg(lb, lh) {
+          const A_mm2 = lb * lh;
+          const I_min_mm4 = (lh * Math.pow(lb, 3)) / 12;
+          const N_cr_N = (Math.PI * Math.PI * mat.E * I_min_mm4) / Math.pow(lf_mm, 2);
+          const N_comp_Rd_N = A_mm2 * mat.fcd;
+          const N_eff_Rd_N = Math.min(N_comp_Rd_N, N_cr_N * 0.45); // safety reduction for wood slenderness
+          const utilPct = N_eff_Rd_N > 0 ? (loadPerLegN / N_eff_Rd_N) * 100 : 100;
+          return { A_mm2, I_min_mm4, N_cr_N, utilPct };
+        }
+
+        let recLeg = LEG_SECTIONS_MM[LEG_SECTIONS_MM.length - 1];
+        for (const cand of LEG_SECTIONS_MM) {
+          if (evalLeg(cand.b, cand.h).utilPct <= 85) {
+            recLeg = cand;
+            break;
+          }
+        }
+
+        const evalUser = evalLeg(legB, legH);
+        let status = 'ok';
+        if (evalUser.utilPct > 100) status = 'err';
+        else if (evalUser.utilPct > 75) status = 'warn';
+
+        const weightKg = (H_mm * legB * legH * 1e-9) * mat.density;
+        totalWeightKg += weightKg;
+        totalLinearM += v.lengthCm / 100;
+
+        const mx = (v.p1.x + v.p2.x) / 2;
+        const my = (v.p1.y + v.p2.y) / 2;
+        sumAreaWeightX += mx * weightKg;
+        sumAreaWeightY += my * weightKg;
+        sumAreaWeight += weightKg;
+
+        elements.push({
+          ref: `M${vIdx}`,
+          role: `Montant / Pied`,
+          kind: 'vertical',
+          p1: v.p1,
+          p2: v.p2,
+          lengthCm: v.lengthCm,
+          lfCm: lf_mm / 10,
+          mat,
+          userSection: `${legB} × ${legH} mm`,
+          recSection: `${recLeg.b} × ${recLeg.h} mm`,
+          weightKg,
+          N_cr_kN: evalUser.N_cr_N / 1000,
+          N_ed_kN: loadPerLegN / 1000,
+          utilPct: evalUser.utilPct,
+          status
+        });
+      }
+
+      // 3. Analyze diagonals (Bracing / Contrefiches)
+      for (const d of diagonals) {
+        dIdx++;
+        const mat = MATERIALS[d.matId] || MATERIALS.spruce;
+        const L_mm = d.lengthCm * 10;
+        const bMm = Math.max(22, d.thickMm);
+        const hMm = Math.max(45, bMm);
+        const weightKg = (L_mm * bMm * hMm * 1e-9) * mat.density;
+        totalWeightKg += weightKg;
+        totalLinearM += d.lengthCm / 100;
+
+        const mx = (d.p1.x + d.p2.x) / 2;
+        const my = (d.p1.y + d.p2.y) / 2;
+        sumAreaWeightX += mx * weightKg;
+        sumAreaWeightY += my * weightKg;
+        sumAreaWeight += weightKg;
+
+        elements.push({
+          ref: `C${dIdx}`,
+          role: `Contrefiche / Écharpe`,
+          kind: 'diagonal',
+          p1: d.p1,
+          p2: d.p2,
+          lengthCm: d.lengthCm,
+          mat,
+          userSection: `${bMm} × ${hMm} mm`,
+          recSection: `${bMm} × ${hMm} mm`,
+          weightKg,
+          utilPct: 28,
+          status: 'ok'
+        });
+      }
+
+      // 4. Analyze circles (Pins / Dowels / Cutouts)
+      for (const c of circles) {
+        cIdx++;
+        const mat = MATERIALS[c.matId] || MATERIALS.spruce;
+        const diamCm = c.radiusCm * 2;
+        const weightKg = Math.PI * Math.pow(diamCm / 200, 2) * (appState.depthCm / 100) * mat.density * 0.25;
+        totalWeightKg += weightKg;
+        elements.push({
+          ref: `O${cIdx}`,
+          role: diamCm < 12 ? `Tourillon / Perçage` : `Élément circulaire`,
+          kind: 'circle',
+          p1: c.p1,
+          p2: c.p2,
+          lengthCm: diamCm,
+          mat,
+          userSection: `Ø ${Math.round(diamCm * 10)} mm`,
+          recSection: `Ø ${Math.round(diamCm * 10)} mm`,
+          weightKg,
+          utilPct: 15,
+          status: 'ok'
+        });
+      }
+
+      // Compute Global Admissible Load & Verdict
+      const horizEls = elements.filter(e => e.kind === 'horizontal');
+      const vertEls = elements.filter(e => e.kind === 'vertical');
+
+      let admissibleLoadKg = 0;
+      if (horizEls.length > 0) {
+        const minPerShelf = Math.min(...horizEls.map(h => h.admKg));
+        admissibleLoadKg = minPerShelf * horizEls.length;
+      } else if (vertEls.length > 0) {
+        admissibleLoadKg = vertEls.reduce((acc, v) => acc + (v.N_cr_kN * 1000 * 0.35) / 9.81, 0);
+      }
+
+      const maxGlobalUtil = elements.length > 0 ? Math.max(...elements.map(e => e.utilPct)) : 0;
+      let verdict = 'ok';
+      if (maxGlobalUtil > 100) verdict = 'err';
+      else if (maxGlobalUtil > 80 || (vertEls.length >= 2 && diagonals.length === 0 && horizEls.length <= 1)) verdict = 'warn';
+
+      // Center of gravity G
+      const cog = sumAreaWeight > 0
+        ? { x: sumAreaWeightX / sumAreaWeight, y: sumAreaWeightY / sumAreaWeight }
+        : null;
+
+      // Heuristic furniture identification
+      let detectedType = `Ouvrage menuisé libre`;
+      if (horizEls.length >= 3 && vertEls.length >= 2) detectedType = `Bibliothèque / Rayonnage (${horizEls.length} niveaux)`;
+      else if (horizEls.length >= 1 && vertEls.length >= 2 && diagonals.length >= 1) detectedType = `Établi / Portique contreventé`;
+      else if (horizEls.length >= 1 && vertEls.length >= 2) detectedType = `Table / Bureau / Châssis`;
+      else if (horizEls.length >= 1 && vertEls.some(v => v.lengthCm > 40) && vertEls.length === 1) detectedType = `Console / Étagère murale`;
+      else if (horizEls.length >= 1 && vertEls.length === 0) detectedType = `Poutre / Tablette isolée`;
+      else if (vertEls.length >= 1 && horizEls.length === 0) detectedType = `Poteau / Montant vertical`;
+
+      // Critical horizontal beam for live math display
+      const criticalBeam = horizEls.slice().sort((a, b) => b.utilPct - a.utilPct)[0] || null;
+      const criticalLeg = vertEls.slice().sort((a, b) => b.utilPct - a.utilPct)[0] || null;
+
+      // Pedagogical Professor Advice
+      const advice = buildProfessorAdvice({
+        elements, horizEls, vertEls, diagonals, circles, criticalBeam, criticalLeg, verdict, cog, deflRatio
+      });
+
+      return {
+        empty: false,
+        elements,
+        totalWeightKg,
+        admissibleLoadKg,
+        totalLinearM,
+        totalAreaM2,
+        verdict,
+        maxGlobalUtil,
+        detectedType,
+        cog,
+        advice,
+        criticalBeam,
+        criticalLeg,
+        deflRatio
+      };
+    }
+
+    function buildProfessorAdvice(ctx) {
+      const list = [];
+      const { horizEls, vertEls, diagonals, circles, criticalBeam, criticalLeg, cog, deflRatio } = ctx;
+
+      if (criticalBeam) {
+        if (criticalBeam.deflPct > 100) {
+          list.push({
+            type: 'err',
+            title: `Flèche excessive sur ${criticalBeam.ref} (${formatFr(criticalBeam.deflMm, 1)} mm > ${formatFr(criticalBeam.deflLimMm, 1)} mm)`,
+            body: `Sous la charge visée, la portée de ${Math.round(criticalBeam.maxSpanCm)} cm dépasse le critère L/${deflRatio}. Passez à une épaisseur de ${criticalBeam.recThickMm} mm, ajoutez un montant central (qui divise la flèche par 16 !) ou vissez un tasseau raidisseur sous chant.`
+          });
+        } else if (criticalBeam.stressRatio > 100) {
+          list.push({
+            type: 'err',
+            title: `Contrainte de flexion dépassée sur ${criticalBeam.ref}`,
+            body: `σ_f = ${formatFr(criticalBeam.sigmaMpa, 1)} MPa dépasse la résistance de calcul du ${criticalBeam.mat.short}. Augmentez la hauteur de section ou choisissez du Chêne D30 / Hêtre D35.`
+          });
+        } else {
+          list.push({
+            type: 'ok',
+            title: `Flexion et flèche validées sur ${criticalBeam.ref} (${Math.round(criticalBeam.utilPct)} %)`,
+            body: `Moment fléchissant max M_Ed = ${formatFr(criticalBeam.MmaxKnm, 2)} kN·m, flèche estimée ${formatFr(criticalBeam.deflMm, 1)} mm (limite L/${deflRatio} = ${formatFr(criticalBeam.deflLimMm, 1)} mm).`
+          });
+        }
+
+        if (criticalBeam.isCantilever) {
+          list.push({
+            type: 'warn',
+            title: `Porte-à-faux détecté sur ${criticalBeam.ref}`,
+            body: `En console, le moment fléchissant est multiplié par 4 (qL²/2 au lieu de qL²/8) et la flèche par ~10 par rapport à une poutre bi-appuyée. Soignez l'ancrage ou ajoutez une écharpe à 45°.`
+          });
+        }
+      }
+
+      if (vertEls.length >= 2 && diagonals.length === 0 && horizEls.length <= 2) {
+        list.push({
+          type: 'warn',
+          title: `Risque de déversement latéral (contreventement absent)`,
+          body: `Votre portique n'a pas de triangulation ni de fond rigide. En menuiserie, ajoutez un panneau de fond rainuré (contreplaqué 8 mm) ou deux contrefiches diagonales à 45° pour bloquer le parallélogramme.`
+        });
+      } else if (diagonals.length > 0) {
+        list.push({
+          type: 'ok',
+          title: `Contreventement par triangulation efficace`,
+          body: `Vos ${diagonals.length} contrefiche(s) reprennent les efforts horizontaux et ramènent la longueur de flambement des montants à l_f = 1,0·H.`
+        });
+      }
+
+      if (criticalLeg && criticalLeg.utilPct > 75) {
+        list.push({
+          type: criticalLeg.utilPct > 100 ? 'err' : 'warn',
+          title: `Vigilance flambement d'Euler sur ${criticalLeg.ref}`,
+          body: `Charge critique N_cr = ${formatFr(criticalLeg.N_cr_kN, 1)} kN pour ${Math.round(criticalLeg.lengthCm)} cm de hauteur. Section recommandée : ${criticalLeg.recSection}.`
+        });
+      }
+
+      if (circles.some(c => c.radiusCm * 2 >= 8)) {
+        list.push({
+          type: 'warn',
+          title: `Grand évidement circulaire détecté`,
+          body: `Un perçage important réduit l'inertie quadratique I_G près de l'axe neutre ou des fibres tendues. Gardez au moins 1/3 de hauteur de matière intacte en bordure.`
+        });
+      }
+
+      if (cog) {
+        list.push({
+          type: 'info',
+          title: `Centre de gravité G & méthode AutoCAD PROPMECA`,
+          body: `Centre de gravité calculé à (X = ${formatFr(cog.x, 1)} cm ; Y = ${formatFr(cog.y, 1)} cm). Pour vérifier une section non symétrique en DAO, centrez la REGION sur (0,0) puis lancez PROPMECA.`
+        });
+      }
+
+      return list;
+    }
+
+    // =========================================================================
+    // 8. UI RENDERING (KPIS, PROFESSOR, BOM TABLE, CHART, KATEX)
+    // =========================================================================
+    function updateToolbarAvailability() {
+      const undoBtn = document.getElementById('btn-undo');
+      const redoBtn = document.getElementById('btn-redo');
+      const clearBtn = document.getElementById('btn-clear');
+      if (undoBtn) undoBtn.disabled = appState.strokes.length === 0;
+      if (redoBtn) redoBtn.disabled = appState.redoStack.length === 0;
+      if (clearBtn) clearBtn.disabled = appState.strokes.length === 0;
+    }
+
+    function runFullAnalysis(explicitClick) {
+      lastAnalysis = analyzeStructure();
+      updateToolbarAvailability();
+      renderKPIs(lastAnalysis);
+      renderProfessor(lastAnalysis);
+      renderBomTable(lastAnalysis);
+      renderRdmChart(lastAnalysis);
+      renderMathCards(lastAnalysis);
+      renderProfAnswer(appState.activeQuestion);
+      renderCanvas();
+
+      if (explicitClick) {
+        const measEl = document.getElementById('hud-measure');
+        if (measEl) {
+          measEl.textContent = lastAnalysis.empty
+            ? `Analyse : planche vide — tracez un élément pour commencer`
+            : `Analyse terminée : ${lastAnalysis.elements.length} élément(s) identifié(s)`;
+        }
+      }
+    }
+
+    function renderKPIs(res) {
+      const verdictTile = document.getElementById('kpi-verdict-tile');
+      const verdictEl = document.getElementById('kpi-verdict');
+      const verdictSub = document.getElementById('kpi-verdict-sub');
+      const weightEl = document.getElementById('kpi-weight');
+      const weightSub = document.getElementById('kpi-weight-sub');
+      const capEl = document.getElementById('kpi-capacity');
+      const capSub = document.getElementById('kpi-capacity-sub');
+      const bomEl = document.getElementById('kpi-bom-summary');
+      const bomSub = document.getElementById('kpi-bom-sub');
+
+      if (!verdictTile || !verdictEl) return;
+
+      verdictTile.classList.remove('status-ok', 'status-warn', 'status-err');
+      verdictEl.classList.remove('val-ok', 'val-warn', 'val-err');
+
+      if (res.empty) {
+        verdictEl.textContent = `EN ATTENTE`;
+        verdictSub.textContent = `Dessinez sur la planche ou chargez un modèle`;
+        weightEl.textContent = `0,0 kg`;
+        weightSub.textContent = `Masse propre bois + quincaillerie`;
+        capEl.textContent = `0 kg`;
+        capSub.textContent = `Critère L/${appState.deflectionLimit}`;
+        bomEl.textContent = `0 pièces`;
+        bomSub.textContent = `0,00 ml linéaires · 0,00 m²`;
+        return;
+      }
+
+      if (res.verdict === 'ok') {
+        verdictTile.classList.add('status-ok');
+        verdictEl.classList.add('val-ok');
+        verdictEl.textContent = `CONFORME (${Math.round(res.maxGlobalUtil)} %)`;
+        verdictSub.textContent = res.detectedType;
+      } else if (res.verdict === 'warn') {
+        verdictTile.classList.add('status-warn');
+        verdictEl.classList.add('val-warn');
+        verdictEl.textContent = `VIGILANCE (${Math.round(res.maxGlobalUtil)} %)`;
+        verdictSub.textContent = `${res.detectedType} · Optimisation conseillée`;
+      } else {
+        verdictTile.classList.add('status-err');
+        verdictEl.classList.add('val-err');
+        verdictEl.textContent = `SOUS-DIM. (${Math.round(res.maxGlobalUtil)} %)`;
+        verdictSub.textContent = `Augmentez l'épaisseur ou ajoutez un appui`;
+      }
+
+      const hardwareKg = Math.max(0.2, res.elements.length * 0.08);
+      weightEl.textContent = `${formatFr(res.totalWeightKg + hardwareKg, 1)} kg`;
+      weightSub.textContent = `Dont ${formatFr(res.totalWeightKg, 1)} kg de bois (${MATERIALS[appState.materialId].short})`;
+
+      capEl.textContent = `${Math.round(res.admissibleLoadKg)} kg`;
+      capSub.textContent = `Charge répartie max (critère L/${appState.deflectionLimit})`;
+
+      bomEl.textContent = `${res.elements.length} pièces`;
+      bomSub.textContent = `${formatFr(res.totalLinearM, 2)} ml · ${formatFr(res.totalAreaM2, 2)} m²`;
+    }
+
+    function renderProfessor(res) {
+      const badge = document.getElementById('prof-detected-type');
+      const head = document.getElementById('prof-headline');
+      const sum = document.getElementById('prof-summary');
+      const list = document.getElementById('prof-advice-list');
+      if (!badge || !head || !sum || !list) return;
+
+      if (res.empty) {
+        badge.textContent = `Planche vierge`;
+        head.textContent = `Prêt pour votre esquisse manuelle`;
+        sum.textContent = `Utilisez le crayon à main levée, les lignes ou les rectangles pour tracer la vue de face de votre meuble. Chaque trait est converti en cm selon l'échelle choisie.`;
+        list.innerHTML = '';
+        return;
+      }
+
+      badge.textContent = res.detectedType;
+      head.textContent = res.verdict === 'ok'
+        ? `Structure équilibrée — prête pour le débit`
+        : (res.verdict === 'warn' ? `Structure viable avec points d'amélioration` : `Attention : déformation ou rupture probable`);
+
+      sum.textContent = `Analyse selon Euler-Bernoulli et Eurocode 5 (${USAGES[appState.usage].label}, flèche max L/${appState.deflectionLimit}). Poids estimé de ${formatFr(res.totalWeightKg, 1)} kg et capacité de ${Math.round(res.admissibleLoadKg)} kg.`;
+
+      const iconMap = {
+        ok: 'check-circle-2',
+        warn: 'alert-triangle',
+        err: 'x-octagon',
+        info: 'compass'
+      };
+
+      list.innerHTML = res.advice.map(item => `
+        <div class="advice-card type-${item.type}">
+          <i class="advice-icon" data-lucide="${iconMap[item.type] || 'info'}" aria-hidden="true" width="18" height="18"></i>
+          <div>
+            <p class="advice-title">${item.title}</p>
+            <p class="advice-body">${item.body}</p>
+          </div>
+        </div>
+      `).join('');
+
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    function renderBomTable(res) {
+      const tbody = document.getElementById('bom-tbody');
+      const hwStrip = document.getElementById('hardware-strip');
+      if (!tbody || !hwStrip) return;
+
+      if (res.empty) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="7" style="text-align:center; color: var(--on-surface-variant); padding: var(--space-lg);">
+              Aucune pièce détectée. Tracez des éléments sur la planche à dessin.
+            </td>
+          </tr>`;
+        hwStrip.innerHTML = '';
+        return;
+      }
+
+      const tagLabel = { ok: 'OK', warn: 'Vigilance', err: 'Renforcer' };
+
+      tbody.innerHTML = res.elements.map(el => `
+        <tr>
+          <td><strong>${el.ref}</strong></td>
+          <td>${el.role}<br><span style="font-size:0.75rem; color: var(--on-surface-variant);">${el.mat.name}</span></td>
+          <td class="num">${formatFr(el.lengthCm, 1)} cm<br><span style="font-size:0.72rem; color: var(--on-surface-variant);">brut ${formatFr(el.lengthCm + 2, 0)} cm</span></td>
+          <td class="num">${el.userSection}<br><span style="font-size:0.72rem; color: var(--primary);">reco : ${el.recSection}</span></td>
+          <td class="num">${formatFr(el.weightKg, 2)} kg</td>
+          <td class="num">${Math.round(el.utilPct)} %</td>
+          <td><span class="status-tag ${el.status}">${tagLabel[el.status]}</span></td>
+        </tr>
+      `).join('');
+
+      const jointCount = Math.max(2, res.elements.length * 2);
+      const dowels = jointCount * 2;
+      const glueMl = Math.round(res.totalLinearM * 25);
+      const sandPaper = Math.max(1, Math.ceil(res.totalAreaM2 * 2));
+
+      hwStrip.innerHTML = `
+        <div class="kpi-tile">
+          <span class="label">Tourillons / Vis bois</span>
+          <span class="kpi-value" style="font-size:1.25rem;">${dowels} u.</span>
+          <p class="kpi-helper">Ø 8×40 mm ou vis 5×60 mm (${jointCount} nœuds)</p>
+        </div>
+        <div class="kpi-tile">
+          <span class="label">Colle vinylique D3</span>
+          <span class="kpi-value" style="font-size:1.25rem;">${glueMl} ml</span>
+          <p class="kpi-helper">Assemblages collés-serrés</p>
+        </div>
+        <div class="kpi-tile">
+          <span class="label">Abrasifs finition</span>
+          <span class="kpi-value" style="font-size:1.25rem;">${sandPaper} feuilles</span>
+          <p class="kpi-helper">Grain P120 → P180 → P240</p>
+        </div>
+      `;
+    }
+
+    function renderRdmChart(res) {
+      const canvas = document.getElementById('rdm-chart');
+      if (!canvas || typeof Chart === 'undefined') return;
+
+      const items = res.elements.filter(e => e.kind !== 'circle').slice(0, 8);
+      const labels = items.map(e => `${e.ref} (${e.role.split(' ')[0]})`);
+      const values = items.map(e => Math.round(e.utilPct));
+      const blue = getCssToken('--data-1');
+      const okCol = getCssToken('--positive');
+      const warnCol = getCssToken('--warning-bar');
+      const errCol = getCssToken('--error');
+
+      const colors = items.map(e => {
+        if (e.status === 'err') return errCol;
+        if (e.status === 'warn') return warnCol;
+        return blue;
+      });
+
+      if (rdmChart) {
+        rdmChart.destroy();
+        rdmChart = null;
+      }
+
+      rdmChart = new Chart(canvas, {
+        type: 'bar',
+        data: {
+          labels: labels.length ? labels : ['Aucun élément'],
+          datasets: [{
+            label: `Taux de sollicitation RDM (%)`,
+            data: values.length ? values : [0],
+            backgroundColor: colors.length ? colors : [okCol],
+            borderWidth: 0,
+            barPercentage: 0.7
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          indexAxis: 'y',
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => ` ${ctx.parsed.x} % de la capacité admissible`
+              }
+            }
+          },
+          scales: {
+            x: {
+              beginAtZero: true,
+              suggestedMax: 110,
+              grid: { color: getCssToken('--outline-variant') },
+              ticks: {
+                font: { family: 'IBM Plex Mono', size: 11 },
+                callback: (v) => `${v}%`
+              }
+            },
+            y: {
+              grid: { display: false },
+              ticks: { font: { family: 'IBM Plex Mono', size: 11 } }
+            }
+          }
+        }
+      });
+    }
+
+    function renderMathCards(res) {
+      const container = document.getElementById('math-cards');
+      if (!container) return;
+
+      if (res.empty) {
+        container.innerHTML = '';
+        return;
+      }
+
+      const b = res.criticalBeam;
+      const l = res.criticalLeg;
+
+      const cards = [];
+      if (b) {
+        cards.push(`
+          <div class="math-tile">
+            <span class="label">Inertie quadratique (${b.ref})</span>
+            <div class="math-formula">$$I_G = \\frac{b \\cdot h^3}{12}$$</div>
+            <div class="math-result">I_G = ${formatFr(b.I_cm4, 1)} cm⁴ (${b.userSection})</div>
+          </div>
+        `);
+        cards.push(`
+          <div class="math-tile">
+            <span class="label">Flèche ELS (${b.ref} · L=${Math.round(b.maxSpanCm)} cm)</span>
+            <div class="math-formula">$$f = ${b.isCantilever ? '\\frac{q L^4}{8 E I}' : '\\frac{5 q L^4}{384 E I}'}$$</div>
+            <div class="math-result">f = ${formatFr(b.deflMm, 2)} mm ≤ ${formatFr(b.deflLimMm, 1)} mm (L/${res.deflRatio})</div>
+          </div>
+        `);
+      }
+      if (l) {
+        cards.push(`
+          <div class="math-tile">
+            <span class="label">Flambement d'Euler (${l.ref})</span>
+            <div class="math-formula">$$N_{\\text{cr}} = \\frac{\\pi^2 E I}{l_f^2}$$</div>
+            <div class="math-result">N_cr = ${formatFr(l.N_cr_kN, 1)} kN (l_f = ${Math.round(l.lfCm)} cm)</div>
+          </div>
+        `);
+      }
+
+      container.innerHTML = cards.join('');
+      if (typeof renderMathInElement === 'function') {
+        renderMathInElement(container, {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '$', right: '$', display: false }
+          ],
+          throwOnError: false
+        });
+      }
+    }
+
+    function selectProfQuestion(key, btn) {
+      appState.activeQuestion = key;
+      document.querySelectorAll('.qa-chip').forEach(el => el.classList.remove('is-active'));
+      if (btn) btn.classList.add('is-active');
+      renderProfAnswer(key);
+      persistStateDebounced();
+    }
+
+    function renderProfAnswer(key) {
+      const ansEl = document.getElementById('qa-answer');
+      if (!ansEl) return;
+      const mat = MATERIALS[appState.materialId] || MATERIALS.spruce;
+      const b = lastAnalysis && lastAnalysis.criticalBeam;
+      const l = lastAnalysis && lastAnalysis.criticalLeg;
+
+      const answers = {
+        inertia: `En flexion plane, la rigidité dépend de $I_G = \\frac{b \\cdot h^3}{12}$. Doubler l'épaisseur $h$ multiplie l'inertie par <strong>8</strong> (et divise la flèche par 8). C'est pourquoi placer une traverse « sur chant » (hauteur verticale supérieure à la largeur) ou coller un tasseau sous une tablette (théorème de Huygens $I_\\Delta = I_G + A\\cdot d^2$) renforce spectaculairement votre ouvrage sans alourdir le meuble.${b ? ` Sur votre pièce <strong>${b.ref}</strong>, passer de ${b.chosenThickMm} mm à ${b.chosenThickMm + 12} mm réduirait la flèche de ~60 %.` : ''}`,
+        joints: `Pour du <strong>${mat.name}</strong> : privilégiez les <strong>tenons-mortaises chevillés</strong> ou les <strong>doubles tourillons Ø8 collés</strong> pour les cadres et montants soumis au moment d'encastrement. Pour les tablettes intérieures d'une bibliothèque, des <strong>rainures arrêtées de 8 mm</strong> ou des <strong>tasseaux collés-vissés</strong> transfèrent l'effort tranchant $V$ directement dans les montants sans affaiblir la section.`,
+        buckling: `Sous compression axiale, un montant élancé cède par instabilité latérale avant d'atteindre la limite élastique du bois : $N_{\\text{cr}} = \\frac{\\pi^2 E I}{l_f^2}$. La longueur de flambement $l_f$ double si votre meuble n'est pas contreventé.${l ? ` Votre montant critique <strong>${l.ref}</strong> (${Math.round(l.lengthCm)} cm) a une charge critique d'Euler de <strong>${formatFr(l.N_cr_kN, 1)} kN</strong>.` : ''}`,
+        autocad: `Dans un workflow DAO/AutoCAD pour une coupe de menuiserie complexe ou non symétrique (moulure, caisson en T ou U) : tracez la section en <strong>polyligne fermée (PLINE)</strong> puis convertissez-la en <strong>REGION</strong>. Déplacez son centre de gravité sur l'origine <strong>(0,0)</strong> (trouvé via <strong>PROPMECA</strong>), puis relancez <strong>PROPMECA / MASSPROP</strong> pour lire directement les moments d'inertie le long des axes neutres (et lancez <strong>CONTROLE</strong> en cas d'anomalie).`
+      };
+
+      ansEl.innerHTML = answers[key] || answers.inertia;
+      if (typeof renderMathInElement === 'function') {
+        renderMathInElement(ansEl, {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '$', right: '$', display: false }
+          ],
+          throwOnError: false
+        });
+      }
+    }
+
+    // =========================================================================
+    // 9. TOOLBAR CONTROLS, KEYBOARD SHORTCUTS & CSV EXPORT
+    // =========================================================================
+    function selectTool(toolId) {
+      appState.tool = toolId;
+      document.querySelectorAll('.tool-btn').forEach(btn => {
+        btn.classList.toggle('is-active', btn.dataset.tool === toolId);
+      });
+      const stage = document.getElementById('canvas-stage');
+      if (stage) {
+        stage.style.cursor = toolId === 'eraser' ? 'cell' : 'crosshair';
+      }
+    }
+
+    function setThickness(val) {
+      appState.thicknessMm = Number(val) || 28;
+      persistStateDebounced();
+    }
+
+    function setMaterial(matId) {
+      if (!MATERIALS[matId]) return;
+      appState.materialId = matId;
+      document.querySelectorAll('.wood-chip').forEach(el => {
+        el.classList.toggle('is-active', el.dataset.mat === matId);
+      });
+      persistStateDebounced();
+    }
+
+    function updateParam(key, val) {
+      if (key === 'depthCm') {
+        const parsed = Math.max(10, Math.min(150, Number(val) || 40));
+        appState.depthCm = parsed;
+      } else if (key === 'deflectionLimit') {
+        appState.deflectionLimit = Number(val) || 300;
+      } else {
+        appState[key] = val;
+      }
+      updateScaleHud();
+      runFullAnalysis(false);
+      persistStateDebounced();
+    }
+
+    function toggleGrid() {
+      appState.showGrid = !appState.showGrid;
+      const btn = document.getElementById('btn-toggle-grid');
+      if (btn) btn.innerHTML = `<i data-lucide="grid-3x3" aria-hidden="true" width="16" height="16"></i> Grille : ${appState.showGrid ? 'ON' : 'OFF'}`;
+      if (window.lucide) window.lucide.createIcons();
+      renderCanvas();
+      persistStateDebounced();
+    }
+
+    function toggleSnap() {
+      appState.snapToGrid = !appState.snapToGrid;
+      const btn = document.getElementById('btn-toggle-snap');
+      if (btn) btn.innerHTML = `<i data-lucide="magnet" aria-hidden="true" width="16" height="16"></i> Aimant : ${appState.snapToGrid ? 'ON' : 'OFF'}`;
+      if (window.lucide) window.lucide.createIcons();
+      persistStateDebounced();
+    }
+
+    function toggleOverlay() {
+      appState.showOverlay = !appState.showOverlay;
+      const btn = document.getElementById('btn-toggle-overlay');
+      if (btn) {
+        btn.classList.toggle('is-active', appState.showOverlay);
+        btn.innerHTML = `<i data-lucide="scan-line" aria-hidden="true" width="16" height="16"></i> Calque RDM : ${appState.showOverlay ? 'ON' : 'OFF'}`;
+      }
+      if (window.lucide) window.lucide.createIcons();
+      renderCanvas();
+      persistStateDebounced();
+    }
+
+    function undoStroke() {
+      if (appState.strokes.length === 0) return;
+      const removed = appState.strokes.pop();
+      appState.redoStack.push(removed);
+      runFullAnalysis(false);
+      persistStateDebounced();
+    }
+
+    function redoStroke() {
+      if (appState.redoStack.length === 0) return;
+      const restored = appState.redoStack.pop();
+      appState.strokes.push(restored);
+      runFullAnalysis(false);
+      persistStateDebounced();
+    }
+
+    function clearCanvasAction(btn) {
+      if (appState.strokes.length === 0) return;
+      if (btn && btn.dataset.armed !== 'true') {
+        btn.dataset.armed = 'true';
+        btn.innerHTML = `<i data-lucide="alert-circle" aria-hidden="true" width="16" height="16"></i> Confirmer ?`;
+        if (window.lucide) window.lucide.createIcons();
+        setTimeout(() => {
+          if (btn.dataset.armed === 'true') {
+            btn.dataset.armed = 'false';
+            btn.innerHTML = `<i data-lucide="trash-2" aria-hidden="true" width="16" height="16"></i> Effacer`;
+            if (window.lucide) window.lucide.createIcons();
+          }
+        }, 3500);
+        return;
+      }
+      if (btn) {
+        btn.dataset.armed = 'false';
+        btn.innerHTML = `<i data-lucide="trash-2" aria-hidden="true" width="16" height="16"></i> Effacer`;
+        if (window.lucide) window.lucide.createIcons();
+      }
+      appState.redoStack = appState.strokes.slice();
+      appState.strokes = [];
+      runFullAnalysis(false);
+      persistStateDebounced();
+    }
+
+    function exportBomCsv() {
+      if (!lastAnalysis || lastAnalysis.empty) return;
+      const header = ['Repere', 'Role', 'Essence', 'Longueur_finie_cm', 'Longueur_brute_cm', 'Section_dessinee', 'Section_recommandee', 'Poids_kg', 'Taux_RDM_pct', 'Statut'];
+      const rows = lastAnalysis.elements.map(el => [
+        el.ref,
+        el.role,
+        el.mat.name,
+        formatFr(el.lengthCm, 1),
+        formatFr(el.lengthCm + 2, 0),
+        el.userSection,
+        el.recSection,
+        formatFr(el.weightKg, 2),
+        Math.round(el.utilPct),
+        el.status.toUpperCase()
+      ]);
+      const csv = [header.join(';'), ...rows.map(r => r.join(';'))].join('\n');
+      if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === 'function') {
+        window.notebookAppApi.triggerFileDownload({
+          content: csv,
+          contentType: 'text/csv',
+          encoding: 'UTF-8',
+          filename: 'plan_de_debit_menuiserie_rdm.csv'
+        });
+      } else {
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'plan_de_debit_menuiserie_rdm.csv';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      }
+    }
+
+    function updateScaleHud() {
+      const s = SCALES[appState.scale] || SCALES.medium;
+      const el = document.getElementById('hud-scale-readout');
+      if (el) el.textContent = `Échelle : ${s.label} (1 carreau = ${s.gridStepCm} cm)`;
+    }
+
+    function renderMaterialSwatches() {
+      const container = document.getElementById('material-swatches');
+      if (!container) return;
+      container.innerHTML = Object.values(MATERIALS).map(m => `
+        <button type="button" class="wood-chip ${m.id === appState.materialId ? 'is-active' : ''}" data-mat="${m.id}" onclick="setMaterial('${m.id}')">
+          <span class="wood-dot" style="background: var(${m.cssVar});"></span>
+          <span>${m.short}</span>
+        </button>
+      `).join('');
+    }
+
+    function syncControlsFromState() {
+      const thickEl = document.getElementById('select-thickness');
+      if (thickEl) thickEl.value = String(appState.thicknessMm);
+      const scaleEl = document.getElementById('select-scale');
+      if (scaleEl) scaleEl.value = appState.scale;
+      const depthEl = document.getElementById('input-depth');
+      if (depthEl) depthEl.value = String(appState.depthCm);
+      const usageEl = document.getElementById('select-usage');
+      if (usageEl) usageEl.value = appState.usage;
+      const deflEl = document.getElementById('select-deflection');
+      if (deflEl) deflEl.value = String(appState.deflectionLimit);
+
+      renderMaterialSwatches();
+      selectTool(appState.tool);
+      updateScaleHud();
+
+      const gridBtn = document.getElementById('btn-toggle-grid');
+      if (gridBtn) gridBtn.innerHTML = `<i data-lucide="grid-3x3" aria-hidden="true" width="16" height="16"></i> Grille : ${appState.showGrid ? 'ON' : 'OFF'}`;
+      const snapBtn = document.getElementById('btn-toggle-snap');
+      if (snapBtn) snapBtn.innerHTML = `<i data-lucide="magnet" aria-hidden="true" width="16" height="16"></i> Aimant : ${appState.snapToGrid ? 'ON' : 'OFF'}`;
+      const ovBtn = document.getElementById('btn-toggle-overlay');
+      if (ovBtn) {
+        ovBtn.classList.toggle('is-active', appState.showOverlay);
+        ovBtn.innerHTML = `<i data-lucide="scan-line" aria-hidden="true" width="16" height="16"></i> Calque RDM : ${appState.showOverlay ? 'ON' : 'OFF'}`;
+      }
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 10. STATE PERSISTENCE (GEMINI NOTEBOOK SHIM API) & INITIALIZATION
+    // =========================================================================
+    function persistStateDebounced() {
+      clearTimeout(saveDebounceTimer);
+      saveDebounceTimer = setTimeout(() => {
+        if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === 'function') {
+          const payload = {
+            tool: appState.tool,
+            thicknessMm: appState.thicknessMm,
+            materialId: appState.materialId,
+            scale: appState.scale,
+            depthCm: appState.depthCm,
+            usage: appState.usage,
+            deflectionLimit: appState.deflectionLimit,
+            showGrid: appState.showGrid,
+            snapToGrid: appState.snapToGrid,
+            showOverlay: appState.showOverlay,
+            activeQuestion: appState.activeQuestion,
+            strokes: appState.strokes.slice(0, 180)
+          };
+          window.notebookAppApi.setAppState(payload).catch(() => {});
+        }
+      }, 300);
+    }
+
+    async function initApp() {
+      renderMaterialSwatches();
+      initCanvasEvents();
+
+      document.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+          e.preventDefault();
+          if (e.shiftKey) redoStroke();
+          else undoStroke();
+        } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
+          e.preventDefault();
+          redoStroke();
+        }
+      });
+
+      window.addEventListener('resize', () => {
+        renderCanvas();
+      });
+      if (typeof ResizeObserver === 'function') {
+        const stageEl = document.getElementById('canvas-stage');
+        if (stageEl) {
+          const ro = new ResizeObserver(() => renderCanvas());
+          ro.observe(stageEl);
+        }
+      }
+
+      let restored = null;
+      if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === 'function') {
+        try {
+          restored = await window.notebookAppApi.getAppState();
+        } catch (err) {
+          restored = null;
+        }
+      }
+
+      if (restored && Array.isArray(restored.strokes)) {
+        Object.assign(appState, restored);
+      } else {
+        appState.strokes = createPresetStrokes('bibliotheque');
+      }
+
+      syncControlsFromState();
+      runFullAnalysis(false);
+
+      if (window.lucide) window.lucide.createIcons();
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === 'function') {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>

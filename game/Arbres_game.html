@@ -1,0 +1,2741 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="artifact-type" content="tool">
+  <meta name="design-style" content="nocturne">
+  <title>YGGDRASIL : L’Arbre-Monde</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400..700;1,400..600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+
+      /* Nocturne base tokens */
+      --background: #0a101d;
+      --surface-container-low: #0e1626;
+      --surface-container: #111b2e;
+      --surface-container-high: #17243c;
+
+      /* Text */
+      --on-surface: #f2ece1;
+      --on-surface-variant: #9ba8bf;
+
+      /* Borders */
+      --outline: #384d73;
+      --outline-variant: #21304d;
+
+      /* Accents */
+      --primary: #dfaa5b;
+      --on-primary: #0a101d;
+      --primary-container: #2b261c;
+      --on-primary-container: #f5dcb0;
+      --secondary: #687a99;
+      --tertiary: #7cc4e8;
+      --error: #f27474;
+      --on-error: #1a0606;
+
+      /* Data series */
+      --data-1: #dfaa5b;
+      --data-2: #7cc4e8;
+      --data-3: #52d19c;
+      --data-4: #e07a5f;
+      --data-context: #4a5d80;
+
+      /* Fonts */
+      --font-headline: 'EB Garamond', serif;
+      --font-body: 'Plus Jakarta Sans', sans-serif;
+      --font-label: 'JetBrains Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.25rem;
+      --rounded-lg: 0.375rem;
+      --rounded-full: 9999px;
+
+      /* Style effects */
+      --hairline: 1px solid var(--outline-variant);
+      --hairline-strong: 1px solid var(--outline);
+      --panel-highlight: inset 0 1px 0 rgba(242, 236, 225, 0.06);
+      --brass-glow: radial-gradient(circle at 88% 12%, rgba(223, 170, 91, 0.08), transparent 45%);
+      --heading-tracking: -0.015em;
+      --label-tracking: 0.06em;
+      --sky-tint: color-mix(in srgb, var(--tertiary) 14%, transparent);
+      --brass-tint: color-mix(in srgb, var(--primary) 16%, transparent);
+
+      /* Shared tokens */
+      --positive: #52d19c;
+      --warning: #dfaa5b;
+      --focus: var(--primary);
+
+      /* Type scale (Focused Tool) */
+      --display-size: clamp(1.5rem, 1.25rem + 1vw, 2rem);
+      --headline-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+
+      /* Translucent HUD & Overlay Tokens */
+      --hud-glass: rgba(10, 16, 29, 0.74);
+      --hud-glass-hover: rgba(23, 36, 60, 0.88);
+      --drawer-glass: rgba(14, 22, 38, 0.92);
+      --hud-border: rgba(242, 236, 225, 0.14);
+      --hud-shadow: 0 8px 28px rgba(5, 8, 15, 0.36);
+      --backdrop-dim: rgba(5, 8, 15, 0.45);
+      --positive-tint: rgba(82, 209, 156, 0.16);
+      --error-tint: rgba(242, 116, 116, 0.16);
+
+      /* GDD Era Palette Tokens (sampled by Canvas engine) */
+      --era1-tree: #7FB069;
+      --era1-bark: #A9714B;
+      --era1-sky-top: #F7F3E8;
+      --era1-sky-bot: #EADBC8;
+      --era1-ground: #D97D54;
+      --era1-accent: #FFD166;
+
+      --era2-tree: #386641;
+      --era2-bark: #582F0E;
+      --era2-sky-top: #A7C957;
+      --era2-sky-bot: #E9F5DB;
+      --era2-ground: #1B4332;
+      --era2-accent: #F4A261;
+
+      --era3-tree: #2A9D8F;
+      --era3-bark: #4A5759;
+      --era3-sky-top: #48CAE4;
+      --era3-sky-bot: #F8F9FA;
+      --era3-ground: #264653;
+      --era3-accent: #90E0EF;
+
+      --era4-tree: #1D3557;
+      --era4-bark: #BC6C25;
+      --era4-sky-top: #023E8A;
+      --era4-sky-bot: #0077B6;
+      --era4-ground: #003566;
+      --era4-accent: #72EFDD;
+
+      --era5-tree: #5E60CE;
+      --era5-bark: #1A1423;
+      --era5-sky-top: #0B090A;
+      --era5-sky-bot: #3C096C;
+      --era5-ground: #10002B;
+      --era5-accent: #FFBE0B;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      overflow-y: hidden;
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    button {
+      font-family: inherit;
+      color: inherit;
+      cursor: pointer;
+      border: 0;
+      background: none;
+      padding: 0;
+    }
+
+    button:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Full-bleed interactive canvas */
+    #world-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+      z-index: 1;
+    }
+
+    /* Discrete Mobile-First HUD Shell */
+    .hud-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      padding: max(var(--space-sm), env(safe-area-inset-top)) var(--space-md) max(var(--space-md), env(safe-area-inset-bottom));
+    }
+
+    .hud-column {
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    /* Top HUD Row */
+    .top-bar {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      width: 100%;
+    }
+
+    .altitude-pill {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      background: var(--hud-glass);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--hud-border);
+      box-shadow: var(--hud-shadow), var(--panel-highlight);
+      border-radius: var(--rounded-full);
+      padding: var(--space-xs) var(--space-md) var(--space-xs) var(--space-xs);
+      min-height: 48px;
+      transition: background-color var(--dur-short) var(--ease-out);
+    }
+
+    .tier-ring-wrap {
+      position: relative;
+      width: 40px;
+      height: 40px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .tier-ring-svg {
+      position: absolute;
+      inset: 0;
+      width: 40px;
+      height: 40px;
+      transform: rotate(-90deg);
+    }
+
+    .tier-ring-bg {
+      fill: none;
+      stroke: var(--outline-variant);
+      stroke-width: 2.5;
+    }
+
+    .tier-ring-fill {
+      fill: none;
+      stroke: var(--primary);
+      stroke-width: 2.5;
+      stroke-linecap: round;
+      transition: stroke-dashoffset var(--dur-short) var(--ease-out);
+    }
+
+    .tier-roman {
+      font-family: var(--font-headline);
+      font-size: 0.9375rem;
+      font-weight: 500;
+      color: var(--primary);
+      line-height: 1;
+    }
+
+    .altitude-meta {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .altitude-value {
+      font-family: var(--font-label);
+      font-size: 1.0625rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--on-surface);
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+    }
+
+    .altitude-era {
+      font-family: var(--font-headline);
+      font-style: italic;
+      font-size: 0.875rem;
+      color: var(--primary);
+      line-height: 1.15;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 170px;
+    }
+
+    /* Top-right Icon Actions */
+    .top-actions {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+
+    .icon-btn {
+      position: relative;
+      width: 44px;
+      height: 44px;
+      border-radius: var(--rounded-full);
+      background: var(--hud-glass);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--hud-border);
+      box-shadow: var(--hud-shadow), var(--panel-highlight);
+      color: var(--on-surface);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform var(--dur-micro) var(--ease-out), background-color var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out);
+    }
+
+    .icon-btn:hover {
+      background: var(--hud-glass-hover);
+      border-color: var(--outline);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.93);
+    }
+
+    .icon-btn.is-active {
+      background: var(--primary-container);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .icon-btn.is-glowing {
+      border-color: var(--primary);
+      color: var(--primary);
+      box-shadow: 0 0 18px var(--brass-tint), var(--hud-shadow);
+    }
+
+    .icon-btn svg {
+      width: 19px;
+      height: 19px;
+      stroke-width: 1.85;
+    }
+
+    /* Compact Resource Strip */
+    .resource-strip {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+      pointer-events: none;
+    }
+
+    .res-chip {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      background: var(--hud-glass);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid var(--hud-border);
+      border-radius: var(--rounded-full);
+      padding: 0.25rem 0.625rem;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-variant-numeric: tabular-nums;
+      color: var(--on-surface);
+    }
+
+    .res-chip svg {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+    }
+
+    .res-chip.is-sap svg { color: var(--primary); }
+    .res-chip.is-rate svg { color: var(--tertiary); }
+    .res-chip.is-boost {
+      border-color: var(--primary);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .res-chip.is-boost svg { color: var(--primary); }
+
+    .res-sub {
+      color: var(--on-surface-variant);
+      font-size: 0.6875rem;
+    }
+
+    /* Center subtle floating hint & event toast */
+    .center-prompts {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--space-sm);
+      pointer-events: none;
+      margin: auto 0;
+    }
+
+    .onboarding-hint {
+      background: var(--hud-glass);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid var(--hud-border);
+      border-radius: var(--rounded-full);
+      padding: var(--space-xs) var(--space-md);
+      font-size: 0.8125rem;
+      color: var(--on-surface);
+      text-align: center;
+      max-width: 280px;
+      transition: opacity var(--dur-long) var(--ease-out), transform var(--dur-long) var(--ease-out);
+      box-shadow: var(--hud-shadow);
+    }
+
+    .onboarding-hint.is-hidden {
+      opacity: 0;
+      transform: translateY(6px);
+      pointer-events: none;
+    }
+
+    .toast-pill {
+      position: fixed;
+      top: 5.5rem;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      z-index: 25;
+      background: var(--drawer-glass);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--primary);
+      color: var(--on-surface);
+      border-radius: var(--rounded-full);
+      padding: var(--space-xs) var(--space-md);
+      font-size: 0.8125rem;
+      max-width: min(90vw, 400px);
+      text-align: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out);
+      box-shadow: var(--hud-shadow);
+    }
+
+    .toast-pill.is-visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Bottom Thumb Dock */
+    .bottom-dock-wrap {
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    .dock-bar {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-md);
+      background: var(--hud-glass);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--hud-border);
+      box-shadow: var(--hud-shadow), var(--panel-highlight);
+      border-radius: var(--rounded-full);
+      padding: var(--space-xs) var(--space-md);
+    }
+
+    .dock-btn {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.15rem;
+      min-width: 60px;
+      min-height: 50px;
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded-lg);
+      color: var(--on-surface-variant);
+      transition: color var(--dur-short) var(--ease-out), background-color var(--dur-short) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+    }
+
+    .dock-btn:hover {
+      color: var(--on-surface);
+      background: var(--surface-container-high);
+    }
+
+    .dock-btn:active {
+      transform: scale(0.94);
+    }
+
+    .dock-btn.is-selected {
+      color: var(--primary);
+      background: var(--brass-tint);
+    }
+
+    .dock-btn svg {
+      width: 21px;
+      height: 21px;
+      stroke-width: 1.85;
+    }
+
+    .dock-label {
+      font-family: var(--font-label);
+      font-size: 0.6875rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .dock-badge-dot {
+      position: absolute;
+      top: 6px;
+      right: 12px;
+      width: 7px;
+      height: 7px;
+      border-radius: var(--rounded-full);
+      background: var(--primary);
+      opacity: 0;
+      transform: scale(0.5);
+      transition: opacity var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out);
+    }
+
+    .dock-btn.has-affordable .dock-badge-dot {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    /* Translucent Bottom / Side Drawer */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 15;
+      background: var(--backdrop-dim);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity var(--dur-short) var(--ease-out);
+    }
+
+    .drawer-backdrop.is-open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .drawer-sheet {
+      position: fixed;
+      left: 50%;
+      bottom: calc(82px + max(var(--space-md), env(safe-area-inset-bottom)));
+      transform: translateX(-50%) translateY(18px);
+      z-index: 20;
+      width: calc(100% - 2 * var(--space-md));
+      max-width: 460px;
+      max-height: 54dvh;
+      display: flex;
+      flex-direction: column;
+      background: var(--drawer-glass);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: var(--hairline-strong);
+      box-shadow: var(--hud-shadow), var(--panel-highlight);
+      border-radius: var(--rounded-lg);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out);
+    }
+
+    .drawer-sheet.is-open {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .drawer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: var(--space-md) var(--space-md) var(--space-sm);
+      border-bottom: var(--hairline);
+      flex-shrink: 0;
+    }
+
+    .drawer-title-group {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .drawer-kicker {
+      font-family: var(--font-label);
+      font-size: 0.6875rem;
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      color: var(--primary);
+    }
+
+    .drawer-title {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 500;
+      color: var(--on-surface);
+      margin: 0;
+      line-height: 1.15;
+    }
+
+    .drawer-close {
+      width: 44px;
+      height: 44px;
+      border-radius: var(--rounded-full);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--on-surface-variant);
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+
+    .drawer-close:hover {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+
+    .drawer-body {
+      padding: var(--space-md);
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+      overscroll-behavior: contain;
+    }
+
+    /* Upgrade Cards */
+    .upgrade-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      background: var(--surface-container);
+      border: var(--hairline);
+      box-shadow: var(--panel-highlight);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-sm) var(--space-md);
+      transition: border-color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
+    }
+
+    .upgrade-card:hover {
+      background: var(--surface-container-high);
+    }
+
+    .upgrade-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .upgrade-head {
+      display: flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+
+    .upgrade-name {
+      font-weight: 600;
+      font-size: 0.9375rem;
+      color: var(--on-surface);
+    }
+
+    .upgrade-lvl {
+      font-family: var(--font-label);
+      font-size: 0.6875rem;
+      color: var(--tertiary);
+      background: var(--sky-tint);
+      padding: 1px 6px;
+      border-radius: var(--rounded);
+    }
+
+    .upgrade-desc {
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+      line-height: 1.35;
+    }
+
+    .upgrade-effect {
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      color: var(--positive);
+      margin-top: 2px;
+    }
+
+    .buy-btn {
+      flex-shrink: 0;
+      min-width: 84px;
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      font-weight: 600;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      background: var(--primary);
+      color: var(--on-primary);
+      transition: transform var(--dur-micro) var(--ease-out), opacity var(--dur-short) var(--ease-out), background-color var(--dur-short) var(--ease-out);
+    }
+
+    .buy-btn:hover:not(:disabled) {
+      filter: brightness(1.08);
+    }
+
+    .buy-btn:active:not(:disabled) {
+      transform: scale(0.95);
+    }
+
+    .buy-btn:disabled {
+      background: var(--surface-container-high);
+      color: var(--on-surface-variant);
+      border: var(--hairline);
+      cursor: not-allowed;
+      opacity: 0.72;
+    }
+
+    .buy-sub {
+      font-size: 0.625rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      opacity: 0.85;
+    }
+
+    /* Strategy Selector (Élagage & Orientation) */
+    .strategy-box {
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-sm) var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .strategy-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      color: var(--tertiary);
+    }
+
+    .segmented-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-xs);
+    }
+
+    .seg-btn {
+      min-height: 44px;
+      padding: var(--space-xs);
+      border-radius: var(--rounded);
+      border: var(--hairline);
+      background: var(--surface-container);
+      color: var(--on-surface-variant);
+      font-size: 0.75rem;
+      font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      transition: background-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out);
+    }
+
+    .seg-btn.is-active {
+      background: var(--primary-container);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .seg-sub {
+      font-family: var(--font-label);
+      font-size: 0.625rem;
+      opacity: 0.85;
+    }
+
+    /* Codex & Prestige View */
+    .tier-row {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-sm);
+      padding: var(--space-sm);
+      border-radius: var(--rounded);
+      background: var(--surface-container);
+      border: var(--hairline);
+    }
+
+    .tier-row.is-current {
+      border-color: var(--primary);
+      background: var(--primary-container);
+    }
+
+    .tier-row.is-locked {
+      opacity: 0.55;
+    }
+
+    .tier-num {
+      font-family: var(--font-headline);
+      font-size: 1.125rem;
+      color: var(--primary);
+      width: 24px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .tier-details {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .tier-name {
+      font-weight: 600;
+      font-size: 0.9375rem;
+      color: var(--on-surface);
+    }
+
+    .tier-scale {
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      color: var(--tertiary);
+    }
+
+    .tier-eco {
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+      line-height: 1.35;
+    }
+
+    /* Prestige & Action Buttons */
+    .action-panel {
+      background: var(--surface-container);
+      border: var(--hairline-strong);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    .action-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      flex-wrap: wrap;
+    }
+
+    .primary-btn {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded);
+      background: var(--primary);
+      color: var(--on-primary);
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-xs);
+      transition: transform var(--dur-micro) var(--ease-out), opacity var(--dur-short) var(--ease-out);
+    }
+
+    .primary-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .secondary-btn {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded);
+      background: transparent;
+      border: var(--hairline-strong);
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-xs);
+    }
+
+    .danger-btn {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded);
+      background: var(--error-tint);
+      border: 1px solid var(--error);
+      color: var(--error);
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+
+    .planet-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-xs);
+    }
+
+    .planet-card {
+      padding: var(--space-sm);
+      border-radius: var(--rounded);
+      border: var(--hairline);
+      background: var(--background);
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-height: 44px;
+    }
+
+    .planet-card.is-selected {
+      border-color: var(--primary);
+      background: var(--primary-container);
+    }
+
+    .planet-title {
+      font-weight: 600;
+      font-size: 0.8125rem;
+      color: var(--on-surface);
+    }
+
+    .planet-bonus {
+      font-family: var(--font-label);
+      font-size: 0.6875rem;
+      color: var(--tertiary);
+    }
+
+    .formula-note {
+      font-family: var(--font-label);
+      font-size: 0.6875rem;
+      color: var(--on-surface-variant);
+      text-align: center;
+      padding-top: var(--space-xs);
+    }
+
+    @media (max-width: 640px) {
+      .hud-layer {
+        padding: max(var(--space-sm), env(safe-area-inset-top)) var(--space-sm) max(var(--space-sm), env(safe-area-inset-bottom));
+      }
+      .drawer-sheet {
+        width: calc(100% - 2 * var(--space-sm));
+        max-height: 56dvh;
+      }
+      .altitude-era {
+        max-width: 135px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="world-canvas" aria-label="Simulation interactive de Yggdrasil l’Arbre-Monde"></canvas>
+
+  <div class="toast-pill" id="toast-pill" role="status" aria-live="polite"></div>
+
+  <div class="hud-layer">
+    <div class="hud-column">
+      <div class="top-bar">
+        <div class="altitude-pill" title="Hauteur réelle et palier logarithmique">
+          <div class="tier-ring-wrap">
+            <svg class="tier-ring-svg" viewBox="0 0 40 40" aria-hidden="true">
+              <circle class="tier-ring-bg" cx="20" cy="20" r="17"></circle>
+              <circle class="tier-ring-fill" id="tier-ring-fill" cx="20" cy="20" r="17" stroke-dasharray="106.8" stroke-dashoffset="106.8"></circle>
+            </svg>
+            <span class="tier-roman" id="tier-roman">I</span>
+          </div>
+          <div class="altitude-meta">
+            <span class="altitude-value" id="hud-height">5,0 cm</span>
+            <span class="altitude-era" id="hud-era">Le Pot &amp; Le Jardin</span>
+          </div>
+        </div>
+
+        <div class="top-actions">
+          <button type="button" class="icon-btn" id="btn-rain" onclick="invokeGoldenRain()" aria-label="Invoquer une Pluie d’Or" title="Pluie d’Or">
+            <i data-lucide="cloud-sun-rain" aria-hidden="true"></i>
+          </button>
+          <button type="button" class="icon-btn" id="btn-sound" onclick="toggleSound()" aria-label="Activer ou couper le son adaptatif" title="Ambiance sonore">
+            <i data-lucide="volume-x" id="icon-sound" aria-hidden="true"></i>
+          </button>
+          <button type="button" class="icon-btn" id="btn-codex" onclick="openDrawer('codex')" aria-label="Ouvrir l’observatoire et les paliers" title="Observatoire &amp; Prestige">
+            <i data-lucide="compass" aria-hidden="true"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="resource-strip">
+        <div class="res-chip is-sap">
+          <i data-lucide="droplets" aria-hidden="true"></i>
+          <span id="hud-sap">0</span>
+          <span class="res-sub" id="hud-sap-rate">+1,0/s</span>
+        </div>
+        <div class="res-chip is-rate">
+          <i data-lucide="sparkles" aria-hidden="true"></i>
+          <span id="hud-growth">+0,10 cm/s</span>
+        </div>
+        <div class="res-chip is-boost" id="hud-boost-chip" style="display: none;">
+          <i data-lucide="zap" aria-hidden="true"></i>
+          <span id="hud-boost-text">Pluie d’Or</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="center-prompts">
+      <div class="onboarding-hint" id="onboarding-hint">
+        Glissez ou touchez la cime pour capter la lumière, et tracez sous terre pour nourrir les racines.
+      </div>
+    </div>
+
+    <div class="bottom-dock-wrap">
+      <nav class="dock-bar" aria-label="Améliorations de l’arbre">
+        <button type="button" class="dock-btn" id="dock-roots" onclick="toggleDrawer('roots')" aria-label="Améliorations des Racines">
+          <span class="dock-badge-dot" aria-hidden="true"></span>
+          <i data-lucide="sprout" aria-hidden="true"></i>
+          <span class="dock-label">Racines</span>
+        </button>
+        <button type="button" class="dock-btn" id="dock-trunk" onclick="toggleDrawer('trunk')" aria-label="Améliorations du Tronc et Élagage">
+          <span class="dock-badge-dot" aria-hidden="true"></span>
+          <i data-lucide="trees" aria-hidden="true"></i>
+          <span class="dock-label">Tronc</span>
+        </button>
+        <button type="button" class="dock-btn" id="dock-canopy" onclick="toggleDrawer('canopy')" aria-label="Améliorations de la Canopée">
+          <span class="dock-badge-dot" aria-hidden="true"></span>
+          <i data-lucide="sun" aria-hidden="true"></i>
+          <span class="dock-label">Canopée</span>
+        </button>
+      </nav>
+    </div>
+  </div>
+
+  <div class="drawer-backdrop" id="drawer-backdrop" onclick="closeDrawer()"></div>
+  <section class="drawer-sheet" id="drawer-sheet" aria-modal="true" role="dialog" aria-labelledby="drawer-title">
+    <header class="drawer-header">
+      <div class="drawer-title-group">
+        <span class="drawer-kicker" id="drawer-kicker">Sous-sol</span>
+        <h2 class="drawer-title" id="drawer-title">Racines</h2>
+      </div>
+      <button type="button" class="drawer-close" onclick="closeDrawer()" aria-label="Fermer le panneau">
+        <i data-lucide="x" aria-hidden="true"></i>
+      </button>
+    </header>
+    <div class="drawer-body" id="drawer-body"></div>
+  </section>
+
+  <api-shim></api-shim>
+  <script>
+    (function () {
+      'use strict';
+
+      /* =========================================================================
+         1. GAME CONFIGURATION & SOURCE-GROUNDED DATA (YGGDRASIL : L'Arbre-Monde)
+         ========================================================================= */
+
+      const TIERS = [
+        {
+          id: 1,
+          roman: `I`,
+          name: `Le Pot & Le Jardin`,
+          minLog: -1.30103, // 5 cm (0.05 m)
+          maxLog: 1.0,      // 10 m
+          scaleText: `5 cm → 10 m`,
+          resources: `Eau de pluie, lumière du jour`,
+          ecosystem: `Coccinelles, abeilles, bourgeons`
+        },
+        {
+          id: 2,
+          roman: `II`,
+          name: `La Canopée Forestière`,
+          minLog: 1.0,      // 10 m
+          maxLog: 3.0,      // 1 km
+          scaleText: `10 m → 1 km`,
+          resources: `Nappes phréatiques, humus`,
+          ecosystem: `Écureuils, oiseaux rares, champignons lumineux`
+        },
+        {
+          id: 3,
+          roman: `III`,
+          name: `Le Pilier des Nuages`,
+          minLog: 3.0,      // 1 km
+          maxLog: 5.7,      // 500 km
+          scaleText: `1 km → 500 km`,
+          resources: `Condensation, foudre`,
+          ecosystem: `Peuple sylvestre & villages d’écorce`
+        },
+        {
+          id: 4,
+          roman: `IV`,
+          name: `L’Étreinte Planétaire`,
+          minLog: 5.7,      // 500 km
+          maxLog: 7.176,    // 15 000 km (Earth diameter ~12 742 km)
+          scaleText: `500 km → 15 000 km`,
+          resources: `Énergie géothermique, ozone`,
+          ecosystem: `Cités aériennes, courants migratoires mondiaux`
+        },
+        {
+          id: 5,
+          roman: `V`,
+          name: `L’Arbre Cosmique`,
+          minLog: 7.176,    // > 15 000 km
+          maxLog: 9.0,      // 1 000 000 km+
+          scaleText: `> 15 000 km`,
+          resources: `Vents solaires, poussière d’étoiles`,
+          ecosystem: `Lunes et astéroïdes capturés dans la ramure`
+        }
+      ];
+
+      const PLANETS = [
+        { id: `earth`, name: `Terre Primordiale`, essence: `Chêne d’Yggdrasil`, bonus: `Équilibre · +15% Sève & Croissance`, sapMult: 1.15, growthMult: 1.15, coreColor: `#e07a5f`, oceanColor: `#0077B6`, landColor: `#386641`, leafTint: `#7FB069` },
+        { id: `ocean`, name: `Monde Océan`, essence: `Saule Astral`, bonus: `+40% Captation hydrique (Racines)`, sapMult: 1.40, growthMult: 1.05, coreColor: `#72EFDD`, oceanColor: `#023E8A`, landColor: `#2A9D8F`, leafTint: `#72EFDD` },
+        { id: `volcanic`, name: `Lune Volcanique`, essence: `Baobab Magmatique`, bonus: `+40% Énergie géothermique (Tronc)`, sapMult: 1.05, growthMult: 1.40, coreColor: `#FFBE0B`, oceanColor: `#3C096C`, landColor: `#582F0E`, leafTint: `#F4A261` },
+        { id: `ice`, name: `Planète Glacée`, essence: `Cerisier Stellaire`, bonus: `+45% Lumière stellaire (Canopée)`, sapMult: 1.25, growthMult: 1.25, coreColor: `#90E0EF`, oceanColor: `#1D3557`, landColor: `#48CAE4`, leafTint: `#f5dcb0` }
+      ];
+
+      const UPGRADE_DEFS = {
+        roots: [
+          { id: `r_humus`, name: `Radicelles d’Humus`, desc: `Puise l’eau de pluie et les nutriments du sol.`, baseCost: 12, costScale: 1.48, effectText: (lvl) => `+${formatNum((lvl + 1) * 1.6)} Sève/s` },
+          { id: `r_aquifer`, name: `Forage Phréatique`, desc: `Amplifie les sillons souterrains vers les nappes et le noyau.`, baseCost: 55, costScale: 1.62, effectText: (lvl) => `×${(1 + lvl * 0.45).toFixed(2)} Sève tactile` },
+          { id: `r_geothermal`, name: `Ancrage Géothermique`, desc: `Enlace la croûte terrestre pour convertir la chaleur en croissance.`, baseCost: 240, costScale: 1.78, effectText: (lvl) => `+${lvl * 18}% vitesse d’ascension` }
+        ],
+        trunk: [
+          { id: `t_vessels`, name: `Vaisseaux de Sève`, desc: `Propulse la sève brute jusqu’à la cime.`, baseCost: 16, costScale: 1.52, effectText: (lvl) => `+${(lvl * 0.018).toFixed(3)} log/s de base` },
+          { id: `t_bark`, name: `Écorce Millénaire`, desc: `Fusionne les anciennes branches en armure vivante.`, baseCost: 90, costScale: 1.68, effectText: (lvl) => `+${lvl * 22}% Sève globale` },
+          { id: `t_spire`, name: `Flèche Astrale`, desc: `Concentre l’élan vital pour percer les nuages et l’espace.`, baseCost: 420, costScale: 1.85, effectText: (lvl) => `×${(1 + lvl * 0.25).toFixed(2)} croissance exponentielle` }
+        ],
+        canopy: [
+          { id: `c_foliage`, name: `Feuillage Solaire`, desc: `Déploie la surface de photosynthèse sous les rayons.`, baseCost: 14, costScale: 1.50, effectText: (lvl) => `+${formatNum(lvl * 2.4)} Sève par toucher` },
+          { id: `c_symbiosis`, name: `Symbiose Vivante`, desc: `Accueille faune, villages d’écorce et cités aériennes.`, baseCost: 110, costScale: 1.70, effectText: (lvl) => `+${lvl * 25}% bonus d’écosystème` },
+          { id: `c_stellar`, name: `Voile Stellaire`, desc: `Capte éclairs, vents solaires et lunes en orbite.`, baseCost: 500, costScale: 1.90, effectText: (lvl) => `+${lvl * 35}% récompenses d’événements` }
+        ]
+      };
+
+      const STRATEGY_MODES = {
+        vertical: { label: `Verticale`, sub: `+35% H · −15% Sève`, growthMult: 1.35, sapMult: 0.85 },
+        balanced: { label: `Équilibre`, sub: `100% · 100%`, growthMult: 1.0, sapMult: 1.0 },
+        canopy:   { label: `Canopée`,   sub: `+45% Sève · −15% H`, growthMult: 0.85, sapMult: 1.45 }
+      };
+
+      /* =========================================================================
+         2. GAME STATE & PERSISTENCE (notebookAppApi)
+         ========================================================================= */
+
+      function createDefaultState() {
+        return {
+          heightMeters: 0.05,
+          sap: 0,
+          totalSap: 0,
+          upgrades: {
+            r_humus: 0, r_aquifer: 0, r_geothermal: 0,
+            t_vessels: 0, t_bark: 0, t_spire: 0,
+            c_foliage: 0, c_symbiosis: 0, c_stellar: 0
+          },
+          strategyMode: `balanced`,
+          prestigeCount: 0,
+          cosmicSeeds: 0,
+          planetType: `earth`,
+          timeScale: 1,
+          soundEnabled: false,
+          hasInteractedCount: 0,
+          lastRainAt: 0,
+          rainUntil: 0,
+          lastSavedAt: Date.now()
+        };
+      }
+
+      let state = createDefaultState();
+      let activeDrawer = null;
+      let tapBoost = 0;
+      let lightningBoostUntil = 0;
+      let saveDirty = false;
+      let lastSaveTick = 0;
+      let resetConfirmArmed = false;
+
+      /* =========================================================================
+         3. CSS PALETTE READER & COLOR INTERPOLATION
+         ========================================================================= */
+
+      function hexToRgb(hex) {
+        const clean = hex.replace('#', '').trim();
+        const num = parseInt(clean, 16);
+        return [(num >> 16) & 255, (num >> 8) & 255, num & 255];
+      }
+
+      function lerp(a, b, t) {
+        return a + (b - a) * t;
+      }
+
+      function lerpColor(rgbA, rgbB, t) {
+        const r = Math.round(lerp(rgbA[0], rgbB[0], t));
+        const g = Math.round(lerp(rgbA[1], rgbB[1], t));
+        const b = Math.round(lerp(rgbA[2], rgbB[2], t));
+        return `rgb(${r}, ${g}, ${b})`;
+      }
+
+      function rgbaStr(rgb, a) {
+        return `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${a})`;
+      }
+
+      const cs = getComputedStyle(document.documentElement);
+      function readCssRgb(varName, fallback) {
+        const val = cs.getPropertyValue(varName).trim() || fallback;
+        return hexToRgb(val);
+      }
+
+      const ERA_PALETTES = [
+        {
+          atLog: -1.3,
+          tree: readCssRgb('--era1-tree', '#7FB069'),
+          bark: readCssRgb('--era1-bark', '#A9714B'),
+          skyTop: readCssRgb('--era1-sky-top', '#F7F3E8'),
+          skyBot: readCssRgb('--era1-sky-bot', '#EADBC8'),
+          ground: readCssRgb('--era1-ground', '#D97D54'),
+          accent: readCssRgb('--era1-accent', '#FFD166')
+        },
+        {
+          atLog: 1.5,
+          tree: readCssRgb('--era2-tree', '#386641'),
+          bark: readCssRgb('--era2-bark', '#582F0E'),
+          skyTop: readCssRgb('--era2-sky-top', '#A7C957'),
+          skyBot: readCssRgb('--era2-sky-bot', '#E9F5DB'),
+          ground: readCssRgb('--era2-ground', '#1B4332'),
+          accent: readCssRgb('--era2-accent', '#F4A261')
+        },
+        {
+          atLog: 3.8,
+          tree: readCssRgb('--era3-tree', '#2A9D8F'),
+          bark: readCssRgb('--era3-bark', '#4A5759'),
+          skyTop: readCssRgb('--era3-sky-top', '#48CAE4'),
+          skyBot: readCssRgb('--era3-sky-bot', '#F8F9FA'),
+          ground: readCssRgb('--era3-ground', '#264653'),
+          accent: readCssRgb('--era3-accent', '#90E0EF')
+        },
+        {
+          atLog: 6.1,
+          tree: readCssRgb('--era4-tree', '#1D3557'),
+          bark: readCssRgb('--era4-bark', '#BC6C25'),
+          skyTop: readCssRgb('--era4-sky-top', '#023E8A'),
+          skyBot: readCssRgb('--era4-sky-bot', '#0077B6'),
+          ground: readCssRgb('--era4-ground', '#003566'),
+          accent: readCssRgb('--era4-accent', '#72EFDD')
+        },
+        {
+          atLog: 7.4,
+          tree: readCssRgb('--era5-tree', '#5E60CE'),
+          bark: readCssRgb('--era5-bark', '#1A1423'),
+          skyTop: readCssRgb('--era5-sky-top', '#0B090A'),
+          skyBot: readCssRgb('--era5-sky-bot', '#3C096C'),
+          ground: readCssRgb('--era5-ground', '#10002B'),
+          accent: readCssRgb('--era5-accent', '#FFBE0B')
+        }
+      ];
+
+      function sampleBlendedPalette(logScale) {
+        if (logScale <= ERA_PALETTES[0].atLog) return ERA_PALETTES[0];
+        const last = ERA_PALETTES[ERA_PALETTES.length - 1];
+        if (logScale >= last.atLog) return last;
+
+        let idx = 0;
+        for (let i = 0; i < ERA_PALETTES.length - 1; i++) {
+          if (logScale >= ERA_PALETTES[i].atLog && logScale <= ERA_PALETTES[i + 1].atLog) {
+            idx = i;
+            break;
+          }
+        }
+        const a = ERA_PALETTES[idx];
+        const b = ERA_PALETTES[idx + 1];
+        const t = Math.max(0, Math.min(1, (logScale - a.atLog) / (b.atLog - a.atLog)));
+        const blend = (k) => [
+          Math.round(lerp(a[k][0], b[k][0], t)),
+          Math.round(lerp(a[k][1], b[k][1], t)),
+          Math.round(lerp(a[k][2], b[k][2], t))
+        ];
+        return {
+          tree: blend('tree'),
+          bark: blend('bark'),
+          skyTop: blend('skyTop'),
+          skyBot: blend('skyBot'),
+          ground: blend('ground'),
+          accent: blend('accent')
+        };
+      }
+
+      /* =========================================================================
+         4. ADAPTIVE 3-LAYER WEB AUDIO SOUNDSCAPE
+         ========================================================================= */
+
+      const AudioEngine = {
+        ctx: null,
+        master: null,
+        initialized: false,
+        windGain: null,
+        padGain: null,
+        spaceGain: null,
+        chimeTimer: 0,
+        noteIdx: 0,
+
+        init() {
+          if (this.initialized) return;
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          try {
+            this.ctx = new AudioCtx();
+            this.master = this.ctx.createGain();
+            this.master.gain.value = state.soundEnabled ? 0.28 : 0.0;
+            this.master.connect(this.ctx.destination);
+
+            // Layer 1: Gentle nature breeze (filtered noise)
+            const bufSize = this.ctx.sampleRate * 2;
+            const noiseBuf = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
+            const data = noiseBuf.getChannelData(0);
+            let lastOut = 0;
+            for (let i = 0; i < bufSize; i++) {
+              const white = Math.random() * 2 - 1;
+              data[i] = (lastOut + 0.03 * white) / 1.03;
+              lastOut = data[i];
+            }
+            const noiseSrc = this.ctx.createBufferSource();
+            noiseSrc.buffer = noiseBuf;
+            noiseSrc.loop = true;
+
+            const windFilter = this.ctx.createBiquadFilter();
+            windFilter.type = 'bandpass';
+            windFilter.frequency.value = 420;
+            windFilter.Q.value = 1.4;
+
+            this.windGain = this.ctx.createGain();
+            this.windGain.gain.value = 0.22;
+            noiseSrc.connect(windFilter);
+            windFilter.connect(this.windGain);
+            this.windGain.connect(this.master);
+            noiseSrc.start();
+
+            // Layer 2: Ethereal cloud pad (warm sine triad)
+            this.padGain = this.ctx.createGain();
+            this.padGain.gain.value = 0.0;
+            this.padGain.connect(this.master);
+            [220, 277.18, 329.63].forEach((freq) => {
+              const osc = this.ctx.createOscillator();
+              osc.type = 'sine';
+              osc.frequency.value = freq;
+              const g = this.ctx.createGain();
+              g.gain.value = 0.08;
+              osc.connect(g);
+              g.connect(this.padGain);
+              osc.start();
+            });
+
+            // Layer 3: Cosmic crystalline resonance
+            this.spaceGain = this.ctx.createGain();
+            this.spaceGain.gain.value = 0.0;
+            this.spaceGain.connect(this.master);
+            [110, 329.63, 493.88, 659.25].forEach((freq, i) => {
+              const osc = this.ctx.createOscillator();
+              osc.type = i === 0 ? 'triangle' : 'sine';
+              osc.frequency.value = freq;
+              const g = this.ctx.createGain();
+              g.gain.value = i === 0 ? 0.09 : 0.04;
+              osc.connect(g);
+              g.connect(this.spaceGain);
+              osc.start();
+            });
+
+            this.initialized = true;
+          } catch (e) {
+            // Audio unavailable
+          }
+        },
+
+        updateMix(logScale, dt) {
+          if (!this.initialized || !this.ctx) return;
+          if (this.ctx.state === 'suspended' && state.soundEnabled) {
+            this.ctx.resume().catch(() => {});
+          }
+          const targetMaster = state.soundEnabled ? 0.28 : 0.0;
+          this.master.gain.setTargetAtTime(targetMaster, this.ctx.currentTime, 0.12);
+
+          // Crossfade across altitude strata
+          const w1 = Math.max(0.05, 1 - Math.max(0, (logScale - 1.5) / 3.5));
+          const w2 = Math.max(0, Math.min(1, (logScale - 1.5) / 2.0)) * Math.max(0, 1 - Math.max(0, (logScale - 5.5) / 2.0));
+          const w3 = Math.max(0, Math.min(1, (logScale - 5.0) / 2.2));
+
+          this.windGain.gain.setTargetAtTime(w1 * 0.32, this.ctx.currentTime, 0.25);
+          this.padGain.gain.setTargetAtTime(w2 * 0.45, this.ctx.currentTime, 0.35);
+          this.spaceGain.gain.setTargetAtTime(w3 * 0.55, this.ctx.currentTime, 0.4);
+
+          if (state.soundEnabled) {
+            this.chimeTimer += dt;
+            if (this.chimeTimer > 2.8) {
+              this.chimeTimer = 0;
+              const notes = logScale > 5.2 ? [587.33, 659.25, 880, 987.77, 1318.5] : [293.66, 329.63, 440, 493.88, 587.33];
+              this.playPluck(notes[Math.floor(Math.random() * notes.length)], 0.07);
+            }
+          }
+        },
+
+        playPluck(freq, vol) {
+          if (!this.initialized || !state.soundEnabled || !this.ctx) return;
+          try {
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now);
+            g.gain.setValueAtTime(0.001, now);
+            g.gain.exponentialRampToValueAtTime(vol || 0.12, now + 0.02);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + 0.55);
+            osc.connect(g);
+            g.connect(this.master);
+            osc.start(now);
+            osc.stop(now + 0.6);
+          } catch (e) {}
+        },
+
+        playTapNote(isRoot) {
+          if (!state.soundEnabled) return;
+          if (!this.initialized) this.init();
+          const scale = isRoot ? [196.0, 220.0, 261.63, 293.66, 329.63] : [392.0, 440.0, 523.25, 587.33, 659.25, 783.99];
+          this.noteIdx = (this.noteIdx + 1) % scale.length;
+          this.playPluck(scale[this.noteIdx], 0.11);
+        }
+      };
+
+      /* =========================================================================
+         5. ECONOMY, FORMATTERS & MATH
+         ========================================================================= */
+
+      function getLogScale(h) {
+        return Math.log10(Math.max(0.01, h));
+      }
+
+      function getCurrentTier(logScale) {
+        for (let i = TIERS.length - 1; i >= 0; i--) {
+          if (logScale >= TIERS[i].minLog) return TIERS[i];
+        }
+        return TIERS[0];
+      }
+
+      function getPlanetConfig() {
+        return PLANETS.find((p) => p.id === state.planetType) || PLANETS[0];
+      }
+
+      function getPrestigeMult() {
+        return 1 + state.cosmicSeeds * 0.5;
+      }
+
+      function getUpgradeCost(def, lvl) {
+        return Math.floor(def.baseCost * Math.pow(def.costScale, lvl));
+      }
+
+      function computeRates() {
+        const planet = getPlanetConfig();
+        const strat = STRATEGY_MODES[state.strategyMode] || STRATEGY_MODES.balanced;
+        const prestige = getPrestigeMult();
+        const now = Date.now();
+        const rainActive = now < state.rainUntil;
+        const lightningActive = now < lightningBoostUntil;
+
+        const rHumus = state.upgrades.r_humus || 0;
+        const rAquifer = state.upgrades.r_aquifer || 0;
+        const rGeo = state.upgrades.r_geothermal || 0;
+        const tVessels = state.upgrades.t_vessels || 0;
+        const tBark = state.upgrades.t_bark || 0;
+        const tSpire = state.upgrades.t_spire || 0;
+        const cFoliage = state.upgrades.c_foliage || 0;
+        const cSymbiosis = state.upgrades.c_symbiosis || 0;
+        const cStellar = state.upgrades.c_stellar || 0;
+
+        const logScale = getLogScale(state.heightMeters);
+        const tier = getCurrentTier(logScale);
+        const tierEcoMult = 1 + (tier.id - 1) * (0.28 + cSymbiosis * 0.14);
+
+        const baseSapPerSec = 1.0 + rHumus * 1.6 + (tier.id - 1) * 1.8;
+        const sapMult = (1 + tBark * 0.22) * tierEcoMult * strat.sapMult * planet.sapMult * prestige * (rainActive ? 2.5 : 1) * (lightningActive ? 1.8 : 1);
+        const sapPerSec = baseSapPerSec * sapMult;
+
+        const tapSap = (1.5 + cFoliage * 2.4) * (1 + rAquifer * 0.45) * strat.sapMult * planet.sapMult * prestige * (rainActive ? 2.0 : 1);
+
+        // Growth rate in log10 units per second: smooth progression from 5 cm to 15,000+ km
+        const baseLogRate = 0.011 + tVessels * 0.018;
+        const geoBonus = 1 + rGeo * 0.18;
+        const spireMult = 1 + tSpire * 0.25;
+        const boostMult = (rainActive ? 2.4 : 1) * (lightningActive ? 1.75 : 1);
+        const growthLogPerSec = baseLogRate * geoBonus * spireMult * strat.growthMult * planet.growthMult * prestige * boostMult;
+
+        const eventMult = 1 + cStellar * 0.35;
+
+        return {
+          sapPerSec,
+          tapSap,
+          growthLogPerSec,
+          eventMult,
+          rainActive,
+          lightningActive,
+          tier
+        };
+      }
+
+      function formatHeight(meters) {
+        if (meters < 1) {
+          const cm = meters * 100;
+          return `${cm.toFixed(1).replace('.', ',')} cm`;
+        }
+        if (meters < 1000) {
+          if (meters < 10) return `${meters.toFixed(2).replace('.', ',')} m`;
+          if (meters < 100) return `${meters.toFixed(1).replace('.', ',')} m`;
+          return `${Math.round(meters).toLocaleString('fr-FR')} m`;
+        }
+        const km = meters / 1000;
+        if (km < 100) return `${km.toFixed(1).replace('.', ',')} km`;
+        if (km < 1000000) return `${Math.round(km).toLocaleString('fr-FR')} km`;
+        const mkm = km / 1000000;
+        return `${mkm.toFixed(2).replace('.', ',')} M km`;
+      }
+
+      function formatHeightDelta(metersPerSec) {
+        if (metersPerSec < 1) {
+          return `+${(metersPerSec * 100).toFixed(1).replace('.', ',')} cm/s`;
+        }
+        if (metersPerSec < 1000) {
+          return `+${metersPerSec.toFixed(1).replace('.', ',')} m/s`;
+        }
+        const km = metersPerSec / 1000;
+        if (km < 1000) return `+${km.toFixed(1).replace('.', ',')} km/s`;
+        return `+${Math.round(km).toLocaleString('fr-FR')} km/s`;
+      }
+
+      function formatNum(n) {
+        if (n < 1000) return n >= 10 ? Math.floor(n).toLocaleString('fr-FR') : n.toFixed(1).replace('.', ',');
+        if (n < 1e6) return `${(n / 1e3).toFixed(1).replace('.', ',')} k`;
+        if (n < 1e9) return `${(n / 1e6).toFixed(2).replace('.', ',')} M`;
+        return `${(n / 1e9).toFixed(2).replace('.', ',')} G`;
+      }
+
+      /* =========================================================================
+         6. INTERACTIVE CANVAS ENGINE (CONTINUOUS LOG ZOOM + PARTICLES + EVENTS)
+         ========================================================================= */
+
+      const canvas = document.getElementById('world-canvas');
+      const ctx = canvas ? canvas.getContext('2d') : null;
+      let width = 360;
+      let height = 640;
+      let dpr = 1;
+      let timeSec = 0;
+
+      const sapParticles = [];
+      const tapBursts = [];
+      const ambientMotes = [];
+      const interactiveEvents = []; // lightning arcs, meteors, sun orbs
+      const rootPulses = [];
+      const stars = [];
+
+      for (let i = 0; i < 110; i++) {
+        stars.push({
+          x: Math.random(),
+          y: Math.random(),
+          r: 0.6 + Math.random() * 1.6,
+          twinkle: Math.random() * Math.PI * 2,
+          speed: 0.7 + Math.random() * 1.5
+        });
+      }
+
+      for (let i = 0; i < 32; i++) {
+        ambientMotes.push({
+          x: Math.random(),
+          y: Math.random(),
+          vx: (Math.random() - 0.5) * 0.04,
+          vy: (Math.random() - 0.5) * 0.03,
+          size: 1.5 + Math.random() * 2.8,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+
+      function resizeCanvas() {
+        if (!canvas || !ctx) return;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+
+      function spawnSapFlow(isRoot, startX, startY, count) {
+        const cx = width * 0.5;
+        const groundY = getGroundScreenY(getLogScale(state.heightMeters));
+        for (let i = 0; i < count; i++) {
+          sapParticles.push({
+            x: startX + (Math.random() - 0.5) * 26,
+            y: startY + (Math.random() - 0.5) * 20,
+            targetX: cx + (Math.random() - 0.5) * 18,
+            targetY: isRoot ? groundY - height * 0.25 : height * 0.28,
+            progress: 0,
+            speed: 0.9 + Math.random() * 0.7,
+            size: 2.2 + Math.random() * 2.5,
+            isRoot
+          });
+        }
+      }
+
+      function spawnFloatingText(x, y, text, color) {
+        tapBursts.push({
+          x,
+          y,
+          text,
+          color: color || '#dfaa5b',
+          alpha: 1,
+          vy: -36
+        });
+      }
+
+      function getGroundScreenY(logScale) {
+        // Slowly lowers ground slightly as tree grows from sprout into full tree, then cradles planet at bottom
+        if (logScale < 0.5) {
+          const t = (logScale + 1.3) / 1.8;
+          return lerp(height * 0.66, height * 0.73, Math.max(0, Math.min(1, t)));
+        }
+        if (logScale < 5.5) return height * 0.73;
+        return height * 0.75;
+      }
+
+      function handleWorldInteract(clientX, clientY, isDrag) {
+        if (state.soundEnabled && !AudioEngine.initialized) {
+          AudioEngine.init();
+        }
+        if (state.hasInteractedCount < 3) {
+          state.hasInteractedCount++;
+          if (state.hasInteractedCount >= 2) {
+            const hint = document.getElementById('onboarding-hint');
+            if (hint) hint.classList.add('is-hidden');
+          }
+        }
+
+        const logScale = getLogScale(state.heightMeters);
+        const groundY = getGroundScreenY(logScale);
+        const rates = computeRates();
+
+        // Check if tapped an active interactive event (lightning or meteor)
+        for (let i = interactiveEvents.length - 1; i >= 0; i--) {
+          const ev = interactiveEvents[i];
+          const dx = clientX - ev.x;
+          const dy = clientY - ev.y;
+          if (dx * dx + dy * dy <= 48 * 48) {
+            const bonusSap = rates.sapPerSec * 12 * rates.eventMult;
+            state.sap += bonusSap;
+            state.totalSap += bonusSap;
+            if (ev.type === 'lightning') {
+              lightningBoostUntil = Date.now() + 12000;
+              showToast(`Éclair capté ! +${formatNum(bonusSap)} Sève & surcharge ×1,8`);
+            } else {
+              tapBoost = Math.min(tapBoost + 0.08, 0.25);
+              showToast(`Météorite déviée ! +${formatNum(bonusSap)} Poussière stellaire`);
+            }
+            spawnFloatingText(ev.x, ev.y, `+${formatNum(bonusSap)}`, '#72EFDD');
+            spawnSapFlow(false, ev.x, ev.y, 10);
+            AudioEngine.playPluck(880, 0.16);
+            interactiveEvents.splice(i, 1);
+            saveDirty = true;
+            return;
+          }
+        }
+
+        const isRootZone = clientY > groundY;
+        const mult = isDrag ? 0.38 : 1.0;
+        const gain = rates.tapSap * mult;
+        state.sap += gain;
+        state.totalSap += gain;
+        tapBoost = Math.min(tapBoost + (isDrag ? 0.008 : 0.025), 0.16);
+
+        if (isRootZone) {
+          rootPulses.push({ x: clientX, y: clientY, life: 1.0, r: 8 });
+          spawnSapFlow(true, clientX, clientY, isDrag ? 2 : 5);
+          if (!isDrag) {
+            spawnFloatingText(clientX, clientY - 10, `+${formatNum(gain)} Sève`, '#dfaa5b');
+            AudioEngine.playTapNote(true);
+          }
+        } else {
+          spawnSapFlow(false, clientX, clientY, isDrag ? 2 : 5);
+          if (!isDrag) {
+            spawnFloatingText(clientX, clientY - 12, `+${formatNum(gain)}`, '#FFD166');
+            AudioEngine.playTapNote(false);
+          }
+        }
+        saveDirty = true;
+      }
+
+      if (canvas) {
+        let pointerDown = false;
+        let lastDragAt = 0;
+
+        canvas.addEventListener('pointerdown', (e) => {
+          pointerDown = true;
+          handleWorldInteract(e.clientX, e.clientY, false);
+        });
+        canvas.addEventListener('pointermove', (e) => {
+          if (!pointerDown) return;
+          const now = performance.now();
+          if (now - lastDragAt > 95) {
+            lastDragAt = now;
+            handleWorldInteract(e.clientX, e.clientY, true);
+          }
+        });
+        window.addEventListener('pointerup', () => { pointerDown = false; });
+        window.addEventListener('pointercancel', () => { pointerDown = false; });
+      }
+
+      /* =========================================================================
+         7. CANVAS DRAWING — 5 SCALES, CURVATURE MORPH & ORGANIC TREE
+         ========================================================================= */
+
+      function drawTreeBranch(x, y, angle, len, thick, depth, maxDepth, sway, pal, leafColorRgb, logScale) {
+        if (depth > maxDepth || len < 3) return;
+
+        const wave = Math.sin(timeSec * 1.1 + depth * 0.9 + x * 0.01) * sway * (depth * 0.018);
+        const endX = x + Math.cos(angle + wave) * len;
+        const endY = y + Math.sin(angle + wave) * len;
+
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        const midX = (x + endX) * 0.5 + Math.sin(depth * 2.1) * len * 0.08;
+        const midY = (y + endY) * 0.5;
+        ctx.quadraticCurveTo(midX, midY, endX, endY);
+        ctx.strokeStyle = lerpColor(pal.bark, pal.tree, Math.min(1, (depth / maxDepth) * 0.35));
+        ctx.lineWidth = Math.max(1.2, thick);
+        ctx.lineCap = 'round';
+        ctx.stroke();
+
+        // Villages d'écorce (Tier 3) or Cités aériennes (Tier 4) nestled on boughs
+        if (depth === 2 && logScale >= 3.0 && logScale < 6.8) {
+          ctx.save();
+          ctx.fillStyle = rgbaStr(pal.accent, 0.85);
+          ctx.beginPath();
+          ctx.arc(endX, endY - 3, 2.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = rgbaStr(pal.accent, 0.24);
+          ctx.beginPath();
+          ctx.arc(endX, endY - 3, 7, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        if (depth >= maxDepth - 1) {
+          // Canopy foliage clusters
+          const clusterR = Math.max(7, len * (logScale < 0 ? 0.55 : 0.72));
+          ctx.fillStyle = rgbaStr(leafColorRgb, 0.88);
+          ctx.beginPath();
+          ctx.arc(endX, endY, clusterR, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = rgbaStr(pal.accent, 0.25);
+          ctx.beginPath();
+          ctx.arc(endX - clusterR * 0.22, endY - clusterR * 0.25, clusterR * 0.55, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        const spread = STRATEGY_MODES[state.strategyMode] === STRATEGY_MODES.canopy ? 0.52 : STRATEGY_MODES[state.strategyMode] === STRATEGY_MODES.vertical ? 0.34 : 0.42;
+        const nextLen = len * 0.72;
+        const nextThick = thick * 0.66;
+
+        drawTreeBranch(endX, endY, angle - spread, nextLen, nextThick, depth + 1, maxDepth, sway, pal, leafColorRgb, logScale);
+        drawTreeBranch(endX, endY, angle + spread, nextLen, nextThick, depth + 1, maxDepth, sway, pal, leafColorRgb, logScale);
+        if (depth < 2 && logScale > 0.3) {
+          drawTreeBranch(endX, endY, angle + 0.04, nextLen * 0.86, nextThick * 0.72, depth + 1, maxDepth, sway, pal, leafColorRgb, logScale);
+        }
+      }
+
+      function renderWorld() {
+        if (!ctx) return;
+
+        const logScale = getLogScale(state.heightMeters);
+        const pal = sampleBlendedPalette(logScale);
+        const planet = getPlanetConfig();
+        const cx = width * 0.5;
+        const groundY = getGroundScreenY(logScale);
+        const zoomFrac = ((logScale + 10) % 1); // continuous fractional octave [0..1)
+
+        // 1. Sky / Space Gradient
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, height);
+        skyGrad.addColorStop(0, lerpColor(pal.skyTop, pal.skyTop, 0));
+        skyGrad.addColorStop(0.68, lerpColor(pal.skyBot, pal.skyBot, 0));
+        skyGrad.addColorStop(1, lerpColor(pal.ground, pal.ground, 0));
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, width, height);
+
+        // 2. Cosmic Stars & Nebula (fade in above logScale 4.8)
+        if (logScale > 4.6) {
+          const starAlpha = Math.min(1, (logScale - 4.6) / 2.2);
+          for (let i = 0; i < stars.length; i++) {
+            const st = stars[i];
+            const tw = 0.55 + 0.45 * Math.sin(timeSec * st.speed + st.twinkle);
+            ctx.fillStyle = `rgba(242, 236, 225, ${starAlpha * tw * 0.85})`;
+            ctx.beginPath();
+            ctx.arc(st.x * width, st.y * height * 0.82, st.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          if (logScale > 6.6) {
+            const nebAlpha = Math.min(0.35, (logScale - 6.6) * 0.25);
+            const neb = ctx.createRadialGradient(cx * 0.7, height * 0.24, 10, cx * 0.7, height * 0.24, width * 0.7);
+            neb.addColorStop(0, `rgba(94, 96, 206, ${nebAlpha})`);
+            neb.addColorStop(1, 'rgba(11, 9, 10, 0)');
+            ctx.fillStyle = neb;
+            ctx.fillRect(0, 0, width, height);
+          }
+        }
+
+        // 3. Sun / Star Disc in Sky
+        const sunY = logScale < 3.0 ? height * 0.16 : height * 0.14;
+        const sunX = width * 0.78;
+        const sunGlow = ctx.createRadialGradient(sunX, sunY, 4, sunX, sunY, 95);
+        sunGlow.addColorStop(0, rgbaStr(pal.accent, 0.55));
+        sunGlow.addColorStop(1, rgbaStr(pal.accent, 0));
+        ctx.fillStyle = sunGlow;
+        ctx.beginPath();
+        ctx.arc(sunX, sunY, 95, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = rgbaStr(pal.accent, 0.9);
+        ctx.beginPath();
+        ctx.arc(sunX, sunY, logScale > 6.5 ? 14 : 22, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 4. Tier 2 Forest Parallax Hills & Sunbeams (logScale 0.6 to 3.8)
+        if (logScale > 0.4 && logScale < 4.2) {
+          const forestAlpha = logScale < 1.5 ? (logScale - 0.4) / 1.1 : Math.max(0, 1 - (logScale - 2.6) / 1.6);
+          const sink = Math.max(0, logScale - 1.5) * 42;
+          ctx.fillStyle = rgbaStr(pal.ground, forestAlpha * 0.45);
+          ctx.beginPath();
+          ctx.moveTo(0, groundY + 40);
+          for (let x = 0; x <= width; x += 24) {
+            const hy = groundY - 35 + sink + Math.sin(x * 0.014 + 1) * 18 + Math.cos(x * 0.03) * 8;
+            ctx.lineTo(x, hy);
+          }
+          ctx.lineTo(width, groundY + 60);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // 5. Tier 3 Cloud Layers (logScale 2.4 to 6.2)
+        if (logScale > 2.4 && logScale < 6.5) {
+          const cloudAlpha = logScale < 3.4 ? (logScale - 2.4) : Math.max(0, 1 - (logScale - 5.2) / 1.3);
+          ctx.fillStyle = `rgba(248, 249, 250, ${cloudAlpha * 0.48})`;
+          for (let c = 0; c < 6; c++) {
+            const drift = ((timeSec * (8 + c * 3) + c * 95) % (width + 180)) - 90;
+            const cy = height * (0.28 + (c % 3) * 0.14) + zoomFrac * 18;
+            ctx.beginPath();
+            ctx.ellipse(drift, cy, 56 + (c % 2) * 24, 16, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // 6. Ground / Planetary Curvature Transition!
+        // Curvature goes 0 (flat) -> 1 (full floating planet globe) between logScale 5.2 and 7.2
+        const curv = Math.max(0, Math.min(1, (logScale - 5.2) / 2.0));
+        const planetRadius = lerp(width * 2.5, Math.min(width, height) * 0.165, Math.pow(curv, 0.55));
+        const planetCenterY = groundY + planetRadius;
+
+        if (curv < 0.35) {
+          // Flat / gentle earth strata
+          const soilGrad = ctx.createLinearGradient(0, groundY, 0, height);
+          soilGrad.addColorStop(0, lerpColor(pal.ground, pal.bark, 0.35));
+          soilGrad.addColorStop(1, '#0b090a');
+          ctx.fillStyle = soilGrad;
+          ctx.fillRect(0, groundY, width, height - groundY);
+
+          // Grass or soil crust edge
+          ctx.fillStyle = rgbaStr(pal.tree, 0.5);
+          ctx.fillRect(0, groundY - 3, width, 6);
+
+          // Tier 1 Terracotta Pot (fades out gently as tree reaches 2–5 m)
+          if (logScale < 0.7) {
+            const potScale = Math.pow(10, -0.7 - logScale * 0.78);
+            const potW = Math.max(24, Math.min(160, 118 * potScale));
+            const potH = potW * 0.72;
+            const potAlpha = logScale < 0.1 ? 1 : Math.max(0, 1 - (logScale - 0.1) / 0.6);
+            ctx.save();
+            ctx.globalAlpha = potAlpha;
+            // Pot body
+            ctx.fillStyle = '#D97D54';
+            ctx.beginPath();
+            ctx.moveTo(cx - potW * 0.5, groundY);
+            ctx.lineTo(cx + potW * 0.5, groundY);
+            ctx.lineTo(cx + potW * 0.38, groundY + potH);
+            ctx.lineTo(cx - potW * 0.38, groundY + potH);
+            ctx.closePath();
+            ctx.fill();
+            // Pot rim
+            ctx.fillStyle = '#e5926b';
+            ctx.fillRect(cx - potW * 0.56, groundY - potH * 0.16, potW * 1.12, potH * 0.2);
+            ctx.restore();
+          }
+        } else {
+          // Planetary Globe!
+          const globeY = lerp(planetCenterY, height * 0.72, (curv - 0.35) / 0.65);
+          const r = curv > 0.7 ? lerp(planetRadius, Math.min(width, height) * 0.155, (curv - 0.7) / 0.3) : planetRadius;
+
+          // Atmospheric halo & Aurora Borealis
+          const atmo = ctx.createRadialGradient(cx, globeY, r * 0.92, cx, globeY, r * 1.45);
+          atmo.addColorStop(0, 'rgba(114, 239, 221, 0.32)');
+          atmo.addColorStop(0.5, 'rgba(0, 119, 182, 0.16)');
+          atmo.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          ctx.fillStyle = atmo;
+          ctx.beginPath();
+          ctx.arc(cx, globeY, r * 1.45, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Planet sphere
+          const pGrad = ctx.createRadialGradient(cx - r * 0.3, globeY - r * 0.3, r * 0.1, cx, globeY, r);
+          pGrad.addColorStop(0, planet.oceanColor);
+          pGrad.addColorStop(1, '#061529');
+          ctx.fillStyle = pGrad;
+          ctx.beginPath();
+          ctx.arc(cx, globeY, r, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Stylized continents on globe
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(cx, globeY, r, 0, Math.PI * 2);
+          ctx.clip();
+          ctx.fillStyle = planet.landColor;
+          ctx.globalAlpha = 0.75;
+          ctx.beginPath();
+          ctx.ellipse(cx - r * 0.25, globeY - r * 0.18, r * 0.42, r * 0.26, 0.3, 0, Math.PI * 2);
+          ctx.ellipse(cx + r * 0.32, globeY + r * 0.22, r * 0.35, r * 0.22, -0.4, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Geothermal core glow at center
+          const core = ctx.createRadialGradient(cx, globeY, 2, cx, globeY, r * 0.35);
+          core.addColorStop(0, planet.coreColor);
+          core.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.globalAlpha = 0.45;
+          ctx.fillStyle = core;
+          ctx.beginPath();
+          ctx.arc(cx, globeY, r * 0.35, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+
+          // Roots wrapping organically around the globe!
+          const rootBaseY = globeY - r + 4;
+          ctx.strokeStyle = lerpColor(pal.bark, hexToRgb('#BC6C25'), 0.55);
+          ctx.lineCap = 'round';
+          for (let side = -1; side <= 1; side += 2) {
+            for (let k = 0; k < 3; k++) {
+              ctx.lineWidth = Math.max(1.8, 5 - k * 1.1);
+              ctx.beginPath();
+              const reachAngle = 0.55 + k * 0.42;
+              ctx.arc(cx, globeY, r + 2 + k * 1.5, -Math.PI * 0.5, -Math.PI * 0.5 + side * reachAngle, side < 0);
+              ctx.stroke();
+            }
+          }
+          // Anchor trunk base at planet crown
+          renderTreeAndCanopy(cx, rootBaseY, logScale, pal, planet, zoomFrac, r);
+          drawOverlayEffects(pal, logScale, cx, rootBaseY);
+          return;
+        }
+
+        // 7. Subsoil Roots (when flat ground is visible)
+        const rootCount = 5 + Math.min(8, state.upgrades.r_humus + state.upgrades.r_aquifer);
+        ctx.save();
+        for (let r = 0; r < rootCount; r++) {
+          const ratio = (r / (rootCount - 1 || 1)) - 0.5;
+          const spreadX = ratio * width * (0.45 + Math.min(0.4, (logScale + 1.3) * 0.06));
+          const depthY = (height - groundY) * (0.42 + (r % 3) * 0.18);
+          ctx.beginPath();
+          ctx.moveTo(cx, groundY);
+          ctx.quadraticCurveTo(cx + spreadX * 0.45, groundY + depthY * 0.35, cx + spreadX, groundY + depthY);
+          ctx.strokeStyle = rgbaStr(pal.bark, 0.72);
+          ctx.lineWidth = Math.max(1.5, 4.5 - (r % 3));
+          ctx.lineCap = 'round';
+          ctx.stroke();
+        }
+        // Glowing aquifers in Tier 2+
+        if (logScale >= 1.0) {
+          const aqAlpha = Math.min(0.42, (logScale - 1.0) * 0.3);
+          ctx.fillStyle = `rgba(72, 202, 228, ${aqAlpha})`;
+          ctx.beginPath();
+          ctx.ellipse(cx - width * 0.22, groundY + (height - groundY) * 0.58, 62, 12, 0.08, 0, Math.PI * 2);
+          ctx.ellipse(cx + width * 0.24, groundY + (height - groundY) * 0.72, 54, 10, -0.06, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // 8. Main Procedural Tree & Canopy
+        renderTreeAndCanopy(cx, groundY, logScale, pal, planet, zoomFrac, 0);
+        drawOverlayEffects(pal, logScale, cx, groundY);
+      }
+
+      function renderTreeAndCanopy(cx, baseY, logScale, pal, planet, zoomFrac, globeRadius) {
+        const leafRgb = hexToRgb(planet.leafTint);
+        const blendedLeaf = [
+          Math.round(lerp(pal.tree[0], leafRgb[0], 0.38)),
+          Math.round(lerp(pal.tree[1], leafRgb[1], 0.38)),
+          Math.round(lerp(pal.tree[2], leafRgb[2], 0.38))
+        ];
+
+        // Scale visual trunk height gracefully from tiny sprout (-1.3) to majestic world tree
+        const growthNorm = Math.max(0, Math.min(1, (logScale + 1.3) / 2.2));
+        const maxTreeH = globeRadius > 0 ? height * 0.44 : height * lerp(0.16, 0.48, growthNorm);
+        const trunkLen = maxTreeH * 0.42 * (0.94 + zoomFrac * 0.08);
+        const trunkThick = Math.max(4, lerp(5, 24, growthNorm) * (globeRadius > 0 ? 0.75 : 1));
+        const maxDepth = logScale < -0.5 ? 2 : logScale < 0.8 ? 3 : 4;
+        const sway = 0.9 + Math.min(1.8, Math.max(0, logScale) * 0.2);
+
+        drawTreeBranch(cx, baseY, -Math.PI * 0.5, trunkLen, trunkThick, 0, maxDepth, sway, pal, blendedLeaf, logScale);
+
+        // Cosmic Moons & Asteroids orbiting inside Tier 5 canopy!
+        if (logScale >= 7.0) {
+          const moonAlpha = Math.min(1, (logScale - 7.0) * 1.4);
+          const canopyCenterY = baseY - maxTreeH * 0.85;
+          ctx.save();
+          ctx.globalAlpha = moonAlpha;
+          for (let m = 0; m < 3; m++) {
+            const orbitR = 52 + m * 36;
+            const ang = timeSec * (0.35 - m * 0.08) + m * 2.1;
+            const mx = cx + Math.cos(ang) * orbitR;
+            const my = canopyCenterY + Math.sin(ang) * (orbitR * 0.38);
+
+            ctx.strokeStyle = 'rgba(255, 190, 11, 0.22)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.ellipse(cx, canopyCenterY, orbitR, orbitR * 0.38, 0, 0, Math.PI * 2);
+            ctx.stroke();
+
+            ctx.fillStyle = m === 1 ? '#f2ece1' : '#9ba8bf';
+            ctx.beginPath();
+            ctx.arc(mx, my, 4.5 + m * 1.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+      }
+
+      function drawOverlayEffects(pal, logScale, cx, groundY) {
+        // Ambient wildlife / pollen / stardust motes
+        const now = Date.now();
+        const rainActive = now < state.rainUntil;
+
+        // Tier 1: Abeilles & Coccinelles autour de la pousse
+        if (logScale < 1.1) {
+          const fade1 = logScale < 0.6 ? 1 : Math.max(0, 1 - (logScale - 0.6) / 0.5);
+          ctx.save();
+          ctx.globalAlpha = fade1;
+          for (let b = 0; b < 3; b++) {
+            const bx = cx + Math.sin(timeSec * (1.4 + b * 0.4) + b * 2) * (54 + b * 18);
+            const by = groundY - 58 - b * 22 + Math.cos(timeSec * 2.2 + b) * 12;
+            ctx.fillStyle = '#FFD166';
+            ctx.beginPath();
+            ctx.ellipse(bx, by, 3.2, 2.1, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = 'rgba(242, 236, 225, 0.75)';
+            ctx.beginPath();
+            ctx.arc(bx - 1, by - 3, 2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        // Tier 2: Oiseaux dans la canopée & Champignons lumineux souterrains
+        if (logScale >= 0.8 && logScale < 3.3) {
+          const fade2 = logScale < 1.4 ? (logScale - 0.8) / 0.6 : logScale > 2.6 ? Math.max(0, 1 - (logScale - 2.6) / 0.7) : 1;
+          ctx.save();
+          ctx.globalAlpha = fade2 * 0.85;
+          ctx.strokeStyle = rgbaStr(pal.bark, 0.9);
+          ctx.lineWidth = 1.6;
+          for (let bd = 0; bd < 4; bd++) {
+            const bx = ((timeSec * (24 + bd * 7) + bd * 90) % (width + 60)) - 30;
+            const by = groundY - 110 - bd * 28 + Math.sin(timeSec * 2 + bd) * 9;
+            const flap = Math.sin(timeSec * 7 + bd) * 3.5;
+            ctx.beginPath();
+            ctx.moveTo(bx - 6, by + flap);
+            ctx.quadraticCurveTo(bx - 2, by - 3, bx, by);
+            ctx.quadraticCurveTo(bx + 2, by - 3, bx + 6, by + flap);
+            ctx.stroke();
+          }
+          // Champignons lumineux près des racines
+          for (let sh = 0; sh < 5; sh++) {
+            const sx = cx + (sh - 2) * 38;
+            const sy = groundY + 26 + (sh % 2) * 18;
+            ctx.fillStyle = 'rgba(114, 239, 221, 0.55)';
+            ctx.beginPath();
+            ctx.arc(sx, sy, 4, Math.PI, 0);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        // Tier 4 & 5: Aurores boréales & Vents solaires
+        if (logScale >= 5.6) {
+          const aurAlpha = Math.min(0.45, (logScale - 5.6) * 0.3);
+          ctx.save();
+          ctx.strokeStyle = logScale >= 7.1 ? `rgba(255, 190, 11, ${aurAlpha * 0.7})` : `rgba(114, 239, 221, ${aurAlpha})`;
+          ctx.lineWidth = 2.2;
+          for (let a = 0; a < 2; a++) {
+            ctx.beginPath();
+            for (let x = 0; x <= width; x += 28) {
+              const ay = height * (0.2 + a * 0.14) + Math.sin(x * 0.015 + timeSec * 0.9 + a) * 18;
+              if (x === 0) ctx.moveTo(x, ay);
+              else ctx.lineTo(x, ay);
+            }
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        for (let i = 0; i < ambientMotes.length; i++) {
+          const m = ambientMotes[i];
+          const px = ((m.x + timeSec * m.vx) % 1 + 1) % 1 * width;
+          const py = ((m.y + timeSec * m.vy) % 1 + 1) % 1 * (groundY - 12);
+          const pulse = 0.4 + 0.6 * Math.sin(timeSec * 2 + m.phase);
+          ctx.fillStyle = rgbaStr(pal.accent, pulse * 0.65);
+          ctx.beginPath();
+          ctx.arc(px, py, m.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Golden Rain VFX
+        if (rainActive) {
+          ctx.strokeStyle = 'rgba(255, 209, 102, 0.55)';
+          ctx.lineWidth = 1.4;
+          for (let r = 0; r < 28; r++) {
+            const rx = ((r * 73 + timeSec * 120) % width);
+            const ry = ((r * 137 + timeSec * 460) % height);
+            ctx.beginPath();
+            ctx.moveTo(rx, ry);
+            ctx.lineTo(rx - 4, ry + 18);
+            ctx.stroke();
+          }
+        }
+
+        // Interactive Events (Lightning in Tier 3+, Meteors in Tier 5)
+        for (let i = 0; i < interactiveEvents.length; i++) {
+          const ev = interactiveEvents[i];
+          ctx.save();
+          if (ev.type === 'lightning') {
+            ctx.strokeStyle = '#90E0EF';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(ev.x - 10, ev.y - 24);
+            ctx.lineTo(ev.x + 6, ev.y - 4);
+            ctx.lineTo(ev.x - 4, ev.y + 2);
+            ctx.lineTo(ev.x + 12, ev.y + 24);
+            ctx.stroke();
+            ctx.fillStyle = 'rgba(144, 224, 239, 0.22)';
+            ctx.beginPath();
+            ctx.arc(ev.x, ev.y, 24 + Math.sin(timeSec * 8) * 4, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            ctx.fillStyle = '#FFBE0B';
+            ctx.beginPath();
+            ctx.arc(ev.x, ev.y, 7, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(255, 190, 11, 0.5)';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(ev.x, ev.y);
+            ctx.lineTo(ev.x - ev.vx * 0.25, ev.y - ev.vy * 0.25);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // Sap Flow Particles
+        for (let i = sapParticles.length - 1; i >= 0; i--) {
+          const p = sapParticles[i];
+          const px = lerp(p.x, p.targetX, p.progress);
+          const py = lerp(p.y, p.targetY, p.progress);
+          ctx.fillStyle = p.isRoot ? 'rgba(223, 170, 91, 0.9)' : 'rgba(255, 209, 102, 0.92)';
+          ctx.beginPath();
+          ctx.arc(px, py, p.size * (1 - p.progress * 0.4), 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Root Rings
+        for (let i = rootPulses.length - 1; i >= 0; i--) {
+          const rp = rootPulses[i];
+          ctx.strokeStyle = `rgba(223, 170, 91, ${rp.life * 0.7})`;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // Floating gain text
+        for (let i = tapBursts.length - 1; i >= 0; i--) {
+          const tb = tapBursts[i];
+          ctx.save();
+          ctx.globalAlpha = tb.alpha;
+          ctx.font = '600 13px "JetBrains Mono", monospace';
+          ctx.fillStyle = tb.color;
+          ctx.textAlign = 'center';
+          ctx.fillText(tb.text, tb.x, tb.y);
+          ctx.restore();
+        }
+      }
+
+      /* =========================================================================
+         8. UI & DRAWER MANAGEMENT (HOISTED FUNCTIONS FOR INLINE HANDLERS)
+         ========================================================================= */
+
+      function showToast(msg) {
+        const el = document.getElementById('toast-pill');
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.add('is-visible');
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(() => {
+          el.classList.remove('is-visible');
+        }, 3200);
+      }
+
+      window.toggleSound = function () {
+        state.soundEnabled = !state.soundEnabled;
+        if (state.soundEnabled) {
+          AudioEngine.init();
+          showToast(`Ambiance sonore adaptative activée`);
+        } else {
+          showToast(`Son coupé`);
+        }
+        const btn = document.getElementById('btn-sound');
+        const icon = document.getElementById('icon-sound');
+        if (btn) btn.classList.toggle('is-active', state.soundEnabled);
+        if (icon) {
+          icon.setAttribute('data-lucide', state.soundEnabled ? 'volume-2' : 'volume-x');
+          if (window.lucide) window.lucide.createIcons();
+        }
+        saveDirty = true;
+      };
+
+      window.invokeGoldenRain = function () {
+        const now = Date.now();
+        const cooldownMs = 75000;
+        if (now < state.rainUntil) {
+          showToast(`La Pluie d’Or nourrit déjà l’Arbre-Monde`);
+          return;
+        }
+        if (now - state.lastRainAt < cooldownMs) {
+          const rem = Math.ceil((cooldownMs - (now - state.lastRainAt)) / 1000);
+          showToast(`Prochaine Pluie d’Or disponible dans ${rem} s`);
+          return;
+        }
+        state.lastRainAt = now;
+        state.rainUntil = now + 25000;
+        AudioEngine.playPluck(587.33, 0.16);
+        showToast(`Pluie d’Or invoquée — Croissance & Sève ×2,5 pendant 25 s`);
+        saveDirty = true;
+      };
+
+      window.toggleDrawer = function (tab) {
+        if (activeDrawer === tab) {
+          closeDrawer();
+        } else {
+          openDrawer(tab);
+        }
+      };
+
+      window.openDrawer = function (tab) {
+        activeDrawer = tab;
+        const sheet = document.getElementById('drawer-sheet');
+        const backdrop = document.getElementById('drawer-backdrop');
+        if (sheet) sheet.classList.add('is-open');
+        if (backdrop) backdrop.classList.add('is-open');
+
+        ['roots', 'trunk', 'canopy'].forEach((id) => {
+          const btn = document.getElementById(`dock-${id}`);
+          if (btn) btn.classList.toggle('is-selected', id === tab);
+        });
+        renderDrawerContent();
+      };
+
+      window.closeDrawer = function () {
+        activeDrawer = null;
+        resetConfirmArmed = false;
+        const sheet = document.getElementById('drawer-sheet');
+        const backdrop = document.getElementById('drawer-backdrop');
+        if (sheet) sheet.classList.remove('is-open');
+        if (backdrop) backdrop.classList.remove('is-open');
+        ['roots', 'trunk', 'canopy'].forEach((id) => {
+          const btn = document.getElementById(`dock-${id}`);
+          if (btn) btn.classList.remove('is-selected');
+        });
+      };
+
+      window.buyUpgrade = function (cat, id) {
+        const list = UPGRADE_DEFS[cat];
+        if (!list) return;
+        const def = list.find((u) => u.id === id);
+        if (!def) return;
+        const lvl = state.upgrades[id] || 0;
+        const cost = getUpgradeCost(def, lvl);
+        if (state.sap < cost) return;
+        state.sap -= cost;
+        state.upgrades[id] = lvl + 1;
+        AudioEngine.playPluck(523.25 + lvl * 28, 0.14);
+        saveDirty = true;
+        renderDrawerContent();
+        updateHud();
+      };
+
+      window.setStrategy = function (mode) {
+        if (!STRATEGY_MODES[mode]) return;
+        state.strategyMode = mode;
+        saveDirty = true;
+        renderDrawerContent();
+      };
+
+      window.setTimeScale = function (scale) {
+        state.timeScale = scale;
+        saveDirty = true;
+        renderDrawerContent();
+        showToast(`Écoulement du temps réglé sur ×${scale}`);
+      };
+
+      window.selectPlanet = function (planetId) {
+        if (!PLANETS.some((p) => p.id === planetId)) return;
+        state.planetType = planetId;
+        saveDirty = true;
+        renderDrawerContent();
+      };
+
+      window.triggerPrestige = function () {
+        const logScale = getLogScale(state.heightMeters);
+        if (logScale < 7.176) {
+          showToast(`Atteignez 15 000 km (Palier V) pour récolter une Graine Cosmique`);
+          return;
+        }
+        state.cosmicSeeds += 1;
+        state.prestigeCount += 1;
+        state.heightMeters = 0.05;
+        state.sap = 0;
+        Object.keys(state.upgrades).forEach((k) => { state.upgrades[k] = 0; });
+        tapBoost = 0;
+        saveDirty = true;
+        AudioEngine.playPluck(880, 0.2);
+        closeDrawer();
+        const pl = getPlanetConfig();
+        showToast(`Graine Cosmique plantée sur ${pl.name} (${pl.essence}) — Gènes ×${getPrestigeMult().toFixed(1)}`);
+      };
+
+      window.handleResetProgress = function (btn) {
+        if (!resetConfirmArmed) {
+          resetConfirmArmed = true;
+          if (btn) btn.textContent = `Confirmer la réinitialisation ?`;
+          return;
+        }
+        resetConfirmArmed = false;
+        state = createDefaultState();
+        saveDirty = true;
+        persistStateNow();
+        closeDrawer();
+        updateHud();
+        showToast(`Nouvelle pousse plantée à 5,0 cm`);
+      };
+
+      function renderDrawerContent() {
+        const kicker = document.getElementById('drawer-kicker');
+        const title = document.getElementById('drawer-title');
+        const body = document.getElementById('drawer-body');
+        if (!kicker || !title || !body || !activeDrawer) return;
+
+        if (activeDrawer === 'codex') {
+          const logScale = getLogScale(state.heightMeters);
+          const canPrestige = logScale >= 7.176;
+          kicker.textContent = `Observatoire · S = ${logScale.toFixed(2)}`;
+          title.textContent = `Paliers & Graines d’Étoiles`;
+
+          let html = `
+            <div class="action-panel">
+              <div class="action-row">
+                <div>
+                  <div class="upgrade-name">Cycle des Graines d’Étoiles</div>
+                  <div class="upgrade-desc">Gènes Ancestraux actifs : ×${getPrestigeMult().toFixed(1)} (${state.cosmicSeeds} graine${state.cosmicSeeds > 1 ? 's' : ''})</div>
+                </div>
+                <button type="button" class="primary-btn" onclick="triggerPrestige()" ${canPrestige ? '' : 'disabled'}>
+                  Semer (${canPrestige ? 'Prêt' : '15 000 km'})
+                </button>
+              </div>
+              <div class="planet-grid">
+                ${PLANETS.map((p) => `
+                  <button type="button" class="planet-card ${state.planetType === p.id ? 'is-selected' : ''}" onclick="selectPlanet('${p.id}')">
+                    <span class="planet-title">${p.name}</span>
+                    <span class="planet-bonus">${p.essence} · ${p.bonus}</span>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="strategy-box">
+              <span class="strategy-label">Souffle du Temps (Simulation)</span>
+              <div class="segmented-row">
+                ${[1, 5, 25].map((sc) => `
+                  <button type="button" class="seg-btn ${state.timeScale === sc ? 'is-active' : ''}" onclick="setTimeScale(${sc})">
+                    <span>×${sc}</span>
+                    <span class="seg-sub">${sc === 1 ? 'Contemplatif' : sc === 5 ? 'Brise' : 'Éveil'}</span>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          `;
+
+          TIERS.forEach((t) => {
+            const unlocked = logScale >= t.minLog;
+            const current = logScale >= t.minLog && (t.id === 5 || logScale < t.maxLog);
+            html += `
+              <div class="tier-row ${current ? 'is-current' : ''} ${unlocked ? '' : 'is-locked'}">
+                <div class="tier-num">${t.roman}</div>
+                <div class="tier-details">
+                  <div class="tier-name">${t.name}</div>
+                  <div class="tier-scale">${t.scaleText} · ${t.resources}</div>
+                  <div class="tier-eco">Écosystème : ${t.ecosystem}</div>
+                </div>
+              </div>
+            `;
+          });
+
+          html += `
+            <div class="action-row" style="padding-top: var(--space-xs);">
+              <button type="button" class="danger-btn" onclick="handleResetProgress(this)">Réinitialiser la pousse</button>
+              <span class="formula-note">Échelle log₁₀(H) continue</span>
+            </div>
+          `;
+          body.innerHTML = html;
+          return;
+        }
+
+        const metaMap = {
+          roots: { kicker: `Sous-sol & Nutriments`, title: `Racines` },
+          trunk: { kicker: `Structure & Élagage`, title: `Tronc` },
+          canopy: { kicker: `Photosynthèse & Vie`, title: `Canopée` }
+        };
+        const meta = metaMap[activeDrawer];
+        kicker.textContent = meta.kicker;
+        title.textContent = meta.title;
+
+        let html = '';
+        if (activeDrawer === 'trunk') {
+          html += `
+            <div class="strategy-box">
+              <span class="strategy-label">Orientation &amp; Élagage</span>
+              <div class="segmented-row">
+                ${Object.keys(STRATEGY_MODES).map((k) => {
+                  const m = STRATEGY_MODES[k];
+                  return `
+                    <button type="button" class="seg-btn ${state.strategyMode === k ? 'is-active' : ''}" onclick="setStrategy('${k}')">
+                      <span>${m.label}</span>
+                      <span class="seg-sub">${m.sub}</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          `;
+        }
+
+        const defs = UPGRADE_DEFS[activeDrawer] || [];
+        defs.forEach((def) => {
+          const lvl = state.upgrades[def.id] || 0;
+          const cost = getUpgradeCost(def, lvl);
+          const affordable = state.sap >= cost;
+          html += `
+            <div class="upgrade-card">
+              <div class="upgrade-info">
+                <div class="upgrade-head">
+                  <span class="upgrade-name">${def.name}</span>
+                  <span class="upgrade-lvl">Niv. ${lvl}</span>
+                </div>
+                <div class="upgrade-desc">${def.desc}</div>
+                <div class="upgrade-effect">${def.effectText(lvl)}</div>
+              </div>
+              <button type="button" class="buy-btn" onclick="buyUpgrade('${activeDrawer}', '${def.id}')" ${affordable ? '' : 'disabled'}>
+                <span>${formatNum(cost)}</span>
+                <span class="buy-sub">Sève</span>
+              </button>
+            </div>
+          `;
+        });
+
+        body.innerHTML = html;
+      }
+
+      function updateHud() {
+        const logScale = getLogScale(state.heightMeters);
+        const rates = computeRates();
+        const tier = rates.tier;
+
+        const hEl = document.getElementById('hud-height');
+        const eraEl = document.getElementById('hud-era');
+        const romEl = document.getElementById('tier-roman');
+        const ringEl = document.getElementById('tier-ring-fill');
+        const sapEl = document.getElementById('hud-sap');
+        const sapRateEl = document.getElementById('hud-sap-rate');
+        const growthEl = document.getElementById('hud-growth');
+        const boostChip = document.getElementById('hud-boost-chip');
+        const boostText = document.getElementById('hud-boost-text');
+        const codexBtn = document.getElementById('btn-codex');
+
+        if (hEl) hEl.textContent = formatHeight(state.heightMeters);
+        if (eraEl) eraEl.textContent = tier.name;
+        if (romEl) romEl.textContent = tier.roman;
+
+        if (ringEl) {
+          const span = Math.max(0.1, tier.maxLog - tier.minLog);
+          const pct = Math.max(0, Math.min(1, (logScale - tier.minLog) / span));
+          const circ = 106.8;
+          ringEl.style.strokeDashoffset = (circ * (1 - pct)).toFixed(2);
+        }
+
+        if (sapEl) sapEl.textContent = formatNum(state.sap);
+        if (sapRateEl) sapRateEl.textContent = `+${formatNum(rates.sapPerSec * state.timeScale)}/s`;
+
+        const metersPerSec = state.heightMeters * (Math.pow(10, (rates.growthLogPerSec + tapBoost) * state.timeScale) - 1);
+        if (growthEl) growthEl.textContent = formatHeightDelta(metersPerSec);
+
+        if (boostChip && boostText) {
+          if (rates.rainActive || rates.lightningActive) {
+            boostChip.style.display = 'inline-flex';
+            const remSec = Math.max(
+              rates.rainActive ? Math.ceil((state.rainUntil - Date.now()) / 1000) : 0,
+              rates.lightningActive ? Math.ceil((lightningBoostUntil - Date.now()) / 1000) : 0
+            );
+            boostText.textContent = `${rates.rainActive ? 'Pluie d’Or' : 'Foudre'} · ${remSec}s`;
+          } else {
+            boostChip.style.display = 'none';
+          }
+        }
+
+        if (codexBtn) {
+          codexBtn.classList.toggle('is-glowing', logScale >= 7.176);
+        }
+
+        // Update dock affordability dots
+        ['roots', 'trunk', 'canopy'].forEach((cat) => {
+          const btn = document.getElementById(`dock-${cat}`);
+          if (!btn) return;
+          const anyAff = UPGRADE_DEFS[cat].some((d) => state.sap >= getUpgradeCost(d, state.upgrades[d.id] || 0));
+          btn.classList.toggle('has-affordable', anyAff);
+        });
+
+        // Update affordable state inside open upgrade drawer without rebuilding full DOM every frame
+        if (activeDrawer && activeDrawer !== 'codex') {
+          const defs = UPGRADE_DEFS[activeDrawer] || [];
+          const btns = document.querySelectorAll('#drawer-body .buy-btn');
+          defs.forEach((def, idx) => {
+            if (btns[idx]) {
+              const cost = getUpgradeCost(def, state.upgrades[def.id] || 0);
+              btns[idx].disabled = state.sap < cost;
+            }
+          });
+        }
+      }
+
+      /* =========================================================================
+         9. MAIN SIMULATION LOOP & SHIM PERSISTENCE
+         ========================================================================= */
+
+      let lastFrame = performance.now();
+      let eventSpawnTimer = 4.0;
+      let prevTierId = 1;
+
+      function simulationStep(now) {
+        const dtRaw = Math.min(0.1, (now - lastFrame) / 1000);
+        lastFrame = now;
+        timeSec += dtRaw;
+
+        const rates = computeRates();
+        const dtSim = dtRaw * state.timeScale;
+
+        // Exponential height growth via logarithmic accumulation
+        const dLog = (rates.growthLogPerSec + tapBoost) * dtSim;
+        state.heightMeters = Math.min(1e12, state.heightMeters * Math.pow(10, dLog));
+        tapBoost = Math.max(0, tapBoost - dtRaw * 0.14);
+
+        const sapGain = rates.sapPerSec * dtSim;
+        state.sap += sapGain;
+        state.totalSap += sapGain;
+
+        const currentLog = getLogScale(state.heightMeters);
+        const curTier = getCurrentTier(currentLog);
+        if (curTier.id > prevTierId) {
+          prevTierId = curTier.id;
+          showToast(`Nouveau palier : ${curTier.name} (${curTier.ecosystem})`);
+          AudioEngine.playPluck(659.25, 0.18);
+          if (activeDrawer === 'codex') renderDrawerContent();
+        }
+
+        // Spawn interactive Lightning (Tier 3+) or Meteors (Tier 5)
+        eventSpawnTimer -= dtRaw;
+        if (eventSpawnTimer <= 0) {
+          eventSpawnTimer = 6.5 + Math.random() * 5.0;
+          if (currentLog >= 7.0) {
+            interactiveEvents.push({
+              type: 'meteor',
+              x: width * 0.15 + Math.random() * width * 0.7,
+              y: height * 0.12,
+              vx: (Math.random() - 0.5) * 90,
+              vy: 55 + Math.random() * 40,
+              life: 4.5
+            });
+          } else if (currentLog >= 3.0 && currentLog < 6.5) {
+            interactiveEvents.push({
+              type: 'lightning',
+              x: width * 0.18 + Math.random() * width * 0.64,
+              y: height * 0.25 + Math.random() * height * 0.25,
+              vx: 0,
+              vy: 0,
+              life: 4.0
+            });
+          }
+        }
+
+        // Update particles
+        for (let i = sapParticles.length - 1; i >= 0; i--) {
+          sapParticles[i].progress += dtRaw * sapParticles[i].speed;
+          if (sapParticles[i].progress >= 1) sapParticles.splice(i, 1);
+        }
+        for (let i = rootPulses.length - 1; i >= 0; i--) {
+          rootPulses[i].life -= dtRaw * 1.4;
+          rootPulses[i].r += dtRaw * 46;
+          if (rootPulses[i].life <= 0) rootPulses.splice(i, 1);
+        }
+        for (let i = tapBursts.length - 1; i >= 0; i--) {
+          tapBursts[i].y += tapBursts[i].vy * dtRaw;
+          tapBursts[i].alpha -= dtRaw * 1.1;
+          if (tapBursts[i].alpha <= 0) tapBursts.splice(i, 1);
+        }
+        for (let i = interactiveEvents.length - 1; i >= 0; i--) {
+          const ev = interactiveEvents[i];
+          ev.x += ev.vx * dtRaw;
+          ev.y += ev.vy * dtRaw;
+          ev.life -= dtRaw;
+          if (ev.life <= 0) interactiveEvents.splice(i, 1);
+        }
+
+        AudioEngine.updateMix(currentLog, dtRaw);
+        renderWorld();
+        updateHud();
+
+        // Periodic state save every 3s if dirty or growing
+        if (now - lastSaveTick > 3000) {
+          lastSaveTick = now;
+          persistStateNow();
+        }
+
+        requestAnimationFrame(simulationStep);
+      }
+
+      async function persistStateNow() {
+        if (!window.notebookAppApi || !window.notebookAppApi.setAppState) return;
+        state.lastSavedAt = Date.now();
+        try {
+          await window.notebookAppApi.setAppState(state);
+          saveDirty = false;
+        } catch (e) {}
+      }
+
+      async function bootstrap() {
+        if (window.lucide) {
+          window.lucide.createIcons();
+        }
+
+        if (window.notebookAppApi && window.notebookAppApi.getAppState) {
+          try {
+            const saved = await window.notebookAppApi.getAppState();
+            if (saved && typeof saved.heightMeters === 'number') {
+              state = Object.assign(createDefaultState(), saved);
+              state.upgrades = Object.assign(createDefaultState().upgrades, saved.upgrades || {});
+
+              // Calculate offline passive growth (capped at 4 hours)
+              const elapsedSec = Math.min(14400, Math.max(0, (Date.now() - (state.lastSavedAt || Date.now())) / 1000));
+              if (elapsedSec > 8) {
+                const rates = computeRates();
+                const oldH = state.heightMeters;
+                state.heightMeters = Math.min(1e12, state.heightMeters * Math.pow(10, rates.growthLogPerSec * elapsedSec));
+                const offlineSap = rates.sapPerSec * elapsedSec;
+                state.sap += offlineSap;
+                state.totalSap += offlineSap;
+                const gainH = state.heightMeters - oldH;
+                if (gainH > 0.001) {
+                  showToast(`Croissance hors-ligne : +${formatHeight(gainH)} & +${formatNum(offlineSap)} Sève`);
+                }
+              }
+            }
+          } catch (e) {}
+        }
+
+        prevTierId = getCurrentTier(getLogScale(state.heightMeters)).id;
+        if (state.hasInteractedCount >= 2) {
+          const hint = document.getElementById('onboarding-hint');
+          if (hint) hint.classList.add('is-hidden');
+        }
+        const soundBtn = document.getElementById('btn-sound');
+        const soundIcon = document.getElementById('icon-sound');
+        if (soundBtn) soundBtn.classList.toggle('is-active', state.soundEnabled);
+        if (soundIcon) {
+          soundIcon.setAttribute('data-lucide', state.soundEnabled ? 'volume-2' : 'volume-x');
+          if (window.lucide) window.lucide.createIcons();
+        }
+
+        updateHud();
+        if (window.notebookAppApi && window.notebookAppApi.notifyAppReady) {
+          window.notebookAppApi.notifyAppReady();
+        }
+        requestAnimationFrame(simulationStep);
+      }
+
+      bootstrap();
+    })();
+  </script>
+</body>
+</html>

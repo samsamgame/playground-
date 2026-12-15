@@ -1,0 +1,1741 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Sky Tower — Tour d'Arcade</title>
+  <style>
+    /* ==========================================================================
+       STYLES GLOBAUX & VERROUILLAGE VIEWPORT PLEIN ÉCRAN (100dvh)
+       ========================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: #090d16;
+      font-family: 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif;
+      color: #ffffff;
+      touch-action: none;
+    }
+
+    #game-container {
+      position: relative;
+      width: 100%;
+      height: 100dvh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* ==========================================================================
+       HUD (INTERFACE EN JEU)
+       ========================================================================== */
+    #hud {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      padding: max(14px, env(safe-area-inset-top)) 18px 12px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .hud-group {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .hud-card {
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 14px;
+      padding: 8px 14px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+      display: flex;
+      flex-direction: column;
+      min-width: 74px;
+    }
+
+    .hud-label {
+      font-size: 0.65rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: rgba(226, 232, 240, 0.72);
+      margin-bottom: 2px;
+    }
+
+    .hud-value {
+      font-size: 1.25rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+      color: #ffffff;
+    }
+
+    #hud-score {
+      color: #38bdf8;
+    }
+
+    #hud-best {
+      color: #fbbf24;
+    }
+
+    /* Badge Combo dynamique */
+    #combo-badge {
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 0.95rem;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      color: #fff;
+      box-shadow: 0 0 20px rgba(245, 158, 11, 0.55);
+      transform: scale(0);
+      opacity: 0;
+      transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.2s ease;
+    }
+
+    #combo-badge.visible {
+      transform: scale(1);
+      opacity: 1;
+    }
+
+    #combo-badge.pulse {
+      animation: comboPulse 0.35s ease;
+    }
+
+    @keyframes comboPulse {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.25); }
+      100% { transform: scale(1); }
+    }
+
+    /* Bouton Son */
+    #btn-sound {
+      pointer-events: auto;
+      cursor: pointer;
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.6);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+      transition: transform 0.15s ease, background-color 0.2s ease;
+    }
+
+    #btn-sound:hover {
+      background: rgba(30, 41, 59, 0.85);
+      transform: translateY(-1px);
+    }
+
+    #btn-sound:active {
+      transform: scale(0.94);
+    }
+
+    /* ==========================================================================
+       ÉCRANS SUPERPOSÉS (ACCUEIL & FIN DE PARTIE)
+       ========================================================================== */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 24px;
+      background: radial-gradient(circle at center, rgba(15, 23, 42, 0.42) 0%, rgba(9, 13, 22, 0.78) 100%);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      z-index: 20;
+      opacity: 1;
+      transition: opacity 0.28s ease, visibility 0.28s ease;
+    }
+
+    .overlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .panel {
+      width: 100%;
+      max-width: 390px;
+      background: rgba(15, 23, 42, 0.82);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 26px;
+      padding: 30px 24px;
+      text-align: center;
+      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+      animation: panelFloatIn 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes panelFloatIn {
+      from {
+        opacity: 0;
+        transform: translateY(18px) scale(0.96);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .badge-title {
+      display: inline-block;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #38bdf8;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      font-size: 2.35rem;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      line-height: 1.05;
+      margin-bottom: 10px;
+      background: linear-gradient(180deg, #ffffff 15%, #93c5fd 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .subtitle {
+      font-size: 0.95rem;
+      line-height: 1.5;
+      color: #cbd5e1;
+      margin-bottom: 22px;
+    }
+
+    .controls-hint {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+    }
+
+    .key-chip {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 10px;
+      padding: 6px 12px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #e2e8f0;
+    }
+
+    /* Grille de statistiques fin de partie */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 20px 0 24px 0;
+    }
+
+    .stat-box {
+      background: rgba(30, 41, 59, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 16px;
+      padding: 12px 8px;
+    }
+
+    .stat-box .stat-name {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #94a3b8;
+      margin-bottom: 4px;
+    }
+
+    .stat-box .stat-val {
+      font-size: 1.35rem;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      color: #ffffff;
+    }
+
+    .stat-box.highlight .stat-val {
+      color: #fbbf24;
+    }
+
+    #new-record-tag {
+      display: inline-block;
+      margin-bottom: 10px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #1e1b4b;
+      background: linear-gradient(135deg, #fde047, #f59e0b);
+      box-shadow: 0 0 18px rgba(251, 191, 36, 0.5);
+    }
+
+    #new-record-tag.hidden {
+      display: none;
+    }
+
+    /* Boutons principaux d'action */
+    .btn-primary {
+      width: 100%;
+      padding: 16px 24px;
+      border: none;
+      border-radius: 16px;
+      font-size: 1.1rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #ffffff;
+      cursor: pointer;
+      background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%);
+      box-shadow: 0 10px 25px rgba(37, 99, 235, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      transition: transform 0.15s ease, box-shadow 0.2s ease, filter 0.2s ease;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.08);
+      transform: translateY(-2px);
+      box-shadow: 0 14px 30px rgba(37, 99, 235, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+    }
+
+    .btn-primary:active {
+      transform: translateY(1px) scale(0.98);
+    }
+
+    /* Ajustements petits écrans */
+    @media (max-width: 400px) {
+      .hud-card {
+        padding: 6px 10px;
+        min-width: 62px;
+      }
+      .hud-value {
+        font-size: 1.05rem;
+      }
+      h1 {
+        font-size: 2rem;
+      }
+      .panel {
+        padding: 24px 18px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container">
+    <!-- Canvas principal haute densité -->
+    <canvas id="game-canvas"></canvas>
+
+    <!-- HUD supérieur -->
+    <header id="hud">
+      <div class="hud-group">
+        <div class="hud-card">
+          <span class="hud-label">Score</span>
+          <span id="hud-score" class="hud-value">0</span>
+        </div>
+        <div class="hud-card">
+          <span class="hud-label">Étages</span>
+          <span id="hud-floors" class="hud-value">0</span>
+        </div>
+        <div id="combo-badge">x2</div>
+      </div>
+
+      <div class="hud-group">
+        <div class="hud-card">
+          <span class="hud-label">Record</span>
+          <span id="hud-best" class="hud-value">0</span>
+        </div>
+        <button id="btn-sound" type="button" aria-label="Activer ou couper le son" title="Son activé">
+          <!-- Icône Son Activé (SVG inline) -->
+          <svg id="icon-sound-on" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <!-- Icône Son Coupé (SVG inline) -->
+          <svg id="icon-sound-off" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Écran d'accueil -->
+    <section id="screen-start" class="overlay">
+      <div class="panel">
+        <div class="badge-title">Arcade Verticale</div>
+        <h1>SKY TOWER</h1>
+        <p class="subtitle">
+          Empilez les étages avec une précision chirurgicale pour bâtir le plus haut gratte-ciel jusqu'aux confins de l'espace.
+        </p>
+        <div class="controls-hint">
+          <span class="key-chip">Clic / Toucher</span>
+          <span class="key-chip">Touche Espace</span>
+          <span class="key-chip">Tolérance Parfait &lt; 4px</span>
+        </div>
+        <button id="btn-play" class="btn-primary" type="button">Jouer</button>
+      </div>
+    </section>
+
+    <!-- Écran de fin de partie -->
+    <section id="screen-gameover" class="overlay hidden">
+      <div class="panel">
+        <div id="new-record-tag" class="hidden">Nouveau Record !</div>
+        <h1>TOUR TERMINÉE</h1>
+        <p class="subtitle" id="gameover-reason">Le bloc a manqué la structure.</p>
+
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="stat-name">Score</div>
+            <div id="final-score" class="stat-val">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-name">Étages</div>
+            <div id="final-floors" class="stat-val">0</div>
+          </div>
+          <div class="stat-box highlight">
+            <div class="stat-name">Record</div>
+            <div id="final-best" class="stat-val">0</div>
+          </div>
+        </div>
+
+        <button id="btn-restart" class="btn-primary" type="button">Rejouer</button>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * SKY TOWER — MOTEUR DE JEU D'ARCADE 2D AUTONOME
+     * Architecture modulaire : AudioSynth, SkyRenderer, BlockFactory, GameEngine
+     * ============================================================================
+     */
+
+    (() => {
+      'use strict';
+
+      /* --------------------------------------------------------------------------
+         1. SYNTHÉTISEUR AUDIO PROCÉDURAL (WEB AUDIO API SANS FICHIER EXTERNE)
+         -------------------------------------------------------------------------- */
+      class SoundSynth {
+        constructor() {
+          this.ctx = null;
+          this.muted = false;
+        }
+
+        // Initialise ou réactive l'AudioContext lors d'une interaction utilisateur
+        unlock() {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) {
+              this.ctx = new AudioCtx();
+            }
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+        }
+
+        toggleMute() {
+          this.muted = !this.muted;
+          return this.muted;
+        }
+
+        // Son doux de lâcher du bloc (balayage descendant rapide)
+        playDrop() {
+          if (this.muted || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(340, now);
+          osc.frequency.exponentialRampToValueAtTime(140, now + 0.11);
+
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.12);
+        }
+
+        // Son d'impact / pose standard d'un étage
+        playPlace() {
+          if (this.muted || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(160, now);
+          osc.frequency.exponentialRampToValueAtTime(65, now + 0.14);
+
+          gain.gain.setValueAtTime(0.24, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.15);
+        }
+
+        // Accord harmonique ascendant sur alignement « PARFAIT » selon le combo
+        playPerfect(combo) {
+          if (this.muted || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          // Gamme pentatonique majeure montante
+          const scale = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25, 783.99, 880.00, 1046.50];
+          const index = Math.min(combo - 1, scale.length - 1);
+          const rootFreq = scale[Math.max(0, index)];
+
+          // Joue la fondamentale + la quinte cristalline
+          [rootFreq, rootFreq * 1.5].forEach((freq, i) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+
+            osc.type = i === 0 ? 'sine' : 'triangle';
+            osc.frequency.setValueAtTime(freq, now + i * 0.03);
+            osc.frequency.exponentialRampToValueAtTime(freq * 1.015, now + 0.35);
+
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(i === 0 ? 0.22 : 0.12, now + 0.02 + i * 0.03);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now + i * 0.03);
+            osc.stop(now + 0.4);
+          });
+        }
+
+        // Son de découpe / cisaillement d'un morceau qui dépasse
+        playSlice() {
+          if (this.muted || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(220, now);
+          osc.frequency.exponentialRampToValueAtTime(85, now + 0.18);
+
+          gain.gain.setValueAtTime(0.13, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.2);
+        }
+
+        // Arpège descendant de fin de partie
+        playGameOver() {
+          if (this.muted || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          const notes = [311.13, 277.18, 233.08, 174.61];
+
+          notes.forEach((freq, i) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            const start = now + i * 0.11;
+
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(freq, start);
+            osc.frequency.exponentialRampToValueAtTime(freq * 0.92, start + 0.22);
+
+            gain.gain.setValueAtTime(0.14, start);
+            gain.gain.exponentialRampToValueAtTime(0.001, start + 0.24);
+
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(start);
+            osc.stop(start + 0.25);
+          });
+        }
+      }
+
+      /* --------------------------------------------------------------------------
+         2. CONSTANTES DE CONFIGURATION & PALETTES ARCHITECTURALES
+         -------------------------------------------------------------------------- */
+      const STORAGE_KEY = 'sky_tower_best_score_v1';
+      const PERFECT_TOLERANCE = 4; // Seuil strict < 4 pixels pour alignement Parfait
+      const MIN_BLOCK_WIDTH = 2;   // Largeur minimale viable en pixels
+      const GRAVITY = 2100;        // Gravité pour les fragments découpés (px/s²)
+      const DROP_SPEED = 1650;     // Vitesse de chute verticale du bloc lâché (px/s)
+
+      // Palettes de couleurs architecturales élégantes pour les étages
+      const BUILDING_THEMES = [
+        { wall: '#334155', shade: '#1e293b', trim: '#64748b', winOn: '#fde047', winCyan: '#7dd3fc' },
+        { wall: '#3b4252', shade: '#2e3440', trim: '#81a1c1', winOn: '#fef08a', winCyan: '#88c0d0' },
+        { wall: '#1e3a5f', shade: '#152842', trim: '#4f83cc', winOn: '#fde68a', winCyan: '#bae6fd' },
+        { wall: '#3f3d56', shade: '#2b293d', trim: '#7c78a8', winOn: '#fef08a', winCyan: '#a5f3fc' },
+        { wall: '#2c3e50', shade: '#1a252f', trim: '#5d7c99', winOn: '#fde047', winCyan: '#67e8f9' }
+      ];
+
+      // Étapes clés du dégradé atmosphérique selon le nombre d'étages
+      const SKY_STAGES = [
+        { floor: 0,  top: [28, 78, 138],   mid: [66, 133, 189],  bot: [244, 162, 97]  }, // 0-8 : Ville crépuscule lumineux
+        { floor: 9,  top: [14, 48, 108],   mid: [32, 98, 175],   bot: [110, 178, 232] }, // 9-20 : Ciel d'altitude bleu profond
+        { floor: 21, top: [26, 16, 68],    mid: [58, 34, 128],   bot: [122, 66, 168]  }, // 21-35 : Stratosphère indigo-violet
+        { floor: 36, top: [4, 6, 16],      mid: [11, 16, 38],    bot: [28, 22, 64]    }  // 36+ : Espace profond étoilé
+      ];
+
+      /* --------------------------------------------------------------------------
+         3. UTILITAIRES MATHÉMATIQUES & COULEURS
+         -------------------------------------------------------------------------- */
+      const lerp = (a, b, t) => a + (b - a) * t;
+      const clamp = (val, min, max) => Math.max(min, Math.min(max, val));
+
+      function lerpColor(c1, c2, t) {
+        const r = Math.round(lerp(c1[0], c2[0], t));
+        const g = Math.round(lerp(c1[1], c2[1], t));
+        const b = Math.round(lerp(c1[2], c2[2], t));
+        return `rgb(${r}, ${g}, ${b})`;
+      }
+
+      // Générateur pseudo-aléatoire déterministe pour les fenêtres d'un étage donné
+      function seededRandom(seed) {
+        const x = Math.sin(seed * 12.9898 + 78.233) * 43758.5453;
+        return x - Math.floor(x);
+      }
+
+      /* --------------------------------------------------------------------------
+         4. CLASSE PRINCIPALE DU MOTEUR DE JEU
+         -------------------------------------------------------------------------- */
+      class SkyTowerGame {
+        constructor() {
+          this.canvas = document.getElementById('game-canvas');
+          this.ctx = this.canvas.getContext('2d', { alpha: false });
+          this.sound = new SoundSynth();
+
+          // Références DOM
+          this.dom = {
+            score: document.getElementById('hud-score'),
+            floors: document.getElementById('hud-floors'),
+            best: document.getElementById('hud-best'),
+            combo: document.getElementById('combo-badge'),
+            btnSound: document.getElementById('btn-sound'),
+            iconSoundOn: document.getElementById('icon-sound-on'),
+            iconSoundOff: document.getElementById('icon-sound-off'),
+            screenStart: document.getElementById('screen-start'),
+            screenGameOver: document.getElementById('screen-gameover'),
+            btnPlay: document.getElementById('btn-play'),
+            btnRestart: document.getElementById('btn-restart'),
+            finalScore: document.getElementById('final-score'),
+            finalFloors: document.getElementById('final-floors'),
+            finalBest: document.getElementById('final-best'),
+            newRecordTag: document.getElementById('new-record-tag'),
+            gameOverReason: document.getElementById('gameover-reason')
+          };
+
+          // Dimensions logiques (CSS pixels)
+          this.width = window.innerWidth;
+          this.height = window.innerHeight;
+          this.dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+
+          // État persistant
+          this.bestScore = this.loadBestScore();
+          this.dom.best.textContent = this.bestScore;
+
+          // État du jeu : 'START' | 'PLAYING' | 'GAMEOVER'
+          this.state = 'START';
+
+          // Métriques de partie
+          this.score = 0;
+          this.floorsBuilt = 0;
+          this.combo = 1;
+          this.maxCombo = 1;
+
+          // Entités physiques et visuelles
+          this.stack = [];          // Blocs empilés (index 0 = socle)
+          this.activeBlock = null;  // Bloc en mouvement ou en chute
+          this.fallingDebris = [];  // Fragments découpés ou bloc raté
+          this.particles = [];      // Particules dorées d'alignement Parfait
+          this.shockwaves = [];     // Ondes de choc horizontales
+          this.floatingTexts = [];  // Textes flottants (« PARFAIT ! x3 »)
+
+          // Caméra et effets d'écran
+          this.cameraY = 0;
+          this.targetCameraY = 0;
+          this.shakeTime = 0;
+          this.shakeIntensity = 0;
+          this.flashAlpha = 0;
+
+          // Décor d'arrière-plan (étoiles, nuages, skyline ville)
+          this.stars = [];
+          this.clouds = [];
+          this.skyline = [];
+
+          // Gestion temporelle
+          this.lastTime = 0;
+          this.elapsedTime = 0;
+
+          this.initDimensions();
+          this.generateEnvironment();
+          this.setupDemoTower();
+          this.bindEvents();
+
+          // Lancement de la boucle principale
+          requestAnimationFrame((ts) => this.loop(ts));
+        }
+
+        /* ------------------------------------------------------------------------
+           PERSISTANCE LOCALSTORAGE
+           ------------------------------------------------------------------------ */
+        loadBestScore() {
+          try {
+            const val = parseInt(localStorage.getItem(STORAGE_KEY), 10);
+            return Number.isFinite(val) && val > 0 ? val : 0;
+          } catch (_) {
+            return 0;
+          }
+        }
+
+        saveBestScore(val) {
+          try {
+            localStorage.setItem(STORAGE_KEY, String(val));
+          } catch (_) {
+            // Ignorer si stockage indisponible (navigation privée stricte)
+          }
+        }
+
+        /* ------------------------------------------------------------------------
+           GESTION DU VIEWPORT & HAUTE DENSITÉ (DPR)
+           ------------------------------------------------------------------------ */
+        initDimensions() {
+          const prevWidth = this.width || window.innerWidth;
+          this.width = window.innerWidth;
+          this.height = window.innerHeight;
+          this.dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+
+          this.canvas.width = Math.round(this.width * this.dpr);
+          this.canvas.height = Math.round(this.height * this.dpr);
+          this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+
+          // Proportions adaptatives selon mobile / desktop
+          this.blockHeight = clamp(Math.round(this.height * 0.048), 28, 40);
+          this.initialBlockWidth = clamp(Math.round(Math.min(this.width * 0.56, 260)), 140, 270);
+          this.playMargin = clamp(Math.round(this.width * 0.05), 14, 48);
+
+          // Recentrage proportionnel si redimensionnement en cours de partie
+          if (this.stack.length > 0 && prevWidth > 0 && prevWidth !== this.width) {
+            const deltaCenter = (this.width - prevWidth) * 0.5;
+            for (const block of this.stack) {
+              block.x += deltaCenter;
+            }
+            if (this.activeBlock) {
+              this.activeBlock.x += deltaCenter;
+            }
+            this.updateCameraTarget(true);
+          }
+        }
+
+        /* ------------------------------------------------------------------------
+           GÉNÉRATION DES ÉLÉMENTS DE DÉCOR (VILLE, NUAGES, ÉTOILES)
+           ------------------------------------------------------------------------ */
+        generateEnvironment() {
+          // Étoiles pour la stratosphère et l'espace
+          this.stars = [];
+          for (let i = 0; i < 110; i++) {
+            this.stars.push({
+              x: Math.random(),
+              y: Math.random(),
+              size: 0.8 + Math.random() * 1.9,
+              phase: Math.random() * Math.PI * 2,
+              speed: 1.5 + Math.random() * 2.5
+            });
+          }
+
+          // Nuages cotonneux pour l'altitude moyenne
+          this.clouds = [];
+          for (let i = 0; i < 7; i++) {
+            this.clouds.push({
+              x: Math.random() * this.width,
+              yRatio: 0.12 + Math.random() * 0.55,
+              scale: 0.65 + Math.random() * 0.7,
+              speed: 8 + Math.random() * 14
+            });
+          }
+
+          // Silhouettes d'immeubles en arrière-plan pour la zone urbaine
+          this.skyline = [];
+          let curX = -20;
+          let idx = 0;
+          while (curX < this.width + 80) {
+            const w = 38 + seededRandom(idx + 11) * 46;
+            const h = 75 + seededRandom(idx + 37) * 140;
+            this.skyline.push({
+              x: curX,
+              w,
+              h,
+              layer: idx % 2 // 0 = fond lointain, 1 = plan intermédiaire
+            });
+            curX += w - 6;
+            idx++;
+          }
+        }
+
+        /* ------------------------------------------------------------------------
+           INITIALISATION DE LA TOUR (ÉCRAN D'ACCUEIL OU NOUVELLE PARTIE)
+           ------------------------------------------------------------------------ */
+        setupDemoTower() {
+          this.stack = [];
+          this.fallingDebris = [];
+          this.particles = [];
+          this.shockwaves = [];
+          this.floatingTexts = [];
+          this.cameraY = 0;
+          this.targetCameraY = 0;
+
+          const baseHeight = Math.max(this.blockHeight * 1.6, 54);
+          const baseY = this.height - baseHeight;
+          const baseX = (this.width - this.initialBlockWidth) * 0.5;
+
+          // Bloc socle initial ancré en bas de l'écran
+          this.stack.push({
+            x: baseX,
+            y: baseY,
+            width: this.initialBlockWidth,
+            height: baseHeight,
+            floorIndex: 0,
+            isBase: true,
+            themeIndex: 0,
+            perfectGlow: 0
+          });
+
+          // Quelques étages de démonstration en arrière-plan sur l'écran d'accueil
+          for (let i = 1; i <= 3; i++) {
+            const prev = this.stack[this.stack.length - 1];
+            this.stack.push({
+              x: prev.x,
+              y: prev.y - this.blockHeight,
+              width: prev.width,
+              height: this.blockHeight,
+              floorIndex: i,
+              isBase: false,
+              themeIndex: i % BUILDING_THEMES.length,
+              perfectGlow: 0
+            });
+          }
+
+          this.spawnNextBlock(true);
+        }
+
+        startNewGame() {
+          this.sound.unlock();
+          this.state = 'PLAYING';
+          this.score = 0;
+          this.floorsBuilt = 0;
+          this.combo = 1;
+          this.maxCombo = 1;
+
+          this.stack = [];
+          this.fallingDebris = [];
+          this.particles = [];
+          this.shockwaves = [];
+          this.floatingTexts = [];
+
+          this.cameraY = 0;
+          this.targetCameraY = 0;
+          this.shakeTime = 0;
+          this.flashAlpha = 0;
+
+          // Création du socle initial centré en bas
+          const baseHeight = Math.max(this.blockHeight * 1.6, 54);
+          const baseY = this.height - baseHeight;
+          const baseX = (this.width - this.initialBlockWidth) * 0.5;
+
+          this.stack.push({
+            x: baseX,
+            y: baseY,
+            width: this.initialBlockWidth,
+            height: baseHeight,
+            floorIndex: 0,
+            isBase: true,
+            themeIndex: 0,
+            perfectGlow: 0
+          });
+
+          this.updateHUD();
+          this.dom.screenStart.classList.add('hidden');
+          this.dom.screenGameOver.classList.add('hidden');
+
+          this.spawnNextBlock(false);
+        }
+
+        /* ------------------------------------------------------------------------
+           GÉNÉRATION DU BLOC OSCILLANT SUIVANT
+           ------------------------------------------------------------------------ */
+        spawnNextBlock(isDemo = false) {
+          const topBlock = this.stack[this.stack.length - 1];
+          const nextFloor = topBlock.floorIndex + 1;
+          const width = topBlock.width;
+          const height = this.blockHeight;
+
+          // Positionnement vertical juste au-dessus du sommet de la tour
+          const hoverGap = Math.round(height * 1.35);
+          const y = topBlock.y - hoverGap;
+
+          // Alternance gauche / droite pour l'apparition
+          const spawnFromLeft = nextFloor % 2 === 1;
+          const minX = this.playMargin;
+          const maxX = Math.max(minX + 10, this.width - this.playMargin - width);
+          const startX = spawnFromLeft ? minX : maxX;
+
+          // Progression progressive et jouable de la vitesse horizontale
+          const baseSpeed = Math.max(195, this.width * 0.36);
+          const speedIncrement = Math.min(nextFloor * 9.5, this.width * 0.48);
+          const speed = isDemo ? 160 : (baseSpeed + speedIncrement);
+
+          this.activeBlock = {
+            x: startX,
+            y: y,
+            width: width,
+            height: height,
+            floorIndex: nextFloor,
+            themeIndex: nextFloor % BUILDING_THEMES.length,
+            vx: spawnFromLeft ? speed : -speed,
+            vy: 0,
+            state: 'SWINGING' // 'SWINGING' | 'DROPPING'
+          };
+        }
+
+        /* ------------------------------------------------------------------------
+           GESTION DES ENTRÉES (CLIC, TOUCHER, ESPACE)
+           ------------------------------------------------------------------------ */
+        bindEvents() {
+          // Redimensionnement dynamique
+          window.addEventListener('resize', () => {
+            this.initDimensions();
+            this.generateEnvironment();
+          });
+
+          // Bouton Son
+          this.dom.btnSound.addEventListener('pointerdown', (e) => {
+            e.stopPropagation();
+          });
+          this.dom.btnSound.addEventListener('click', (e) => {
+            e.stopPropagation();
+            this.sound.unlock();
+            const isMuted = this.sound.toggleMute();
+            this.dom.iconSoundOn.style.display = isMuted ? 'none' : 'block';
+            this.dom.iconSoundOff.style.display = isMuted ? 'block' : 'none';
+            this.dom.btnSound.title = isMuted ? 'Son coupé' : 'Son activé';
+          });
+
+          // Bouton Jouer
+          this.dom.btnPlay.addEventListener('pointerdown', (e) => e.stopPropagation());
+          this.dom.btnPlay.addEventListener('click', (e) => {
+            e.stopPropagation();
+            this.startNewGame();
+          });
+
+          // Bouton Rejouer
+          this.dom.btnRestart.addEventListener('pointerdown', (e) => e.stopPropagation());
+          this.dom.btnRestart.addEventListener('click', (e) => {
+            e.stopPropagation();
+            this.startNewGame();
+          });
+
+          // Contrôle tactile / souris unifié sur le Canvas
+          this.canvas.addEventListener('pointerdown', (e) => {
+            if (e.button !== undefined && e.button !== 0) return; // Clic gauche ou toucher uniquement
+            e.preventDefault();
+            this.handleActionInput();
+          });
+
+          // Contrôle clavier (barre Espace)
+          window.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+              e.preventDefault();
+              if (e.repeat) return; // Bloque le maintien continu de la touche
+
+              if (this.state === 'PLAYING') {
+                this.handleActionInput();
+              } else if (this.state === 'START') {
+                this.startNewGame();
+              } else if (this.state === 'GAMEOVER') {
+                this.startNewGame();
+              }
+            }
+          });
+        }
+
+        handleActionInput() {
+          if (this.state !== 'PLAYING' || !this.activeBlock) return;
+          if (this.activeBlock.state === 'SWINGING') {
+            this.sound.unlock();
+            this.activeBlock.state = 'DROPPING';
+            this.activeBlock.vy = DROP_SPEED;
+            this.sound.playDrop();
+          }
+        }
+
+        /* ------------------------------------------------------------------------
+           LOGIQUE DE CHEVAUCHEMENT, ALIGNEMENT PARFAIT & DÉCOUPE
+           ------------------------------------------------------------------------ */
+        resolveBlockLanding() {
+          const block = this.activeBlock;
+          const target = this.stack[this.stack.length - 1];
+          const landingY = target.y - block.height;
+
+          // Décalage horizontal signé entre le bloc lâché et le sommet de la tour
+          const deltaX = block.x - target.x;
+          const absDelta = Math.abs(deltaX);
+
+          // CAS 1 : ALIGNEMENT « PARFAIT » (décalage < 4 pixels)
+          if (absDelta < PERFECT_TOLERANCE) {
+            this.combo += 1;
+            if (this.combo > this.maxCombo) this.maxCombo = this.combo;
+
+            // Magnétisation exacte sur le bloc inférieur sans perte de largeur
+            const placedBlock = {
+              x: target.x,
+              y: landingY,
+              width: target.width,
+              height: block.height,
+              floorIndex: block.floorIndex,
+              isBase: false,
+              themeIndex: block.themeIndex,
+              perfectGlow: 1.0
+            };
+
+            this.stack.push(placedBlock);
+            this.floorsBuilt += 1;
+
+            // Score bonifié par le multiplicateur de combo
+            const pointsEarned = 100 * this.combo;
+            this.score += pointsEarned;
+
+            // Effets sensoriels : son harmonique, flash, onde de choc, particules, texte flottant
+            this.sound.playPerfect(this.combo);
+            this.flashAlpha = 0.24;
+            this.triggerShockwave(placedBlock.x + placedBlock.width * 0.5, landingY + block.height, placedBlock.width);
+            this.spawnPerfectParticles(placedBlock.x, landingY, placedBlock.width, block.height);
+            this.spawnFloatingText(
+              `PARFAIT ! x${this.combo}`,
+              placedBlock.x + placedBlock.width * 0.5,
+              landingY - 12,
+              '#fde047'
+            );
+
+            this.activeBlock = null;
+            this.updateHUD(true);
+            this.updateCameraTarget();
+            this.spawnNextBlock(false);
+            return;
+          }
+
+          // Calcul de l'intervalle d'intersection horizontale
+          const overlapLeft = Math.max(block.x, target.x);
+          const overlapRight = Math.min(block.x + block.width, target.x + target.width);
+          const overlapWidth = overlapRight - overlapLeft;
+
+          // CAS 2 : AUCUN CHEVAUCHEMENT (ou reste < 2 px) -> FIN DE PARTIE
+          if (overlapWidth < MIN_BLOCK_WIDTH) {
+            this.fallingDebris.push({
+              x: block.x,
+              y: landingY,
+              width: block.width,
+              height: block.height,
+              vx: deltaX >= 0 ? 110 : -110,
+              vy: 120,
+              angle: 0,
+              vAngle: deltaX >= 0 ? 2.4 : -2.4,
+              themeIndex: block.themeIndex
+            });
+
+            this.activeBlock = null;
+            this.triggerShake(0.32, 9);
+            this.triggerGameOver(
+              deltaX < 0
+                ? 'Le bloc a chuté à gauche de la tour.'
+                : 'Le bloc a chuté à droite de la tour.'
+            );
+            return;
+          }
+
+          // CAS 3 : CHEVAUCHEMENT PARTIEL -> DÉCOUPE DU FRAGMENT QUI DÉPASSE
+          this.combo = 1; // Réinitialisation du multiplicateur de combo
+
+          const placedBlock = {
+            x: overlapLeft,
+            y: landingY,
+            width: overlapWidth,
+            height: block.height,
+            floorIndex: block.floorIndex,
+            isBase: false,
+            themeIndex: block.themeIndex,
+            perfectGlow: 0
+          };
+          this.stack.push(placedBlock);
+
+          // Création du fragment découpé animé sous gravité + rotation
+          const cutWidth = block.width - overlapWidth;
+          const cutOnLeft = deltaX < 0;
+          const cutX = cutOnLeft ? block.x : overlapRight;
+
+          this.fallingDebris.push({
+            x: cutX,
+            y: landingY,
+            width: cutWidth,
+            height: block.height,
+            vx: cutOnLeft ? -135 - Math.random() * 45 : 135 + Math.random() * 45,
+            vy: -60,
+            angle: 0,
+            vAngle: cutOnLeft ? -3.2 : 3.2,
+            themeIndex: block.themeIndex
+          });
+
+          this.floorsBuilt += 1;
+          this.score += 50;
+
+          this.sound.playPlace();
+          this.sound.playSlice();
+          this.triggerShake(0.14, 4);
+
+          this.activeBlock = null;
+          this.updateHUD(false);
+          this.updateCameraTarget();
+          this.spawnNextBlock(false);
+        }
+
+        /* ------------------------------------------------------------------------
+           CAMÉRA FLUIDE (DÉCLENCHEMENT DÈS LE 4e ÉTAGE POSÉ)
+           ------------------------------------------------------------------------ */
+        updateCameraTarget(immediate = false) {
+          // Défilement vertical fluide déclenché à partir du 4e étage posé
+          if (this.floorsBuilt >= 4 && this.stack.length > 0) {
+            const topBlock = this.stack[this.stack.length - 1];
+            // Maintient le sommet de la tour autour de 60% de la hauteur d'écran
+            const desiredScreenY = this.height * 0.60;
+            this.targetCameraY = Math.max(0, desiredScreenY - topBlock.y);
+          } else {
+            this.targetCameraY = 0;
+          }
+
+          if (immediate) {
+            this.cameraY = this.targetCameraY;
+          }
+        }
+
+        /* ------------------------------------------------------------------------
+           EFFETS VISUELS (PARTICULES, ONDES DE CHOC, TEXTES FLOTTANTS, SHAKE)
+           ------------------------------------------------------------------------ */
+        triggerShake(duration, intensity) {
+          this.shakeTime = duration;
+          this.shakeIntensity = intensity;
+        }
+
+        triggerShockwave(cx, y, width) {
+          this.shockwaves.push({
+            x: cx,
+            y: y,
+            width: width,
+            maxWidth: width + 95,
+            alpha: 0.9,
+            life: 0,
+            maxLife: 0.42
+          });
+        }
+
+        spawnPerfectParticles(x, y, width, height) {
+          const count = Math.min(28, 12 + this.combo * 3);
+          for (let i = 0; i < count; i++) {
+            const spawnX = x + Math.random() * width;
+            const spawnY = y + height * (0.5 + Math.random() * 0.5);
+            const angle = -Math.PI * Math.random();
+            const speed = 70 + Math.random() * 190;
+
+            this.particles.push({
+              x: spawnX,
+              y: spawnY,
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed - 40,
+              size: 2.5 + Math.random() * 3.5,
+              color: Math.random() > 0.35 ? '#fde047' : '#ffffff',
+              life: 0,
+              maxLife: 0.45 + Math.random() * 0.3
+            });
+          }
+        }
+
+        spawnFloatingText(text, x, y, color) {
+          this.floatingTexts.push({
+            text,
+            x,
+            y,
+            vy: -55,
+            color,
+            life: 0,
+            maxLife: 0.85
+          });
+        }
+
+        /* ------------------------------------------------------------------------
+           MISE À JOUR HUD & FIN DE PARTIE
+           ------------------------------------------------------------------------ */
+        updateHUD(pulseCombo = false) {
+          this.dom.score.textContent = this.score;
+          this.dom.floors.textContent = this.floorsBuilt;
+
+          if (this.score > this.bestScore) {
+            this.bestScore = this.score;
+            this.dom.best.textContent = this.bestScore;
+            this.saveBestScore(this.bestScore);
+          }
+
+          if (this.combo >= 2) {
+            this.dom.combo.textContent = `x${this.combo}`;
+            this.dom.combo.classList.add('visible');
+            if (pulseCombo) {
+              this.dom.combo.classList.remove('pulse');
+              void this.dom.combo.offsetWidth; // Force reflow pour relancer l'animation CSS
+              this.dom.combo.classList.add('pulse');
+            }
+          } else {
+            this.dom.combo.classList.remove('visible');
+          }
+        }
+
+        triggerGameOver(reason) {
+          this.state = 'GAMEOVER';
+          this.sound.playGameOver();
+
+          const isNewRecord = this.score > 0 && this.score >= this.bestScore;
+          if (this.score > this.bestScore) {
+            this.bestScore = this.score;
+            this.saveBestScore(this.bestScore);
+          }
+
+          this.dom.finalScore.textContent = this.score;
+          this.dom.finalFloors.textContent = this.floorsBuilt;
+          this.dom.finalBest.textContent = this.bestScore;
+          this.dom.gameOverReason.textContent = reason;
+
+          if (isNewRecord) {
+            this.dom.newRecordTag.classList.remove('hidden');
+          } else {
+            this.dom.newRecordTag.classList.add('hidden');
+          }
+
+          // Léger délai visuel pour apprécier la chute du bloc avant d'afficher le panneau
+          setTimeout(() => {
+            if (this.state === 'GAMEOVER') {
+              this.dom.screenGameOver.classList.remove('hidden');
+            }
+          }, 480);
+        }
+
+        /* ------------------------------------------------------------------------
+           BOUCLE DE MISE À JOUR PHYSIQUE (DELTA-TIME PLAFONNÉ <= 0.05s)
+           ------------------------------------------------------------------------ */
+        update(dt) {
+          this.elapsedTime += dt;
+
+          // Interpolation exponentielle lissée de la caméra verticale
+          const camLerp = 1 - Math.exp(-6.5 * dt);
+          this.cameraY += (this.targetCameraY - this.cameraY) * camLerp;
+
+          // Décroissance des effets d'écran
+          if (this.shakeTime > 0) this.shakeTime = Math.max(0, this.shakeTime - dt);
+          if (this.flashAlpha > 0) this.flashAlpha = Math.max(0, this.flashAlpha - dt * 1.1);
+
+          // Mise à jour des nuages dérivants
+          for (const cloud of this.clouds) {
+            cloud.x += cloud.speed * dt;
+            if (cloud.x > this.width + 140) {
+              cloud.x = -140;
+            }
+          }
+
+          // Décroissance des halos « Parfait » sur les blocs posés
+          for (const block of this.stack) {
+            if (block.perfectGlow > 0) {
+              block.perfectGlow = Math.max(0, block.perfectGlow - dt * 1.8);
+            }
+          }
+
+          // Mouvement du bloc actif (balancement horizontal ou chute verticale)
+          if (this.activeBlock) {
+            const b = this.activeBlock;
+            if (b.state === 'SWINGING') {
+              b.x += b.vx * dt;
+              const minX = this.playMargin;
+              const maxX = Math.max(minX, this.width - this.playMargin - b.width);
+
+              if (b.x <= minX) {
+                b.x = minX;
+                b.vx = Math.abs(b.vx);
+              } else if (b.x >= maxX) {
+                b.x = maxX;
+                b.vx = -Math.abs(b.vx);
+              }
+            } else if (b.state === 'DROPPING') {
+              b.y += b.vy * dt;
+              const topBlock = this.stack[this.stack.length - 1];
+              const targetY = topBlock.y - b.height;
+
+              if (b.y >= targetY) {
+                b.y = targetY;
+                this.resolveBlockLanding();
+              }
+            }
+          }
+
+          // Physique des fragments découpés en chute libre
+          for (let i = this.fallingDebris.length - 1; i >= 0; i--) {
+            const d = this.fallingDebris[i];
+            d.vy += GRAVITY * dt;
+            d.x += d.vx * dt;
+            d.y += d.vy * dt;
+            d.angle += d.vAngle * dt;
+
+            // Suppression une fois hors de l'écran visible
+            if (d.y + this.cameraY > this.height + 220) {
+              this.fallingDebris.splice(i, 1);
+            }
+          }
+
+          // Particules dorées
+          for (let i = this.particles.length - 1; i >= 0; i--) {
+            const p = this.particles[i];
+            p.life += dt;
+            p.vy += 320 * dt;
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            if (p.life >= p.maxLife) {
+              this.particles.splice(i, 1);
+            }
+          }
+
+          // Ondes de choc
+          for (let i = this.shockwaves.length - 1; i >= 0; i--) {
+            const sw = this.shockwaves[i];
+            sw.life += dt;
+            if (sw.life >= sw.maxLife) {
+              this.shockwaves.splice(i, 1);
+            }
+          }
+
+          // Textes flottants
+          for (let i = this.floatingTexts.length - 1; i >= 0; i--) {
+            const ft = this.floatingTexts[i];
+            ft.life += dt;
+            ft.y += ft.vy * dt;
+            if (ft.life >= ft.maxLife) {
+              this.floatingTexts.splice(i, 1);
+            }
+          }
+        }
+
+        /* ------------------------------------------------------------------------
+           RENDU GRAPHIQUE 2D (CIEL ATMOSPHÉRIQUE, PARALLAXE, IMMEUBLE, FX)
+           ------------------------------------------------------------------------ */
+        render() {
+          const ctx = this.ctx;
+          const w = this.width;
+          const h = this.height;
+
+          ctx.save();
+
+          // 1. DÉGRADÉ DYNAMIQUE DU CIEL SELON L'ALTITUDE (NOMBRE D'ÉTAGES)
+          this.renderAtmosphericSky(ctx, w, h);
+
+          // Tremblement de caméra subtil lors d'un impact
+          if (this.shakeTime > 0) {
+            const mag = this.shakeIntensity * (this.shakeTime / 0.32);
+            const sx = (Math.random() - 0.5) * 2 * mag;
+            const sy = (Math.random() - 0.5) * 2 * mag;
+            ctx.translate(sx, sy);
+          }
+
+          // 2. DÉCOR EN PARALLAXE (ÉTOILES, NUAGES, HORIZON STRATOSPHÉRIQUE, VILLE)
+          this.renderParallaxScenery(ctx, w, h);
+
+          // 3. MONDE DE LA TOUR (TRANSLATION CAMÉRA VERTICALE)
+          ctx.save();
+          ctx.translate(0, this.cameraY);
+
+          // Sol / Fondations urbaines tout en bas
+          this.renderGround(ctx, w, h);
+
+          // Blocs empilés de la tour (optimisation : rendu uniquement des blocs visibles)
+          const minVisibleY = -this.cameraY - this.blockHeight * 2;
+          const maxVisibleY = -this.cameraY + h + this.blockHeight * 2;
+
+          for (const block of this.stack) {
+            if (block.y + block.height >= minVisibleY && block.y <= maxVisibleY) {
+              this.renderBuildingBlock(ctx, block);
+            }
+          }
+
+          // Bloc actif oscillant ou en chute + guide subtil de visée
+          if (this.activeBlock) {
+            if (this.state === 'PLAYING' && this.activeBlock.state === 'SWINGING') {
+              this.renderDropGuides(ctx, this.activeBlock);
+            }
+            this.renderBuildingBlock(ctx, this.activeBlock);
+          }
+
+          // Fragments découpés en chute libre avec rotation
+          for (const debris of this.fallingDebris) {
+            ctx.save();
+            const cx = debris.x + debris.width * 0.5;
+            const cy = debris.y + debris.height * 0.5;
+            ctx.translate(cx, cy);
+            ctx.rotate(debris.angle);
+            this.renderBuildingBlock(ctx, {
+              x: -debris.width * 0.5,
+              y: -debris.height * 0.5,
+              width: debris.width,
+              height: debris.height,
+              floorIndex: 99,
+              isBase: false,
+              themeIndex: debris.themeIndex,
+              perfectGlow: 0
+            });
+            ctx.restore();
+          }
+
+          // Ondes de choc horizontales sur alignement Parfait
+          for (const sw of this.shockwaves) {
+            const progress = sw.life / sw.maxLife;
+            const curW = lerp(sw.width, sw.maxWidth, progress);
+            const alpha = (1 - progress) * sw.alpha;
+            ctx.save();
+            ctx.strokeStyle = `rgba(253, 224, 71, ${alpha.toFixed(3)})`;
+            ctx.lineWidth = 3 * (1 - progress) + 1;
+            ctx.beginPath();
+            ctx.moveTo(sw.x - curW * 0.5, sw.y);
+            ctx.lineTo(sw.x + curW * 0.5, sw.y);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // Particules dorées
+          for (const p of this.particles) {
+            const alpha = 1 - p.life / p.maxLife;
+            ctx.globalAlpha = Math.max(0, alpha);
+            ctx.fillStyle = p.color;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+
+          // Textes flottants (« PARFAIT ! x3 »)
+          for (const ft of this.floatingTexts) {
+            const progress = ft.life / ft.maxLife;
+            const alpha = progress < 0.7 ? 1 : 1 - (progress - 0.7) / 0.3;
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, alpha);
+            ctx.font = '900 18px "Segoe UI", system-ui, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.75)';
+            ctx.fillText(ft.text, ft.x + 1, ft.y + 2);
+            ctx.fillStyle = ft.color;
+            ctx.fillText(ft.text, ft.x, ft.y);
+            ctx.restore();
+          }
+
+          ctx.restore(); // Fin espace monde caméra
+
+          // 4. FLASH LUMINEUX D'ÉCRAN SUR ALIGNEMENT PARFAIT
+          if (this.flashAlpha > 0) {
+            ctx.fillStyle = `rgba(254, 249, 195, ${this.flashAlpha.toFixed(3)})`;
+            ctx.fillRect(0, 0, w, h);
+          }
+
+          ctx.restore();
+        }
+
+        renderAtmosphericSky(ctx, w, h) {
+          const floors = this.floorsBuilt;
+          let s1 = SKY_STAGES[0];
+          let s2 = SKY_STAGES[0];
+          let t = 0;
+
+          if (floors < 9) {
+            s1 = SKY_STAGES[0];
+            s2 = SKY_STAGES[1];
+            t = floors / 9;
+          } else if (floors < 21) {
+            s1 = SKY_STAGES[1];
+            s2 = SKY_STAGES[2];
+            t = (floors - 9) / 12;
+          } else if (floors < 36) {
+            s1 = SKY_STAGES[2];
+            s2 = SKY_STAGES[3];
+            t = (floors - 21) / 15;
+          } else {
+            s1 = SKY_STAGES[3];
+            s2 = SKY_STAGES[3];
+            t = 0;
+          }
+
+          const grad = ctx.createLinearGradient(0, 0, 0, h);
+          grad.addColorStop(0, lerpColor(s1.top, s2.top, t));
+          grad.addColorStop(0.55, lerpColor(s1.mid, s2.mid, t));
+          grad.addColorStop(1, lerpColor(s1.bot, s2.bot, t));
+
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, w, h);
+        }
+
+        renderParallaxScenery(ctx, w, h) {
+          const floors = this.floorsBuilt;
+
+          // A. Étoiles scintillantes (apparaissent progressivement dès l'étage 16, pleines à 36+)
+          const starVisibility = clamp((floors - 15) / 18, 0, 1);
+          if (starVisibility > 0) {
+            for (const star of this.stars) {
+              const twinkle = 0.55 + 0.45 * Math.sin(this.elapsedTime * star.speed + star.phase);
+              ctx.fillStyle = `rgba(255, 255, 255, ${(starVisibility * twinkle).toFixed(3)})`;
+              ctx.beginPath();
+              ctx.arc(star.x * w, star.y * h * 0.85, star.size, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+
+          // B. Lueur de nébuleuse subtile dans l'espace profond (36+)
+          const spaceFactor = clamp((floors - 32) / 10, 0, 1);
+          if (spaceFactor > 0) {
+            const neb = ctx.createRadialGradient(w * 0.72, h * 0.28, 10, w * 0.72, h * 0.28, w * 0.55);
+            neb.addColorStop(0, `rgba(99, 102, 241, ${(0.22 * spaceFactor).toFixed(3)})`);
+            neb.addColorStop(0.5, `rgba(168, 85, 247, ${(0.1 * spaceFactor).toFixed(3)})`);
+            neb.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            ctx.fillStyle = neb;
+            ctx.fillRect(0, 0, w, h);
+          }
+
+          // C. Horizon courbé lumineux en stratosphère (étages 20 à 38)
+          if (floors >= 18 && floors <= 42) {
+            const horizonAlpha = floors < 26
+              ? (floors - 18) / 8
+              : clamp(1 - (floors - 32) / 10, 0, 1);
+
+            if (horizonAlpha > 0) {
+              ctx.save();
+              ctx.strokeStyle = `rgba(125, 211, 252, ${(0.35 * horizonAlpha).toFixed(3)})`;
+              ctx.lineWidth = 4;
+              ctx.beginPath();
+              ctx.arc(w * 0.5, h * 1.95, w * 1.25, Math.PI * 1.15, Math.PI * 1.85);
+              ctx.stroke();
+              ctx.restore();
+            }
+          }
+
+          // D. Nuages cotonneux (étages 5 à 26)
+          const cloudAlpha = floors < 9
+            ? clamp((floors - 3) / 6, 0.15, 0.75)
+            : clamp(1 - (floors - 18) / 8, 0, 0.85);
+
+          if (cloudAlpha > 0.02) {
+            const parallaxCloudY = this.cameraY * 0.18;
+            ctx.save();
+            ctx.fillStyle = `rgba(255, 255, 255, ${(cloudAlpha * 0.65).toFixed(3)})`;
+            for (const c of this.clouds) {
+              const cy = c.yRatio * h + parallaxCloudY;
+              if (cy > -80 && cy < h + 80) {
+                this.drawCloudShape(ctx, c.x, cy, c.scale);
+              }
+            }
+            ctx.restore();
+          }
+
+          // E. Skyline urbaine en parallaxe basse (étages 0 à 12)
+          const cityOffsetY = this.cameraY * 0.35;
+          if (cityOffsetY < h + 220) {
+            ctx.save();
+            ctx.translate(0, cityOffsetY);
+            for (const b of this.skyline) {
+              ctx.fillStyle = b.layer === 0
+                ? 'rgba(15, 23, 42, 0.38)'
+                : 'rgba(15, 23, 42, 0.62)';
+              ctx.fillRect(b.x, h - b.h, b.w, b.h + 60);
+            }
+            ctx.restore();
+          }
+        }
+
+        drawCloudShape(ctx, x, y, scale) {
+          ctx.beginPath();
+          ctx.arc(x, y, 24 * scale, 0, Math.PI * 2);
+          ctx.arc(x + 22 * scale, y - 8 * scale, 30 * scale, 0, Math.PI * 2);
+          ctx.arc(x + 48 * scale, y, 22 * scale, 0, Math.PI * 2);
+          ctx.arc(x + 24 * scale, y + 6 * scale, 24 * scale, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        renderGround(ctx, w, h) {
+          // Trottoir / esplanade à la base du socle
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(0, h - 10, w, 140);
+          ctx.fillStyle = '#334155';
+          ctx.fillRect(0, h - 12, w, 3);
+        }
+
+        renderDropGuides(ctx, block) {
+          // Lignes verticales discrètes indiquant les bords du bloc mobile
+          const topBlock = this.stack[this.stack.length - 1];
+          const bottomY = topBlock.y;
+          const topY = block.y + block.height;
+
+          if (bottomY > topY) {
+            ctx.save();
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+            ctx.setLineDash([4, 4]);
+            ctx.lineWidth = 1;
+
+            ctx.beginPath();
+            ctx.moveTo(block.x, topY);
+            ctx.lineTo(block.x, bottomY);
+            ctx.moveTo(block.x + block.width, topY);
+            ctx.lineTo(block.x + block.width, bottomY);
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+
+        /* ------------------------------------------------------------------------
+           RENDU DÉTAILLÉ D'UN ÉTAGE D'IMMEUBLE AVEC FENÊTRES ÉCLAIRÉES
+           ------------------------------------------------------------------------ */
+        renderBuildingBlock(ctx, block) {
+          const theme = BUILDING_THEMES[block.themeIndex % BUILDING_THEMES.length];
+          const { x, y, width, height } = block;
+
+          ctx.save();
+
+          // Corps principal de l'étage
+          ctx.fillStyle = theme.wall;
+          ctx.fillRect(x, y, width, height);
+
+          // Ombre latérale droite pour donner du volume architectural 2.5D
+          const shadeWidth = Math.min(width * 0.22, 16);
+          ctx.fillStyle = theme.shade;
+          ctx.fillRect(x + width - shadeWidth, y, shadeWidth, height);
+
+          // Corniche supérieure lumineuse
+          ctx.fillStyle = theme.trim;
+          ctx.fillRect(x, y, width, 3.5);
+
+          // Liseré inférieur sombre de séparation d'étage
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+          ctx.fillRect(x, y + height - 2, width, 2);
+
+          // Grille déterministe de fenêtres illuminées (si largeur suffisante)
+          if (width >= 16) {
+            const winW = 6;
+            const winH = Math.max(8, Math.round(height * 0.44));
+            const gapX = 6;
+            const marginX = 6;
+            const usableW = width - marginX * 2;
+            const cols = Math.floor((usableW + gapX) / (winW + gapX));
+
+            if (cols > 0) {
+              const totalGridW = cols * winW + (cols - 1) * gapX;
+              const startX = x + (width - totalGridW) * 0.5;
+              const winY = y + Math.round((height - winH) * 0.55);
+
+              for (let c = 0; c < cols; c++) {
+                const wx = startX + c * (winW + gapX);
+                const rnd = seededRandom(block.floorIndex * 31 + c * 17);
+
+                if (block.isBase && c === Math.floor(cols / 2) && cols >= 3) {
+                  // Porte d'entrée vitrée du hall au rez-de-chaussée
+                  ctx.fillStyle = '#38bdf8';
+                  ctx.fillRect(wx - 2, y + height - winH - 6, winW + 4, winH + 4);
+                } else if (rnd > 0.24) {
+                  // Fenêtre allumée (jaune chaud ou cyan doux)
+                  ctx.fillStyle = rnd > 0.78 ? theme.winCyan : theme.winOn;
+                  ctx.fillRect(wx, winY, winW, winH);
+                } else {
+                  // Fenêtre éteinte reflétant le ciel
+                  ctx.fillStyle = 'rgba(15, 23, 42, 0.55)';
+                  ctx.fillRect(wx, winY, winW, winH);
+                }
+              }
+            }
+          }
+
+          // Contour doré brillant lors d'un alignement Parfait récent
+          if (block.perfectGlow > 0) {
+            ctx.strokeStyle = `rgba(253, 224, 71, ${block.perfectGlow.toFixed(3)})`;
+            ctx.lineWidth = 2.5;
+            ctx.strokeRect(x + 1, y + 1, width - 2, height - 2);
+          }
+
+          ctx.restore();
+        }
+
+        /* ------------------------------------------------------------------------
+           BOUCLE DE RENDU PRINCIPALE REQUESTANIMATIONFRAME
+           ------------------------------------------------------------------------ */
+        loop(timestamp) {
+          if (!this.lastTime) this.lastTime = timestamp;
+          // Delta-time plafonné à 0.05s (50ms) pour prévenir tout saut physique
+          const rawDt = (timestamp - this.lastTime) / 1000;
+          const dt = Math.min(Math.max(rawDt, 0), 0.05);
+          this.lastTime = timestamp;
+
+          this.update(dt);
+          this.render();
+
+          requestAnimationFrame((ts) => this.loop(ts));
+        }
+      }
+
+      // Démarrage immédiat dès que le DOM est prêt
+      window.addEventListener('DOMContentLoaded', () => {
+        new SkyTowerGame();
+      });
+    })();
+  </script>
+</body>
+</html>

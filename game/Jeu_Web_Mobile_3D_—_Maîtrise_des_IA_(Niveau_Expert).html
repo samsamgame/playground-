@@ -1,0 +1,3001 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="tool">
+  <meta name="design-style" content="neon_noir">
+  <title>NEON-04 // Simulateur 3D Minimal Harness & Architecture IA</title>
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@100;200;300;400;500;600;700;800&family=Inter:wght@100;200;300;400;500;600;700;800;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+
+      /* Page and surfaces: Neon Noir hierarchy */
+      --background: #0a0a12;
+      --surface-container-low: #111118;
+      --surface-container: #141422;
+      --surface-container-high: #1e1e30;
+
+      /* Text */
+      --on-surface: #e8e0f0;
+      --on-surface-variant: #a098b0;
+
+      /* Lines */
+      --outline: #5a5068;
+      --outline-variant: #302840;
+
+      /* Neon accents */
+      --primary: #ff2d78;
+      --on-primary: #1a0010;
+      --primary-container: #b3004e;
+      --on-primary-container: #ffe0ec;
+      --secondary: #00ffcc;
+      --tertiary: #ffe04a;
+      --error: #ff4444;
+      --on-error: #1a0000;
+
+      /* Data series */
+      --data-1: #ff2d78;
+      --data-2: #00ffcc;
+      --data-3: #ffe04a;
+      --data-4: #b388ff;
+      --data-context: #6e6680;
+
+      /* Fonts */
+      --font-headline: 'Sora', sans-serif;
+      --font-body: 'Inter', sans-serif;
+      --font-label: 'Space Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Style effects */
+      --glow-text: 0 0 8px currentColor;
+      --glow-primary: 0 0 16px color-mix(in srgb, var(--primary) 40%, transparent);
+      --glow-secondary: 0 0 16px color-mix(in srgb, var(--secondary) 35%, transparent);
+      --neon-border: 1px solid color-mix(in srgb, var(--primary) 30%, transparent);
+      --neon-border-lit: 1px solid color-mix(in srgb, var(--primary) 50%, transparent);
+      --cyan-border: 1px solid color-mix(in srgb, var(--secondary) 30%, transparent);
+      --cyan-border-lit: 1px solid color-mix(in srgb, var(--secondary) 55%, transparent);
+      --warn-border: 1px solid color-mix(in srgb, var(--tertiary) 45%, transparent);
+      --err-border: 1px solid color-mix(in srgb, var(--error) 55%, transparent);
+      --neon-inset: inset 0 0 12px color-mix(in srgb, var(--primary) 10%, transparent);
+      --cyan-inset: inset 0 0 12px color-mix(in srgb, var(--secondary) 10%, transparent);
+      --glow-line: drop-shadow(0 0 4px currentColor);
+      --scanlines: repeating-linear-gradient(to bottom, transparent 0 3px, color-mix(in srgb, var(--on-surface) 3%, transparent) 3px 4px);
+
+      /* Shared tokens */
+      --positive: #00ffcc;
+      --warning: #ffe04a;
+      --focus: #ff2d78;
+
+      /* Tool Type Scale */
+      --display-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem);
+      --headline-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+
+      /* Tinted overlays */
+      --hud-backdrop: color-mix(in srgb, var(--surface-container-low) 88%, transparent);
+      --primary-tint: color-mix(in srgb, var(--primary) 14%, transparent);
+      --secondary-tint: color-mix(in srgb, var(--secondary) 12%, transparent);
+      --warning-tint: color-mix(in srgb, var(--tertiary) 14%, transparent);
+      --error-tint: color-mix(in srgb, var(--error) 16%, transparent);
+      --outline-border: 1px solid var(--outline-variant);
+      --outline-strong: 1px solid var(--outline);
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-lg);
+      padding: var(--space-lg);
+      max-width: 1320px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Hero Header with subtle scanlines */
+    .hero-header {
+      background-color: var(--background);
+      background-image: var(--scanlines);
+      border-bottom: var(--outline-border);
+      padding: var(--space-lg) var(--space-lg) var(--space-md);
+    }
+    .hero-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-md);
+    }
+    .hero-title-block {
+      max-width: 65ch;
+    }
+    .kicker {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--secondary);
+      text-shadow: var(--glow-text);
+      margin: 0 0 var(--space-xs);
+    }
+    h1.hero-title {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.1;
+      margin: 0 0 var(--space-xs);
+      color: var(--on-surface);
+    }
+    .hero-subtitle {
+      margin: 0;
+      color: var(--on-surface-variant);
+      font-size: var(--body-size);
+      max-width: 65ch;
+    }
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    /* Status & XP Bar */
+    .rank-readout {
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
+      background: var(--surface-container);
+      border: var(--cyan-border);
+      box-shadow: var(--cyan-inset);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-xs) var(--space-md);
+      min-height: 44px;
+    }
+    .rank-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+    }
+    .rank-value {
+      font-family: var(--font-label);
+      font-size: var(--subhead-size);
+      font-weight: 700;
+      color: var(--secondary);
+      text-shadow: var(--glow-text);
+    }
+
+    /* Neon Panels */
+    .neon-panel {
+      background: var(--surface-container);
+      border: var(--neon-border);
+      box-shadow: var(--neon-inset);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+    }
+    .neon-panel.is-cyan {
+      border: var(--cyan-border);
+      box-shadow: var(--cyan-inset);
+    }
+    .neon-panel.is-neutral {
+      border: var(--outline-border);
+      box-shadow: none;
+    }
+
+    /* Buttons (no solid neon fills, no pills) */
+    .btn-neon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-sm);
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container);
+      color: var(--primary);
+      border: var(--neon-border-lit);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      transition: box-shadow var(--dur-short) var(--ease-out),
+                  border-color var(--dur-short) var(--ease-out),
+                  background-color var(--dur-short) var(--ease-out);
+    }
+    .btn-neon:hover:not(:disabled) {
+      border-color: var(--primary);
+      box-shadow: var(--glow-primary);
+      text-shadow: var(--glow-text);
+    }
+    .btn-neon:active:not(:disabled) {
+      background: var(--primary-tint);
+    }
+    .btn-neon:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-cyan {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-sm);
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container);
+      color: var(--secondary);
+      border: var(--cyan-border-lit);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      transition: box-shadow var(--dur-short) var(--ease-out),
+                  border-color var(--dur-short) var(--ease-out),
+                  background-color var(--dur-short) var(--ease-out);
+    }
+    .btn-cyan:hover:not(:disabled) {
+      border-color: var(--secondary);
+      box-shadow: var(--glow-secondary);
+      text-shadow: var(--glow-text);
+    }
+    .btn-cyan:active:not(:disabled) {
+      background: var(--secondary-tint);
+    }
+
+    .btn-ghost {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-xs);
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      background: var(--surface-container-low);
+      color: var(--on-surface-variant);
+      border: var(--outline-border);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      transition: border-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out);
+    }
+    .btn-ghost:hover:not(:disabled) {
+      border-color: var(--outline);
+      color: var(--on-surface);
+    }
+    .btn-ghost.is-warn {
+      color: var(--tertiary);
+      border: var(--warn-border);
+    }
+    .btn-ghost.is-danger {
+      color: var(--error);
+      border: var(--err-border);
+      background: var(--error-tint);
+    }
+
+    /* Mission Selector Strip */
+    .mission-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+      gap: var(--space-sm);
+    }
+    .mission-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: var(--space-xs);
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container-low);
+      border: var(--outline-border);
+      border-radius: var(--rounded);
+      cursor: pointer;
+      text-align: left;
+      transition: border-color var(--dur-short) var(--ease-out),
+                  background-color var(--dur-short) var(--ease-out),
+                  box-shadow var(--dur-short) var(--ease-out);
+    }
+    .mission-btn:hover {
+      background: var(--surface-container);
+      border-color: var(--outline);
+    }
+    .mission-btn.is-active {
+      background: var(--surface-container-high);
+      border: var(--neon-border-lit);
+      box-shadow: var(--glow-primary);
+    }
+    .mission-btn-top {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+    .mission-code {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+    }
+    .mission-btn.is-active .mission-code {
+      color: var(--primary);
+      text-shadow: var(--glow-text);
+    }
+    .mission-name {
+      font-family: var(--font-headline);
+      font-size: 0.9375rem;
+      font-weight: 600;
+      color: var(--on-surface);
+      line-height: 1.25;
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      padding: 0.125rem 0.45rem;
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      border: 1px solid var(--outline);
+      color: var(--on-surface-variant);
+    }
+    .badge.is-cyan {
+      border-color: var(--secondary);
+      color: var(--secondary);
+      background: var(--secondary-tint);
+    }
+    .badge.is-pink {
+      border-color: var(--primary);
+      color: var(--primary);
+      background: var(--primary-tint);
+    }
+    .badge.is-warn {
+      border-color: var(--tertiary);
+      color: var(--tertiary);
+      background: var(--warning-tint);
+    }
+    .badge.is-error {
+      border-color: var(--error);
+      color: var(--error);
+      background: var(--error-tint);
+    }
+
+    /* Main Workspace Asymmetric HUD Grid */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(340px, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .arena-column,
+    .control-deck {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-lg);
+    }
+
+    /* 3D WebGL Arena */
+    .arena-frame {
+      position: relative;
+      background: var(--surface-container-low);
+      border: var(--cyan-border);
+      box-shadow: var(--cyan-inset);
+      border-radius: var(--rounded-lg);
+      overflow: hidden;
+      min-height: 440px;
+      height: clamp(360px, 52vh, 540px);
+    }
+    #harness-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: grab;
+    }
+    #harness-canvas:active {
+      cursor: grabbing;
+    }
+    .arena-hud-top {
+      position: absolute;
+      top: var(--space-sm);
+      left: var(--space-sm);
+      right: var(--space-sm);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: var(--space-sm);
+      pointer-events: none;
+    }
+    .hud-pill {
+      pointer-events: auto;
+      background: var(--hud-backdrop);
+      border: var(--outline-border);
+      border-radius: var(--rounded);
+      padding: var(--space-xs) var(--space-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      max-width: min(320px, 100%);
+    }
+    .hud-pill-label {
+      font-family: var(--font-label);
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+    }
+    .hud-pill-value {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      color: var(--secondary);
+    }
+    .camera-controls {
+      pointer-events: auto;
+      display: flex;
+      gap: var(--space-xs);
+      flex-wrap: wrap;
+    }
+    .cam-btn {
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0 var(--space-sm);
+      background: var(--hud-backdrop);
+      color: var(--on-surface);
+      border: var(--outline-border);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      transition: border-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+    .cam-btn:hover {
+      border-color: var(--secondary);
+      color: var(--secondary);
+    }
+    .cam-btn.is-active {
+      border-color: var(--secondary);
+      color: var(--secondary);
+      background: var(--secondary-tint);
+    }
+
+    .arena-hud-bottom {
+      position: absolute;
+      bottom: var(--space-sm);
+      left: var(--space-sm);
+      right: var(--space-sm);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-sm);
+      pointer-events: none;
+    }
+    .node-card-hud {
+      pointer-events: auto;
+      background: var(--hud-backdrop);
+      border: var(--neon-border);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      max-width: min(440px, 100%);
+    }
+    .node-card-title {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--primary);
+      margin: 0 0 2px;
+    }
+    .node-card-desc {
+      margin: 0;
+      font-size: 0.85rem;
+      color: var(--on-surface);
+      line-height: 1.4;
+    }
+    .anomaly-action {
+      pointer-events: auto;
+    }
+    .webgl-fallback {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: var(--space-lg);
+      text-align: center;
+      background: var(--surface-container-low);
+      color: var(--on-surface-variant);
+    }
+
+    /* Triptych Metrics */
+    .triptych-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+    .metric-tile {
+      background: var(--surface-container);
+      border: var(--neon-border);
+      box-shadow: var(--neon-inset);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .metric-tile.is-cyan {
+      border: var(--cyan-border);
+      box-shadow: var(--cyan-inset);
+    }
+    .metric-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+    }
+    .metric-val {
+      font-family: var(--font-headline);
+      font-size: clamp(1.35rem, 1.1rem + 0.9vw, 1.85rem);
+      font-weight: 700;
+      color: var(--primary);
+      text-shadow: var(--glow-text);
+      line-height: 1.1;
+    }
+    .metric-tile.is-cyan .metric-val {
+      color: var(--secondary);
+    }
+    .metric-sub {
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      color: var(--on-surface-variant);
+    }
+
+    /* Section Headings */
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-md);
+      padding-bottom: var(--space-sm);
+      border-bottom: var(--outline-border);
+    }
+    h2.panel-title {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    h3.sub-title {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      margin: 0 0 var(--space-xs);
+      color: var(--on-surface);
+    }
+
+    /* Mission Briefing & Targets */
+    .briefing-text {
+      margin: 0 0 var(--space-md);
+      color: var(--on-surface);
+      font-size: var(--body-size);
+      max-width: 65ch;
+    }
+    .target-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      margin: 0 0 var(--space-md);
+      padding: 0;
+      list-style: none;
+    }
+    .target-item {
+      background: var(--surface-container-low);
+      border: var(--outline-border);
+      border-radius: var(--rounded);
+      padding: var(--space-xs) var(--space-sm);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+    .target-item strong {
+      color: var(--secondary);
+    }
+
+    /* Controls Form */
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      margin-bottom: var(--space-md);
+    }
+    .control-group:last-child {
+      margin-bottom: 0;
+    }
+    .control-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .control-hint {
+      font-size: 0.825rem;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    .seg-group {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100px, 100%), 1fr));
+      gap: var(--space-sm);
+    }
+    .seg-btn {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-sm);
+      background: var(--surface-container-low);
+      color: var(--on-surface-variant);
+      border: var(--outline-border);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out),
+                  background-color var(--dur-micro) var(--ease-out);
+    }
+    .seg-btn:hover {
+      border-color: var(--outline);
+      color: var(--on-surface);
+    }
+    .seg-btn.is-selected {
+      background: var(--surface-container-high);
+      color: var(--secondary);
+      border: var(--cyan-border-lit);
+      box-shadow: var(--cyan-inset);
+    }
+    .seg-btn.is-selected-pink {
+      background: var(--surface-container-high);
+      color: var(--primary);
+      border: var(--neon-border-lit);
+      box-shadow: var(--neon-inset);
+    }
+
+    /* Slider + Number Input Row */
+    .slider-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 88px;
+      gap: var(--space-sm);
+      align-items: end;
+    }
+    .slider-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    input[type="range"] {
+      width: 100%;
+      height: 44px;
+      accent-color: var(--primary);
+      cursor: pointer;
+      background: transparent;
+    }
+    input[type="number"],
+    select {
+      width: 100%;
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-sm);
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      border: none;
+      border-bottom: var(--cyan-border-lit);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: var(--body-size);
+    }
+    select {
+      padding-right: var(--space-lg);
+    }
+    input[type="number"]:focus,
+    select:focus {
+      border-bottom-color: var(--primary);
+      box-shadow: var(--glow-primary);
+    }
+
+    /* Checkbox Guardrails */
+    .check-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: var(--space-sm);
+    }
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-sm);
+      background: var(--surface-container-low);
+      border: var(--outline-border);
+      border-radius: var(--rounded);
+      cursor: pointer;
+    }
+    .check-row input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      accent-color: var(--secondary);
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+    .check-text {
+      font-size: 0.875rem;
+      color: var(--on-surface);
+    }
+
+    /* Action Deck Row */
+    .action-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      margin-top: var(--space-md);
+    }
+    .action-row > button {
+      flex: 1 1 160px;
+    }
+
+    /* Console & Diagnostic Log */
+    .console-well {
+      background: var(--surface-container-low);
+      border: var(--outline-border);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      font-family: var(--font-label);
+      font-size: 0.8rem;
+      line-height: 1.5;
+      max-height: 260px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .log-line {
+      display: flex;
+      gap: var(--space-sm);
+      align-items: flex-start;
+      border-bottom: 1px solid color-mix(in srgb, var(--outline-variant) 50%, transparent);
+      padding-bottom: var(--space-xs);
+    }
+    .log-line:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+    .log-tag {
+      flex-shrink: 0;
+      color: var(--secondary);
+      font-weight: 700;
+    }
+    .log-line.is-warn .log-tag { color: var(--tertiary); }
+    .log-line.is-err .log-tag { color: var(--error); }
+    .log-line.is-pink .log-tag { color: var(--primary); }
+    .log-msg {
+      color: var(--on-surface);
+      word-break: break-word;
+    }
+
+    .debrief-box {
+      margin-top: var(--space-md);
+      padding: var(--space-md);
+      background: var(--surface-container-high);
+      border-radius: var(--rounded);
+      border: var(--outline-border);
+    }
+    .debrief-box.is-pass {
+      border: var(--cyan-border-lit);
+      box-shadow: var(--cyan-inset);
+    }
+    .debrief-box.is-fail {
+      border: var(--err-border);
+    }
+    .debrief-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-sm);
+    }
+    .debrief-rank {
+      font-family: var(--font-headline);
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: var(--secondary);
+      text-shadow: var(--glow-text);
+    }
+    .debrief-box.is-fail .debrief-rank {
+      color: var(--error);
+    }
+    .debrief-points {
+      margin: var(--space-sm) 0 0;
+      padding-left: var(--space-lg);
+      color: var(--on-surface-variant);
+      font-size: 0.9rem;
+    }
+    .debrief-points li + li {
+      margin-top: var(--space-xs);
+    }
+
+    /* Live Code & Spec Inspector */
+    .inspector-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-lg);
+    }
+    .code-well {
+      background: var(--surface-container-low);
+      border: var(--outline-border);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      font-family: var(--font-label);
+      font-size: 0.78rem;
+      line-height: 1.55;
+      color: var(--on-surface);
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+      margin: 0;
+      max-height: 360px;
+      overflow-y: auto;
+    }
+
+    /* Status Message Inline */
+    .inline-feedback {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--secondary);
+      min-height: 1.2em;
+      margin-top: var(--space-xs);
+    }
+
+    /* Footer Sources */
+    .sources-footer {
+      border-top: var(--outline-border);
+      padding-top: var(--space-lg);
+      margin-top: var(--space-md);
+      color: var(--on-surface-variant);
+      font-size: 0.875rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+    .sources-footer p {
+      margin: 0;
+      max-width: 75ch;
+    }
+
+    /* Container Queries for Telemetry Tiles */
+    .triptych-wrap {
+      container-type: inline-size;
+    }
+    @container (max-width: 500px) {
+      .triptych-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Mobile Page Breakpoint */
+    @media (max-width: 960px) {
+      .workspace-grid {
+        grid-template-columns: 1fr;
+      }
+      .inspector-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    @media (max-width: 640px) {
+      .page-grid {
+        grid-template-columns: 1fr;
+        padding: var(--space-md);
+        gap: var(--space-md);
+      }
+      .hero-header {
+        padding: var(--space-md);
+      }
+      .neon-panel {
+        padding: var(--space-md);
+      }
+      .arena-frame {
+        min-height: 340px;
+        height: 360px;
+      }
+      .triptych-grid {
+        grid-template-columns: 1fr;
+      }
+      .slider-row {
+        grid-template-columns: minmax(0, 1fr) 76px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="hero-header">
+    <div class="hero-inner">
+      <div class="hero-title-block">
+        <p class="kicker">PROTOCOLE MODEL-FIRST // HARNESS MINIMAL 2026</p>
+        <h1 class="hero-title">NEON-04 // Simulateur 3D d’Architecture IA</h1>
+        <p class="hero-subtitle">Pilotez la topologie 3D d’un orchestrateur Gemini 4 Neon, arbitrez Code Mode, sobriété de contexte, essaims Hydrogen et contraintes terrain EEE.</p>
+      </div>
+      <div class="hero-actions">
+        <div class="rank-readout" aria-live="polite">
+          <div>
+            <div class="rank-label">Progression</div>
+            <div class="rank-value" id="hud-progress">0/5 · 0 XP</div>
+          </div>
+        </div>
+        <button type="button" class="btn-ghost" id="btn-sound" onclick="toggleSound()">
+          <i data-lucide="volume-x" aria-hidden="true"></i>
+          <span id="sound-label">Audio : Off</span>
+        </button>
+        <button type="button" class="btn-ghost" onclick="exportReport()">
+          <i data-lucide="download" aria-hidden="true"></i>
+          <span>Exporter</span>
+        </button>
+        <button type="button" class="btn-ghost" id="btn-reset" onclick="handleReset(this)">
+          <i data-lucide="rotate-ccw" aria-hidden="true"></i>
+          <span>Réinitialiser</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-grid">
+
+    <!-- Mission Selector -->
+    <section aria-label="Sélection de mission">
+      <div class="mission-strip" id="mission-strip"></div>
+    </section>
+
+    <!-- Primary 3D Arena + Tactical Deck -->
+    <div class="workspace-grid">
+
+      <!-- Left Column: 3D Topology + Triptych Telemetry + Execution Console -->
+      <div class="arena-column">
+        <section class="arena-frame" aria-label="Scène 3D interactive de l'architecture IA">
+          <canvas id="harness-canvas"></canvas>
+          <div class="webgl-fallback" id="webgl-fallback">
+            <p>Le contexte WebGL 3D n’est pas disponible sur cet appareil. Les contrôles tactiques et la simulation restent pleinement opérationnels.</p>
+          </div>
+
+          <div class="arena-hud-top">
+            <div class="hud-pill">
+              <span class="hud-pill-label" id="hud-mission-code">M01 // CODE MODE</span>
+              <span class="hud-pill-value" id="hud-sim-status">VEILLE — TOUCHEZ UN NŒUD 3D</span>
+            </div>
+            <div class="camera-controls">
+              <button type="button" class="cam-btn" onclick="zoomCamera(-1.2)" aria-label="Zoomer dans la scène 3D">+</button>
+              <button type="button" class="cam-btn" onclick="zoomCamera(1.2)" aria-label="Dézoomer dans la scène 3D">−</button>
+              <button type="button" class="cam-btn" id="btn-orbit-toggle" onclick="toggleAutoOrbit()">Orbite</button>
+              <button type="button" class="cam-btn" onclick="resetCamera()">Reset</button>
+            </div>
+          </div>
+
+          <div class="arena-hud-bottom">
+            <div class="node-card-hud" id="selected-node-card">
+              <div class="node-card-title" id="node-title">CŒUR NEON-04 (ORCHESTRATEUR)</div>
+              <p class="node-card-desc" id="node-desc">Glissez pour orbiter, pincez ou utilisez +/− pour zoomer, touchez un nœud 3D pour inspecter son impact en tokens et latence.</p>
+            </div>
+            <div class="anomaly-action" id="anomaly-action-wrap" style="display:none;">
+              <button type="button" class="btn-ghost is-danger" id="btn-kill-stalled" onclick="killStalledWorkers()">
+                <i data-lucide="octagon-x" aria-hidden="true"></i>
+                <span id="kill-btn-label">Annuler worker bloqué</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Triptych Telemetry -->
+        <div class="triptych-wrap">
+          <section class="triptych-grid" aria-label="Triptyque de performance">
+            <div class="metric-tile is-cyan">
+              <span class="metric-label">Score de réussite</span>
+              <span class="metric-val" id="metric-success">-- %</span>
+              <span class="metric-sub" id="metric-success-sub">Objectif mission : --</span>
+            </div>
+            <div class="metric-tile">
+              <span class="metric-label">Volume Tokens / Tours</span>
+              <span class="metric-val" id="metric-tokens">--</span>
+              <span class="metric-sub" id="metric-turns-sub">Tours : --</span>
+            </div>
+            <div class="metric-tile is-cyan">
+              <span class="metric-label">Coût réel (incl. Thinking)</span>
+              <span class="metric-val" id="metric-cost">-- $</span>
+              <span class="metric-sub" id="metric-cost-sub">Impact thinking : --</span>
+            </div>
+          </section>
+        </div>
+
+        <!-- Console & Architect Debrief -->
+        <section class="neon-panel" aria-label="Console d'exécution et diagnostic">
+          <div class="section-head">
+            <h2 class="panel-title">Journal d’exécution &amp; Audit</h2>
+            <span class="badge is-cyan" id="console-state-badge">PRÊT</span>
+          </div>
+          <div class="console-well" id="console-log" aria-live="polite">
+            <div class="log-line">
+              <span class="log-tag">[INIT]</span>
+              <span class="log-msg">Environnement NEON-04 initialisé. Configurez le harness à droite ou touchez les nœuds 3D, puis lancez l’exécution.</span>
+            </div>
+          </div>
+          <div id="debrief-container"></div>
+        </section>
+      </div>
+
+      <!-- Right Column: Tactical Briefing & Harness Parameters -->
+      <aside class="control-deck">
+        <section class="neon-panel is-cyan" aria-label="Briefing de mission">
+          <div class="section-head">
+            <h2 class="panel-title" id="brief-title">M01 : Purge vers Code Mode</h2>
+            <span class="badge is-pink" id="brief-status">À RÉSOUDRE</span>
+          </div>
+          <p class="briefing-text" id="brief-desc"></p>
+          <ul class="target-list" id="brief-targets"></ul>
+          <button type="button" class="btn-ghost" onclick="loadBrokenBaseline()">
+            <i data-lucide="bug" aria-hidden="true"></i>
+            <span>Charger le harness dégradé (référence)</span>
+          </button>
+          <div class="inline-feedback" id="deck-feedback" aria-live="polite"></div>
+        </section>
+
+        <section class="neon-panel" aria-label="Paramètres du Minimal Harness">
+          <div class="section-head">
+            <h2 class="panel-title">Configuration du Harness</h2>
+            <span class="badge" id="config-health-badge">CALIBRAGE</span>
+          </div>
+
+          <!-- 1. Tool Surface -->
+          <div class="control-group">
+            <span class="control-label">1. Surface d’outils exposée au modèle</span>
+            <div class="seg-group" role="group" aria-label="Surface d'outils">
+              <button type="button" class="seg-btn" id="tool-legacy" onclick="setToolMode('legacy')">30 Outils (Legacy)</button>
+              <button type="button" class="seg-btn" id="tool-bash" onclick="setToolMode('bash')">Bash Only (1 outil)</button>
+              <button type="button" class="seg-btn" id="tool-exec" onclick="setToolMode('exec')">Code Mode exec()</button>
+            </div>
+            <p class="control-hint" id="tool-mode-hint"></p>
+          </div>
+
+          <!-- 2. Sandbox & State -->
+          <div class="control-group">
+            <label class="control-label" for="select-sandbox">2. Isolation Sandbox &amp; Persistance store/load</label>
+            <select id="select-sandbox" onchange="setSandboxMode(this.value)">
+              <option value="vm_stub">node:vm + store/load stubs (risque fuite &amp; boucle infinie)</option>
+              <option value="quickjs_map">QuickJS / Conteneur + Map store/load + Cap 12 tours</option>
+            </select>
+          </div>
+
+          <!-- 3. GEMINI.md Line Budget -->
+          <div class="control-group">
+            <div class="control-label">
+              <label for="slider-gemini-lines">3. Taille de GEMINI.md (instructions système)</label>
+              <span id="gemini-budget-tag"></span>
+            </div>
+            <div class="slider-row">
+              <div class="slider-wrap">
+                <input type="range" id="slider-gemini-lines" min="15" max="200" step="5" value="180" oninput="syncGeminiFromSlider(this.value)">
+              </div>
+              <input type="number" id="input-gemini-lines" min="15" max="200" step="5" value="180" aria-label="Nombre de lignes GEMINI.md" oninput="syncGeminiFromNumber(this.value)">
+            </div>
+          </div>
+
+          <!-- 4. Skills Loading & Granularity -->
+          <div class="control-group">
+            <span class="control-label">4. Stratégie Skills &amp; Découpage</span>
+            <div class="seg-group" role="group" aria-label="Stratégie de chargement des skills">
+              <button type="button" class="seg-btn" id="skill-preload" onclick="setSkillMode('preload')">Tout pré-charger (Lourd)</button>
+              <button type="button" class="seg-btn" id="skill-multiskill" onclick="setSkillMode('multiskill')">Multi-skills bureaucratique</button>
+              <button type="button" class="seg-btn" id="skill-ondemand" onclick="setSkillMode('ondemand')">À la demande (15–20 l.)</button>
+            </div>
+          </div>
+
+          <!-- 5. Thinking Effort -->
+          <div class="control-group">
+            <span class="control-label">5. Niveau de réflexion Neon (Thinking)</span>
+            <div class="seg-group" role="group" aria-label="Niveau de réflexion">
+              <button type="button" class="seg-btn" id="think-low" onclick="setThinking('low')">Low (Éco)</button>
+              <button type="button" class="seg-btn" id="think-high" onclick="setThinking('high')">High (Équilibré)</button>
+              <button type="button" class="seg-btn" id="think-xhigh" onclick="setThinking('xhigh')">XHigh (Surcoût)</button>
+            </div>
+          </div>
+
+          <!-- 6. Hydrogen Swarm -->
+          <div class="control-group">
+            <div class="control-label">
+              <label for="slider-workers">6. Sous-agents parallèles Hydrogen (angles)</label>
+              <span id="workers-val-label">1 worker</span>
+            </div>
+            <div class="slider-row">
+              <div class="slider-wrap">
+                <input type="range" id="slider-workers" min="1" max="5" step="1" value="1" oninput="syncWorkersFromSlider(this.value)">
+              </div>
+              <input type="number" id="input-workers" min="1" max="5" step="1" value="1" aria-label="Nombre de workers Hydrogen" oninput="syncWorkersFromNumber(this.value)">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label">
+              <label for="slider-steps">7. Plafond strict d’étapes par worker (Hard Limit)</label>
+              <span id="steps-val-label">20 steps</span>
+            </div>
+            <div class="slider-row">
+              <div class="slider-wrap">
+                <input type="range" id="slider-steps" min="4" max="24" step="1" value="20" oninput="syncStepsFromSlider(this.value)">
+              </div>
+              <input type="number" id="input-steps" min="4" max="24" step="1" value="20" aria-label="Plafond d'étapes par worker" oninput="syncStepsFromNumber(this.value)">
+            </div>
+          </div>
+
+          <!-- 8. Execution Guardrails -->
+          <div class="control-group">
+            <span class="control-label">8. Invariants &amp; Contraintes terrain</span>
+            <div class="check-grid">
+              <label class="check-row">
+                <input type="checkbox" id="chk-autocancel" onchange="setGuardrail('autoCancel', this.checked)">
+                <span class="check-text">Coupe-circuit : annuler worker bloqué après 2 échecs</span>
+              </label>
+              <label class="check-row">
+                <input type="checkbox" id="chk-primary-sources" onchange="setGuardrail('primarySources', this.checked)">
+                <span class="check-text">Sources primaires uniquement + conservation URL exacte</span>
+              </label>
+              <label class="check-row">
+                <input type="checkbox" id="chk-local-diff" onchange="setGuardrail('localDiff', this.checked)">
+                <span class="check-text">Brouillon local + affichage diff/commandes avant écriture</span>
+              </label>
+              <label class="check-row">
+                <input type="checkbox" id="chk-eee-compliance" onchange="setGuardrail('eeeCompliance', this.checked)">
+                <span class="check-text">Routage conforme EEE/France &amp; Pixel (Tasks/MCP US-only isolés, GitHub Desktop)</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="action-row">
+            <button type="button" class="btn-neon" id="btn-run-sim" onclick="runSimulation()">
+              <i data-lucide="play" aria-hidden="true"></i>
+              <span>Lancer l’exécution</span>
+            </button>
+            <button type="button" class="btn-cyan" onclick="focusInspector()">
+              <i data-lucide="code-2" aria-hidden="true"></i>
+              <span>Voir Code &amp; Spec</span>
+            </button>
+          </div>
+        </section>
+      </aside>
+    </div>
+
+    <!-- Live Synchronized Technical Inspector -->
+    <section class="neon-panel is-neutral" id="inspector-section" aria-label="Inspecteur technique synchronisé">
+      <div class="section-head">
+        <div>
+          <h2 class="panel-title">Inspecteur Technique Synchronisé</h2>
+          <p class="control-hint">Ce que le modèle reçoit réellement en contexte selon votre configuration ci-dessus.</p>
+        </div>
+        <button type="button" class="btn-cyan" id="btn-copy-spec" onclick="copyGeneratedSpec()">
+          <i data-lucide="copy" aria-hidden="true"></i>
+          <span>Copier le gabarit généré</span>
+        </button>
+      </div>
+      <div class="inline-feedback" id="copy-feedback" aria-live="polite"></div>
+
+      <div class="inspector-grid">
+        <div>
+          <h3 class="sub-title" id="inspector-left-title">GEMINI.md &amp; Skill chargé</h3>
+          <pre class="code-well" id="code-left"></pre>
+        </div>
+        <div>
+          <h3 class="sub-title" id="inspector-right-title">Interface Tool / Sandbox exec()</h3>
+          <pre class="code-well" id="code-right"></pre>
+        </div>
+      </div>
+    </section>
+
+    <footer class="sources-footer">
+      <p><strong>Ancrage documentaire :</strong> Scénarios et métriques issus de vos sources « Minimalist AI Harness Reproduction Guide » (approche Philipp Schmid, Gemini 4 Neon, workers Hydrogen, Code Mode exec), « Analyse Skill Architect », « deep-research.md » et « Gemini Knowledge Base » (distinction Task / Schedule / Skill et contraintes EEE / Pixel).</p>
+      <p><strong>Usage hors-ligne :</strong> Progression et configurations sauvegardées automatiquement via Gemini Notebook App API.</p>
+    </footer>
+  </main>
+
+  <api-shim></api-shim>
+  <script>
+    /* =========================================================================
+       DATA & DOMAIN DEFINITIONS (Ground-truth from source context)
+       ========================================================================= */
+    const MISSIONS = [
+      {
+        id: `m1`,
+        code: `M01`,
+        shortName: `Code Mode exec()`,
+        title: `M01 : Purge vers Code Mode (80 → 1 outil)`,
+        description: `Votre pipeline d’audit TypeScript (auth.ts, payments.ts, tests) expose 30 outils unitaires : chaque lecture de fichier pollue le contexte de Neon. Basculez sur l’outil unique exec(code) avec persistance Map (store/load), boucle plafonnée et sandbox étanche.`,
+        targets: [
+          `Outil unique exec(code)`,
+          `Sandbox QuickJS + Map`,
+          `Tours ≤ 4`,
+          `Tokens ≤ 16k`
+        ],
+        baseline: {
+          toolMode: `legacy`,
+          sandboxMode: `vm_stub`,
+          geminiLines: 140,
+          skillMode: `preload`,
+          thinking: `high`,
+          workers: 1,
+          stepsCap: 20,
+          autoCancel: false,
+          primarySources: false,
+          localDiff: false,
+          eeeCompliance: false
+        },
+        evaluate: function(cfg, runStats) {
+          const checks = [];
+          checks.push({
+            ok: cfg.toolMode === `exec`,
+            msg: cfg.toolMode === `exec`
+              ? `Code Mode exec() actif : les fichiers auth.ts et payments.ts sont filtrés dans le sandbox via text(summary).`
+              : `Échec : ${cfg.toolMode === `bash` ? `Bash Only fonctionne mais Code Mode exec() est requis pour typer tools.* et isoler store/load.` : `30 outils unitaires exposés : chaque lecture injecte du brut dans le contexte.`}`
+          });
+          checks.push({
+            ok: cfg.sandboxMode === `quickjs_map`,
+            msg: cfg.sandboxMode === `quickjs_map`
+              ? `Sandbox étanche + Map store/load + cap 12 tours configurés.`
+              : `Attention : node:vm avec stubs ne persiste pas l’état inter-tours et présente un risque d’évasion ou de boucle infinie.`
+          });
+          checks.push({
+            ok: cfg.localDiff,
+            msg: cfg.localDiff
+              ? `Garde-fou respecté : diff affiché avant écriture des TODO d’authentification.`
+              : `Manquant : activez la validation de diff local avant modification de fichiers.`
+          });
+          checks.push({
+            ok: runStats.turns <= 4 && runStats.tokens <= 16000,
+            msg: `Mesure : ${runStats.turns} tours et ${(runStats.tokens / 1000).toFixed(1)}k tokens (cible ≤ 4 tours, ≤ 16k tokens).`
+          });
+          return checks;
+        }
+      },
+      {
+        id: `m2`,
+        code: `M02`,
+        shortName: `GEMINI.md & Coût`,
+        title: `M02 : Chirurgie du GEMINI.md & Piège Thinking`,
+        description: `Votre GEMINI.md global pèse 185 lignes (few-shots d’outils, interdictions rigides, arborescence redondante) et Neon tourne en mode XHigh sur de courtes tâches répétitives. Réduisez les consignes à un seul écran (< 40–60 lignes) et maîtrisez le coût réel.`,
+        targets: [
+          `GEMINI.md ≤ 55 lignes`,
+          `Skills à la demande`,
+          `Thinking ≠ XHigh`,
+          `Coût ≤ 0.035 $`
+        ],
+        baseline: {
+          toolMode: `exec`,
+          sandboxMode: `quickjs_map`,
+          geminiLines: 185,
+          skillMode: `preload`,
+          thinking: `xhigh`,
+          workers: 1,
+          stepsCap: 12,
+          autoCancel: true,
+          primarySources: true,
+          localDiff: false,
+          eeeCompliance: false
+        },
+        evaluate: function(cfg, runStats) {
+          const checks = [];
+          checks.push({
+            ok: cfg.geminiLines <= 55,
+            msg: cfg.geminiLines <= 55
+              ? `GEMINI.md élagué (${cfg.geminiLines} lignes) : tient sur un écran, seuls les vrais gotchas subsistent.`
+              : `GEMINI.md trop verbeux (${cfg.geminiLines} lignes) : supprimez les few-shots et règles évidentes pour descendre sous 60 lignes.`
+          });
+          checks.push({
+            ok: cfg.skillMode === `ondemand`,
+            msg: cfg.skillMode === `ondemand`
+              ? `Chargement à la demande actif : le contexte initial reste vierge.`
+              : `Le pré-chargement ou découpage multi-skills alourdit inutilement le prompt système initial.`
+          });
+          checks.push({
+            ok: cfg.thinking !== `xhigh`,
+            msg: cfg.thinking !== `xhigh`
+              ? `Niveau Thinking calibré (${cfg.thinking.toUpperCase()}) : évite l’explosion de facture des thinking tokens.`
+              : `Piège coût réel : XHigh multiplie les thinking tokens sur les tâches courantes.`
+          });
+          checks.push({
+            ok: runStats.cost <= 0.035,
+            msg: `Coût réel estimé : ${runStats.cost.toFixed(3)} $ (cible ≤ 0.035 $).`
+          });
+          return checks;
+        }
+      },
+      {
+        id: `m3`,
+        code: `M03`,
+        shortName: `Essaim Deep Research`,
+        title: `M03 : Essaim Parallel Hydrogen & Coupe-Circuit`,
+        description: `Une recherche complexe nécessite 3 à 5 angles parallèles. Déployez des workers Hydrogen avec un plafond dur de 8 à 12 étapes, exigez des sources primaires avec URL exacte et neutralisez tout worker bloqué durant l’exécution 3D.`,
+        targets: [
+          `3–5 workers Hydrogen`,
+          `Plafond 8–12 steps`,
+          `Sources primaires + URL`,
+          `0 worker bloqué en fin de run`
+        ],
+        baseline: {
+          toolMode: `exec`,
+          sandboxMode: `quickjs_map`,
+          geminiLines: 40,
+          skillMode: `preload`,
+          thinking: `high`,
+          workers: 1,
+          stepsCap: 22,
+          autoCancel: false,
+          primarySources: false,
+          localDiff: true,
+          eeeCompliance: false
+        },
+        evaluate: function(cfg, runStats) {
+          const checks = [];
+          checks.push({
+            ok: cfg.workers >= 3 && cfg.workers <= 5,
+            msg: cfg.workers >= 3 && cfg.workers <= 5
+              ? `Essaim parallèle optimal (${cfg.workers} angles non chevauchants).`
+              : `Ajustez à 3–5 workers Hydrogen parallèles pour couvrir un sujet large.`
+          });
+          checks.push({
+            ok: cfg.stepsCap >= 8 && cfg.stepsCap <= 12,
+            msg: cfg.stepsCap >= 8 && cfg.stepsCap <= 12
+              ? `Hard limit stricte de ${cfg.stepsCap} étapes/worker respectée.`
+              : `Hors norme Minimal Harness (${cfg.stepsCap} steps) : fixez un plafond entre 8 et 12 étapes.`
+          });
+          checks.push({
+            ok: cfg.primarySources,
+            msg: cfg.primarySources
+              ? `Sources primaires exigées avec conservation d’URL exacte (pas de snippets).`
+              : `Risque d’hallucination : activez l’exigence de sources primaires + URL exacte.`
+          });
+          checks.push({
+            ok: runStats.stalledSurvived === 0,
+            msg: runStats.stalledSurvived === 0
+              ? `Aucun worker bloqué n’a gaspillé de budget (${runStats.killedCount} branche(s) coupée(s)).`
+              : `Dérapage : un worker Hydrogen bloqué a saturé le budget. Activez le coupe-circuit ou touchez le worker rouge en 3D.`
+          });
+          return checks;
+        }
+      },
+      {
+        id: `m4`,
+        code: `M04`,
+        shortName: `Audit skill-architect`,
+        title: `M04 : Réaligner skill-architect au Minimal Harness`,
+        description: `Le méta-skill skill-architect produit des contrats multi-skills lourds sans métrique de sobriété. Éliminez la bureaucratie procédurale au profit d’un skill compact (15–20 lignes), d’invariants durs et du filtrage Code Mode.`,
+        targets: [
+          `Skill compact à la demande`,
+          `Code Mode ou Bash actif`,
+          `GEMINI.md ≤ 50 lignes`,
+          `Coupe-circuit + Réussite ≥ 90%`
+        ],
+        baseline: {
+          toolMode: `legacy`,
+          sandboxMode: `vm_stub`,
+          geminiLines: 120,
+          skillMode: `multiskill`,
+          thinking: `xhigh`,
+          workers: 2,
+          stepsCap: 18,
+          autoCancel: false,
+          primarySources: false,
+          localDiff: false,
+          eeeCompliance: false
+        },
+        evaluate: function(cfg, runStats) {
+          const checks = [];
+          checks.push({
+            ok: cfg.skillMode === `ondemand`,
+            msg: cfg.skillMode === `ondemand`
+              ? `Sur-découpage multi-skills éliminé : gabarit compact 15–20 lignes chargé à la demande.`
+              : `Friction structurelle : le mode ${cfg.skillMode} crée des relais inter-skills coûteux.`
+          });
+          checks.push({
+            ok: cfg.toolMode === `exec` || cfg.toolMode === `bash`,
+            msg: cfg.toolMode === `exec` || cfg.toolMode === `bash`
+              ? `Intégration Code Mode / Bash validée pour déporter les vérifications hors contexte.`
+              : `Le mode 30 outils empêche les scripts d’audit silencieux en sandbox.`
+          });
+          checks.push({
+            ok: cfg.geminiLines <= 50 && cfg.autoCancel,
+            msg: cfg.geminiLines <= 50 && cfg.autoCancel
+              ? `Invariants durs + sobriété (${cfg.geminiLines} lignes) validés dans l’audit.`
+              : `Vérifiez : GEMINI.md ≤ 50 lignes et coupe-circuit d’arrêt propre activé.`
+          });
+          checks.push({
+            ok: runStats.success >= 90,
+            msg: `Score de réussite mesuré : ${runStats.success}% (seuil expert ≥ 90%).`
+          });
+          return checks;
+        }
+      },
+      {
+        id: `m5`,
+        code: `M05`,
+        shortName: `Knowledge Base EEE`,
+        title: `M05 : Architecture Multi-Agents en Zone EEE & Pixel`,
+        description: `Déployez l’équipe Gemini Knowledge Base (Task / Schedule / Skill) en France (EEE) et sur mobile Pixel 10a. Contournez les restrictions réelles : Tasks AI Pro/Ultra et Import IA bloqués en EEE, MCP personnalisé US-only, import GitHub initial sur Desktop.`,
+        targets: [
+          `Conformité EEE & Pixel active`,
+          `Code Mode exec() + Skills`,
+          `Sources primaires + Diff local`,
+          `Essaim 3–4 angles · Cap 8–12`
+        ],
+        baseline: {
+          toolMode: `legacy`,
+          sandboxMode: `vm_stub`,
+          geminiLines: 95,
+          skillMode: `multiskill`,
+          thinking: `high`,
+          workers: 2,
+          stepsCap: 16,
+          autoCancel: false,
+          primarySources: false,
+          localDiff: false,
+          eeeCompliance: false
+        },
+        evaluate: function(cfg, runStats) {
+          const checks = [];
+          checks.push({
+            ok: cfg.eeeCompliance,
+            msg: cfg.eeeCompliance
+              ? `Topologie résiliente EEE : MCP US-only isolé, Tasks bloquées remplacées par exec/Canvas, GitHub importé via Desktop.`
+              : `Blocage terrain : vous tentez d’appeler des Tasks EEE-restreintes, l’Import IA ou un MCP US-only en production France.`
+          });
+          checks.push({
+            ok: cfg.toolMode === `exec` && cfg.skillMode === `ondemand`,
+            msg: cfg.toolMode === `exec` && cfg.skillMode === `ondemand`
+              ? `Séparation claire Task/Skill avec exécution Code Mode et fiches SOP chargées à la demande.`
+              : `Activez Code Mode exec() et le chargement de Skills à la demande.`
+          });
+          checks.push({
+            ok: cfg.primarySources && cfg.localDiff && cfg.autoCancel,
+            msg: cfg.primarySources && cfg.localDiff && cfg.autoCancel
+              ? `Gouvernance complète : sources officielles horodatées, diff local et arrêt propre.`
+              : `Activez tous les garde-fous : sources primaires, diff local et coupe-circuit.`
+          });
+          checks.push({
+            ok: cfg.workers >= 3 && cfg.stepsCap >= 8 && cfg.stepsCap <= 12 && runStats.stalledSurvived === 0,
+            msg: `Orchestration essaim (${cfg.workers} workers, ${cfg.stepsCap} steps, ${runStats.stalledSurvived} bloqué).`
+          });
+          return checks;
+        }
+      },
+      {
+        id: `sandbox`,
+        code: `LIBRE`,
+        shortName: `Banc d'Essai`,
+        title: `Banc d’Essai Libre : Simulateur Minimal Harness`,
+        description: `Expérimentez librement toutes les combinaisons entre Gemini 4 Neon, Code Mode exec(), GEMINI.md, Thinking tokens et essaims Hydrogen. Observez en 3D l’impact immédiat sur le triptyque Réussite / Tokens / Coût.`,
+        targets: [
+          `Mode exploration libre`,
+          `Testez xhigh vs high`,
+          `Observez la saturation 3D`
+        ],
+        baseline: {
+          toolMode: `exec`,
+          sandboxMode: `quickjs_map`,
+          geminiLines: 42,
+          skillMode: `ondemand`,
+          thinking: `high`,
+          workers: 4,
+          stepsCap: 10,
+          autoCancel: true,
+          primarySources: true,
+          localDiff: true,
+          eeeCompliance: true
+        },
+        evaluate: function(cfg, runStats) {
+          return [
+            {
+              ok: runStats.success >= 85,
+              msg: `Score de réussite simulé : ${runStats.success}% (Code Mode + garde-fous maximisent la fiabilité).`
+            },
+            {
+              ok: runStats.tokens <= 22000,
+              msg: `Consommation contexte : ${(runStats.tokens / 1000).toFixed(1)}k tokens sur ${runStats.turns} tours.`
+            },
+            {
+              ok: runStats.cost <= 0.045,
+              msg: `Coût réel API estimé : ${runStats.cost.toFixed(3)} $ (Thinking : ${cfg.thinking.toUpperCase()}).`
+            }
+          ];
+        }
+      }
+    ];
+
+    const NODE_DESCRIPTIONS = {
+      neon: {
+        title: `CŒUR NEON-04 (ORCHESTRATEUR)`,
+        desc: `Modèle principal « boss ». Compose le plan d’action, arbitre simple vs complexe et synthétise la sortie. Sa sphère externe reflète la saturation du contexte.`
+      },
+      exec: {
+        title: `SANDBOX CODE MODE exec(code)`,
+        desc: `Outil unique exposant tools.* typés, text(summary) et store/load. Les données intermédiaires restent isolées hors de la fenêtre de contexte de Neon.`
+      },
+      geminimd: {
+        title: `ANNEAU GEMINI.md (INSTRUCTIONS)`,
+        desc: `Consignes globales. Règle d’or : < 40–60 lignes sur un écran. Ne garder que les vrais gotchas et garde-fous critiques.`
+      },
+      skills: {
+        title: `NŒUD SKILLS (À LA DEMANDE)`,
+        desc: `Procédures de 15–20 lignes (ex. deep-research.md) chargées uniquement quand la tâche l’exige, évitant de saturer le contexte de démarrage.`
+      },
+      boundary: {
+        title: `PASSERELLE TERRAIN (MCP / EEE / PIXEL)`,
+        desc: `Frontière réglementaire et matérielle : Tasks & Import IA bloqués en EEE/France, MCP personnalisé limité aux US, GitHub initial sur Desktop.`
+      },
+      worker: {
+        title: `WORKER HYDROGEN (SOUS-AGENT)`,
+        desc: `Exécuteur léger et rapide en parallèle (3–5 angles, plafond 8–12 steps). Si un worker passe au rouge/jaune, touchez-le pour couper la branche bloquée !`
+      }
+    };
+
+    /* =========================================================================
+       STATE MANAGEMENT
+       ========================================================================= */
+    let appState = {
+      currentMissionId: `m1`,
+      completed: {},   // { m1: 'S', m2: 'A', ... }
+      xp: 0,
+      soundEnabled: false,
+      config: {
+        toolMode: `legacy`,
+        sandboxMode: `vm_stub`,
+        geminiLines: 140,
+        skillMode: `preload`,
+        thinking: `high`,
+        workers: 1,
+        stepsCap: 20,
+        autoCancel: false,
+        primarySources: false,
+        localDiff: false,
+        eeeCompliance: false
+      }
+    };
+
+    let simRuntime = {
+      running: false,
+      phase: `idle`,      // idle | running | anomaly | done
+      tick: 0,
+      timerId: null,
+      stalledWorkerIndices: [],
+      killedWorkerIndices: [],
+      stalledSurvived: 0,
+      lastStats: null
+    };
+
+    /* =========================================================================
+       AUDIO SYNTHESIS (Web Audio API - zero external files)
+       ========================================================================= */
+    let audioCtx = null;
+
+    function playTone(freq, duration, type, gainVal) {
+      if (!appState.soundEnabled) return;
+      try {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextClass) return;
+          audioCtx = new AudioContextClass();
+        }
+        if (audioCtx.state === `suspended`) {
+          audioCtx.resume();
+        }
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type || `sine`;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(gainVal || 0.04, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + (duration || 0.12));
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + (duration || 0.12));
+      } catch (e) {
+        /* Ignore audio context restriction */
+      }
+    }
+
+    function toggleSound() {
+      appState.soundEnabled = !appState.soundEnabled;
+      const btn = document.getElementById(`btn-sound`);
+      const lbl = document.getElementById(`sound-label`);
+      if (lbl) lbl.textContent = appState.soundEnabled ? `Audio : On` : `Audio : Off`;
+      if (btn) {
+        const icon = btn.querySelector(`i, svg`);
+        if (icon) icon.setAttribute(`data-lucide`, appState.soundEnabled ? `volume-2` : `volume-x`);
+        if (window.lucide) window.lucide.createIcons();
+      }
+      if (appState.soundEnabled) playTone(520, 0.09, `triangle`, 0.05);
+      persistState();
+    }
+
+    /* =========================================================================
+       PERSISTENCE (Gemini Notebook App API)
+       ========================================================================= */
+    async function persistState() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === `function`) {
+        try {
+          await window.notebookAppApi.setAppState(appState);
+        } catch (e) {
+          /* Safe fallback if host rejects during shutdown */
+        }
+      }
+    }
+
+    async function loadPersistedState() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+        try {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && typeof saved === `object`) {
+            if (saved.currentMissionId) appState.currentMissionId = saved.currentMissionId;
+            if (saved.completed && typeof saved.completed === `object`) appState.completed = saved.completed;
+            if (typeof saved.xp === `number`) appState.xp = saved.xp;
+            if (typeof saved.soundEnabled === `boolean`) appState.soundEnabled = saved.soundEnabled;
+            if (saved.config && typeof saved.config === `object`) {
+              appState.config = Object.assign({}, appState.config, saved.config);
+            }
+          }
+        } catch (e) {
+          /* Start fresh */
+        }
+      }
+    }
+
+    /* =========================================================================
+       COST & METRICS MODEL (Grounded in source triptych)
+       ========================================================================= */
+    function computeProjectedStats(cfg, killedCount, stalledSurvived) {
+      let baseTokens = 8200;
+      let turns = 2;
+
+      if (cfg.toolMode === `legacy`) {
+        baseTokens += 34000;
+        turns += 9;
+      } else if (cfg.toolMode === `bash`) {
+        baseTokens += 7500;
+        turns += 2;
+      } else {
+        baseTokens += 2400;
+        turns += 1;
+      }
+
+      if (cfg.sandboxMode === `vm_stub`) {
+        baseTokens += 3200;
+        turns += 1;
+      }
+
+      baseTokens += cfg.geminiLines * 36;
+
+      if (cfg.skillMode === `preload`) {
+        baseTokens += 11500;
+      } else if (cfg.skillMode === `multiskill`) {
+        baseTokens += 14000;
+        turns += 3;
+      } else {
+        baseTokens += 1600;
+      }
+
+      const workerOverhead = cfg.workers * (cfg.stepsCap > 12 ? cfg.stepsCap * 260 : cfg.stepsCap * 140);
+      baseTokens += workerOverhead;
+      if (cfg.workers > 1 && cfg.stepsCap <= 12) {
+        turns += 1;
+      } else if (cfg.workers > 1) {
+        turns += 2;
+      }
+
+      if (stalledSurvived > 0) {
+        baseTokens += stalledSurvived * 9500;
+        turns += stalledSurvived * 3;
+      }
+
+      let thinkingMult = 1.0;
+      if (cfg.thinking === `xhigh`) thinkingMult = 2.65;
+      else if (cfg.thinking === `high`) thinkingMult = 1.25;
+      else thinkingMult = 0.82;
+
+      const cost = (baseTokens / 1000000) * 1.45 * thinkingMult + (turns * 0.0018);
+
+      let success = 62;
+      if (cfg.toolMode === `exec`) success += 14;
+      else if (cfg.toolMode === `bash`) success += 9;
+      else success -= 10;
+
+      if (cfg.sandboxMode === `quickjs_map`) success += 6;
+      if (cfg.geminiLines <= 60) success += 6;
+      else if (cfg.geminiLines > 110) success -= 8;
+
+      if (cfg.skillMode === `ondemand`) success += 5;
+      if (cfg.thinking === `low` && cfg.workers >= 3) success -= 7;
+      if (cfg.thinking === `high` || cfg.thinking === `xhigh`) success += 4;
+
+      if (cfg.primarySources) success += 6;
+      if (cfg.localDiff) success += 4;
+      if (cfg.autoCancel || killedCount > 0) success += 5;
+      if (stalledSurvived > 0) success -= 18;
+      if (appState.currentMissionId === `m5` && !cfg.eeeCompliance) success -= 28;
+      if (cfg.stepsCap < 6) success -= 12;
+
+      success = Math.max(18, Math.min(99, Math.round(success)));
+
+      return {
+        success: success,
+        tokens: Math.round(baseTokens),
+        turns: turns,
+        cost: cost,
+        killedCount: killedCount,
+        stalledSurvived: stalledSurvived
+      };
+    }
+
+    /* =========================================================================
+       UI RENDERING & SYNCHRONIZATION
+       ========================================================================= */
+    function getCssToken(name, fallback) {
+      const val = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+      return val || fallback;
+    }
+
+    function getCurrentMission() {
+      return MISSIONS.find(function(m) { return m.id === appState.currentMissionId; }) || MISSIONS[0];
+    }
+
+    function renderMissionStrip() {
+      const container = document.getElementById(`mission-strip`);
+      if (!container) return;
+      container.innerHTML = MISSIONS.map(function(m) {
+        const isActive = m.id === appState.currentMissionId;
+        const rank = appState.completed[m.id];
+        let badgeHtml = `<span class="badge">OUVERT</span>`;
+        if (m.id === `sandbox`) {
+          badgeHtml = `<span class="badge is-cyan">LIBRE</span>`;
+        } else if (rank) {
+          badgeHtml = `<span class="badge is-cyan">RANG ${rank}</span>`;
+        }
+        return `
+          <button type="button" class="mission-btn ${isActive ? `is-active` : ``}" onclick="selectMission('${m.id}')">
+            <div class="mission-btn-top">
+              <span class="mission-code">${m.code}</span>
+              ${badgeHtml}
+            </div>
+            <span class="mission-name">${m.shortName}</span>
+          </button>
+        `;
+      }).join(``);
+    }
+
+    function renderMissionBriefing() {
+      const m = getCurrentMission();
+      const titleEl = document.getElementById(`brief-title`);
+      const descEl = document.getElementById(`brief-desc`);
+      const targetsEl = document.getElementById(`brief-targets`);
+      const statusEl = document.getElementById(`brief-status`);
+      const hudCode = document.getElementById(`hud-mission-code`);
+
+      if (titleEl) titleEl.textContent = m.title;
+      if (descEl) descEl.textContent = m.description;
+      if (hudCode) hudCode.textContent = `${m.code} // ${m.shortName.toUpperCase()}`;
+
+      if (targetsEl) {
+        targetsEl.innerHTML = m.targets.map(function(t) {
+          return `<li class="target-item"><strong>▸</strong> ${t}</li>`;
+        }).join(``);
+      }
+
+      if (statusEl) {
+        const rank = appState.completed[m.id];
+        if (m.id === `sandbox`) {
+          statusEl.className = `badge is-cyan`;
+          statusEl.textContent = `MODE LIBRE`;
+        } else if (rank) {
+          statusEl.className = `badge is-cyan`;
+          statusEl.textContent = `VALIDÉ (${rank})`;
+        } else {
+          statusEl.className = `badge is-pink`;
+          statusEl.textContent = `À RÉSOUDRE`;
+        }
+      }
+    }
+
+    function renderHeaderStats() {
+      const el = document.getElementById(`hud-progress`);
+      if (!el) return;
+      const clearedCount = Object.keys(appState.completed).filter(function(k) { return k !== `sandbox`; }).length;
+      el.textContent = `${clearedCount}/5 · ${appState.xp} XP`;
+    }
+
+    function syncAllControlsFromState() {
+      const cfg = appState.config;
+
+      [`legacy`, `bash`, `exec`].forEach(function(mode) {
+        const btn = document.getElementById(`tool-${mode}`);
+        if (btn) btn.className = `seg-btn ${cfg.toolMode === mode ? `is-selected` : ``}`;
+      });
+      const hintEl = document.getElementById(`tool-mode-hint`);
+      if (hintEl) {
+        if (cfg.toolMode === `legacy`) {
+          hintEl.textContent = `30 boutons spécialisés exposés : multiplication des tours et saturation du contexte.`;
+        } else if (cfg.toolMode === `bash`) {
+          hintEl.textContent = `Option A (terminal unique) : le modèle enchaîne find, rg, python -c en bash.`;
+        } else {
+          hintEl.textContent = `Option B recommandée : script isolé dans exec(code), données brutes hors contexte.`;
+        }
+      }
+
+      const selSandbox = document.getElementById(`select-sandbox`);
+      if (selSandbox) selSandbox.value = cfg.sandboxMode;
+
+      const sGem = document.getElementById(`slider-gemini-lines`);
+      const nGem = document.getElementById(`input-gemini-lines`);
+      if (sGem) sGem.value = cfg.geminiLines;
+      if (nGem) nGem.value = cfg.geminiLines;
+
+      const gemTag = document.getElementById(`gemini-budget-tag`);
+      if (gemTag) {
+        if (cfg.geminiLines <= 55) {
+          gemTag.innerHTML = `<span class="badge is-cyan">${cfg.geminiLines} LIGNES · 1 ÉCRAN</span>`;
+        } else if (cfg.geminiLines <= 90) {
+          gemTag.innerHTML = `<span class="badge is-warn">${cfg.geminiLines} LIGNES · DENSE</span>`;
+        } else {
+          gemTag.innerHTML = `<span class="badge is-error">${cfg.geminiLines} LIGNES · SURCHARGE</span>`;
+        }
+      }
+
+      [`preload`, `multiskill`, `ondemand`].forEach(function(mode) {
+        const btn = document.getElementById(`skill-${mode}`);
+        if (btn) btn.className = `seg-btn ${cfg.skillMode === mode ? `is-selected` : ``}`;
+      });
+
+      [`low`, `high`, `xhigh`].forEach(function(mode) {
+        const btn = document.getElementById(`think-${mode}`);
+        if (btn) {
+          const selClass = mode === `xhigh` ? `is-selected-pink` : `is-selected`;
+          btn.className = `seg-btn ${cfg.thinking === mode ? selClass : ``}`;
+        }
+      });
+
+      const sW = document.getElementById(`slider-workers`);
+      const nW = document.getElementById(`input-workers`);
+      const lW = document.getElementById(`workers-val-label`);
+      if (sW) sW.value = cfg.workers;
+      if (nW) nW.value = cfg.workers;
+      if (lW) lW.textContent = `${cfg.workers} worker${cfg.workers > 1 ? `s` : ``}`;
+
+      const sSt = document.getElementById(`slider-steps`);
+      const nSt = document.getElementById(`input-steps`);
+      const lSt = document.getElementById(`steps-val-label`);
+      if (sSt) sSt.value = cfg.stepsCap;
+      if (nSt) nSt.value = cfg.stepsCap;
+      if (lSt) lSt.textContent = `${cfg.stepsCap} steps`;
+
+      const cAuto = document.getElementById(`chk-autocancel`);
+      const cPrim = document.getElementById(`chk-primary-sources`);
+      const cDiff = document.getElementById(`chk-local-diff`);
+      const cEee = document.getElementById(`chk-eee-compliance`);
+      if (cAuto) cAuto.checked = !!cfg.autoCancel;
+      if (cPrim) cPrim.checked = !!cfg.primarySources;
+      if (cDiff) cDiff.checked = !!cfg.localDiff;
+      if (cEee) cEee.checked = !!cfg.eeeCompliance;
+
+      updateHealthAndProjection();
+      renderLiveInspector();
+      syncThreeSceneFromConfig();
+    }
+
+    function updateHealthAndProjection() {
+      const cfg = appState.config;
+      const proj = computeProjectedStats(cfg, simRuntime.killedWorkerIndices.length, simRuntime.stalledSurvived);
+      const healthEl = document.getElementById(`config-health-badge`);
+      if (healthEl) {
+        const isLean = cfg.toolMode === `exec` && cfg.geminiLines <= 60 && cfg.skillMode === `ondemand`;
+        healthEl.className = `badge ${isLean ? `is-cyan` : `is-warn`}`;
+        healthEl.textContent = isLean ? `MINIMAL HARNESS` : `FRICTION DÉTECTÉE`;
+      }
+
+      if (!simRuntime.running && simRuntime.phase === `idle`) {
+        updateTelemetryTiles(proj, true);
+      }
+    }
+
+    function updateTelemetryTiles(stats, isEstimate) {
+      const prefix = isEstimate ? `~` : ``;
+      const elSuc = document.getElementById(`metric-success`);
+      const elSucSub = document.getElementById(`metric-success-sub`);
+      const elTok = document.getElementById(`metric-tokens`);
+      const elTurn = document.getElementById(`metric-turns-sub`);
+      const elCost = document.getElementById(`metric-cost`);
+      const elCostSub = document.getElementById(`metric-cost-sub`);
+
+      if (elSuc) elSuc.textContent = `${prefix}${stats.success} %`;
+      if (elSucSub) elSucSub.textContent = isEstimate ? `Projection pré-vol` : `Mesuré en fin de boucle`;
+      if (elTok) elTok.textContent = `${prefix}${(stats.tokens / 1000).toFixed(1)}k`;
+      if (elTurn) elTurn.textContent = `Tours : ${prefix}${stats.turns}`;
+      if (elCost) elCost.textContent = `${prefix}${stats.cost.toFixed(3)} $`;
+      if (elCostSub) {
+        elCostSub.textContent = appState.config.thinking === `xhigh`
+          ? `Alerte : thinking XHigh élevé`
+          : `Thinking : ${appState.config.thinking.toUpperCase()}`;
+      }
+    }
+
+    function renderLiveInspector() {
+      const cfg = appState.config;
+      const leftCode = document.getElementById(`code-left`);
+      const rightCode = document.getElementById(`code-right`);
+      const leftTitle = document.getElementById(`inspector-left-title`);
+      const rightTitle = document.getElementById(`inspector-right-title`);
+
+      if (leftTitle) {
+        leftTitle.textContent = `GEMINI.md (${cfg.geminiLines} lignes) + Skill (${cfg.skillMode})`;
+      }
+      if (rightTitle) {
+        rightTitle.textContent = cfg.toolMode === `exec`
+          ? `Interface Code Mode exec(code) & Sandbox`
+          : cfg.toolMode === `bash`
+            ? `Interface Terminal Unique bash()`
+            : `Interface Legacy (30 outils séparés)`;
+      }
+
+      if (leftCode) {
+        const bloatBlock = cfg.geminiLines > 60
+          ? `\n// [BLOAT DETECTÉ : +${cfg.geminiLines - 45} lignes redondantes]\n- Never write inline comments anywhere\n- Few-shot #1, #2, #3 pour chaque outil...\n- Arborescence complète répétée manuellement...\n`
+          : ``;
+        const skillBlock = cfg.skillMode === `ondemand`
+          ? `\n# Skill chargé à la demande : deep-research.md (18 lignes)\nSimple -> réponse directe.\nLarge -> ${cfg.workers} angles parallèles, plafond ${cfg.stepsCap} steps/worker.\nRègles : ${cfg.primarySources ? `sources primaires + URL exacte` : `extraits tolérés`}, ${cfg.autoCancel ? `annuler worker bloqué après 2 échecs` : `attente libre`}.\nSortie : résumé 2 phrases + 3–5 points clés.\n`
+          : cfg.skillMode === `multiskill`
+            ? `\n# [SUR-DÉCOUPAGE MULTI-SKILLS]\nContrat Skill-A -> Relais JSON -> Skill-B -> Checklist 24 points\n(Consomme des tours de coordination supplémentaires)\n`
+            : `\n# [PRÉ-CHARGEMENT COMPLET]\nTous les manuels de skills injectés dès le tour 0 (+11.5k tokens).\n`;
+
+        leftCode.textContent = `# GEMINI.md (${cfg.geminiLines} lignes)\n## Safety & workflow\n- ${cfg.localDiff ? `Brouillon local : afficher diff/commandes avant écriture.` : `Écriture directe sans revue de diff préalable.`}\n- ${cfg.primarySources ? `Vérifier affirmations et URLs sur sources primaires.` : `Vérification partielle tolérée.`}\n- ${cfg.autoCancel ? `Annuler tout travail bloqué plutôt qu’attendre.` : `Pas de coupe-circuit automatique.`}\n${appState.currentMissionId === `m5` || cfg.eeeCompliance ? `- EEE/Pixel : Tasks Pro/Import IA désactivés en France, MCP US-only isolé, GitHub Desktop.\n` : ``}${bloatBlock}\n## Skills\n- Charger les skills uniquement si la tâche l'exige.${skillBlock}`;
+      }
+
+      if (rightCode) {
+        if (appState.currentMissionId === `m5`) {
+          rightCode.textContent = `# SOP // GEMINI KNOWLEDGE BASE (EEE & PIXEL)\n- Task     : ce qu'un agent doit accomplir\n- Schedule : quand il doit travailler\n- Skill    : comment il doit travailler (15-20 lignes)\n\n## Contraintes Terrain (${cfg.eeeCompliance ? `CONFORME` : `BLOQUÉ`})\n- Tasks (AI Pro/Ultra) & Import IA : ${cfg.eeeCompliance ? `contournés via exec() + Canvas` : `ERREUR EEE/France`}\n- MCP personnalisé : ${cfg.eeeCompliance ? `isolé (US-only), fallback outils locaux` : `ERREUR US-only`}\n- GitHub & Pixel 10a : ${cfg.eeeCompliance ? `import initial Desktop, exec mobile` : `écran non compatible`}`;
+        } else if (cfg.toolMode === `exec`) {
+          const storeImpl = cfg.sandboxMode === `quickjs_map`
+            ? `// Sandbox QuickJS / Conteneur · Map réelle · Loop cap = 12 tours\nconst mem = new Map();\nconst sandbox = { tools: hostTools, text: (s) => out.push(s), store: (k,v) => mem.set(k,v), load: (k) => mem.get(k) };`
+            : `// [ATTENTION] node:vm non étanche en prod · store/load stubs\nconst sandbox = { tools: hostTools, text: (s) => out.push(s), store: () => {}, load: () => null };`;
+
+          rightCode.textContent = `${storeImpl}\n\n// Script unique généré par Neon (1 tour au lieu de 10) :\nconst files = await tools.listFiles({ path: "src" });\nconst targets = files.filter(f => f.endsWith(".ts"));\nfor (const file of targets) {\n  const raw = await tools.readFile({ path: file }); // reste hors contexte !\n  if (raw.includes("auth")) store("flagged", file);\n}\nconst tests = await tools.runTests();\ntext(\`Analysés: \${targets.length}. Tests: \${tests.passed}/\${tests.passed + tests.failed}.\`);`;
+        } else if (cfg.toolMode === `bash`) {
+          rightCode.textContent = `const bashTool = {\n  name: "bash",\n  description: "Exécute une commande bash isolée. Retourne stdout + stderr.",\n  parameters: { command: "string", timeout_ms: 30000 }\n};\n\n// Pipeline autonome composé par Neon :\nrg -l "auth|login" src/ && npm test --silent | tail -n 5`;
+        } else {
+          rightCode.textContent = `// [LEGACY HARNESS : 30 OUTILS UNITAIRES]\ntools = [\n  listFiles, readFile, searchRegex, writeFile,\n  appendLine, runTests, lintFile, parseAst, ...\n]\n// Tour 1 -> listFiles()\n// Tour 2 -> readFile("src/auth.ts") [contenu brut injecté dans Neon !]\n// Tour 3 -> readFile("src/payments.ts") [contenu brut injecté !]\n// Tour 4..11 -> saturation contexte & dérive coût`;
+        }
+      }
+    }
+
+    /* =========================================================================
+       CONSOLE LOGGING & SIMULATION LOOP
+       ========================================================================= */
+    function appendLog(tag, msg, variant) {
+      const logEl = document.getElementById(`console-log`);
+      if (!logEl) return;
+      const row = document.createElement(`div`);
+      row.className = `log-line ${variant ? `is-${variant}` : ``}`;
+      row.innerHTML = `<span class="log-tag">[${tag}]</span><span class="log-msg">${msg}</span>`;
+      logEl.appendChild(row);
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+
+    function clearLog() {
+      const logEl = document.getElementById(`console-log`);
+      if (logEl) logEl.innerHTML = ``;
+    }
+
+    function runSimulation() {
+      if (simRuntime.running) return;
+      const runBtn = document.getElementById(`btn-run-sim`);
+      const debriefEl = document.getElementById(`debrief-container`);
+      const badgeEl = document.getElementById(`console-state-badge`);
+      const hudStatus = document.getElementById(`hud-sim-status`);
+
+      if (debriefEl) debriefEl.innerHTML = ``;
+      clearLog();
+
+      simRuntime.running = true;
+      simRuntime.phase = `running`;
+      simRuntime.tick = 0;
+      simRuntime.stalledWorkerIndices = [];
+      simRuntime.killedWorkerIndices = [];
+      simRuntime.stalledSurvived = 0;
+
+      if (runBtn) runBtn.disabled = true;
+      if (badgeEl) {
+        badgeEl.className = `badge is-pink`;
+        badgeEl.textContent = `EXÉCUTION`;
+      }
+      if (hudStatus) hudStatus.textContent = `EXÉCUTION EN COURS…`;
+
+      playTone(440, 0.1, `sine`, 0.04);
+
+      const cfg = appState.config;
+      const m = getCurrentMission();
+      const willStall = cfg.workers >= 2;
+      const stallTargetIdx = cfg.workers >= 3 ? 1 : 0;
+
+      appendLog(`NEON-04`, `Démarrage ${m.code} — Thinking: ${cfg.thinking.toUpperCase()}, GEMINI.md: ${cfg.geminiLines} lignes.`);
+
+      const steps = [
+        function() {
+          if (cfg.toolMode === `exec`) {
+            appendLog(`EXEC`, `Neon émet un script asynchrone unique dans le sandbox (${cfg.sandboxMode === `quickjs_map` ? `QuickJS + Map` : `node:vm`}).`, `cyan`);
+          } else if (cfg.toolMode === `bash`) {
+            appendLog(`BASH`, `Neon compose un pipeline shell (rg / python -c) hors contexte.`, `cyan`);
+          } else {
+            appendLog(`LEGACY`, `Neon appelle 30 outils séquentiellement — les sorties brutes saturent le contexte !`, `warn`);
+          }
+          triggerParticleBurst(cfg.toolMode === `exec` ? `exec` : `legacy`);
+        },
+        function() {
+          if (cfg.workers > 1) {
+            appendLog(`SWARM`, `Déploiement parallèle de ${cfg.workers} workers Hydrogen (plafond ${cfg.stepsCap} steps).`, `pink`);
+          } else {
+            appendLog(`SOLO`, `Exécution séquentielle sur 1 seul flux sans parallélisation.`);
+          }
+          if (m.id === `m5` && !cfg.eeeCompliance) {
+            appendLog(`ALERTE EEE`, `Tentative d’appel MCP US-only / Task AI Pro depuis la France : requête rejetée !`, `err`);
+          }
+        },
+        function() {
+          if (willStall) {
+            simRuntime.stalledWorkerIndices = [stallTargetIdx];
+            simRuntime.phase = `anomaly`;
+            if (cfg.autoCancel) {
+              appendLog(`GARDE-FOU`, `Worker Hydrogen #${stallTargetIdx + 1} bloqué après 2 échecs — coupe-circuit automatique déclenché !`, `warn`);
+              simRuntime.killedWorkerIndices.push(stallTargetIdx);
+              simRuntime.stalledWorkerIndices = [];
+              playTone(660, 0.12, `triangle`, 0.05);
+            } else {
+              if (hudStatus) hudStatus.textContent = `ANOMALIE : TOUCHEZ LE WORKER ROUGE 3D !`;
+              appendLog(`ANOMALIE`, `Worker Hydrogen #${stallTargetIdx + 1} boucle sans fin ! Touchez-le dans la scène 3D ou cliquez sur « Annuler worker bloqué ».`, `err`);
+              showAnomalyButton(true);
+              playTone(220, 0.22, `sawtooth`, 0.05);
+            }
+          } else {
+            appendLog(`CHECK`, `Vérification intermédiaire du format de sortie et des sources.`);
+          }
+        },
+        function() {
+          showAnomalyButton(false);
+          if (simRuntime.stalledWorkerIndices.length > 0) {
+            simRuntime.stalledSurvived = simRuntime.stalledWorkerIndices.length;
+            appendLog(`TIMEOUT`, `Le worker bloqué #${simRuntime.stalledWorkerIndices[0] + 1} a atteint ${cfg.stepsCap} steps et brûlé du budget !`, `err`);
+          }
+          finalizeSimulation();
+        }
+      ];
+
+      function nextStep() {
+        if (!simRuntime.running) return;
+        if (simRuntime.tick < steps.length) {
+          steps[simRuntime.tick]();
+          simRuntime.tick += 1;
+          const delay = simRuntime.phase === `anomaly` && !cfg.autoCancel ? 4500 : 850;
+          simRuntime.timerId = setTimeout(nextStep, delay);
+        }
+      }
+
+      simRuntime.timerId = setTimeout(nextStep, 450);
+    }
+
+    function showAnomalyButton(visible) {
+      const wrap = document.getElementById(`anomaly-action-wrap`);
+      if (wrap) wrap.style.display = visible ? `block` : `none`;
+    }
+
+    function killStalledWorkers() {
+      if (!simRuntime.running || simRuntime.stalledWorkerIndices.length === 0) return;
+      const idx = simRuntime.stalledWorkerIndices[0];
+      simRuntime.killedWorkerIndices.push(idx);
+      simRuntime.stalledWorkerIndices = [];
+      simRuntime.phase = `running`;
+      showAnomalyButton(false);
+
+      const hudStatus = document.getElementById(`hud-sim-status`);
+      if (hudStatus) hudStatus.textContent = `WORKER #${idx + 1} ANNULÉ — SYNTHÈSE EN COURS`;
+
+      appendLog(`INTERVENTION`, `Branche bloquée Hydrogen #${idx + 1} coupée manuellement en 3D ! Budget préservé.`, `pink`);
+      playTone(740, 0.14, `triangle`, 0.06);
+
+      clearTimeout(simRuntime.timerId);
+      simRuntime.timerId = setTimeout(finalizeSimulation, 650);
+    }
+
+    function finalizeSimulation() {
+      simRuntime.running = false;
+      simRuntime.phase = `done`;
+      simRuntime.stalledWorkerIndices = [];
+
+      const cfg = appState.config;
+      const m = getCurrentMission();
+      const stats = computeProjectedStats(cfg, simRuntime.killedWorkerIndices.length, simRuntime.stalledSurvived);
+      simRuntime.lastStats = stats;
+
+      updateTelemetryTiles(stats, false);
+
+      const checks = m.evaluate(cfg, stats);
+      const passedCount = checks.filter(function(c) { return c.ok; }).length;
+      const allPassed = passedCount === checks.length;
+
+      let rank = `C`;
+      if (allPassed && stats.cost <= 0.036 && stats.tokens <= 18000) rank = `S`;
+      else if (allPassed) rank = `A`;
+      else if (passedCount >= Math.ceil(checks.length / 2)) rank = `B`;
+
+      const runBtn = document.getElementById(`btn-run-sim`);
+      const badgeEl = document.getElementById(`console-state-badge`);
+      const hudStatus = document.getElementById(`hud-sim-status`);
+      if (runBtn) runBtn.disabled = false;
+      if (badgeEl) {
+        badgeEl.className = `badge ${allPassed ? `is-cyan` : `is-error`}`;
+        badgeEl.textContent = allPassed ? `VALIDÉ · RANG ${rank}` : `À OPTIMISER (${passedCount}/${checks.length})`;
+      }
+      if (hudStatus) {
+        hudStatus.textContent = allPassed
+          ? `MISSION ${m.code} VALIDÉE — RANG ${rank}`
+          : `RÉSULTAT : ${passedCount}/${checks.length} CRITÈRES VALIDÉS`;
+      }
+
+      if (allPassed) {
+        playTone(587, 0.12, `sine`, 0.05);
+        setTimeout(function() { playTone(880, 0.18, `sine`, 0.05); }, 110);
+        if (m.id !== `sandbox`) {
+          const prev = appState.completed[m.id];
+          if (!prev) appState.xp += rank === `S` ? 250 : 180;
+          else if (rank === `S` && prev !== `S`) appState.xp += 70;
+          appState.completed[m.id] = prev === `S` ? `S` : rank;
+        }
+      } else {
+        playTone(196, 0.2, `sawtooth`, 0.04);
+      }
+
+      const debriefEl = document.getElementById(`debrief-container`);
+      if (debriefEl) {
+        debriefEl.innerHTML = `
+          <div class="debrief-box ${allPassed ? `is-pass` : `is-fail`}">
+            <div class="debrief-header">
+              <div>
+                <div class="rank-label">${allPassed ? `Architecture validée` : `Architecture insuffisante`}</div>
+                <strong style="color:var(--on-surface);">${passedCount}/${checks.length} invariants Minimal Harness respectés</strong>
+              </div>
+              <div class="debrief-rank">${rank}</div>
+            </div>
+            <ul class="debrief-points">
+              ${checks.map(function(c) {
+                return `<li><strong style="color:${c.ok ? `var(--secondary)` : `var(--error)`};">${c.ok ? `[OK]` : `[FAIL]`}</strong> ${c.msg}</li>`;
+              }).join(``)}
+            </ul>
+          </div>
+        `;
+      }
+
+      appendLog(`RAPPORT`, `Réussite ${stats.success}% · ${(stats.tokens / 1000).toFixed(1)}k tokens · ${stats.turns} tours · ${stats.cost.toFixed(3)} $.`, allPassed ? `cyan` : `err`);
+
+      renderMissionStrip();
+      renderMissionBriefing();
+      renderHeaderStats();
+      persistState();
+    }
+
+    /* =========================================================================
+       INTERACTIVE HANDLERS (Hoisted function declarations)
+       ========================================================================= */
+    function selectMission(id) {
+      if (simRuntime.running) {
+        clearTimeout(simRuntime.timerId);
+        simRuntime.running = false;
+        showAnomalyButton(false);
+        const runBtn = document.getElementById(`btn-run-sim`);
+        if (runBtn) runBtn.disabled = false;
+      }
+      simRuntime.phase = `idle`;
+      simRuntime.stalledWorkerIndices = [];
+      simRuntime.killedWorkerIndices = [];
+      simRuntime.stalledSurvived = 0;
+
+      appState.currentMissionId = id;
+      const m = getCurrentMission();
+      appState.config = Object.assign({}, m.baseline);
+
+      const debriefEl = document.getElementById(`debrief-container`);
+      if (debriefEl) debriefEl.innerHTML = ``;
+      clearLog();
+      appendLog(`MISSION`, `${m.title} chargée. Analysez les goulots d’étranglement avant de lancer.`, `cyan`);
+
+      const hudStatus = document.getElementById(`hud-sim-status`);
+      if (hudStatus) hudStatus.textContent = `PRÊT — CONFIGUREZ LE HARNESS`;
+
+      renderMissionStrip();
+      renderMissionBriefing();
+      syncAllControlsFromState();
+      persistState();
+    }
+
+    function loadBrokenBaseline() {
+      const m = getCurrentMission();
+      appState.config = Object.assign({}, m.baseline);
+      simRuntime.phase = `idle`;
+      const fb = document.getElementById(`deck-feedback`);
+      if (fb) fb.textContent = `Configuration dégradée de référence restaurée pour ${m.code}.`;
+      syncAllControlsFromState();
+      persistState();
+    }
+
+    function setToolMode(mode) {
+      appState.config.toolMode = mode;
+      simRuntime.phase = `idle`;
+      playTone(480, 0.06, `sine`, 0.03);
+      syncAllControlsFromState();
+      persistState();
+    }
+
+    function setSandboxMode(val) {
+      appState.config.sandboxMode = val;
+      simRuntime.phase = `idle`;
+      syncAllControlsFromState();
+      persistState();
+    }
+
+    function syncGeminiFromSlider(val) {
+      const num = Math.max(15, Math.min(200, parseInt(val, 10) || 40));
+      appState.config.geminiLines = num;
+      const input = document.getElementById(`input-gemini-lines`);
+      if (input) input.value = num;
+      simRuntime.phase = `idle`;
+      syncAllControlsFromState();
+      persistState();
+    }
+
+    function syncGeminiFromNumber(val) {
+      const num = Math.max(15, Math.min(200, parseInt(val, 10) || 40));
+      appState.config.geminiLines = num;
+      const slider = document.getElementById(`slider-gemini-lines`);
+      if (slider) slider.value = num;
+      simRuntime.phase = `idle`;
+      syncAllControlsFromState();
+      persistState();
+    }
+
+    function setSkillMode(mode) {
+      appState.config.skillMode = mode;
+      simRuntime.phase = `idle`;
+      playTone(520, 0.06, `sine`, 0.03);
+      syncAllControlsFromState();
+      persistState();
+    }
+
+    function setThinking(level) {
+      appState.config.thinking = level;
+      simRuntime.phase = `idle`;
+      playTone(level === `xhigh` ? 300 : 540, 0.06, `sine`, 0.03);
+      syncAllControlsFromState();
+      persistState();
+    }
+
+    function syncWorkersFromSlider(val) {
+      const num = Math.max(1, Math.min(5, parseInt(val, 10) || 1));
+      appState.config.workers = num;
+      const input = document.getElementById(`input-workers`);
+      if (input) input.value = num;
+      simRuntime.phase = `idle`;
+      syncAllControlsFromState();
+      persistState();
+    }
+
+    function syncWorkersFromNumber(val) {
+      const num = Math.max(1, Math.min(5, parseInt(val, 10) || 1));
+      appState.config.workers = num;
+      const slider = document.getElementById(`slider-workers`);
+      if (slider) slider.value = num;
+      simRuntime.phase = `idle`;
+      syncAllControlsFromState();
+      persistState();
+    }
+
+    function syncStepsFromSlider(val) {
+      const num = Math.max(4, Math.min(24, parseInt(val, 10) || 10));
+      appState.config.stepsCap = num;
+      const input = document.getElementById(`input-steps`);
+      if (input) input.value = num;
+      simRuntime.phase = `idle`;
+      syncAllControlsFromState();
+      persistState();
+    }
+
+    function syncStepsFromNumber(val) {
+      const num = Math.max(4, Math.min(24, parseInt(val, 10) || 10));
+      appState.config.stepsCap = num;
+      const slider = document.getElementById(`slider-steps`);
+      if (slider) slider.value = num;
+      simRuntime.phase = `idle`;
+      syncAllControlsFromState();
+      persistState();
+    }
+
+    function setGuardrail(key, checked) {
+      appState.config[key] = !!checked;
+      simRuntime.phase = `idle`;
+      syncAllControlsFromState();
+      persistState();
+    }
+
+    function focusInspector() {
+      const el = document.getElementById(`inspector-section`);
+      if (el) el.scrollIntoView({ behavior: `smooth`, block: `start` });
+    }
+
+    function copyGeneratedSpec() {
+      const left = document.getElementById(`code-left`);
+      const right = document.getElementById(`code-right`);
+      const fb = document.getElementById(`copy-feedback`);
+      const payload = `${left ? left.textContent : ``}\n\n---\n\n${right ? right.textContent : ``}`;
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === `function`) {
+        navigator.clipboard.writeText(payload).then(function() {
+          if (fb) fb.textContent = `Gabarits copiés dans le presse-papiers.`;
+        }).catch(function() {
+          if (fb) fb.textContent = `Copie manuelle disponible directement depuis les blocs ci-dessous.`;
+        });
+      } else if (fb) {
+        fb.textContent = `Sélectionnez le texte ci-dessous pour copier.`;
+      }
+    }
+
+    function exportReport() {
+      const report = {
+        exportedAt: new Date().toISOString(),
+        xp: appState.xp,
+        completedMissions: appState.completed,
+        activeMission: appState.currentMissionId,
+        currentConfig: appState.config,
+        lastStats: simRuntime.lastStats
+      };
+      const content = JSON.stringify(report, null, 2);
+      if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === `function`) {
+        window.notebookAppApi.triggerFileDownload({
+          content: content,
+          contentType: `text/plain`,
+          encoding: `UTF-8`,
+          filename: `neon04_harness_audit.json`
+        });
+      }
+    }
+
+    function handleReset(btn) {
+      if (!btn) return;
+      if (btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        const span = btn.querySelector(`span`);
+        if (span) span.textContent = `Confirmer Reset ?`;
+        setTimeout(function() {
+          if (btn.dataset.armed === `true`) {
+            btn.dataset.armed = `false`;
+            const s = btn.querySelector(`span`);
+            if (s) s.textContent = `Réinitialiser`;
+          }
+        }, 3500);
+        return;
+      }
+      btn.dataset.armed = `false`;
+      const span = btn.querySelector(`span`);
+      if (span) span.textContent = `Réinitialiser`;
+
+      appState.completed = {};
+      appState.xp = 0;
+      selectMission(`m1`);
+    }
+
+    /* =========================================================================
+       THREE.JS 3D INTERACTIVE TOPOLOGY
+       ========================================================================= */
+    const sceneCtx = {
+      ok: false,
+      renderer: null,
+      scene: null,
+      camera: null,
+      raycaster: null,
+      animId: null,
+      autoOrbit: true,
+      reducedMotion: window.matchMedia && window.matchMedia(`(prefers-reduced-motion: reduce)`).matches,
+      spherical: { theta: 0.65, phi: 1.08, radius: 9.2 },
+      targetSpherical: { theta: 0.65, phi: 1.08, radius: 9.2 },
+      pointer: { down: false, startX: 0, startY: 0, lastX: 0, lastY: 0, pinchDist: 0 },
+      interactiveMeshes: [],
+      neonCore: null,
+      contextShell: null,
+      geminiRing: null,
+      execCube: null,
+      skillsGroup: null,
+      boundaryGate: null,
+      workerNodes: [],
+      legacyClutter: null,
+      particles: [],
+      colors: {}
+    };
+
+    function initThreeScene() {
+      const canvas = document.getElementById(`harness-canvas`);
+      const fallback = document.getElementById(`webgl-fallback`);
+      if (!canvas || typeof THREE === `undefined`) {
+        if (fallback) fallback.style.display = `flex`;
+        return;
+      }
+
+      try {
+        sceneCtx.colors = {
+          bg: getCssToken(`--surface-container-low`, `#111118`),
+          pink: getCssToken(`--primary`, `#ff2d78`),
+          cyan: getCssToken(`--secondary`, `#00ffcc`),
+          yellow: getCssToken(`--tertiary`, `#ffe04a`),
+          error: getCssToken(`--error`, `#ff4444`),
+          violet: getCssToken(`--data-4`, `#b388ff`),
+          grid: getCssToken(`--outline-variant`, `#302840`),
+          muted: getCssToken(`--outline`, `#5a5068`)
+        };
+
+        const renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true, powerPreference: `high-performance` });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
+        const raycaster = new THREE.Raycaster();
+
+        sceneCtx.renderer = renderer;
+        sceneCtx.scene = scene;
+        sceneCtx.camera = camera;
+        sceneCtx.raycaster = raycaster;
+
+        // Lighting
+        const ambient = new THREE.AmbientLight(sceneCtx.colors.violet, 0.75);
+        scene.add(ambient);
+        const pLight1 = new THREE.PointLight(sceneCtx.colors.cyan, 2.6, 22);
+        pLight1.position.set(4, 5, 4);
+        scene.add(pLight1);
+        const pLight2 = new THREE.PointLight(sceneCtx.colors.pink, 2.2, 22);
+        pLight2.position.set(-4, -2, -4);
+        scene.add(pLight2);
+
+        // Floor HUD Grid
+        const grid = new THREE.GridHelper(16, 20, sceneCtx.colors.muted, sceneCtx.colors.grid);
+        grid.position.y = -2.4;
+        scene.add(grid);
+
+        // 1. Neon-04 Core
+        const coreGeo = new THREE.IcosahedronGeometry(0.95, 1);
+        const coreMat = new THREE.MeshStandardMaterial({
+          color: sceneCtx.colors.bg,
+          emissive: sceneCtx.colors.pink,
+          emissiveIntensity: 0.45,
+          roughness: 0.3,
+          metalness: 0.7,
+          flatShading: true
+        });
+        const neonCore = new THREE.Mesh(coreGeo, coreMat);
+        neonCore.userData = { nodeType: `neon` };
+        const coreWire = new THREE.LineSegments(
+          new THREE.EdgesGeometry(coreGeo),
+          new THREE.LineBasicMaterial({ color: sceneCtx.colors.pink })
+        );
+        neonCore.add(coreWire);
+        scene.add(neonCore);
+        sceneCtx.neonCore = neonCore;
+        sceneCtx.interactiveMeshes.push(neonCore);
+
+        // Context Saturation Shell around Neon
+        const shellGeo = new THREE.IcosahedronGeometry(1.4, 2);
+        const shellMat = new THREE.MeshBasicMaterial({
+          color: sceneCtx.colors.cyan,
+          wireframe: true,
+          transparent: true,
+          opacity: 0.28
+        });
+        const contextShell = new THREE.Mesh(shellGeo, shellMat);
+        scene.add(contextShell);
+        sceneCtx.contextShell = contextShell;
+
+        // 2. GEMINI.md Ring
+        const gemGeo = new THREE.TorusGeometry(2.05, 0.055, 10, 64);
+        const gemMat = new THREE.MeshStandardMaterial({
+          color: sceneCtx.colors.cyan,
+          emissive: sceneCtx.colors.cyan,
+          emissiveIntensity: 0.55
+        });
+        const geminiRing = new THREE.Mesh(gemGeo, gemMat);
+        geminiRing.rotation.x = Math.PI / 2.25;
+        geminiRing.userData = { nodeType: `geminimd` };
+        scene.add(geminiRing);
+        sceneCtx.geminiRing = geminiRing;
+        sceneCtx.interactiveMeshes.push(geminiRing);
+
+        // 3. Code Mode exec() Sandbox Cube
+        const execGeo = new THREE.BoxGeometry(0.9, 0.9, 0.9);
+        const execMat = new THREE.MeshStandardMaterial({
+          color: sceneCtx.colors.bg,
+          emissive: sceneCtx.colors.cyan,
+          emissiveIntensity: 0.45,
+          metalness: 0.6,
+          roughness: 0.25
+        });
+        const execCube = new THREE.Mesh(execGeo, execMat);
+        execCube.position.set(3.2, 0.2, 0);
+        execCube.userData = { nodeType: `exec` };
+        const execWire = new THREE.LineSegments(
+          new THREE.EdgesGeometry(execGeo),
+          new THREE.LineBasicMaterial({ color: sceneCtx.colors.cyan })
+        );
+        execCube.add(execWire);
+        scene.add(execCube);
+        sceneCtx.execCube = execCube;
+        sceneCtx.interactiveMeshes.push(execCube);
+
+        // 4. Skills Dock Node
+        const skillGeo = new THREE.OctahedronGeometry(0.55, 0);
+        const skillMat = new THREE.MeshStandardMaterial({
+          color: sceneCtx.colors.bg,
+          emissive: sceneCtx.colors.violet,
+          emissiveIntensity: 0.5,
+          flatShading: true
+        });
+        const skillNode = new THREE.Mesh(skillGeo, skillMat);
+        skillNode.position.set(-3.1, 0.55, 1.1);
+        skillNode.userData = { nodeType: `skills` };
+        const skillWire = new THREE.LineSegments(
+          new THREE.EdgesGeometry(skillGeo),
+          new THREE.LineBasicMaterial({ color: sceneCtx.colors.violet })
+        );
+        skillNode.add(skillWire);
+        scene.add(skillNode);
+        sceneCtx.skillsGroup = skillNode;
+        sceneCtx.interactiveMeshes.push(skillNode);
+
+        // 5. Boundary / EEE / MCP Gate
+        const gateGeo = new THREE.CylinderGeometry(0.55, 0.55, 0.25, 6);
+        const gateMat = new THREE.MeshStandardMaterial({
+          color: sceneCtx.colors.bg,
+          emissive: sceneCtx.colors.yellow,
+          emissiveIntensity: 0.35,
+          flatShading: true
+        });
+        const boundaryGate = new THREE.Mesh(gateGeo, gateMat);
+        boundaryGate.position.set(0, -0.35, -3.7);
+        boundaryGate.rotation.x = Math.PI / 2;
+        boundaryGate.userData = { nodeType: `boundary` };
+        const gateWire = new THREE.LineSegments(
+          new THREE.EdgesGeometry(gateGeo),
+          new THREE.LineBasicMaterial({ color: sceneCtx.colors.yellow })
+        );
+        boundaryGate.add(gateWire);
+        scene.add(boundaryGate);
+        sceneCtx.boundaryGate = boundaryGate;
+        sceneCtx.interactiveMeshes.push(boundaryGate);
+
+        // 6. Legacy 30-Tools Clutter Ring
+        const clutterGroup = new THREE.Group();
+        const miniGeo = new THREE.BoxGeometry(0.2, 0.2, 0.2);
+        const miniMat = new THREE.MeshBasicMaterial({ color: sceneCtx.colors.pink, wireframe: true });
+        for (let i = 0; i < 16; i++) {
+          const ang = (i / 16) * Math.PI * 2;
+          const m = new THREE.Mesh(miniGeo, miniMat);
+          m.position.set(Math.cos(ang) * 2.55, Math.sin(ang * 2) * 0.45, Math.sin(ang) * 2.55);
+          clutterGroup.add(m);
+        }
+        scene.add(clutterGroup);
+        sceneCtx.legacyClutter = clutterGroup;
+
+        // 7. Hydrogen Worker Nodes (Pool of 5)
+        const wGeo = new THREE.ConeGeometry(0.32, 0.72, 4);
+        for (let w = 0; w < 5; w++) {
+          const wMat = new THREE.MeshStandardMaterial({
+            color: sceneCtx.colors.bg,
+            emissive: sceneCtx.colors.cyan,
+            emissiveIntensity: 0.55,
+            flatShading: true
+          });
+          const worker = new THREE.Mesh(wGeo, wMat);
+          worker.rotation.x = Math.PI / 2;
+          worker.userData = { nodeType: `worker`, workerIdx: w };
+          const wWire = new THREE.LineSegments(
+            new THREE.EdgesGeometry(wGeo),
+            new THREE.LineBasicMaterial({ color: sceneCtx.colors.cyan })
+          );
+          worker.add(wWire);
+          scene.add(worker);
+          sceneCtx.workerNodes.push(worker);
+          sceneCtx.interactiveMeshes.push(worker);
+        }
+
+        // Resize observer
+        const frame = canvas.parentElement;
+        function updateSize() {
+          if (!frame || !sceneCtx.renderer || !sceneCtx.camera) return;
+          const w = frame.clientWidth || 320;
+          const h = frame.clientHeight || 360;
+          sceneCtx.camera.aspect = w / h;
+          sceneCtx.camera.updateProjectionMatrix();
+          sceneCtx.renderer.setSize(w, h, false);
+        }
+        updateSize();
+        if (typeof ResizeObserver !== `undefined`) {
+          new ResizeObserver(updateSize).observe(frame);
+        } else {
+          window.addEventListener(`resize`, updateSize);
+        }
+
+        bindCanvasControls(canvas);
+        sceneCtx.ok = true;
+        updateCameraPosition();
+        startRenderLoop();
+      } catch (err) {
+        if (fallback) fallback.style.display = `flex`;
+      }
+    }
+
+    function bindCanvasControls(canvas) {
+      canvas.addEventListener(`pointerdown`, function(e) {
+        sceneCtx.pointer.down = true;
+        sceneCtx.pointer.startX = e.clientX;
+        sceneCtx.pointer.startY = e.clientY;
+        sceneCtx.pointer.lastX = e.clientX;
+        sceneCtx.pointer.lastY = e.clientY;
+      });
+
+      window.addEventListener(`pointermove`, function(e) {
+        if (!sceneCtx.pointer.down) return;
+        const dx = e.clientX - sceneCtx.pointer.lastX;
+        const dy = e.clientY - sceneCtx.pointer.lastY;
+        sceneCtx.pointer.lastX = e.clientX;
+        sceneCtx.pointer.lastY = e.clientY;
+
+        sceneCtx.targetSpherical.theta -= dx * 0.008;
+        sceneCtx.targetSpherical.phi = Math.max(0.35, Math.min(2.2, sceneCtx.targetSpherical.phi - dy * 0.008));
+      });
+
+      window.addEventListener(`pointerup`, function(e) {
+        if (!sceneCtx.pointer.down) return;
+        sceneCtx.pointer.down = false;
+        const dist = Math.hypot(e.clientX - sceneCtx.pointer.startX, e.clientY - sceneCtx.pointer.startY);
+        if (dist < 8 && e.target === canvas) {
+          handleCanvasTap(e.clientX, e.clientY, canvas);
+        }
+      });
+
+      canvas.addEventListener(`wheel`, function(e) {
+        e.preventDefault();
+        zoomCamera(e.deltaY > 0 ? 0.8 : -0.8);
+      }, { passive: false });
+
+      canvas.addEventListener(`touchstart`, function(e) {
+        if (e.touches.length === 2) {
+          sceneCtx.pointer.pinchDist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+        }
+      }, { passive: true });
+
+      canvas.addEventListener(`touchmove`, function(e) {
+        if (e.touches.length === 2) {
+          const dist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+          if (sceneCtx.pointer.pinchDist > 0) {
+            const delta = (sceneCtx.pointer.pinchDist - dist) * 0.025;
+            zoomCamera(delta);
+          }
+          sceneCtx.pointer.pinchDist = dist;
+        }
+      }, { passive: true });
+    }
+
+    function handleCanvasTap(clientX, clientY, canvas) {
+      if (!sceneCtx.ok) return;
+      const rect = canvas.getBoundingClientRect();
+      const ndc = new THREE.Vector2(
+        ((clientX - rect.left) / rect.width) * 2 - 1,
+        -((clientY - rect.top) / rect.height) * 2 + 1
+      );
+      sceneCtx.raycaster.setFromCamera(ndc, sceneCtx.camera);
+      const visibleTargets = sceneCtx.interactiveMeshes.filter(function(m) { return m.visible; });
+      const hits = sceneCtx.raycaster.intersectObjects(visibleTargets, false);
+
+      if (hits.length > 0) {
+        const hitObj = hits[0].object;
+        const nodeType = hitObj.userData.nodeType;
+        const wIdx = hitObj.userData.workerIdx;
+
+        if (nodeType === `worker` && simRuntime.stalledWorkerIndices.includes(wIdx)) {
+          killStalledWorkers();
+          return;
+        }
+
+        const info = NODE_DESCRIPTIONS[nodeType] || NODE_DESCRIPTIONS.neon;
+        const tEl = document.getElementById(`node-title`);
+        const dEl = document.getElementById(`node-desc`);
+        if (tEl) {
+          tEl.textContent = nodeType === `worker` ? `${info.title} #${wIdx + 1}` : info.title;
+        }
+        if (dEl) dEl.textContent = info.desc;
+        playTone(620, 0.06, `sine`, 0.03);
+      }
+    }
+
+    function zoomCamera(delta) {
+      sceneCtx.targetSpherical.radius = Math.max(4.8, Math.min(14.5, sceneCtx.targetSpherical.radius + delta));
+    }
+
+    function resetCamera() {
+      sceneCtx.targetSpherical = { theta: 0.65, phi: 1.08, radius: 9.2 };
+    }
+
+    function toggleAutoOrbit() {
+      sceneCtx.autoOrbit = !sceneCtx.autoOrbit;
+      const btn = document.getElementById(`btn-orbit-toggle`);
+      if (btn) btn.className = `cam-btn ${sceneCtx.autoOrbit ? `is-active` : ``}`;
+    }
+
+    function updateCameraPosition() {
+      const s = sceneCtx.spherical;
+      const ts = sceneCtx.targetSpherical;
+      s.theta += (ts.theta - s.theta) * 0.14;
+      s.phi += (ts.phi - s.phi) * 0.14;
+      s.radius += (ts.radius - s.radius) * 0.14;
+
+      const x = s.radius * Math.sin(s.phi) * Math.sin(s.theta);
+      const y = s.radius * Math.cos(s.phi);
+      const z = s.radius * Math.sin(s.phi) * Math.cos(s.theta);
+      sceneCtx.camera.position.set(x, y, z);
+      sceneCtx.camera.lookAt(0, 0, 0);
+    }
+
+    function syncThreeSceneFromConfig() {
+      if (!sceneCtx.ok) return;
+      const cfg = appState.config;
+
+      // Context shell reflects bloat
+      const bloatRatio = (cfg.geminiLines - 15) / 185 + (cfg.toolMode === `legacy` ? 0.65 : 0) + (cfg.skillMode === `preload` ? 0.3 : 0);
+      const shellScale = 1.05 + Math.min(1.1, bloatRatio * 0.75);
+      sceneCtx.contextShell.scale.set(shellScale, shellScale, shellScale);
+      sceneCtx.contextShell.material.color.set(bloatRatio > 0.65 ? sceneCtx.colors.pink : sceneCtx.colors.cyan);
+
+      // GEMINI.md ring thickness
+      const ringThickness = 0.7 + (cfg.geminiLines / 60);
+      sceneCtx.geminiRing.scale.set(1, 1, Math.min(2.8, ringThickness));
+      sceneCtx.geminiRing.material.emissive.set(cfg.geminiLines <= 60 ? sceneCtx.colors.cyan : sceneCtx.colors.yellow);
+
+      // Exec cube vs Legacy clutter
+      sceneCtx.execCube.visible = cfg.toolMode !== `legacy`;
+      sceneCtx.execCube.material.emissive.set(cfg.toolMode === `exec` ? sceneCtx.colors.cyan : sceneCtx.colors.yellow);
+      sceneCtx.legacyClutter.visible = cfg.toolMode === `legacy`;
+
+      // Skills node brightness
+      sceneCtx.skillsGroup.material.emissive.set(cfg.skillMode === `ondemand` ? sceneCtx.colors.cyan : sceneCtx.colors.pink);
+
+      // Boundary gate
+      sceneCtx.boundaryGate.material.emissive.set(cfg.eeeCompliance ? sceneCtx.colors.cyan : sceneCtx.colors.yellow);
+
+      // Workers visibility
+      for (let i = 0; i < 5; i++) {
+        sceneCtx.workerNodes[i].visible = i < cfg.workers;
+      }
+    }
+
+    function triggerParticleBurst(mode) {
+      if (!sceneCtx.ok || sceneCtx.reducedMotion) return;
+      const pGeo = new THREE.SphereGeometry(0.08, 6, 6);
+      const color = mode === `exec` ? sceneCtx.colors.cyan : sceneCtx.colors.pink;
+      const count = mode === `exec` ? 4 : 14;
+
+      for (let i = 0; i < count; i++) {
+        const pMat = new THREE.MeshBasicMaterial({ color: color });
+        const mesh = new THREE.Mesh(pGeo, pMat);
+        const startPos = mode === `exec`
+          ? sceneCtx.execCube.position.clone()
+          : new THREE.Vector3((Math.random() - 0.5) * 5, (Math.random() - 0.5) * 2, (Math.random() - 0.5) * 5);
+        mesh.position.copy(startPos);
+        sceneCtx.scene.add(mesh);
+        sceneCtx.particles.push({ mesh: mesh, life: 1.0, speed: 0.03 + Math.random() * 0.025 });
+      }
+    }
+
+    function startRenderLoop() {
+      if (sceneCtx.animId) cancelAnimationFrame(sceneCtx.animId);
+
+      function render(now) {
+        const t = (now || 0) * 0.001;
+        if (sceneCtx.autoOrbit && !sceneCtx.pointer.down && !sceneCtx.reducedMotion) {
+          sceneCtx.targetSpherical.theta += 0.0022;
+        }
+        updateCameraPosition();
+
+        if (!sceneCtx.reducedMotion) {
+          sceneCtx.neonCore.rotation.y = t * 0.45;
+          sceneCtx.contextShell.rotation.y = -t * 0.2;
+          sceneCtx.execCube.rotation.x = t * 0.5;
+          sceneCtx.execCube.rotation.y = t * 0.65;
+          sceneCtx.skillsGroup.rotation.y = t * 0.6;
+          sceneCtx.legacyClutter.rotation.y = -t * 0.35;
+        }
+
+        // Orbit Hydrogen workers
+        const workerCount = appState.config.workers;
+        for (let i = 0; i < workerCount; i++) {
+          const w = sceneCtx.workerNodes[i];
+          if (!w || !w.visible) continue;
+          const isStalled = simRuntime.stalledWorkerIndices.includes(i);
+          const isKilled = simRuntime.killedWorkerIndices.includes(i);
+
+          const baseAngle = (i / Math.max(1, workerCount)) * Math.PI * 2 + (sceneCtx.reducedMotion ? 0 : t * (isStalled ? 0.1 : 0.85));
+          const rad = isStalled ? 3.9 + Math.sin(t * 24) * 0.14 : 3.55;
+          w.position.set(Math.cos(baseAngle) * rad, Math.sin(baseAngle * 2) * 0.55 + 0.3, Math.sin(baseAngle) * rad);
+          w.lookAt(0, 0, 0);
+
+          if (isStalled) {
+            w.material.emissive.set(sceneCtx.colors.error);
+            w.material.emissiveIntensity = 1.3;
+            w.scale.set(1.55, 1.55, 1.55);
+          } else if (isKilled) {
+            w.material.emissive.set(sceneCtx.colors.muted);
+            w.material.emissiveIntensity = 0.15;
+            w.scale.set(0.7, 0.7, 0.7);
+          } else {
+            w.material.emissive.set(sceneCtx.colors.cyan);
+            w.material.emissiveIntensity = 0.6;
+            w.scale.set(1, 1, 1);
+          }
+        }
+
+        // Update burst particles traveling to core
+        for (let p = sceneCtx.particles.length - 1; p >= 0; p--) {
+          const item = sceneCtx.particles[p];
+          item.mesh.position.lerp(new THREE.Vector3(0, 0, 0), item.speed);
+          item.life -= 0.022;
+          if (item.life <= 0) {
+            sceneCtx.scene.remove(item.mesh);
+            sceneCtx.particles.splice(p, 1);
+          }
+        }
+
+        sceneCtx.renderer.render(sceneCtx.scene, sceneCtx.camera);
+        sceneCtx.animId = requestAnimationFrame(render);
+      }
+
+      sceneCtx.animId = requestAnimationFrame(render);
+    }
+
+    /* =========================================================================
+       BOOTSTRAP
+       ========================================================================= */
+    async function initApp() {
+      await loadPersistedState();
+
+      if (window.notebookAppApi && window.notebookAppApi.clientType === `notebooklm-mobile`) {
+        sceneCtx.autoOrbit = true;
+      }
+
+      const orbitBtn = document.getElementById(`btn-orbit-toggle`);
+      if (orbitBtn && sceneCtx.autoOrbit) orbitBtn.className = `cam-btn is-active`;
+
+      const soundLbl = document.getElementById(`sound-label`);
+      if (soundLbl) soundLbl.textContent = appState.soundEnabled ? `Audio : On` : `Audio : Off`;
+
+      initThreeScene();
+      renderMissionStrip();
+      renderMissionBriefing();
+      renderHeaderStats();
+      syncAllControlsFromState();
+
+      if (window.lucide && typeof window.lucide.createIcons === `function`) {
+        window.lucide.createIcons();
+      }
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    window.addEventListener(`DOMContentLoaded`, initApp);
+  </script>
+</body>
+</html>

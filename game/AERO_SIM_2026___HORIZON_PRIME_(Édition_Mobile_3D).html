@@ -1,0 +1,3999 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="artifact-type" content="tool">
+  <meta name="design-style" content="aurora">
+  <title>AERO SIM 2026 : HORIZON PRIME</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+
+  <style>
+    :root {
+      color-scheme: dark;
+
+      /* Aurora Core Tokens */
+      --background: #0c1214;
+      --surface-container-low: #111a1e;
+      --surface-container: #152024;
+      --surface-container-high: #1c2a30;
+
+      --on-surface: #edf3f5;
+      --on-surface-variant: #94a8b0;
+
+      --outline: #38515c;
+      --outline-variant: #213138;
+
+      --primary: #63c7d6;
+      --on-primary: #081214;
+      --primary-container: #163840;
+      --on-primary-container: #c7f0f7;
+      --secondary: #5d7882;
+      --tertiary: #87d69b;
+      --error: #f27474;
+      --on-error: #1a0606;
+
+      --data-1: #63c7d6;
+      --data-2: #87d69b;
+      --data-3: #e8b954;
+      --data-4: #f08c70;
+      --data-context: #415861;
+
+      --font-headline: 'Instrument Sans', sans-serif;
+      --font-body: 'Plus Jakarta Sans', sans-serif;
+      --font-label: 'Geist Mono', monospace;
+
+      --rounded: 0.5rem;
+      --rounded-lg: 0.75rem;
+      --rounded-full: 9999px;
+
+      --hairline: 1px solid var(--outline-variant);
+      --hairline-strong: 1px solid var(--outline);
+      --panel-gradient: linear-gradient(180deg, #162226 0%, #111a1e 100%);
+      --heading-tracking: -0.025em;
+      --label-tracking: 0.06em;
+      --sage-tint: color-mix(in srgb, var(--tertiary) 13%, transparent);
+      --cyan-tint: color-mix(in srgb, var(--primary) 13%, transparent);
+
+      /* Shared Design Foundation Tokens */
+      --positive: #87d69b;
+      --warning: #e8b954;
+      --focus: #63c7d6;
+
+      --display-size: clamp(1.5rem, 1.2rem + 1.2vw, 2.25rem);
+      --headline-size: clamp(1.15rem, 1rem + 0.5vw, 1.5rem);
+      --subhead-size: clamp(1rem, 0.95rem + 0.25vw, 1.15rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+
+      /* HUD Translucent Surfaces */
+      --hud-glass: color-mix(in srgb, var(--background) 68%, transparent);
+      --hud-glass-strong: color-mix(in srgb, var(--surface-container-low) 88%, transparent);
+      --hud-backdrop: color-mix(in srgb, var(--background) 78%, transparent);
+      --warn-tint: color-mix(in srgb, var(--warning) 18%, transparent);
+      --error-tint: color-mix(in srgb, var(--error) 20%, transparent);
+      --hud-shadow: 0 2px 10px color-mix(in srgb, var(--background) 85%, transparent);
+      --afterburner-grad: linear-gradient(0deg, var(--primary) 0%, var(--tertiary) 65%, var(--warning) 85%, var(--error) 100%);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      overflow-x: clip;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      touch-action: none;
+    }
+
+    header { position: static !important; }
+
+    button, input, select {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+
+    /* Fullscreen 3D & HUD Stack */
+    #sim-root {
+      position: relative;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--background);
+    }
+
+    #gl-canvas, #hud-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    #gl-canvas { z-index: 1; }
+    #hud-canvas { z-index: 2; pointer-events: none; }
+
+    /* Interactive 3D NPC Overlay */
+    #npc-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .npc-marker {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      pointer-events: auto;
+      min-width: 44px;
+      min-height: 44px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      background: transparent;
+      border: none;
+      padding: var(--space-xs);
+      cursor: pointer;
+      color: var(--primary);
+      text-shadow: 0 1px 4px var(--background);
+      transition: transform var(--dur-micro) var(--ease-out);
+    }
+
+    .npc-marker.is-target {
+      color: var(--warning);
+    }
+
+    .npc-marker.is-synced {
+      color: var(--tertiary);
+    }
+
+    .npc-ring-wrap {
+      position: relative;
+      width: 34px;
+      height: 34px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--hud-glass);
+      border: 1px solid currentColor;
+      border-radius: var(--rounded-full);
+    }
+
+    .npc-sync-svg {
+      position: absolute;
+      inset: -4px;
+      width: 42px;
+      height: 42px;
+      transform: rotate(-90deg);
+      pointer-events: none;
+    }
+
+    .npc-label {
+      font-family: var(--font-label);
+      font-size: 0.68rem;
+      letter-spacing: 0.04em;
+      line-height: 1.15;
+      white-space: nowrap;
+      padding: 2px 5px;
+      border-radius: 4px;
+      background: var(--hud-glass);
+      border: var(--hairline);
+      color: var(--on-surface);
+    }
+
+    /* Top Minimal HUD Bar */
+    #hud-top {
+      position: absolute;
+      top: max(var(--space-sm), env(safe-area-inset-top));
+      left: max(var(--space-sm), env(safe-area-inset-left));
+      right: max(var(--space-sm), env(safe-area-inset-right));
+      z-index: 6;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      pointer-events: none;
+    }
+
+    .top-left-stack {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      max-width: min(62vw, 420px);
+      pointer-events: auto;
+    }
+
+    .mission-pill {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      padding: 6px var(--space-sm);
+      background: var(--hud-glass);
+      backdrop-filter: blur(8px);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      box-shadow: var(--hud-shadow);
+    }
+
+    .badge-mono {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      color: var(--primary);
+      white-space: nowrap;
+    }
+
+    .badge-tier {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: var(--sage-tint);
+      color: var(--tertiary);
+      border: 1px solid color-mix(in srgb, var(--tertiary) 35%, transparent);
+      white-space: nowrap;
+    }
+
+    .mission-obj {
+      font-size: 0.78rem;
+      line-height: 1.25;
+      color: var(--on-surface);
+      padding: 4px var(--space-sm);
+      background: var(--hud-glass);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      backdrop-filter: blur(6px);
+    }
+
+    .mission-obj.is-alert {
+      border-color: var(--warning);
+      background: var(--warn-tint);
+      color: var(--on-surface);
+    }
+
+    /* Circular TCAS / ADS-B Radar */
+    .radar-wrap {
+      pointer-events: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    #radar-btn {
+      position: relative;
+      width: 84px;
+      height: 84px;
+      padding: 0;
+      border-radius: var(--rounded-full);
+      border: var(--hairline-strong);
+      background: var(--hud-glass-strong);
+      cursor: pointer;
+      overflow: hidden;
+      box-shadow: var(--hud-shadow);
+    }
+
+    #radar-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .radar-tag {
+      font-family: var(--font-label);
+      font-size: 0.65rem;
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      color: var(--primary);
+      background: var(--hud-glass);
+      border: var(--hairline);
+      border-radius: 4px;
+      padding: 1px 6px;
+    }
+
+    /* Left Compact Utility Rail */
+    #edge-rail {
+      position: absolute;
+      top: 96px;
+      left: max(var(--space-sm), env(safe-area-inset-left));
+      z-index: 6;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      pointer-events: auto;
+    }
+
+    .icon-btn {
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0 var(--space-sm);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      border-radius: var(--rounded);
+      border: var(--hairline);
+      background: var(--hud-glass);
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-size: 0.7rem;
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+
+    .icon-btn:hover {
+      background: var(--surface-container-high);
+      border-color: var(--outline);
+    }
+
+    .icon-btn.is-active {
+      background: var(--primary-container);
+      border-color: var(--primary);
+      color: var(--on-primary-container);
+    }
+
+    .icon-btn.is-warn {
+      background: var(--warn-tint);
+      border-color: var(--warning);
+      color: var(--warning);
+    }
+
+    .icon-btn.is-compact {
+      width: 44px;
+      padding: 0;
+    }
+
+    /* Collapsible Secondary Drawer (+) */
+    #extra-drawer {
+      position: absolute;
+      top: 96px;
+      left: calc(max(var(--space-sm), env(safe-area-inset-left)) + 52px);
+      z-index: 7;
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      padding: var(--space-sm);
+      min-width: 196px;
+      background: var(--panel-gradient);
+      border: var(--hairline-strong);
+      border-radius: var(--rounded-lg);
+      box-shadow: var(--hud-shadow);
+    }
+
+    #extra-drawer.is-open {
+      display: flex;
+    }
+
+    .drawer-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+
+    .drawer-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      text-transform: uppercase;
+    }
+
+    /* Floating Left Thumbstick (Strictly Isolated >75px from bottom) */
+    #stick-zone {
+      position: absolute;
+      top: 86px;
+      left: 0;
+      width: 50vw;
+      bottom: 78px;
+      z-index: 4;
+      touch-action: none;
+    }
+
+    #stick-visual {
+      position: fixed;
+      width: 112px;
+      height: 112px;
+      margin-left: -56px;
+      margin-top: -56px;
+      border-radius: var(--rounded-full);
+      border: 1.5px solid var(--primary);
+      background: var(--cyan-tint);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity var(--dur-micro) var(--ease-out);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #stick-visual.is-visible {
+      opacity: 1;
+    }
+
+    #stick-knob {
+      width: 44px;
+      height: 44px;
+      border-radius: var(--rounded-full);
+      background: var(--primary);
+      box-shadow: 0 0 14px color-mix(in srgb, var(--primary) 55%, transparent);
+    }
+
+    /* Bottom Tactile Rudder Bar (#rudder-zone) */
+    #rudder-zone {
+      position: absolute;
+      bottom: max(12px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 6;
+      width: min(52vw, 240px);
+      height: 46px;
+      background: var(--hud-glass-strong);
+      border: var(--hairline-strong);
+      border-radius: var(--rounded-full);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
+      box-shadow: var(--hud-shadow);
+    }
+
+    #rudder-zone.is-highlighted {
+      border-color: var(--primary);
+    }
+
+    #rudder-track-label {
+      font-family: var(--font-label);
+      font-size: 0.65rem;
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+      pointer-events: none;
+    }
+
+    #rudder-thumb {
+      position: absolute;
+      width: 40px;
+      height: 34px;
+      border-radius: var(--rounded-full);
+      background: var(--primary-container);
+      border: 1.5px solid var(--primary);
+      pointer-events: none;
+      transform: translateX(0px);
+    }
+
+    /* Right Throttle & Quick Flight Controls */
+    #right-controls {
+      position: absolute;
+      right: max(var(--space-sm), env(safe-area-inset-right));
+      bottom: max(14px, env(safe-area-inset-bottom));
+      z-index: 6;
+      display: flex;
+      align-items: flex-end;
+      gap: var(--space-sm);
+      pointer-events: none;
+    }
+
+    .flight-quick-col {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      pointer-events: auto;
+    }
+
+    .throttle-panel {
+      pointer-events: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      padding: 8px 6px;
+      background: var(--hud-glass-strong);
+      border: var(--hairline-strong);
+      border-radius: var(--rounded-lg);
+      box-shadow: var(--hud-shadow);
+    }
+
+    #throttle-track {
+      position: relative;
+      width: 46px;
+      height: clamp(148px, 28dvh, 210px);
+      border-radius: var(--rounded);
+      background: var(--background);
+      border: var(--hairline);
+      overflow: hidden;
+      touch-action: none;
+      cursor: ns-resize;
+    }
+
+    #throttle-fill {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 0%;
+      background: var(--afterburner-grad);
+      opacity: 0.85;
+      pointer-events: none;
+    }
+
+    #throttle-detent {
+      position: absolute;
+      bottom: 85%;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: var(--warning);
+      pointer-events: none;
+    }
+
+    #throttle-knob {
+      position: absolute;
+      left: 3px;
+      right: 3px;
+      bottom: 0%;
+      height: 20px;
+      transform: translateY(50%);
+      border-radius: 4px;
+      background: var(--on-surface);
+      border: 2px solid var(--background);
+      pointer-events: none;
+    }
+
+    .throttle-readout {
+      font-family: var(--font-label);
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--on-surface);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .throttle-readout.is-pc {
+      color: var(--warning);
+    }
+
+    /* Radio & Priority Banner */
+    #radio-banner {
+      position: absolute;
+      top: 56px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 8;
+      max-width: min(88vw, 520px);
+      padding: var(--space-sm) var(--space-md);
+      background: var(--panel-gradient);
+      border: 1.5px solid var(--warning);
+      border-radius: var(--rounded-lg);
+      box-shadow: var(--hud-shadow);
+      display: none;
+      text-align: center;
+      pointer-events: none;
+    }
+
+    #radio-banner.is-visible {
+      display: block;
+    }
+
+    .radio-kicker {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      color: var(--warning);
+      margin-bottom: 2px;
+    }
+
+    .radio-text {
+      font-size: 0.88rem;
+      color: var(--on-surface);
+      line-height: 1.35;
+    }
+
+    /* Hangar & Debriefing Modals */
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      background: var(--hud-backdrop);
+      backdrop-filter: blur(10px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: var(--space-md);
+      overflow-y: auto;
+    }
+
+    .modal-backdrop.is-open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 720px;
+      max-height: 90dvh;
+      overflow-y: auto;
+      background: var(--panel-gradient);
+      border: var(--hairline-strong);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: var(--space-md);
+      border-bottom: var(--hairline);
+      padding-bottom: var(--space-sm);
+    }
+
+    .modal-title {
+      margin: 0;
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 600;
+      letter-spacing: var(--heading-tracking);
+      color: var(--on-surface);
+    }
+
+    .modal-sub {
+      margin: 2px 0 0;
+      font-size: 0.85rem;
+      color: var(--on-surface-variant);
+    }
+
+    .fleet-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: var(--space-sm);
+    }
+
+    .fleet-card {
+      text-align: left;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      transition: border-color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
+    }
+
+    .fleet-card:hover {
+      background: var(--surface-container-high);
+    }
+
+    .fleet-card.is-selected {
+      border-color: var(--primary);
+      background: var(--primary-container);
+    }
+
+    .fleet-name {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: 0.96rem;
+      color: var(--on-surface);
+    }
+
+    .fleet-meta {
+      font-family: var(--font-label);
+      font-size: 0.72rem;
+      color: var(--on-surface-variant);
+    }
+
+    .mode-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+
+    .btn-primary {
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-lg);
+      border-radius: var(--rounded);
+      border: none;
+      background: var(--primary);
+      color: var(--on-primary);
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: 0.95rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-xs);
+    }
+
+    .btn-secondary {
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      border: var(--hairline-strong);
+      background: var(--surface-container);
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: var(--label-tracking);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-xs);
+    }
+
+    .btn-secondary.is-selected {
+      border-color: var(--primary);
+      background: var(--cyan-tint);
+      color: var(--primary);
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: var(--space-sm);
+    }
+
+    .metric-box {
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .metric-val {
+      font-family: var(--font-headline);
+      font-size: 1.35rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--on-surface);
+    }
+
+    .rank-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 54px;
+      height: 54px;
+      border-radius: var(--rounded-lg);
+      font-family: var(--font-headline);
+      font-size: 1.85rem;
+      font-weight: 700;
+      background: var(--sage-tint);
+      color: var(--tertiary);
+      border: 1.5px solid var(--tertiary);
+    }
+
+    .rank-badge.rank-B {
+      background: var(--cyan-tint);
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+
+    .rank-badge.rank-C {
+      background: var(--warn-tint);
+      color: var(--warning);
+      border-color: var(--warning);
+    }
+
+    .rank-badge.rank-F {
+      background: var(--error-tint);
+      color: var(--error);
+      border-color: var(--error);
+    }
+
+    /* Compact Landscape Adaptation */
+    @media (max-height: 480px) {
+      #edge-rail {
+        flex-direction: row;
+        top: auto;
+        bottom: 66px;
+        left: max(var(--space-sm), env(safe-area-inset-left));
+      }
+      #radar-btn {
+        width: 68px;
+        height: 68px;
+      }
+      #throttle-track {
+        height: 126px;
+      }
+      #stick-zone {
+        top: 56px;
+        bottom: 68px;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .modal-card {
+        padding: var(--space-md);
+      }
+      .hide-epure {
+        display: none;
+      }
+    }
+
+    body.hud-plus .hide-epure {
+      display: inline-flex;
+    }
+  </style>
+</head>
+<body>
+  <div id="sim-root">
+    <canvas id="gl-canvas" aria-label="Vue 3D du simulateur de vol"></canvas>
+    <canvas id="hud-canvas" aria-hidden="true"></canvas>
+    <div id="npc-layer" aria-label="Cibles aériennes interactives"></div>
+
+    <!-- Top Minimal HUD -->
+    <div id="hud-top">
+      <div class="top-left-stack">
+        <div class="mission-pill">
+          <span class="badge-mono" id="hud-mode-label">ACTE 1 · ALERTE SOLAIRE</span>
+          <span class="badge-tier" id="hud-tier-badge">PALIER 1 · 0 PTS</span>
+          <span class="badge-mono" id="hud-timer">00:00</span>
+        </div>
+        <div class="mission-obj" id="hud-objective">
+          Décollez piste 09 et traversez les 5 balises magnétiques.
+        </div>
+      </div>
+
+      <div class="radar-wrap">
+        <button id="radar-btn" type="button" onclick="toggleRadarSource()" title="Basculer IA / ADS-B">
+          <canvas id="radar-canvas" width="168" height="168"></canvas>
+        </button>
+        <span class="radar-tag" id="radar-mode-tag">TCAS · IA 12</span>
+      </div>
+    </div>
+
+    <!-- Priority Radio Alert -->
+    <div id="radio-banner" role="status" aria-live="polite">
+      <div class="radio-kicker" id="radio-kicker">TRANSMISSION PRIORITAIRE</div>
+      <div class="radio-text" id="radio-text"></div>
+    </div>
+
+    <!-- Left Compact Edge Utility Rail -->
+    <div id="edge-rail">
+      <button class="icon-btn is-compact" type="button" onclick="openHangar()" title="Hangar & Missions" aria-label="Hangar et missions">
+        <i data-lucide="plane" width="18" height="18" aria-hidden="true"></i>
+      </button>
+      <button class="icon-btn is-compact" id="btn-hud-mode" type="button" onclick="toggleHudDetail()" title="Mode ÉPURÉ / HUD+" aria-label="Basculer HUD">
+        <i data-lucide="sliders-horizontal" width="18" height="18" aria-hidden="true"></i>
+      </button>
+      <button class="icon-btn is-compact" id="btn-cam" type="button" onclick="cycleCamera()" title="Caméra" aria-label="Changer de caméra">
+        <i data-lucide="video" width="18" height="18" aria-hidden="true"></i>
+      </button>
+      <button class="icon-btn is-compact" id="btn-drawer" type="button" onclick="toggleExtraDrawer()" title="Systèmes avancés" aria-label="Ouvrir le tiroir systèmes">
+        <i data-lucide="plus" width="18" height="18" aria-hidden="true"></i>
+      </button>
+    </div>
+
+    <!-- Collapsible Secondary Controls Drawer -->
+    <div id="extra-drawer" aria-label="Contrôles secondaires">
+      <div class="drawer-row">
+        <span class="drawer-label">Guidage ILS</span>
+        <button class="btn-secondary" id="btn-ils-target" type="button" onclick="cycleIlsTarget()">RWY 09</button>
+      </div>
+      <div class="drawer-row">
+        <span class="drawer-label">Météo</span>
+        <button class="btn-secondary" id="btn-weather" type="button" onclick="cycleWeather()">CLAIR</button>
+      </div>
+      <div class="drawer-row">
+        <span class="drawer-label">Ambiance</span>
+        <button class="btn-secondary" id="btn-time" type="button" onclick="cycleTimeOfDay()">JOUR</button>
+      </div>
+      <div class="drawer-row">
+        <span class="drawer-label">Trace 3D G</span>
+        <button class="btn-secondary" id="btn-trace" type="button" onclick="toggleTrace3D()">ON</button>
+      </div>
+      <div class="drawer-row">
+        <span class="drawer-label">Gyroscope</span>
+        <div style="display:flex;gap:4px;">
+          <button class="btn-secondary" id="btn-gyro" type="button" onclick="toggleGyro()">OFF</button>
+          <button class="btn-secondary" type="button" onclick="zeroGyro()">ZERO</button>
+        </div>
+      </div>
+      <div class="drawer-row">
+        <span class="drawer-label">Inversion Y</span>
+        <button class="btn-secondary" id="btn-invert-y" type="button" onclick="toggleInvertY()">OFF</button>
+      </div>
+      <div class="drawer-row">
+        <span class="drawer-label">Audio Web</span>
+        <button class="btn-secondary" id="btn-mute" type="button" onclick="toggleAudio()">ON</button>
+      </div>
+      <button class="btn-secondary" type="button" onclick="repositionForQuickCycle()">Repositionner Vol</button>
+    </div>
+
+    <!-- Floating Left Thumbstick Zone (Isolated >75px above rudder) -->
+    <div id="stick-zone" aria-label="Manche virtuel gauche">
+      <div id="stick-visual">
+        <div id="stick-knob"></div>
+      </div>
+    </div>
+
+    <!-- Bottom Tactile Decrab Rudder Bar -->
+    <div id="rudder-zone" aria-label="Barre de palonnier tactile">
+      <div id="rudder-thumb"></div>
+      <span id="rudder-track-label">PALONNIER · DÉCRAB</span>
+    </div>
+
+    <!-- Right Throttle & Quick Flight Action Column -->
+    <div id="right-controls">
+      <div class="flight-quick-col">
+        <button class="icon-btn" id="btn-athr" type="button" onclick="toggleAutothrottle()" title="Autothrottle">
+          <i data-lucide="gauge" width="16" height="16" aria-hidden="true"></i>
+          <span>A/THR</span>
+        </button>
+        <button class="icon-btn is-active" id="btn-gear" type="button" onclick="toggleGear()" title="Train d'atterrissage">
+          <i data-lucide="circle-dot" width="16" height="16" aria-hidden="true"></i>
+          <span>TRAIN</span>
+        </button>
+        <button class="icon-btn" id="btn-flaps" type="button" onclick="toggleFlaps()" title="Volets">
+          <i data-lucide="chevrons-down" width="16" height="16" aria-hidden="true"></i>
+          <span>VOL 0</span>
+        </button>
+        <button class="icon-btn hide-epure" id="btn-brakes" type="button" onclick="toggleBrakes()" title="Aérofreins / Freins">
+          <i data-lucide="octagon-pause" width="16" height="16" aria-hidden="true"></i>
+          <span>FREIN</span>
+        </button>
+        <button class="icon-btn hide-epure" id="btn-flares" type="button" onclick="deployFlares()" title="Leurres thermiques">
+          <i data-lucide="sparkles" width="16" height="16" aria-hidden="true"></i>
+          <span>LEURRE</span>
+        </button>
+      </div>
+
+      <div class="throttle-panel">
+        <span class="throttle-readout" id="throttle-pct">0%</span>
+        <div id="throttle-track" aria-label="Manette des gaz">
+          <div id="throttle-fill"></div>
+          <div id="throttle-detent" title="Cran Postcombustion 85%"></div>
+          <div id="throttle-knob"></div>
+        </div>
+        <span class="badge-mono" id="throttle-mode-lbl">IDLE</span>
+      </div>
+    </div>
+
+    <!-- Hangar & Mission Selection Modal -->
+    <div id="hangar-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="hangar-title">
+      <div class="modal-card">
+        <div class="modal-header">
+          <div>
+            <h1 class="modal-title" id="hangar-title">AERO SIM 2026 : HORIZON PRIME</h1>
+            <p class="modal-sub">Flotte PBR &amp; Airbus Fly-by-Wire · Campagne Protocole Éclipse · Cycles 30–90s</p>
+          </div>
+          <button class="btn-secondary" id="btn-blueprint" type="button" onclick="toggleBlueprint()">
+            <i data-lucide="compass" width="16" height="16" aria-hidden="true"></i>
+            <span>BLUEPRINT</span>
+          </button>
+        </div>
+
+        <div>
+          <span class="badge-mono">1. Sélection de l'appareil</span>
+          <div class="fleet-grid" id="fleet-grid" style="margin-top:var(--space-xs);"></div>
+        </div>
+
+        <div>
+          <span class="badge-mono">2. Mode &amp; Scénario</span>
+          <div class="mode-row" style="margin-top:var(--space-xs);">
+            <button class="btn-secondary is-selected" data-mode="CAMPAIGN" type="button" onclick="selectMode('CAMPAIGN')">Protocole Éclipse (4 Actes)</button>
+            <button class="btn-secondary" data-mode="CARRIER" type="button" onclick="selectMode('CARRIER')">Appontage PA-26 (EMALS)</button>
+            <button class="btn-secondary" data-mode="RINGS" type="button" onclick="selectMode('RINGS')">Défi Anneaux (45s)</button>
+            <button class="btn-secondary" data-mode="FREE" type="button" onclick="selectMode('FREE')">Vol Libre &amp; PNJ</button>
+          </div>
+        </div>
+
+        <div class="metrics-grid" id="hangar-specs"></div>
+
+        <div style="display:flex;flex-wrap:wrap;gap:var(--space-sm);justify-content:space-between;align-items:center;">
+          <span class="modal-sub" id="hangar-save-note">Progression prête · Cycles tactiles 60 FPS</span>
+          <div style="display:flex;gap:var(--space-sm);">
+            <button class="btn-secondary" type="button" onclick="closeHangar()">Reprendre</button>
+            <button class="btn-primary" type="button" onclick="launchSelectedFlight()">
+              <i data-lucide="play" width="16" height="16" aria-hidden="true"></i>
+              <span>DÉCOLLER</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Instant Landing & Campaign Debriefing Modal -->
+    <div id="debrief-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="debrief-title">
+      <div class="modal-card">
+        <div class="modal-header">
+          <div>
+            <span class="badge-mono" id="debrief-kicker">DÉBRIEFING TACTIQUE</span>
+            <h2 class="modal-title" id="debrief-title">ATTERRISSAGE VALIDÉ</h2>
+            <p class="modal-sub" id="debrief-subtitle">Analyse télémétrique de l'impact et de la trajectoire</p>
+          </div>
+          <div class="rank-badge" id="debrief-rank">S</div>
+        </div>
+
+        <div class="metrics-grid" id="debrief-metrics"></div>
+
+        <div style="display:flex;flex-wrap:wrap;gap:var(--space-sm);justify-content:flex-end;">
+          <button class="btn-secondary" type="button" onclick="openHangarFromDebrief()">Hangar</button>
+          <button class="btn-secondary" id="btn-replay-act" type="button" onclick="replayCurrentAct()">REJOUER CET ACTE</button>
+          <button class="btn-primary" id="btn-next-act" type="button" onclick="proceedNextAct()">ACTE SUIVANT</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <api-shim></api-shim>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =====================================================================
+         1. DONNÉES FLOTTE & CONFIGURATION PHYSIQUE
+         ===================================================================== */
+      var AIRCRAFT_DB = {
+        XF26: {
+          id: 'XF26',
+          name: `XF-26 Spectre`,
+          role: `Chasseur furtif titane`,
+          category: 'FIGHTER',
+          thrustN: 165000,
+          massKg: 14500,
+          wingArea: 42,
+          cl0: 0.22,
+          clAlpha: 4.8,
+          cd0: 0.019,
+          oswald: 0.82,
+          pitchRate: 1.65,
+          rollRate: 2.6,
+          stallAoaDeg: 18.5,
+          hasAfterburner: true,
+          fbw: false,
+          colorMain: 0x3b4852,
+          colorAccent: 0x63c7d6,
+          weave: 'titanium'
+        },
+        AEROJET: {
+          id: 'AEROJET',
+          name: `AeroJet S-26`,
+          role: `Multirôle embarqué PA-26`,
+          category: 'CARRIER',
+          thrustN: 142000,
+          massKg: 13200,
+          wingArea: 38,
+          cl0: 0.25,
+          clAlpha: 5.1,
+          cd0: 0.020,
+          oswald: 0.85,
+          pitchRate: 1.55,
+          rollRate: 2.4,
+          stallAoaDeg: 17.5,
+          hasAfterburner: true,
+          fbw: false,
+          colorMain: 0x1b334b,
+          colorAccent: 0xe8b954,
+          weave: 'marine'
+        },
+        EWING: {
+          id: 'EWING',
+          name: `E-Wing Volt 2026`,
+          role: `Carbone STOL hybride`,
+          category: 'STOL',
+          thrustN: 130000,
+          massKg: 10800,
+          wingArea: 46,
+          cl0: 0.34,
+          clAlpha: 5.5,
+          cd0: 0.018,
+          oswald: 0.88,
+          pitchRate: 1.5,
+          rollRate: 2.2,
+          stallAoaDeg: 20.0,
+          hasAfterburner: true,
+          fbw: false,
+          colorMain: 0x1d232a,
+          colorAccent: 0x87d69b,
+          weave: 'carbon'
+        },
+        A320: {
+          id: 'A320',
+          name: `Airbus A320neo`,
+          role: `Moyen-courrier FBW · GPWS`,
+          category: 'AIRBUS',
+          thrustN: 241200,
+          massKg: 66000,
+          wingArea: 124,
+          cl0: 0.28,
+          clAlpha: 5.7,
+          cd0: 0.021,
+          oswald: 0.86,
+          pitchRate: 0.85,
+          rollRate: 1.15,
+          stallAoaDeg: 15.5,
+          alphaFloorDeg: 13.8,
+          maxBankDeg: 67,
+          holdBankDeg: 33,
+          hasAfterburner: false,
+          fbw: true,
+          wingFlex: 0.015,
+          scale: 1.32,
+          hasBlackMask: false,
+          colorMain: 0xeef3f7,
+          colorAccent: 0x163856,
+          weave: 'airliner'
+        },
+        A350: {
+          id: 'A350',
+          name: `Airbus A350-900`,
+          role: `Long-courrier CFRP · FBW`,
+          category: 'AIRBUS',
+          thrustN: 749000,
+          massKg: 215000,
+          wingArea: 442,
+          cl0: 0.28,
+          clAlpha: 5.7,
+          cd0: 0.021,
+          oswald: 0.86,
+          pitchRate: 0.72,
+          rollRate: 0.95,
+          stallAoaDeg: 15.0,
+          alphaFloorDeg: 13.2,
+          maxBankDeg: 67,
+          holdBankDeg: 33,
+          hasAfterburner: false,
+          fbw: true,
+          wingFlex: 0.042,
+          scale: 1.65,
+          hasBlackMask: true,
+          colorMain: 0xf4f7fa,
+          colorAccent: 0x0f2b44,
+          weave: 'airliner'
+        }
+      };
+
+      /* =====================================================================
+         2. ÉTAT GLOBAL & PERSISTANCE SHIM API
+         ===================================================================== */
+      var appState = {
+        aircraftId: 'XF26',
+        mode: 'CAMPAIGN',
+        currentAct: 1,
+        actRanks: {},
+        ngPlus: false,
+        score: 0,
+        tier: 1,
+        maxG: 1.0,
+        totalCampaignSec: 0,
+        hudPlus: false,
+        invertY: false,
+        muted: false,
+        adsbMode: false,
+        weather: 'CLEAR',
+        timeOfDay: 'DAY',
+        trace3D: true,
+        blueprint: false
+      };
+
+      var sim = {
+        paused: false,
+        pos: { x: -1150, y: 2.3, z: 0 },
+        vel: { x: 0, y: 0, z: 0 },
+        heading: Math.PI / 2, // East (+X = Runway 09)
+        pitch: 0,
+        roll: 0,
+        pitchVel: 0,
+        rollVel: 0,
+        yawVel: 0,
+        airspeedMs: 0,
+        aoaDeg: 0,
+        gLoad: 1.0,
+        aglMeters: 0,
+        onGround: true,
+        onCarrier: false,
+        throttle: 0,
+        autothrottle: false,
+        targetSpeedKts: 155,
+        gearDown: true,
+        flapsStep: 1, // 0, 1, 2
+        brakes: false,
+        egtTemp: 28,
+        egtAlertTimer: 0,
+        stickX: 0,
+        stickY: 0,
+        rudder: 0,
+        keys: {},
+        camMode: 0, // 0: Chase, 1: Cockpit, 2: Orbit
+        orbitYaw: 0.6,
+        orbitPitch: 0.28,
+        ilsTarget: 'RWY09', // RWY09, RWY27, PA26
+        actTimer: 0,
+        cycleTimer: 0,
+        gatesCleared: 0,
+        air264SyncTimer: 0,
+        stormGraceTimer: 0,
+        catapultTimer: 0,
+        wireTrapTimer: 0,
+        wireTrapIndex: 0,
+        bolterGrace: 0,
+        noseCompress: 0,
+        buffetShake: 0,
+        lastGpwsBucket: null,
+        gyroEnabled: false,
+        gyroZeroBeta: 0,
+        gyroZeroGamma: 0,
+        gyroPitch: 0,
+        gyroRoll: 0,
+        touchdownRecorded: false
+      };
+
+      /* =====================================================================
+         3. SYNTHÈSE AUDIO 100% PROCÉDURALE (WEB AUDIO API)
+         ===================================================================== */
+      var SoundEngine = {
+        ctx: null,
+        master: null,
+        engOsc1: null,
+        engOsc2: null,
+        engGain: null,
+        noiseGain: null,
+        noiseFilter: null,
+        abGain: null,
+        stallGain: null,
+        started: false,
+
+        init: function () {
+          if (this.started) {
+            if (this.ctx && this.ctx.state === 'suspended') {
+              try { this.ctx.resume(); } catch (e) {}
+            }
+            return;
+          }
+          var AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          try {
+            this.ctx = new AC();
+            this.master = this.ctx.createGain();
+            this.master.gain.value = appState.muted ? 0 : 0.42;
+            this.master.connect(this.ctx.destination);
+
+            // Dual turbine / Airbus buzzsaw oscillators
+            this.engOsc1 = this.ctx.createOscillator();
+            this.engOsc2 = this.ctx.createOscillator();
+            this.engOsc1.type = 'sawtooth';
+            this.engOsc2.type = 'triangle';
+            this.engOsc1.frequency.value = 62;
+            this.engOsc2.frequency.value = 124;
+
+            var engFilter = this.ctx.createBiquadFilter();
+            engFilter.type = 'lowpass';
+            engFilter.frequency.value = 420;
+
+            this.engGain = this.ctx.createGain();
+            this.engGain.gain.value = 0.05;
+
+            this.engOsc1.connect(engFilter);
+            this.engOsc2.connect(engFilter);
+            engFilter.connect(this.engGain);
+            this.engGain.connect(this.master);
+            this.engOsc1.start();
+            this.engOsc2.start();
+
+            // Filtered pink/white jet & wind noise
+            var bufSize = this.ctx.sampleRate * 2;
+            var buf = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
+            var data = buf.getChannelData(0);
+            for (var i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
+            var noiseSrc = this.ctx.createBufferSource();
+            noiseSrc.buffer = buf;
+            noiseSrc.loop = true;
+
+            this.noiseFilter = this.ctx.createBiquadFilter();
+            this.noiseFilter.type = 'bandpass';
+            this.noiseFilter.frequency.value = 320;
+            this.noiseFilter.Q.value = 0.7;
+
+            this.noiseGain = this.ctx.createGain();
+            this.noiseGain.gain.value = 0.03;
+
+            noiseSrc.connect(this.noiseFilter);
+            this.noiseFilter.connect(this.noiseGain);
+            this.noiseGain.connect(this.master);
+            noiseSrc.start();
+
+            // Afterburner / Stall low rumble
+            var abOsc = this.ctx.createOscillator();
+            abOsc.type = 'sawtooth';
+            abOsc.frequency.value = 42;
+            var abFilter = this.ctx.createBiquadFilter();
+            abFilter.type = 'lowpass';
+            abFilter.frequency.value = 130;
+            this.abGain = this.ctx.createGain();
+            this.abGain.gain.value = 0.0;
+            abOsc.connect(abFilter);
+            abFilter.connect(this.abGain);
+            this.abGain.connect(this.master);
+            abOsc.start();
+
+            this.started = true;
+          } catch (e) {}
+        },
+
+        update: function (throttle, airspeedMs, isAfterburner, stallLevel) {
+          if (!this.started || !this.ctx) return;
+          var t = this.ctx.currentTime;
+          var speedRatio = Math.min(1.3, airspeedMs / 240);
+          var isAirbus = AIRCRAFT_DB[appState.aircraftId].fbw;
+          var baseHz = isAirbus ? 52 : 68;
+          this.engOsc1.frequency.setTargetAtTime(baseHz + throttle * (isAirbus ? 95 : 135), t, 0.08);
+          this.engOsc2.frequency.setTargetAtTime((baseHz * 2.02) + throttle * 210, t, 0.08);
+          this.engGain.gain.setTargetAtTime(0.03 + throttle * 0.14, t, 0.08);
+
+          this.noiseFilter.frequency.setTargetAtTime(220 + speedRatio * 1400 + (isAfterburner ? 500 : 0), t, 0.1);
+          this.noiseGain.gain.setTargetAtTime(0.02 + speedRatio * 0.16 + throttle * 0.12, t, 0.08);
+
+          var rumble = isAfterburner ? 0.24 : (stallLevel * 0.28);
+          this.abGain.gain.setTargetAtTime(rumble, t, 0.06);
+        },
+
+        beep: function (freq, dur, vol, type) {
+          if (!this.started || !this.ctx || appState.muted) return;
+          try {
+            var osc = this.ctx.createOscillator();
+            var g = this.ctx.createGain();
+            osc.type = type || 'sine';
+            osc.frequency.value = freq || 880;
+            g.gain.setValueAtTime(vol || 0.12, this.ctx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + (dur || 0.12));
+            osc.connect(g);
+            g.connect(this.master);
+            osc.start();
+            osc.stop(this.ctx.currentTime + (dur || 0.12));
+          } catch (e) {}
+        },
+
+        playWireSnap: function () {
+          if (!this.started || !this.ctx || appState.muted) return;
+          try {
+            var now = this.ctx.currentTime;
+            var car = this.ctx.createOscillator();
+            var mod = this.ctx.createOscillator();
+            var modG = this.ctx.createGain();
+            var g = this.ctx.createGain();
+            car.type = 'triangle';
+            mod.type = 'sawtooth';
+            car.frequency.setValueAtTime(210, now);
+            car.frequency.exponentialRampToValueAtTime(92, now + 0.45);
+            mod.frequency.value = 340;
+            modG.gain.value = 180;
+            g.gain.setValueAtTime(0.32, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+            mod.connect(modG);
+            modG.connect(car.frequency);
+            car.connect(g);
+            g.connect(this.master);
+            mod.start(now);
+            car.start(now);
+            mod.stop(now + 0.55);
+            car.stop(now + 0.55);
+          } catch (e) {}
+        },
+
+        playEmalsLaunch: function () {
+          if (!this.started || !this.ctx || appState.muted) return;
+          try {
+            var now = this.ctx.currentTime;
+            var osc = this.ctx.createOscillator();
+            var g = this.ctx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(90, now);
+            osc.frequency.exponentialRampToValueAtTime(520, now + 1.8);
+            g.gain.setValueAtTime(0.22, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 2.2);
+            osc.connect(g);
+            g.connect(this.master);
+            osc.start(now);
+            osc.stop(now + 2.2);
+          } catch (e) {}
+        },
+
+        playChime: function () {
+          this.beep(784, 0.14, 0.12, 'sine');
+          setTimeout(function () { SoundEngine.beep(1046, 0.22, 0.12, 'sine'); }, 110);
+        }
+      };
+
+      function triggerHaptic(ms) {
+        try {
+          if (navigator && typeof navigator.vibrate === 'function') {
+            navigator.vibrate(ms || 18);
+          }
+        } catch (e) {}
+      }
+
+      /* =====================================================================
+         4. PBRManager & loadTextures() AVEC FALLBACK PROCÉDURAL COMPLET
+         ===================================================================== */
+      var PBRManager = {
+        cache: {},
+        createCanvas: function (w, h) {
+          var c = document.createElement('canvas');
+          c.width = w;
+          c.height = h;
+          return c;
+        },
+        buildAircraftMaps: function (styleKey, mainHex, accentHex) {
+          if (this.cache[styleKey]) return this.cache[styleKey];
+          var c = this.createCanvas(256, 256);
+          var ctx = c.getContext('2d');
+          var r = this.createCanvas(256, 256);
+          var rctx = r.getContext('2d');
+
+          var hexStr = '#' + ('000000' + mainHex.toString(16)).slice(-6);
+          var accStr = '#' + ('000000' + accentHex.toString(16)).slice(-6);
+          ctx.fillStyle = hexStr;
+          ctx.fillRect(0, 0, 256, 256);
+
+          rctx.fillStyle = styleKey === 'carbon' ? '#666666' : '#555555';
+          rctx.fillRect(0, 0, 256, 256);
+
+          if (styleKey === 'carbon') {
+            ctx.fillStyle = 'rgba(255,255,255,0.06)';
+            for (var y = 0; y < 256; y += 8) {
+              for (var x = (y % 16 === 0 ? 0 : 4); x < 256; x += 8) {
+                ctx.fillRect(x, y, 4, 4);
+              }
+            }
+          }
+
+          // Panel lines & rivets
+          ctx.strokeStyle = 'rgba(0,0,0,0.22)';
+          ctx.lineWidth = 1.5;
+          rctx.strokeStyle = '#999999';
+          for (var i = 32; i < 256; i += 32) {
+            ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(256, i); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 256); ctx.stroke();
+            rctx.beginPath(); rctx.moveTo(0, i); rctx.lineTo(256, i); rctx.stroke();
+          }
+
+          // Accent stripe / airliner windows
+          ctx.fillStyle = accStr;
+          ctx.fillRect(0, 114, 256, 20);
+          if (styleKey === 'airliner') {
+            ctx.fillStyle = '#0c1214';
+            for (var wx = 12; wx < 248; wx += 14) {
+              ctx.fillRect(wx, 92, 7, 10);
+            }
+          }
+
+          var map = new THREE.CanvasTexture(c);
+          var roughMap = new THREE.CanvasTexture(r);
+          map.wrapS = map.wrapT = THREE.RepeatWrapping;
+          roughMap.wrapS = roughMap.wrapT = THREE.RepeatWrapping;
+          this.cache[styleKey] = { map: map, roughnessMap: roughMap };
+          return this.cache[styleKey];
+        },
+        buildRunwayTexture: function () {
+          if (this.cache.runway) return this.cache.runway;
+          var c = this.createCanvas(512, 256);
+          var ctx = c.getContext('2d');
+          ctx.fillStyle = '#23282e';
+          ctx.fillRect(0, 0, 512, 256);
+
+          // Asphalt grain + rubber tire marks
+          for (var i = 0; i < 1600; i++) {
+            ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.08)';
+            ctx.fillRect(Math.random() * 512, Math.random() * 256, 3, 2);
+          }
+          ctx.fillStyle = 'rgba(10,12,14,0.55)';
+          ctx.fillRect(48, 92, 110, 72);
+          ctx.fillRect(354, 92, 110, 72);
+
+          // ICAO White markings
+          ctx.fillStyle = '#e8edf2';
+          ctx.fillRect(0, 8, 512, 6);
+          ctx.fillRect(0, 242, 512, 6);
+          for (var d = 40; d < 470; d += 44) {
+            ctx.fillRect(d, 125, 24, 6);
+          }
+          // Threshold piano keys
+          for (var k = 28; k <= 216; k += 22) {
+            if (Math.abs(k - 122) > 18) {
+              ctx.fillRect(14, k, 28, 10);
+              ctx.fillRect(470, k, 28, 10);
+            }
+          }
+          var tex = new THREE.CanvasTexture(c);
+          this.cache.runway = tex;
+          return tex;
+        },
+        loadTextures: function () {
+          var self = this;
+          return Promise.resolve({
+            runway: self.buildRunwayTexture(),
+            titanium: self.buildAircraftMaps('titanium', 0x3b4852, 0x63c7d6),
+            marine: self.buildAircraftMaps('marine', 0x1b334b, 0xe8b954),
+            carbon: self.buildAircraftMaps('carbon', 0x1d232a, 0x87d69b),
+            airliner: self.buildAircraftMaps('airliner', 0xeef3f7, 0x163856)
+          });
+        }
+      };
+
+      /* =====================================================================
+         5. INITIALISATION THREE.JS, SHADERS RAYLEIGH/MIE & OCÉAN FRESNEL
+         ===================================================================== */
+      var glCanvas = document.getElementById('gl-canvas');
+      var hudCanvas = document.getElementById('hud-canvas');
+      var radarCanvas = document.getElementById('radar-canvas');
+      var hudCtx = hudCanvas ? hudCanvas.getContext('2d') : null;
+      var radarCtx = radarCanvas ? radarCanvas.getContext('2d') : null;
+
+      var renderer = new THREE.WebGLRenderer({
+        canvas: glCanvas,
+        antialias: true,
+        powerPreference: 'high-performance'
+      });
+      var targetPixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+      renderer.setPixelRatio(targetPixelRatio);
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.05;
+
+      var scene = new THREE.Scene();
+      scene.fog = new THREE.FogExp2(0x7aa4b8, 0.00014);
+
+      var camera = new THREE.PerspectiveCamera(64, window.innerWidth / window.innerHeight, 0.5, 45000);
+
+      var sunLight = new THREE.DirectionalLight(0xfff4e0, 1.9);
+      sunLight.position.set(1800, 2400, 1200);
+      sunLight.castShadow = true;
+      if (sunLight.shadow && sunLight.shadow.mapSize) {
+        sunLight.shadow.mapSize.width = 1024;
+        sunLight.shadow.mapSize.height = 1024;
+      }
+      scene.add(sunLight);
+
+      var hemiLight = new THREE.HemisphereLight(0x9bd4e8, 0x1b2b34, 0.9);
+      scene.add(hemiLight);
+
+      // Rayleigh / Mie Atmospheric Sky Dome Shader
+      var skyUniforms = {
+        uSunDir: { value: new THREE.Vector3(0.45, 0.65, 0.3).normalize() },
+        uTime: { value: 0 },
+        uNight: { value: 0.0 },
+        uDusk: { value: 0.0 },
+        uStorm: { value: 0.0 }
+      };
+
+      var skyMat = new THREE.ShaderMaterial({
+        side: THREE.BackSide,
+        depthWrite: false,
+        uniforms: skyUniforms,
+        vertexShader: [
+          'varying vec3 vWorldPos;',
+          'void main() {',
+          '  vec4 wp = modelMatrix * vec4(position, 1.0);',
+          '  vWorldPos = wp.xyz;',
+          '  gl_Position = projectionMatrix * viewMatrix * wp;',
+          '}'
+        ].join('\n'),
+        fragmentShader: [
+          'varying vec3 vWorldPos;',
+          'uniform vec3 uSunDir;',
+          'uniform float uTime;',
+          'uniform float uNight;',
+          'uniform float uDusk;',
+          'uniform float uStorm;',
+          'float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }',
+          'float noise(vec2 p) {',
+          '  vec2 i = floor(p); vec2 f = fract(p);',
+          '  f = f * f * (3.0 - 2.0 * f);',
+          '  return mix(mix(hash(i), hash(i+vec2(1.0,0.0)), f.x), mix(hash(i+vec2(0.0,1.0)), hash(i+vec2(1.0,1.0)), f.x), f.y);',
+          '}',
+          'void main() {',
+          '  vec3 dir = normalize(vWorldPos - cameraPosition);',
+          '  float h = clamp(dir.y, 0.0, 1.0);',
+          '  vec3 dayZenith = vec3(0.11, 0.34, 0.62);',
+          '  vec3 dayHorizon = vec3(0.62, 0.80, 0.90);',
+          '  vec3 duskZenith = vec3(0.12, 0.14, 0.30);',
+          '  vec3 duskHorizon = vec3(0.92, 0.48, 0.28);',
+          '  vec3 nightZenith = vec3(0.02, 0.04, 0.08);',
+          '  vec3 nightHorizon = vec3(0.07, 0.13, 0.20);',
+          '  vec3 zen = mix(mix(dayZenith, duskZenith, uDusk), nightZenith, uNight);',
+          '  vec3 hor = mix(mix(dayHorizon, duskHorizon, uDusk), nightHorizon, uNight);',
+          '  vec3 sky = mix(hor, zen, pow(h, 0.55));',
+          '  sky = mix(sky, vec3(0.16, 0.20, 0.24), uStorm * 0.65);',
+          '  float sunAmt = max(dot(dir, normalize(uSunDir)), 0.0);',
+          '  float mie = pow(sunAmt, 14.0) * (1.0 - uNight * 0.85) * (1.0 - uStorm * 0.7);',
+          '  float disc = smoothstep(0.9985, 0.9996, sunAmt) * (1.0 - uNight) * (1.0 - uStorm * 0.85);',
+          '  sky += vec3(1.0, 0.82, 0.56) * mie * 0.65 + vec3(1.0, 0.96, 0.88) * disc * 2.0;',
+          '  if (dir.y > 0.03) {',
+          '    vec2 uv = dir.xz / (dir.y + 0.16) * 1.4 + vec2(uTime * 0.008, uTime * 0.004);',
+          '    float c = noise(uv * 2.2) * 0.65 + noise(uv * 4.5) * 0.35;',
+          '    float cloud = smoothstep(0.56 - uStorm * 0.22, 0.86, c) * smoothstep(0.03, 0.25, dir.y);',
+          '    vec3 cCol = mix(vec3(0.94, 0.97, 1.0), vec3(0.24, 0.28, 0.34), uStorm);',
+          '    cCol = mix(cCol, vec3(0.15, 0.20, 0.28), uNight * 0.85);',
+          '    sky = mix(sky, cCol, cloud * 0.65);',
+          '  }',
+          '  if (uNight > 0.2 && dir.y > 0.08) {',
+          '    float st = step(0.9965, hash(floor(dir.xz * 260.0 + dir.y * 190.0)));',
+          '    sky += vec3(0.85, 0.92, 1.0) * st * uNight * (1.0 - uStorm);',
+          '  }',
+          '  gl_FragColor = vec4(sky, 1.0);',
+          '}'
+        ].join('\n')
+      });
+      var skyDome = new THREE.Mesh(new THREE.SphereGeometry(28000, 24, 16), skyMat);
+      scene.add(skyDome);
+
+      // Fresnel Ocean Shader
+      var oceanUniforms = {
+        uTime: { value: 0 },
+        uSunDir: skyUniforms.uSunDir,
+        uNight: skyUniforms.uNight,
+        uStorm: skyUniforms.uStorm
+      };
+
+      var oceanMat = new THREE.ShaderMaterial({
+        uniforms: oceanUniforms,
+        vertexShader: [
+          'varying vec3 vWorldPos;',
+          'void main() {',
+          '  vec4 wp = modelMatrix * vec4(position, 1.0);',
+          '  vWorldPos = wp.xyz;',
+          '  gl_Position = projectionMatrix * viewMatrix * wp;',
+          '}'
+        ].join('\n'),
+        fragmentShader: [
+          'varying vec3 vWorldPos;',
+          'uniform float uTime;',
+          'uniform vec3 uSunDir;',
+          'uniform float uNight;',
+          'uniform float uStorm;',
+          'void main() {',
+          '  vec3 viewDir = normalize(cameraPosition - vWorldPos);',
+          '  float w1 = sin(vWorldPos.x * 0.045 + uTime * 1.4) * cos(vWorldPos.z * 0.042 + uTime * 1.1);',
+          '  float w2 = sin(vWorldPos.x * 0.11 - uTime * 2.0) * 0.4;',
+          '  vec3 n = normalize(vec3((w1 + w2) * (0.06 + uStorm * 0.12), 1.0, (w1 - w2) * (0.06 + uStorm * 0.12)));',
+          '  float fresnel = pow(1.0 - max(dot(viewDir, n), 0.0), 3.4);',
+          '  float coastDist = length(vWorldPos.xz);',
+          '  float shallow = 1.0 - smoothstep(1800.0, 4200.0, coastDist);',
+          '  vec3 deepCol = mix(vec3(0.03, 0.16, 0.25), vec3(0.01, 0.04, 0.08), uNight);',
+          '  vec3 shallowCol = mix(vec3(0.06, 0.42, 0.48), vec3(0.03, 0.12, 0.16), uNight);',
+          '  vec3 base = mix(deepCol, shallowCol, shallow * 0.75);',
+          '  vec3 skyRefl = mix(vec3(0.45, 0.72, 0.86), vec3(0.06, 0.12, 0.20), uNight);',
+          '  vec3 reflDir = reflect(-normalize(uSunDir), n);',
+          '  float spec = pow(max(dot(viewDir, reflDir), 0.0), 48.0) * (1.0 - uNight * 0.75) * (1.0 - uStorm * 0.65);',
+          '  vec3 col = mix(base, skyRefl, fresnel * 0.65) + vec3(1.0, 0.92, 0.75) * spec * 1.2;',
+          '  float fogF = 1.0 - exp(-pow(length(cameraPosition - vWorldPos) * 0.00010, 2.0));',
+          '  gl_FragColor = vec4(mix(col, vec3(0.35, 0.50, 0.58) * (1.0 - uNight * 0.8), clamp(fogF, 0.0, 1.0)), 1.0);',
+          '}'
+        ].join('\n')
+      });
+      var oceanMesh = new THREE.Mesh(new THREE.PlaneGeometry(52000, 52000, 1, 1), oceanMat);
+      oceanMesh.rotation.x = -Math.PI / 2;
+      oceanMesh.position.y = 0;
+      scene.add(oceanMesh);
+
+      /* =====================================================================
+         6. CONSTRUCTION DU MONDE 3D (< 50 DRAW CALLS VIA InstancedMesh)
+         ===================================================================== */
+      var pbrMaps = null;
+      PBRManager.loadTextures().then(function (maps) {
+        pbrMaps = maps;
+      });
+
+      var worldGroup = new THREE.Group();
+      scene.add(worldGroup);
+
+      // Île Principale & Piste AERO-26 INTL (09/27)
+      var islandGeo = new THREE.CylinderGeometry(2100, 2500, 18, 24);
+      var islandMat = new THREE.MeshStandardMaterial({ color: 0x2c4432, roughness: 0.9, metalness: 0.05 });
+      var islandMesh = new THREE.Mesh(islandGeo, islandMat);
+      islandMesh.position.set(0, -8.5, 0);
+      islandMesh.receiveShadow = true;
+      worldGroup.add(islandMesh);
+
+      var runwayTex = PBRManager.buildRunwayTexture();
+      var runwayMat = new THREE.MeshStandardMaterial({
+        map: runwayTex,
+        roughness: 0.78,
+        metalness: 0.1,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2
+      });
+      var runwayMesh = new THREE.Mesh(new THREE.PlaneGeometry(2400, 48), runwayMat);
+      runwayMesh.rotation.x = -Math.PI / 2;
+      runwayMesh.position.set(0, 0.65, 0);
+      runwayMesh.receiveShadow = true;
+      worldGroup.add(runwayMesh);
+
+      // Taxiway + Terminal Vitré + Tour de Contrôle + Antenne Radar Rotative
+      var taxiMat = new THREE.MeshStandardMaterial({ color: 0x283038, roughness: 0.85, polygonOffset: true, polygonOffsetFactor: -1 });
+      var taxiMesh = new THREE.Mesh(new THREE.PlaneGeometry(2100, 18), taxiMat);
+      taxiMesh.rotation.x = -Math.PI / 2;
+      taxiMesh.position.set(0, 0.58, -72);
+      worldGroup.add(taxiMesh);
+
+      var terminalMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(260, 22, 46),
+        new THREE.MeshStandardMaterial({ color: 0x4b748a, roughness: 0.25, metalness: 0.7 })
+      );
+      terminalMesh.position.set(-140, 11.5, -145);
+      worldGroup.add(terminalMesh);
+
+      var towerStem = new THREE.Mesh(
+        new THREE.CylinderGeometry(7, 10, 58, 12),
+        new THREE.MeshStandardMaterial({ color: 0xd0dbe2, roughness: 0.5 })
+      );
+      towerStem.position.set(90, 29, -135);
+      worldGroup.add(towerStem);
+
+      var towerCab = new THREE.Mesh(
+        new THREE.CylinderGeometry(14, 11, 10, 12),
+        new THREE.MeshStandardMaterial({ color: 0x63c7d6, roughness: 0.15, metalness: 0.85 })
+      );
+      towerCab.position.set(90, 61, -135);
+      worldGroup.add(towerCab);
+
+      var towerRadar = new THREE.Mesh(
+        new THREE.BoxGeometry(14, 3, 2),
+        new THREE.MeshStandardMaterial({ color: 0xe8b954, emissive: 0x3b2c0a })
+      );
+      towerRadar.position.set(90, 69, -135);
+      worldGroup.add(towerRadar);
+
+      // 4 Feux PAPI Dynamiques au Seuil 09 (-1050, 1.5, -36)
+      var papiLights = [];
+      var papiGeo = new THREE.SphereGeometry(2.2, 8, 8);
+      for (var pi = 0; pi < 4; pi++) {
+        var pMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+        var pMesh = new THREE.Mesh(papiGeo, pMat);
+        pMesh.position.set(-1020, 1.8, -35 - pi * 9);
+        worldGroup.add(pMesh);
+        papiLights.push(pMat);
+      }
+
+      // Rampe d'approche séquentielle ALS + Balises distance piste (InstancedMesh)
+      var alsLights = [];
+      for (var ai = 0; ai < 8; ai++) {
+        var aMat = new THREE.MeshBasicMaterial({ color: 0x63c7d6 });
+        var aMesh = new THREE.Mesh(new THREE.SphereGeometry(1.5, 6, 6), aMat);
+        aMesh.position.set(-1280 - ai * 70, 1.2, 0);
+        worldGroup.add(aMesh);
+        alsLights.push(aMat);
+      }
+
+      var markerGeo = new THREE.BoxGeometry(2.4, 3.2, 2.4);
+      var markerMat = new THREE.MeshStandardMaterial({ color: 0xe8b954, emissive: 0x443308 });
+      var runwayMarkers = new THREE.InstancedMesh(markerGeo, markerMat, 18);
+      var dummy = new THREE.Object3D();
+      for (var mi = 0; mi < 18; mi++) {
+        var side = mi % 2 === 0 ? -28 : 28;
+        var mx = -900 + Math.floor(mi / 2) * 225;
+        dummy.position.set(mx, 2.0, side);
+        dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix();
+        runwayMarkers.setMatrixAt(mi, dummy.matrix);
+      }
+      runwayMarkers.instanceMatrix.needsUpdate = true;
+      worldGroup.add(runwayMarkers);
+
+      // Métropole Côtière Dense (480 immeubles en InstancedMesh + Pont Suspendu)
+      var cityGeo = new THREE.BoxGeometry(1, 1, 1);
+      var cityMat = new THREE.MeshStandardMaterial({
+        color: 0x3b4d5e,
+        roughness: 0.45,
+        metalness: 0.55,
+        emissive: 0x162430,
+        emissiveIntensity: 0.4
+      });
+      var cityMesh = new THREE.InstancedMesh(cityGeo, cityMat, 480);
+      for (var ci = 0; ci < 480; ci++) {
+        var col = ci % 24;
+        var row = Math.floor(ci / 24);
+        var bx = -650 + col * 62 + ((ci * 17) % 18);
+        var bz = -360 - row * 58 - ((ci * 13) % 16);
+        var bh = 24 + ((ci * 37) % 135);
+        var bw = 18 + ((ci * 11) % 22);
+        dummy.position.set(bx, bh * 0.5, bz);
+        dummy.scale.set(bw, bh, bw);
+        dummy.updateMatrix();
+        cityMesh.setMatrixAt(ci, dummy.matrix);
+      }
+      cityMesh.instanceMatrix.needsUpdate = true;
+      worldGroup.add(cityMesh);
+
+      // Pont Suspendu Côtiers
+      var bridgeDeck = new THREE.Mesh(
+        new THREE.BoxGeometry(1200, 4, 24),
+        new THREE.MeshStandardMaterial({ color: 0x5c6b73, roughness: 0.5, metalness: 0.7 })
+      );
+      bridgeDeck.position.set(2400, 34, -950);
+      worldGroup.add(bridgeDeck);
+      for (var bpi = -1; bpi <= 1; bpi += 2) {
+        var pylon = new THREE.Mesh(
+          new THREE.BoxGeometry(12, 130, 18),
+          new THREE.MeshStandardMaterial({ color: 0xf08c70, roughness: 0.4, metalness: 0.5 })
+        );
+        pylon.position.set(2400 + bpi * 280, 65, -950);
+        worldGroup.add(pylon);
+      }
+
+      // Canyon STOL (Plateau surélevé à Z = 3200, X = 2600, Altitude 185m)
+      var CANYON_POS = { x: 2600, y: 185, z: 3200 };
+      var canyonPlateau = new THREE.Mesh(
+        new THREE.CylinderGeometry(720, 960, 185, 16),
+        new THREE.MeshStandardMaterial({ color: 0x7c5338, roughness: 0.92 })
+      );
+      canyonPlateau.position.set(CANYON_POS.x, 92.5, CANYON_POS.z);
+      worldGroup.add(canyonPlateau);
+
+      var canyonRwy = new THREE.Mesh(
+        new THREE.PlaneGeometry(680, 34),
+        new THREE.MeshStandardMaterial({ map: runwayTex, roughness: 0.85, polygonOffset: true, polygonOffsetFactor: -2 })
+      );
+      canyonRwy.rotation.x = -Math.PI / 2;
+      canyonRwy.position.set(CANYON_POS.x, CANYON_POS.y + 0.6, CANYON_POS.z);
+      worldGroup.add(canyonRwy);
+
+      // Rochers & buissons Canyon STOL (InstancedMesh)
+      var rockGeo = new THREE.DodecahedronGeometry(1, 0);
+      var rockMat = new THREE.MeshStandardMaterial({ color: 0x62432e, roughness: 0.95 });
+      var canyonRocks = new THREE.InstancedMesh(rockGeo, rockMat, 140);
+      for (var ri = 0; ri < 140; ri++) {
+        var ang = (ri / 140) * Math.PI * 2;
+        var rad = 420 + (ri % 5) * 58;
+        dummy.position.set(CANYON_POS.x + Math.cos(ang) * rad, CANYON_POS.y + 4, CANYON_POS.z + Math.sin(ang) * rad);
+        var sc = 6 + (ri % 7) * 3.5;
+        dummy.scale.set(sc * 1.4, sc * 0.8, sc);
+        dummy.updateMatrix();
+        canyonRocks.setMatrixAt(ri, dummy.matrix);
+      }
+      canyonRocks.instanceMatrix.needsUpdate = true;
+      worldGroup.add(canyonRocks);
+
+      // Porte-Avions Mobile PA-26 (Démarre en mer à X = 4200, Z = -2600)
+      var carrierGroup = new THREE.Group();
+      var carrierState = {
+        x: 4200,
+        y: 0,
+        z: -2600,
+        speedMs: 9.5, // ~18.5 kts vers +X
+        deckHeight: 19.5,
+        length: 330,
+        width: 76
+      };
+      carrierGroup.position.set(carrierState.x, 0, carrierState.z);
+      scene.add(carrierGroup);
+
+      var hullMat = new THREE.MeshStandardMaterial({ color: 0x2a333c, roughness: 0.65, metalness: 0.45 });
+      var carrierHull = new THREE.Mesh(new THREE.BoxGeometry(310, 18, 52), hullMat);
+      carrierHull.position.y = 9.5;
+      carrierGroup.add(carrierHull);
+
+      var carrierDeck = new THREE.Mesh(
+        new THREE.BoxGeometry(330, 2, 76),
+        new THREE.MeshStandardMaterial({ map: runwayTex, roughness: 0.72, metalness: 0.15 })
+      );
+      carrierDeck.position.y = carrierState.deckHeight - 1.0;
+      carrierDeck.receiveShadow = true;
+      carrierGroup.add(carrierDeck);
+
+      var carrierIsland = new THREE.Mesh(
+        new THREE.BoxGeometry(44, 28, 16),
+        new THREE.MeshStandardMaterial({ color: 0x455462, roughness: 0.5, metalness: 0.5 })
+      );
+      carrierIsland.position.set(20, carrierState.deckHeight + 14, -27);
+      carrierGroup.add(carrierIsland);
+
+      // Lentille optique Fresnel (Meatball) PA-26
+      var meatballMat = new THREE.MeshBasicMaterial({ color: 0x87d69b });
+      var meatball = new THREE.Mesh(new THREE.SphereGeometry(2.2, 8, 8), meatballMat);
+      meatball.position.set(-40, carrierState.deckHeight + 5, -34);
+      carrierGroup.add(meatball);
+
+      // Déflecteur de jet (JBD) relevable pour catapulte EMALS
+      var jbdMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(2.5, 4.5, 16),
+        new THREE.MeshStandardMaterial({ color: 0xe8b954, roughness: 0.4, metalness: 0.7 })
+      );
+      jbdMesh.position.set(35, carrierState.deckHeight + 0.1, 0);
+      carrierGroup.add(jbdMesh);
+
+      // 4 Brins d'arrêt visuels + Câble tendu en V dynamique
+      for (var wi = 0; wi < 4; wi++) {
+        var wireBar = new THREE.Mesh(
+          new THREE.BoxGeometry(0.4, 0.25, 42),
+          new THREE.MeshBasicMaterial({ color: 0xe8b954 })
+        );
+        wireBar.position.set(-105 + wi * 16, carrierState.deckHeight + 0.15, 0);
+        carrierGroup.add(wireBar);
+      }
+
+      var dynamicWireGeo = new THREE.BufferGeometry();
+      var dynamicWirePos = new Float32Array(9);
+      if (dynamicWireGeo.setAttribute) {
+        dynamicWireGeo.setAttribute('position', new THREE.BufferAttribute(dynamicWirePos, 3));
+      }
+      var dynamicWireLine = new THREE.Line(dynamicWireGeo, new THREE.LineBasicMaterial({ color: 0xe8b954 }));
+      dynamicWireLine.visible = false;
+      scene.add(dynamicWireLine);
+
+      // Sillage d'écume animé PA-26 (InstancedMesh)
+      var wakeGeo = new THREE.PlaneGeometry(8, 8);
+      var wakeMat = new THREE.MeshBasicMaterial({ color: 0xdff5ff, transparent: true, opacity: 0.45, side: THREE.DoubleSide });
+      var wakeInst = new THREE.InstancedMesh(wakeGeo, wakeMat, 40);
+      carrierGroup.add(wakeInst);
+
+      /* =====================================================================
+         7. SILHOUETTES D'AVIONS PROFILÉES (SANS PRIMITIVES BRUTES) + HANGAR BLUEPRINT
+         ===================================================================== */
+      var playerGroup = new THREE.Group();
+      scene.add(playerGroup);
+
+      var aircraftParts = {
+        aileronL: null,
+        aileronR: null,
+        elevator: null,
+        rudder: null,
+        gearGroup: null,
+        abFlame: null,
+        wingL: null,
+        wingR: null,
+        fans: [],
+        materials: []
+      };
+
+      function buildProfiledAircraft(spec) {
+        while (playerGroup.children.length > 0) {
+          playerGroup.remove(playerGroup.children[0]);
+        }
+        aircraftParts.fans = [];
+        aircraftParts.materials = [];
+
+        var maps = PBRManager.buildAircraftMaps(spec.weave, spec.colorMain, spec.colorAccent);
+        var hullMat = new THREE.MeshStandardMaterial({
+          map: maps.map,
+          roughnessMap: maps.roughnessMap,
+          roughness: spec.category === 'AIRBUS' ? 0.34 : 0.42,
+          metalness: spec.category === 'AIRBUS' ? 0.35 : 0.72
+        });
+        var accentMat = new THREE.MeshStandardMaterial({
+          color: spec.colorAccent,
+          roughness: 0.35,
+          metalness: 0.65
+        });
+        var glassMat = new THREE.MeshStandardMaterial({
+          color: spec.hasBlackMask ? 0x090b0f : 0x132c3c,
+          roughness: 0.08,
+          metalness: 0.92
+        });
+        var engineMat = new THREE.MeshStandardMaterial({
+          color: 0x1c242b,
+          roughness: 0.32,
+          metalness: 0.85
+        });
+        aircraftParts.materials.push(hullMat, accentMat, glassMat, engineMat);
+
+        var s = spec.scale || 1.0;
+
+        // 1. Fuselage profilé par LatheGeometry (nez ogival -> corps aérodynamique -> tuyère effilée)
+        var lathePts = [];
+        if (spec.category === 'AIRBUS') {
+          lathePts = [
+            new THREE.Vector2(0.01, -9.8 * s),
+            new THREE.Vector2(0.65 * s, -8.8 * s),
+            new THREE.Vector2(1.22 * s, -6.5 * s),
+            new THREE.Vector2(1.28 * s, 3.8 * s),
+            new THREE.Vector2(0.92 * s, 7.6 * s),
+            new THREE.Vector2(0.28 * s, 9.8 * s),
+            new THREE.Vector2(0.01, 10.1 * s)
+          ];
+        } else {
+          lathePts = [
+            new THREE.Vector2(0.01, -7.8 * s),
+            new THREE.Vector2(0.45 * s, -5.4 * s),
+            new THREE.Vector2(0.88 * s, -2.2 * s),
+            new THREE.Vector2(0.95 * s, 1.5 * s),
+            new THREE.Vector2(0.74 * s, 4.8 * s),
+            new THREE.Vector2(0.48 * s, 6.2 * s),
+            new THREE.Vector2(0.01, 6.3 * s)
+          ];
+        }
+        var fuseGeo = new THREE.LatheGeometry(lathePts, 18);
+        fuseGeo.rotateX(Math.PI / 2);
+        var fuselage = new THREE.Mesh(fuseGeo, hullMat);
+        fuselage.castShadow = true;
+        playerGroup.add(fuselage);
+
+        // 2. Verrière / Masque Cockpit Profilé
+        var canopyGeo = new THREE.SphereGeometry(spec.category === 'AIRBUS' ? 0.95 * s : 0.62 * s, 14, 10);
+        canopyGeo.scale(0.85, 0.62, spec.category === 'AIRBUS' ? 1.6 : 2.3);
+        var canopy = new THREE.Mesh(canopyGeo, glassMat);
+        canopy.position.set(0, (spec.category === 'AIRBUS' ? 0.85 : 0.72) * s, (spec.category === 'AIRBUS' ? -7.2 : -3.4) * s);
+        playerGroup.add(canopy);
+
+        // 3. Ailes Profilées (ExtrudeGeometry effilées en flèche + Sharklets)
+        function createWingMesh(side) {
+          var wg = new THREE.Group();
+          var shape = new THREE.Shape();
+          if (spec.category === 'AIRBUS') {
+            shape.moveTo(0, 1.8 * s);
+            shape.lineTo(side * 8.6 * s, -2.4 * s);
+            shape.lineTo(side * 8.6 * s, -3.5 * s);
+            shape.lineTo(0, -1.6 * s);
+          } else if (spec.id === 'EWING') {
+            shape.moveTo(0, 1.4 * s);
+            shape.lineTo(side * 6.4 * s, 2.2 * s);
+            shape.lineTo(side * 6.4 * s, 0.9 * s);
+            shape.lineTo(0, -1.8 * s);
+          } else {
+            shape.moveTo(0, 2.4 * s);
+            shape.lineTo(side * 5.6 * s, -2.6 * s);
+            shape.lineTo(side * 5.6 * s, -3.6 * s);
+            shape.lineTo(0, -2.8 * s);
+          }
+          shape.closePath();
+
+          var wingGeo = new THREE.ExtrudeGeometry(shape, { depth: 0.16 * s, bevelEnabled: true, bevelThickness: 0.04 * s, bevelSize: 0.04 * s, bevelSegments: 2 });
+          wingGeo.rotateX(Math.PI / 2);
+          var wingMesh = new THREE.Mesh(wingGeo, hullMat);
+          wingMesh.position.y = spec.category === 'AIRBUS' ? -0.32 * s : 0.05 * s;
+          wingMesh.castShadow = true;
+          wg.add(wingMesh);
+
+          // Sharklet / Wingtip
+          var tipShape = new THREE.Shape();
+          tipShape.moveTo(0, 0);
+          tipShape.lineTo(0.8 * s, 0.9 * s);
+          tipShape.lineTo(1.2 * s, 0.9 * s);
+          tipShape.lineTo(0.5 * s, 0);
+          tipShape.closePath();
+          var tipGeo = new THREE.ExtrudeGeometry(tipShape, { depth: 0.08 * s, bevelEnabled: false });
+          var tip = new THREE.Mesh(tipGeo, accentMat);
+          var tipX = (spec.category === 'AIRBUS' ? 8.55 : (spec.id === 'EWING' ? 6.35 : 5.55)) * side * s;
+          var tipZ = (spec.category === 'AIRBUS' ? -2.9 : (spec.id === 'EWING' ? 1.5 : -3.1)) * s;
+          tip.position.set(tipX, 0.05 * s, tipZ);
+          tip.rotation.y = Math.PI / 2;
+          wg.add(tip);
+
+          // Navigation strobe light (rouge babord, vert tribord)
+          var navLight = new THREE.Mesh(
+            new THREE.SphereGeometry(0.18 * s, 6, 6),
+            new THREE.MeshBasicMaterial({ color: side < 0 ? 0xf27474 : 0x87d69b })
+          );
+          navLight.position.set(tipX, 0.15 * s, tipZ);
+          wg.add(navLight);
+
+          // Aileron articulé
+          var ail = new THREE.Mesh(new THREE.BoxGeometry(2.2 * s, 0.12 * s, 0.6 * s), accentMat);
+          ail.position.set(side * (spec.category === 'AIRBUS' ? 5.8 : 3.6) * s, -0.1 * s, (spec.category === 'AIRBUS' ? -2.4 : -2.6) * s);
+          wg.add(ail);
+
+          return { group: wg, aileron: ail };
+        }
+
+        var wL = createWingMesh(-1);
+        var wR = createWingMesh(1);
+        playerGroup.add(wL.group, wR.group);
+        aircraftParts.wingL = wL.group;
+        aircraftParts.wingR = wR.group;
+        aircraftParts.aileronL = wL.aileron;
+        aircraftParts.aileronR = wR.aileron;
+
+        // 4. Empennage vertical & Stabilisateurs horizontaux
+        var tailShape = new THREE.Shape();
+        tailShape.moveTo(0, 0);
+        tailShape.lineTo(1.8 * s, 2.6 * s);
+        tailShape.lineTo(3.1 * s, 2.6 * s);
+        tailShape.lineTo(2.4 * s, 0);
+        tailShape.closePath();
+        var tailGeo = new THREE.ExtrudeGeometry(tailShape, { depth: 0.14 * s, bevelEnabled: false });
+
+        if (spec.id === 'XF26') {
+          for (var ts = -1; ts <= 1; ts += 2) {
+            var twin = new THREE.Mesh(tailGeo, accentMat);
+            twin.position.set(ts * 0.75 * s, 0.35 * s, 2.8 * s);
+            twin.rotation.y = -Math.PI / 2;
+            twin.rotation.x = ts * 0.32;
+            playerGroup.add(twin);
+          }
+        } else {
+          var vTail = new THREE.Mesh(tailGeo, accentMat);
+          vTail.position.set(-0.07 * s, 0.4 * s, (spec.category === 'AIRBUS' ? 5.8 : 3.2) * s);
+          vTail.rotation.y = -Math.PI / 2;
+          playerGroup.add(vTail);
+        }
+
+        var elev = new THREE.Mesh(new THREE.BoxGeometry((spec.category === 'AIRBUS' ? 6.4 : 4.2) * s, 0.12 * s, 1.1 * s), hullMat);
+        elev.position.set(0, 0.1 * s, (spec.category === 'AIRBUS' ? 7.9 : 4.9) * s);
+        playerGroup.add(elev);
+        aircraftParts.elevator = elev;
+
+        // 5. Nacelles Turbofans / Tuyères avec Pales N1 Rotatives
+        if (spec.category === 'AIRBUS') {
+          for (var es = -1; es <= 1; es += 2) {
+            var nac = new THREE.Mesh(new THREE.CylinderGeometry(0.68 * s, 0.62 * s, 2.5 * s, 14), engineMat);
+            nac.rotation.x = Math.PI / 2;
+            nac.position.set(es * 3.6 * s, -0.85 * s, -1.2 * s);
+            playerGroup.add(nac);
+
+            var fanGroup = new THREE.Group();
+            fanGroup.position.set(es * 3.6 * s, -0.85 * s, -2.42 * s);
+            for (var bi = 0; bi < 4; bi++) {
+              var blade = new THREE.Mesh(new THREE.BoxGeometry(1.15 * s, 0.11 * s, 0.05 * s), hullMat);
+              blade.rotation.z = (bi * Math.PI) / 4;
+              fanGroup.add(blade);
+            }
+            playerGroup.add(fanGroup);
+            aircraftParts.fans.push(fanGroup);
+          }
+        }
+
+        // Cône de postcombustion volumétrique
+        var abGeo = new THREE.ConeGeometry(0.45 * s, 3.8 * s, 12);
+        abGeo.rotateX(Math.PI / 2);
+        var abMat = new THREE.MeshBasicMaterial({ color: 0xe8b954, transparent: true, opacity: 0.78 });
+        var abFlame = new THREE.Mesh(abGeo, abMat);
+        abFlame.position.set(0, 0, (spec.category === 'AIRBUS' ? 9.5 : 7.6) * s);
+        abFlame.visible = false;
+        playerGroup.add(abFlame);
+        aircraftParts.abFlame = abFlame;
+
+        // 6. Train d'atterrissage tricycle rétractable + Phare
+        var gearGrp = new THREE.Group();
+        var strutMat = new THREE.MeshStandardMaterial({ color: 0x9aa8b0, metalness: 0.8 });
+        var wheelMat = new THREE.MeshStandardMaterial({ color: 0x111417, roughness: 0.9 });
+        var gearOffsets = [
+          { x: 0, z: -4.2 * s },
+          { x: -1.6 * s, z: 1.0 * s },
+          { x: 1.6 * s, z: 1.0 * s }
+        ];
+        for (var gi = 0; gi < gearOffsets.length; gi++) {
+          var strut = new THREE.Mesh(new THREE.CylinderGeometry(0.08 * s, 0.08 * s, 1.3 * s, 6), strutMat);
+          strut.position.set(gearOffsets[gi].x, -0.85 * s, gearOffsets[gi].z);
+          var wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.28 * s, 0.28 * s, 0.22 * s, 10), wheelMat);
+          wheel.rotation.z = Math.PI / 2;
+          wheel.position.set(gearOffsets[gi].x, -1.45 * s, gearOffsets[gi].z);
+          gearGrp.add(strut, wheel);
+        }
+        // Faisceau phare d'atterrissage
+        var beam = new THREE.Mesh(
+          new THREE.ConeGeometry(2.2 * s, 18 * s, 10, 1, true),
+          new THREE.MeshBasicMaterial({ color: 0xdff6ff, transparent: true, opacity: 0.16, side: THREE.DoubleSide })
+        );
+        beam.rotation.x = Math.PI / 2;
+        beam.position.set(0, -1.2 * s, -13 * s);
+        gearGrp.add(beam);
+
+        playerGroup.add(gearGrp);
+        aircraftParts.gearGroup = gearGrp;
+        applyBlueprintMaterials();
+      }
+
+      function applyBlueprintMaterials() {
+        for (var i = 0; i < aircraftParts.materials.length; i++) {
+          aircraftParts.materials[i].wireframe = appState.blueprint;
+        }
+      }
+
+      /* =====================================================================
+         8. OBJECT POOLS : PLUIE 3D, LEURRES, ÉTINCELLES & TRACE 3D G-LOAD
+         ===================================================================== */
+      // Trace télémétrique 3D colorée par facteur G
+      var TRACE_MAX = 140;
+      var traceGeo = new THREE.BufferGeometry();
+      var tracePositions = new Float32Array(TRACE_MAX * 3);
+      var traceColors = new Float32Array(TRACE_MAX * 3);
+      if (traceGeo.setAttribute) {
+        traceGeo.setAttribute('position', new THREE.BufferAttribute(tracePositions, 3));
+        traceGeo.setAttribute('color', new THREE.BufferAttribute(traceColors, 3));
+      }
+      var traceLine = new THREE.Line(traceGeo, new THREE.LineBasicMaterial({ vertexColors: true }));
+      scene.add(traceLine);
+      var traceCount = 0;
+      var traceTimer = 0;
+
+      // Pluie 3D (THREE.Points — 1 draw call) & Étincelles Pool
+      var RAIN_COUNT = 420;
+      var rainGeo = new THREE.BufferGeometry();
+      var rainPos = new Float32Array(RAIN_COUNT * 3);
+      for (var rpi = 0; rpi < RAIN_COUNT; rpi++) {
+        rainPos[rpi * 3] = (Math.random() - 0.5) * 160;
+        rainPos[rpi * 3 + 1] = (Math.random() - 0.5) * 110;
+        rainPos[rpi * 3 + 2] = (Math.random() - 0.5) * 160;
+      }
+      if (rainGeo.setAttribute) {
+        rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
+      }
+      var rainPoints = new THREE.Points(
+        rainGeo,
+        new THREE.PointsMaterial({ color: 0xb9e7f2, size: 0.7, transparent: true, opacity: 0.55 })
+      );
+      rainPoints.visible = false;
+      scene.add(rainPoints);
+
+      var flareMeshes = [];
+      var flarePool = [];
+      var flareGeo = new THREE.SphereGeometry(0.7, 6, 6);
+      for (var fi = 0; fi < 24; fi++) {
+        var fm = new THREE.Mesh(flareGeo, new THREE.MeshBasicMaterial({ color: 0xe8b954 }));
+        fm.visible = false;
+        scene.add(fm);
+        flareMeshes.push(fm);
+        flarePool.push({ active: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 0 });
+      }
+
+      // 5 Balises Magnétiques Acte 1 + Anneaux Défi
+      var ringMeshes = [];
+      var ringCoords = [
+        { x: -100, y: 140, z: 0 },
+        { x: 950, y: 210, z: -260 },
+        { x: 1850, y: 260, z: -680 },
+        { x: 2550, y: 220, z: 320 },
+        { x: 1400, y: 180, z: 1200 }
+      ];
+      var ringGeo = new THREE.TorusGeometry(38, 2.4, 8, 24);
+      for (var rgi = 0; rgi < ringCoords.length; rgi++) {
+        var rm = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: 0x63c7d6 }));
+        rm.position.set(ringCoords[rgi].x, ringCoords[rgi].y, ringCoords[rgi].z);
+        rm.rotation.y = Math.PI / 2;
+        scene.add(rm);
+        ringMeshes.push(rm);
+      }
+
+      /* =====================================================================
+         9. TRAFIC AÉRIEN IA (12 APPAREILS) & PNJ AÉRIENS INTERACTIFS
+         ===================================================================== */
+      var aiAircraft = [];
+      var npcLayer = document.getElementById('npc-layer');
+      var npcRoles = [
+        { role: 'ESC', label: `AIR-264`, icon: 'shield-alert', mission: `Escorte Vol AIR-264` },
+        { role: 'RAV', label: `TANKER-07`, icon: 'fuel', mission: `Ravitaillement en vol` },
+        { role: 'REL', label: `DRONE-X9`, icon: 'radio', mission: `Relais télémétrique` },
+        { role: 'CAR', label: `CARGO-42`, icon: 'package', mission: `Inspection cargo` }
+      ];
+      var aiGeo = new THREE.ConeGeometry(4.5, 18, 6);
+      aiGeo.rotateX(Math.PI / 2);
+
+      for (var ti = 0; ti < 12; ti++) {
+        var isInteract = ti < 4;
+        var roleInfo = npcRoles[ti % npcRoles.length];
+        var mesh = new THREE.Mesh(
+          aiGeo,
+          new THREE.MeshStandardMaterial({
+            color: isInteract ? 0xe8b954 : 0x63c7d6,
+            emissive: isInteract ? 0x423008 : 0x103038
+          })
+        );
+        scene.add(mesh);
+
+        var angle = (ti / 12) * Math.PI * 2;
+        var radius = ti === 0 ? 1800 : (1400 + (ti % 4) * 950);
+        var alt = ti === 0 ? 310 : (240 + (ti % 5) * 140);
+        var markerEl = null;
+        if (isInteract && npcLayer) {
+          markerEl = document.createElement('button');
+          markerEl.type = 'button';
+          markerEl.className = 'npc-marker';
+          markerEl.dataset.idx = String(ti);
+          markerEl.setAttribute('onclick', 'triggerNpcTap(' + ti + ')');
+          markerEl.innerHTML =
+            '<div class="npc-ring-wrap">' +
+              '<svg class="npc-sync-svg" viewBox="0 0 42 42" aria-hidden="true">' +
+                '<circle cx="21" cy="21" r="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-dasharray="113" stroke-dashoffset="113" class="sync-arc"></circle>' +
+              '</svg>' +
+              '<span style="font-family:var(--font-label);font-size:0.65rem;font-weight:600;">' + roleInfo.role + '</span>' +
+            '</div>' +
+            '<span class="npc-label">' + roleInfo.label + '</span>';
+          npcLayer.appendChild(markerEl);
+        }
+
+        aiAircraft.push({
+          id: ti,
+          callsign: isInteract ? roleInfo.label : ('FL-' + (104 + ti * 19)),
+          mission: isInteract ? roleInfo.mission : `Trafic civil`,
+          interactive: isInteract,
+          angle: angle,
+          radius: radius,
+          centerX: ti === 0 ? 1500 : 400,
+          centerZ: ti === 0 ? 1600 : 0,
+          alt: alt,
+          speed: 78 + (ti % 4) * 18,
+          x: 0,
+          y: alt,
+          z: 0,
+          vx: 0,
+          vz: 0,
+          syncSec: 0,
+          completed: false,
+          mesh: mesh,
+          el: markerEl
+        });
+      }
+
+      /* =====================================================================
+         10. GESTION DES SCÉNARIOS, CYCLES 30-90s & DÉBRIEFING
+         ===================================================================== */
+      function resetFlightAt(cfg) {
+        sim.pos.x = cfg.x;
+        sim.pos.y = cfg.y;
+        sim.pos.z = cfg.z;
+        sim.heading = cfg.heading;
+        sim.pitch = cfg.pitch || 0;
+        sim.roll = cfg.roll || 0;
+        sim.pitchVel = 0;
+        sim.rollVel = 0;
+        sim.yawVel = 0;
+        sim.airspeedMs = cfg.speed || 0;
+        sim.vel.x = Math.sin(sim.heading) * sim.airspeedMs;
+        sim.vel.y = 0;
+        sim.vel.z = -Math.cos(sim.heading) * sim.airspeedMs;
+        sim.throttle = cfg.throttle !== undefined ? cfg.throttle : 0;
+        sim.gearDown = cfg.gearDown !== undefined ? cfg.gearDown : true;
+        sim.flapsStep = cfg.flaps !== undefined ? cfg.flaps : 1;
+        sim.brakes = false;
+        sim.onGround = !!cfg.onGround;
+        sim.onCarrier = !!cfg.onCarrier;
+        sim.egtTemp = 28;
+        sim.actTimer = 0;
+        sim.cycleTimer = 0;
+        sim.gatesCleared = 0;
+        sim.air264SyncTimer = 0;
+        sim.stormGraceTimer = 0;
+        sim.catapultTimer = 0;
+        sim.wireTrapTimer = 0;
+        sim.bolterGrace = 0;
+        sim.touchdownRecorded = false;
+        sim.lastGpwsBucket = null;
+        traceCount = 0;
+        dynamicWireLine.visible = false;
+        updateThrottleUI();
+        updateFlightButtonsUI();
+      }
+
+      function setupMissionScenario() {
+        var mode = appState.mode;
+        var act = appState.currentAct;
+        for (var i = 0; i < ringMeshes.length; i++) {
+          ringMeshes[i].visible = (mode === 'CAMPAIGN' && act === 1) || mode === 'RINGS';
+          ringMeshes[i].material.color.setHex(0x63c7d6);
+        }
+
+        if (mode === 'CAMPAIGN') {
+          if (act === 1) {
+            appState.weather = appState.ngPlus ? 'CROSSWIND' : 'CLEAR';
+            sim.ilsTarget = 'RWY09';
+            resetFlightAt({ x: -1120, y: 2.3, z: 0, heading: Math.PI / 2, speed: 0, throttle: 0, gearDown: true, onGround: true });
+            showRadio(`ACTE 1 · PROTOCOLE ÉCLIPSE`, `Décollez piste 09 et franchissez les 5 balises magnétiques de la baie.`);
+          } else if (act === 2) {
+            appState.weather = appState.ngPlus ? 'CROSSWIND' : 'CLEAR';
+            sim.ilsTarget = 'RWY09';
+            resetFlightAt({ x: 350, y: 310, z: 850, heading: Math.PI * 0.72, speed: 125, throttle: 0.68, gearDown: false, onGround: false });
+            aiAircraft[0].x = 1250; aiAircraft[0].z = 1450; aiAircraft[0].y = 310;
+            aiAircraft[0].completed = false; aiAircraft[0].syncSec = 0;
+            showRadio(`ACTE 2 · SIGNAL PERDU`, `Interceptez AIR-264 (< 650 m pendant 6 s) puis posez-vous sur Canyon STOL.`);
+          } else if (act === 3) {
+            sim.stormGraceTimer = 4.0;
+            skyUniforms.uStorm.value = 0.0;
+            appState.weather = 'STORM';
+            sim.ilsTarget = 'RWY09';
+            resetFlightAt({ x: -3400, y: 420, z: 140, heading: Math.PI / 2, speed: 112, throttle: 0.58, gearDown: true, onGround: false });
+            sim.stormGraceTimer = 4.0;
+            showRadio(`ACTE 3 · TEMPÊTE GÉOMAGNÉTIQUE`, `4 s avant front maximal ! Suivez le guidage ILS 09 et les feux PAPI.`);
+          } else if (act === 4) {
+            appState.weather = appState.ngPlus ? 'STORM' : 'CROSSWIND';
+            sim.ilsTarget = 'PA26';
+            resetFlightAt({ x: carrierState.x - 2400, y: 280, z: carrierState.z, heading: Math.PI / 2, speed: 92, throttle: 0.56, gearDown: true, onGround: false });
+            showRadio(`ACTE 4 · APPONTAGE PA-26`, `Alignez-vous sur le pont mobile du PA-26 via l'ILS et accrochez un brin d'arrêt.`);
+          }
+        } else if (mode === 'CARRIER') {
+          sim.ilsTarget = 'PA26';
+          resetFlightAt({ x: carrierState.x + 25, y: carrierState.deckHeight + 1.8, z: carrierState.z, heading: Math.PI / 2, speed: carrierState.speedMs, throttle: 0, gearDown: true, onGround: true, onCarrier: true });
+          showRadio(`PONT PA-26 · EMALS PRÊT`, `Passez les gaz au-delà de 85% (PC) pour déclencher la catapulte EMALS.`);
+        } else if (mode === 'RINGS') {
+          sim.ilsTarget = 'RWY09';
+          resetFlightAt({ x: -750, y: 120, z: 0, heading: Math.PI / 2, speed: 135, throttle: 0.72, gearDown: false, onGround: false });
+          showRadio(`DÉFI ANNEAUX · 45 SECONDES`, `Franchissez un maximum de balises avant la fin du chrono !`);
+        } else {
+          sim.ilsTarget = 'RWY09';
+          resetFlightAt({ x: -1120, y: 2.3, z: 0, heading: Math.PI / 2, speed: 0, throttle: 0, gearDown: true, onGround: true });
+          showRadio(`VOL LIBRE & PNJ INTERACTIFS`, `Décollez librement ou touchez un marqueur PNJ pour lancer une mission éclair.`);
+        }
+
+        updateMissionHUD();
+        updateDrawerUI();
+      }
+
+      var radioTimeout = null;
+      function showRadio(kicker, text) {
+        var b = document.getElementById('radio-banner');
+        var k = document.getElementById('radio-kicker');
+        var t = document.getElementById('radio-text');
+        if (!b || !k || !t) return;
+        k.textContent = kicker;
+        t.textContent = text;
+        b.classList.add('is-visible');
+        SoundEngine.playChime();
+        clearTimeout(radioTimeout);
+        radioTimeout = setTimeout(function () {
+          b.classList.remove('is-visible');
+        }, 4200);
+      }
+
+      function updateMissionHUD() {
+        var modeLbl = document.getElementById('hud-mode-label');
+        var objLbl = document.getElementById('hud-objective');
+        var tierBadge = document.getElementById('hud-tier-badge');
+        if (tierBadge) tierBadge.textContent = 'PALIER ' + appState.tier + ' · ' + appState.score + ' PTS';
+
+        if (!modeLbl || !objLbl) return;
+        if (appState.mode === 'CAMPAIGN') {
+          var names = {
+            1: `ACTE 1 · ALERTE SOLAIRE`,
+            2: `ACTE 2 · SIGNAL PERDU`,
+            3: `ACTE 3 · TEMPÊTE ILS 09`,
+            4: `ACTE 4 · APPONTAGE PA-26`
+          };
+          modeLbl.textContent = names[appState.currentAct] || `CAMPAGNE`;
+          if (appState.currentAct === 1) {
+            objLbl.textContent = `Balises magnétiques : ` + sim.gatesCleared + ` / 5`;
+          } else if (appState.currentAct === 2) {
+            if (!aiAircraft[0].completed) {
+              objLbl.textContent = `Escortez AIR-264 (< 650 m) : ` + aiAircraft[0].syncSec.toFixed(1) + ` / 6.0 s`;
+            } else {
+              var dCanyon = Math.round(Math.hypot(sim.pos.x - CANYON_POS.x, sim.pos.z - CANYON_POS.z));
+              objLbl.textContent = `Posez-vous sur Canyon STOL · Dist ` + dCanyon + ` m`;
+            }
+          } else if (appState.currentAct === 3) {
+            var dRwy = Math.round(Math.hypot(sim.pos.x - (-1050), sim.pos.z));
+            objLbl.textContent = `Approche ILS Piste 09 · Dist ` + dRwy + ` m`;
+          } else {
+            var dPa = Math.round(Math.hypot(sim.pos.x - carrierState.x, sim.pos.z - carrierState.z));
+            objLbl.textContent = `Appontage PA-26 (ILS) · Dist ` + dPa + ` m`;
+          }
+        } else if (appState.mode === 'CARRIER') {
+          modeLbl.textContent = `PA-26 · EMALS & BRINS`;
+          objLbl.textContent = sim.onCarrier ? `Mettez PC (>85%) pour catapulte EMALS` : `Alignement ILS PA-26 · Retour pont`;
+        } else if (appState.mode === 'RINGS') {
+          modeLbl.textContent = `DÉFI ANNEAUX`;
+          var rem = Math.max(0, 45 - sim.cycleTimer).toFixed(0);
+          objLbl.textContent = `Balises : ` + sim.gatesCleared + ` / 5 · Reste ` + rem + ` s`;
+        } else {
+          modeLbl.textContent = `VOL LIBRE · PNJ`;
+          objLbl.textContent = `Approchez (<650 m) ou touchez un PNJ aérien · Cycle ` + Math.floor(sim.cycleTimer) + `s`;
+        }
+      }
+
+      /* =====================================================================
+         11. CONTRÔLES TACTILES (STICK ISOLÉ 75PX, PALONNIER, GAZ, GYRO, CLAVIER)
+         ===================================================================== */
+      var stickZone = document.getElementById('stick-zone');
+      var stickVisual = document.getElementById('stick-visual');
+      var stickKnob = document.getElementById('stick-knob');
+      var rudderZone = document.getElementById('rudder-zone');
+      var rudderThumb = document.getElementById('rudder-thumb');
+      var throttleTrack = document.getElementById('throttle-track');
+
+      var activeStickId = null;
+      var stickCenterX = 0;
+      var stickCenterY = 0;
+      var activeRudderId = null;
+      var activeThrottleId = null;
+      var lastThrottleTap = 0;
+      var lastPcDetent = false;
+
+      if (stickZone) {
+        stickZone.addEventListener('pointerdown', function (e) {
+          SoundEngine.init();
+          if (e.target && e.target.closest && e.target.closest('#rudder-zone')) return;
+          if (rudderZone) {
+            var rRect = rudderZone.getBoundingClientRect();
+            if (e.clientY >= rRect.top - 12) return;
+          }
+          if (activeStickId !== null) return;
+          activeStickId = e.pointerId;
+          stickCenterX = e.clientX;
+          stickCenterY = e.clientY;
+          if (stickVisual) {
+            stickVisual.style.left = stickCenterX + 'px';
+            stickVisual.style.top = stickCenterY + 'px';
+            stickVisual.classList.add('is-visible');
+          }
+          if (stickKnob) stickKnob.style.transform = 'translate(0px, 0px)';
+          try { stickZone.setPointerCapture(e.pointerId); } catch (err) {}
+        });
+
+        stickZone.addEventListener('pointermove', function (e) {
+          if (e.pointerId !== activeStickId) return;
+          var maxR = 46;
+          var dx = e.clientX - stickCenterX;
+          var dy = e.clientY - stickCenterY;
+          var dist = Math.hypot(dx, dy);
+          if (dist > maxR) {
+            dx = (dx / dist) * maxR;
+            dy = (dy / dist) * maxR;
+          }
+          sim.stickX = dx / maxR;
+          sim.stickY = (dy / maxR) * (appState.invertY ? -1 : 1);
+          if (stickKnob) stickKnob.style.transform = 'translate(' + dx.toFixed(1) + 'px, ' + dy.toFixed(1) + 'px)';
+        });
+
+        var releaseStick = function (e) {
+          if (e.pointerId !== activeStickId) return;
+          activeStickId = null;
+          sim.stickX = 0;
+          sim.stickY = 0;
+          if (stickVisual) stickVisual.classList.remove('is-visible');
+          if (stickKnob) stickKnob.style.transform = 'translate(0px, 0px)';
+        };
+        stickZone.addEventListener('pointerup', releaseStick);
+        stickZone.addEventListener('pointercancel', releaseStick);
+      }
+
+      if (rudderZone) {
+        rudderZone.addEventListener('pointerdown', function (e) {
+          SoundEngine.init();
+          e.stopPropagation();
+          activeRudderId = e.pointerId;
+          updateRudderFromPointer(e);
+          try { rudderZone.setPointerCapture(e.pointerId); } catch (err) {}
+        });
+        rudderZone.addEventListener('pointermove', function (e) {
+          if (e.pointerId !== activeRudderId) return;
+          updateRudderFromPointer(e);
+        });
+        var releaseRudder = function (e) {
+          if (e.pointerId !== activeRudderId) return;
+          activeRudderId = null;
+          sim.rudder = 0;
+          if (rudderThumb) rudderThumb.style.transform = 'translateX(0px)';
+        };
+        rudderZone.addEventListener('pointerup', releaseRudder);
+        rudderZone.addEventListener('pointercancel', releaseRudder);
+      }
+
+      function updateRudderFromPointer(e) {
+        if (!rudderZone) return;
+        var rect = rudderZone.getBoundingClientRect();
+        var half = rect.width * 0.42;
+        var dx = Math.max(-half, Math.min(half, e.clientX - (rect.left + rect.width * 0.5)));
+        sim.rudder = dx / half;
+        if (rudderThumb) rudderThumb.style.transform = 'translateX(' + dx.toFixed(1) + 'px)';
+      }
+
+      if (throttleTrack) {
+        throttleTrack.addEventListener('pointerdown', function (e) {
+          SoundEngine.init();
+          var now = Date.now();
+          if (now - lastThrottleTap < 280) {
+            sim.throttle = sim.throttle > 0.85 ? 0.0 : 1.0;
+            sim.autothrottle = false;
+            updateThrottleUI();
+            triggerHaptic(22);
+          }
+          lastThrottleTap = now;
+          activeThrottleId = e.pointerId;
+          updateThrottleFromPointer(e);
+          try { throttleTrack.setPointerCapture(e.pointerId); } catch (err) {}
+        });
+        throttleTrack.addEventListener('pointermove', function (e) {
+          if (e.pointerId !== activeThrottleId) return;
+          updateThrottleFromPointer(e);
+        });
+        var releaseThrottle = function (e) {
+          if (e.pointerId !== activeThrottleId) return;
+          activeThrottleId = null;
+        };
+        throttleTrack.addEventListener('pointerup', releaseThrottle);
+        throttleTrack.addEventListener('pointercancel', releaseThrottle);
+      }
+
+      function updateThrottleFromPointer(e) {
+        if (!throttleTrack) return;
+        var rect = throttleTrack.getBoundingClientRect();
+        var ratio = 1 - Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+        // Tactile detent near 85%
+        if (Math.abs(ratio - 0.85) < 0.03) ratio = 0.85;
+        sim.throttle = ratio;
+        sim.autothrottle = false;
+        var isPc = sim.throttle > 0.85;
+        if (isPc !== lastPcDetent) {
+          lastPcDetent = isPc;
+          triggerHaptic(20);
+        }
+        updateThrottleUI();
+      }
+
+      function updateThrottleUI() {
+        var pct = Math.round(sim.throttle * 100);
+        var fill = document.getElementById('throttle-fill');
+        var knob = document.getElementById('throttle-knob');
+        var pctEl = document.getElementById('throttle-pct');
+        var modeEl = document.getElementById('throttle-mode-lbl');
+        var athrBtn = document.getElementById('btn-athr');
+        if (fill) fill.style.height = pct + '%';
+        if (knob) knob.style.bottom = pct + '%';
+        if (pctEl) {
+          pctEl.textContent = pct + '%';
+          pctEl.classList.toggle('is-pc', pct > 85);
+        }
+        if (modeEl) {
+          var isAirbus = AIRCRAFT_DB[appState.aircraftId].fbw;
+          modeEl.textContent = pct > 85 ? (isAirbus ? 'TOGA' : 'PC ACTIF') : (pct < 5 ? 'IDLE' : (sim.autothrottle ? 'A/THR' : 'MIL'));
+        }
+        if (athrBtn) athrBtn.classList.toggle('is-active', sim.autothrottle);
+      }
+
+      // Clavier Desktop & Orbite Souris
+      window.addEventListener('keydown', function (e) {
+        SoundEngine.init();
+        sim.keys[e.code] = true;
+        if (e.code === 'KeyG') toggleGear();
+        if (e.code === 'KeyF') toggleFlaps();
+        if (e.code === 'KeyB') toggleBrakes();
+        if (e.code === 'KeyC') cycleCamera();
+        if (e.code === 'KeyR') deployFlares();
+      });
+      window.addEventListener('keyup', function (e) {
+        sim.keys[e.code] = false;
+      });
+
+      /* =====================================================================
+         12. MODÈLE DE VOL, EFFET DE SOL, TRAÎNÉE INDUITE (G²), FBW & THERMODYNAMIQUE
+         ===================================================================== */
+      function stepFlightPhysics(dt) {
+        var spec = AIRCRAFT_DB[appState.aircraftId];
+        var yawInput = sim.rudder;
+        var pitchInput = sim.stickY;
+        var rollInput = sim.stickX;
+
+        if (sim.keys.ArrowUp || sim.keys.KeyW) pitchInput -= 0.85;
+        if (sim.keys.ArrowDown || sim.keys.KeyS) pitchInput += 0.85;
+        if (sim.keys.ArrowLeft || sim.keys.KeyA) rollInput -= 0.9;
+        if (sim.keys.ArrowRight || sim.keys.KeyD) rollInput += 0.9;
+        if (sim.keys.KeyQ) yawInput -= 0.85;
+        if (sim.keys.KeyE) yawInput += 0.85;
+        if (sim.keys.ShiftLeft || sim.keys.ShiftRight) {
+          sim.throttle = Math.min(1, sim.throttle + dt * 0.45);
+          sim.autothrottle = false;
+          updateThrottleUI();
+        }
+        if (sim.keys.ControlLeft || sim.keys.KeyX) {
+          sim.throttle = Math.max(0, sim.throttle - dt * 0.45);
+          sim.autothrottle = false;
+          updateThrottleUI();
+        }
+
+        if (sim.gyroEnabled) {
+          pitchInput += sim.gyroPitch;
+          rollInput += sim.gyroRoll;
+        }
+
+        pitchInput = Math.max(-1, Math.min(1, pitchInput));
+        rollInput = Math.max(-1, Math.min(1, rollInput));
+        yawInput = Math.max(-1, Math.min(1, yawInput));
+
+        // Autothrottle (A/THR)
+        if (sim.autothrottle) {
+          var targetMs = (appState.mode === 'CAMPAIGN' && appState.currentAct === 2 && !aiAircraft[0].completed)
+            ? aiAircraft[0].speed
+            : (sim.targetSpeedKts * 0.5144);
+          var speedErr = targetMs - sim.airspeedMs;
+          sim.throttle = Math.max(0.08, Math.min(0.84, sim.throttle + speedErr * 0.015 * dt * 10));
+          updateThrottleUI();
+        }
+
+        // Ground height (Island Runway / Canyon STOL / PA-26 Deck)
+        var groundY = 0;
+        var onRwyIsland = Math.abs(sim.pos.x) < 1260 && Math.abs(sim.pos.z) < 40;
+        var distIsland = Math.hypot(sim.pos.x, sim.pos.z);
+        var distCanyon = Math.hypot(sim.pos.x - CANYON_POS.x, sim.pos.z - CANYON_POS.z);
+        var onCarrierDeck = Math.abs(sim.pos.x - carrierState.x) < 165 && Math.abs(sim.pos.z - carrierState.z) < 38;
+
+        if (onCarrierDeck && sim.pos.y >= carrierState.deckHeight - 4) {
+          groundY = carrierState.deckHeight;
+        } else if (distCanyon < 720) {
+          groundY = CANYON_POS.y;
+        } else if (distIsland < 2100) {
+          groundY = onRwyIsland ? 0.65 : 1.0;
+        }
+
+        var gearOffset = sim.gearDown ? 1.65 : 0.65;
+        sim.aglMeters = Math.max(0, sim.pos.y - groundY - gearOffset);
+
+        // Airbus Fly-by-Wire Normal Law Protections
+        var bankDeg = (sim.roll * 180) / Math.PI;
+        var pitchDeg = (sim.pitch * 180) / Math.PI;
+        if (spec.fbw) {
+          if (bankDeg > spec.maxBankDeg && rollInput > 0) rollInput = 0;
+          if (bankDeg < -spec.maxBankDeg && rollInput < 0) rollInput = 0;
+          if (Math.abs(rollInput) < 0.05 && Math.abs(bankDeg) > spec.holdBankDeg) {
+            rollInput = -Math.sign(bankDeg) * 0.35;
+          }
+          var maxP = sim.airspeedMs < 85 ? 25 : 30;
+          if (pitchDeg > maxP && pitchInput > 0) pitchInput = 0;
+          if (pitchDeg < -15 && pitchInput < 0) pitchInput = 0;
+          if (sim.aoaDeg >= spec.alphaFloorDeg && !sim.onGround) {
+            sim.throttle = 1.0;
+            if (pitchInput > 0) pitchInput *= 0.2;
+            updateThrottleUI();
+          }
+        }
+
+        // Thermodynamique Réacteur réaliste (EGT / TEMP PC)
+        var isPc = sim.throttle > 0.85 && spec.hasAfterburner;
+        var ramCooling = Math.min(28, sim.airspeedMs * 0.11);
+        if (isPc) {
+          sim.egtTemp = Math.min(100, sim.egtTemp + dt * Math.max(2.5, 11.5 - ramCooling * 0.28));
+        } else {
+          sim.egtTemp = Math.max(26, sim.egtTemp - dt * (14 + ramCooling * 0.35));
+        }
+        var thrustScale = sim.egtTemp > 97 ? 0.72 : (isPc ? 1.56 : 1.0);
+        if (sim.egtTemp >= 90) {
+          sim.egtAlertTimer -= dt;
+          if (sim.egtAlertTimer <= 0) {
+            SoundEngine.beep(1180, 0.09, 0.14, 'square');
+            sim.egtAlertTimer = sim.egtTemp >= 96 ? 0.25 : 0.65;
+          }
+        }
+
+        // Catapulte EMALS PA-26
+        if (sim.onCarrier && sim.onGround && sim.throttle > 0.85 && sim.catapultTimer <= 0 && (sim.pos.x - carrierState.x) > -20) {
+          sim.catapultTimer = 2.5;
+          SoundEngine.playEmalsLaunch();
+          triggerHaptic(35);
+          showRadio(`CATAPULTE EMALS ENGAGÉE`, `Déflecteur JBD relevé — Accélération électromagnétique !`);
+        }
+
+        // Décrochage, Buffeting & Wing Drop
+        var speedKts = sim.airspeedMs * 1.94384;
+        var isStalling = !sim.onGround && sim.aoaDeg > spec.stallAoaDeg && speedKts < 128 && !spec.fbw;
+        var wingDropTorque = 0;
+        if (isStalling) {
+          sim.buffetShake = Math.min(1.0, sim.buffetShake + dt * 3.5);
+          wingDropTorque = Math.sin(sim.actTimer * 2.3) * 0.85;
+          if (Math.random() < dt * 2.5) SoundEngine.beep(420, 0.14, 0.16, 'sawtooth');
+        } else {
+          sim.buffetShake = Math.max(0, sim.buffetShake - dt * 4.0);
+        }
+
+        // Météo & Cisaillement de vent (avec rampe douce 4,0 s si stormGraceTimer > 0)
+        var stormIntensity = 0;
+        if (appState.weather === 'STORM') {
+          if (sim.stormGraceTimer > 0) {
+            sim.stormGraceTimer = Math.max(0, sim.stormGraceTimer - dt);
+            stormIntensity = 1.0 - (sim.stormGraceTimer / 4.0);
+          } else {
+            stormIntensity = 1.0;
+          }
+          skyUniforms.uStorm.value = stormIntensity;
+        }
+        var windX = 0, windZ = 0, turb = 0;
+        if (appState.weather === 'CROSSWIND') {
+          windZ = 11.5;
+          turb = 0.25;
+        } else if (appState.weather === 'STORM') {
+          var mult = (appState.ngPlus ? 1.4 : 1.0) * stormIntensity;
+          windZ = (16 + Math.sin(sim.actTimer * 0.7) * 9) * mult;
+          windX = Math.cos(sim.actTimer * 0.5) * 8 * mult;
+          turb = 0.85 * mult;
+        }
+
+        // Forces Aérodynamiques
+        var speed = Math.max(0.1, Math.hypot(sim.vel.x - windX, sim.vel.y, sim.vel.z - windZ));
+        sim.airspeedMs = speed;
+
+        var fwdX = Math.sin(sim.heading) * Math.cos(sim.pitch);
+        var fwdY = Math.sin(sim.pitch);
+        var fwdZ = -Math.cos(sim.heading) * Math.cos(sim.pitch);
+
+        var flightPathPitch = Math.atan2(sim.vel.y, Math.max(1, Math.hypot(sim.vel.x, sim.vel.z)));
+        sim.aoaDeg = ((sim.pitch - flightPathPitch) * 180) / Math.PI;
+        var aoaRad = (sim.aoaDeg * Math.PI) / 180;
+
+        // Effet de sol progressif (< 12 m AGL)
+        var groundEffectLift = sim.aglMeters < 12 ? (1 + 0.18 * (1 - sim.aglMeters / 12)) : 1.0;
+        var groundEffectDrag = sim.aglMeters < 12 ? (1 - 0.25 * (1 - sim.aglMeters / 12)) : 1.0;
+
+        var q = 0.5 * 1.225 * speed * speed;
+        var flapLift = sim.flapsStep * 0.26;
+        var cl = (spec.cl0 + flapLift + spec.clAlpha * Math.max(-0.22, Math.min(0.32, aoaRad))) * groundEffectLift;
+        var liftForce = q * spec.wingArea * cl;
+        sim.gLoad = Math.max(-2.5, Math.min(9.5, liftForce / (spec.massKg * 9.81)));
+        if (sim.gLoad > appState.maxG) appState.maxG = sim.gLoad;
+
+        // Traînée induite proportionnelle à G² + traînée parasite
+        var gearDrag = sim.gearDown ? 0.018 : 0;
+        var brakeDrag = sim.brakes ? 0.065 : 0;
+        var flapDrag = sim.flapsStep * 0.016;
+        var inducedCd = ((sim.gLoad * sim.gLoad) * 0.022 / spec.oswald) * groundEffectDrag;
+        var totalCd = spec.cd0 + gearDrag + brakeDrag + flapDrag + inducedCd;
+        var dragForce = q * spec.wingArea * totalCd;
+
+        var thrustForce = spec.thrustN * sim.throttle * thrustScale;
+        if (sim.catapultTimer > 0) {
+          sim.catapultTimer -= dt;
+          thrustForce += spec.massKg * 42;
+        }
+
+        // Intégration vitesses & attitudes
+        var authority = Math.min(1, speed / 55);
+        var pTarget = pitchInput * spec.pitchRate * (0.35 + authority * 0.65);
+        var rTarget = rollInput * spec.rollRate * (0.2 + authority * 0.8) + wingDropTorque;
+        sim.pitchVel += (pTarget - sim.pitchVel) * Math.min(1, dt * 6);
+        sim.rollVel += (rTarget - sim.rollVel) * Math.min(1, dt * 7);
+
+        // Auto-Rudder coordonnateur + Palonnier tactile décabrage
+        var autoCoordYaw = Math.sin(sim.roll) * 0.42 * authority;
+        var rudderYaw = yawInput * (sim.onGround ? 0.95 : 0.55);
+        sim.heading += (autoCoordYaw + rudderYaw) * dt;
+
+        if (sim.onGround) {
+          sim.roll *= Math.max(0, 1 - dt * 8);
+          sim.pitch = Math.max(-0.08, Math.min(0.28, sim.pitch + sim.pitchVel * dt));
+          if (sim.noseCompress > 0) {
+            sim.pitch = -0.14 * sim.noseCompress;
+            sim.noseCompress = Math.max(0, sim.noseCompress - dt * 1.6);
+          }
+        } else {
+          sim.pitch = Math.max(-1.45, Math.min(1.45, sim.pitch + sim.pitchVel * dt + (Math.random() - 0.5) * turb * 0.04 * dt));
+          sim.roll += sim.rollVel * dt + (Math.random() - 0.5) * turb * 0.06 * dt;
+        }
+
+        var accelX = (fwdX * (thrustForce - dragForce) + Math.sin(sim.heading) * Math.sin(sim.roll) * liftForce * 0.55) / spec.massKg;
+        var accelZ = (fwdZ * (thrustForce - dragForce) - Math.cos(sim.heading) * Math.sin(sim.roll) * liftForce * 0.55) / spec.massKg;
+        var accelY = (fwdY * (thrustForce - dragForce) + liftForce * Math.cos(sim.roll) * Math.cos(sim.pitch)) / spec.massKg - 9.81;
+
+        sim.vel.x += accelX * dt;
+        sim.vel.y += accelY * dt;
+        sim.vel.z += accelZ * dt;
+
+        // Alignement fluide du vecteur vitesse vers l'axe avion
+        if (sim.onGround) {
+          var groundSpd = Math.hypot(sim.vel.x, sim.vel.z);
+          if (sim.brakes && sim.bolterGrace <= 0) {
+            groundSpd = Math.max(0, groundSpd - dt * 26);
+          }
+          if (sim.wireTrapTimer > 0) {
+            groundSpd = Math.max(carrierState.speedMs, groundSpd - dt * 52);
+            sim.wireTrapTimer -= dt;
+          }
+          sim.vel.x = Math.sin(sim.heading) * groundSpd;
+          sim.vel.z = -Math.cos(sim.heading) * groundSpd;
+          if (sim.catapultTimer <= 0 && sim.throttle < 0.15 && !sim.onCarrier) {
+            sim.vel.x *= Math.max(0, 1 - dt * 0.25);
+            sim.vel.z *= Math.max(0, 1 - dt * 0.25);
+          }
+        }
+
+        sim.pos.x += sim.vel.x * dt;
+        sim.pos.y += sim.vel.y * dt;
+        sim.pos.z += sim.vel.z * dt;
+
+        if (sim.bolterGrace > 0) sim.bolterGrace -= dt;
+
+        // Contact Sol / Piste / Pont PA-26 / Mer
+        var minAltitude = groundY + gearOffset;
+        if (sim.pos.y <= minAltitude) {
+          var vsFpm = -sim.vel.y * 196.85;
+          sim.pos.y = minAltitude;
+
+          if (!sim.onGround && vsFpm > 140) {
+            handleTouchdown(vsFpm, onRwyIsland, distCanyon < 400, onCarrierDeck);
+          }
+
+          if (sim.vel.y < 0) sim.vel.y = 0;
+          sim.onGround = true;
+          sim.onCarrier = onCarrierDeck;
+
+          // Eau / Crash si hors piste et hors pont
+          if (groundY === 0 && !onCarrierDeck && speed > 28 && !sim.touchdownRecorded) {
+            sim.touchdownRecorded = true;
+            openDebrief('F', `AMERRISSAGE D'URGENCE`, `Impact hors piste ou hors pont PA-26.`, vsFpm);
+          }
+        } else {
+          sim.onGround = false;
+          sim.onCarrier = false;
+          if (sim.aglMeters > 12) sim.touchdownRecorded = false;
+        }
+
+        // GPWS Airbus Callouts
+        if (spec.fbw && !sim.onGround && sim.vel.y < -1.0) {
+          var aglFt = sim.aglMeters * 3.28084;
+          var callouts = [50, 30, 20, 10];
+          for (var ci = 0; ci < callouts.length; ci++) {
+            if (Math.abs(aglFt - callouts[ci]) < 4 && sim.lastGpwsBucket !== callouts[ci]) {
+              sim.lastGpwsBucket = callouts[ci];
+              speakGpws(callouts[ci] === 20 ? 'Twenty, retard' : String(callouts[ci]));
+            }
+          }
+        }
+
+        // Highlight Palonnier sous 300 ft AGL
+        if (rudderZone) {
+          rudderZone.classList.toggle('is-highlighted', sim.aglMeters < 92 || sim.onGround);
+        }
+
+        // Sync 3D Player Mesh & Articulations
+        playerGroup.position.set(sim.pos.x, sim.pos.y, sim.pos.z);
+        playerGroup.rotation.order = 'YXZ';
+        playerGroup.rotation.y = -sim.heading;
+        playerGroup.rotation.x = sim.pitch;
+        playerGroup.rotation.z = -sim.roll;
+
+        if (aircraftParts.aileronL) aircraftParts.aileronL.rotation.x = rollInput * 0.35;
+        if (aircraftParts.aileronR) aircraftParts.aileronR.rotation.x = -rollInput * 0.35;
+        if (aircraftParts.elevator) aircraftParts.elevator.rotation.x = pitchInput * 0.3;
+        if (aircraftParts.gearGroup) aircraftParts.gearGroup.visible = sim.gearDown;
+        if (aircraftParts.abFlame) {
+          aircraftParts.abFlame.visible = isPc;
+          var sc = 0.8 + Math.random() * 0.45;
+          aircraftParts.abFlame.scale.set(1, 1, sc);
+        }
+        if (spec.wingFlex && aircraftParts.wingL && aircraftParts.wingR) {
+          var flex = Math.max(-0.08, Math.min(0.22, (sim.gLoad - 1) * spec.wingFlex));
+          aircraftParts.wingL.rotation.z = -flex;
+          aircraftParts.wingR.rotation.z = flex;
+        }
+        for (var fi = 0; fi < aircraftParts.fans.length; fi++) {
+          aircraftParts.fans[fi].rotation.z += (0.25 + sim.throttle * 0.9);
+        }
+
+        SoundEngine.update(sim.throttle, sim.airspeedMs, isPc, isStalling ? 1 : 0);
+      }
+
+      function speakGpws(text) {
+        try {
+          if (typeof window !== 'undefined' && 'speechSynthesis' in window && !appState.muted) {
+            window.speechSynthesis.speak(new SpeechSynthesisUtterance(text));
+          }
+        } catch (e) {}
+      }
+
+      function handleTouchdown(vsFpm, onRwy, onCanyon, onCarrier) {
+        if (sim.touchdownRecorded) return;
+        triggerHaptic(30);
+
+        if (onCarrier) {
+          var relX = sim.pos.x - carrierState.x;
+          if (relX >= -130 && relX <= -35 && sim.gearDown) {
+            // Accrochage brin d'arrêt PA-26 !
+            sim.wireTrapTimer = 2.4;
+            sim.wireTrapIndex = Math.min(4, Math.max(1, Math.ceil((relX + 130) / 24)));
+            sim.noseCompress = 1.0;
+            dynamicWireLine.visible = true;
+            SoundEngine.playWireSnap();
+            spawnSparkBurst(sim.pos.x, carrierState.deckHeight + 0.5, sim.pos.z);
+            triggerHaptic([35, 30, 50]);
+
+            sim.touchdownRecorded = true;
+            var rankPa = vsFpm < 420 ? 'S' : (vsFpm < 650 ? 'A' : 'B');
+            awardScore(rankPa === 'S' ? 600 : 400);
+            openDebrief(rankPa, `APPONTAGE PA-26 · BRIN N°` + sim.wireTrapIndex, `Câble tendu et crosse verrouillée sur le pont mobile.`, vsFpm);
+          } else {
+            // Bolter ! Aucun freinage parasite, remise de gaz libre
+            sim.bolterGrace = 2.0;
+            showRadio(`BOLTER · BRINS MANQUÉS`, `Remettez plein gaz (PC) immédiatement pour un tour de piste !`);
+          }
+          return;
+        }
+
+        if (onCanyon && appState.mode === 'CAMPAIGN' && appState.currentAct === 2 && aiAircraft[0].completed) {
+          sim.touchdownRecorded = true;
+          sim.brakes = true;
+          var rankStol = vsFpm < 360 ? 'S' : (vsFpm < 580 ? 'A' : 'B');
+          awardScore(500);
+          sim.stormGraceTimer = 4.0;
+          showRadio(`ALERTE MÉTÉO · FRONT GÉOMAGNÉTIQUE`, `Posé STOL validé ! 4 secondes avant la tempête — Préparez l'ILS 09.`);
+          setTimeout(function () {
+            if (!sim.paused) openDebrief(rankStol, `POSÉ COURT CANYON STOL`, `Transition vers l'Acte 3 (Tempête Géomagnétique).`, vsFpm);
+          }, 1200);
+          return;
+        }
+
+        if (onRwy && sim.gearDown) {
+          sim.touchdownRecorded = true;
+          var alignErr = Math.abs(sim.pos.z);
+          var rankRwy = (vsFpm < 260 && alignErr < 8) ? 'S' : ((vsFpm < 480 && alignErr < 16) ? 'A' : (vsFpm < 750 ? 'B' : 'C'));
+          awardScore(rankRwy === 'S' ? 500 : 300);
+          openDebrief(rankRwy, `ATTERRISSAGE AERO-26 INTL`, `Posé sur piste 09/27 · Axe ` + alignErr.toFixed(1) + ` m.`, vsFpm);
+        } else if (!sim.gearDown) {
+          sim.touchdownRecorded = true;
+          openDebrief('F', `ATTERRISSAGE TRAIN RENTRÉ`, `Sortez le train (TRAIN / G) avant l'impact.`, vsFpm);
+        }
+      }
+
+      function spawnSparkBurst(x, y, z) {
+        for (var i = 0; i < 10; i++) {
+          var p = flarePool[i];
+          p.active = true;
+          p.x = x; p.y = y; p.z = z;
+          p.vx = (Math.random() - 0.5) * 28;
+          p.vy = 4 + Math.random() * 12;
+          p.vz = (Math.random() - 0.5) * 28;
+          p.life = 0.9;
+        }
+      }
+
+      function awardScore(pts) {
+        appState.score += pts;
+        appState.tier = 1 + Math.floor(appState.score / 800);
+        saveAppProgress();
+        updateMissionHUD();
+      }
+
+      /* =====================================================================
+         13. CAMÉRA, HUD VECTORIEL HAUTE LUMINOSITÉ (-o- FPV, PITCH LADDER) & RADAR
+         ===================================================================== */
+      function updateCamera(dt) {
+        var hangarEl = document.getElementById('hangar-modal');
+        var hangarOpen = hangarEl && hangarEl.classList.contains('is-open');
+        var shakeX = sim.buffetShake * (Math.random() - 0.5) * 0.45;
+        var shakeY = sim.buffetShake * (Math.random() - 0.5) * 0.45;
+        var fwdX = Math.sin(sim.heading) * Math.cos(sim.pitch);
+        var fwdY = Math.sin(sim.pitch);
+        var fwdZ = -Math.cos(sim.heading) * Math.cos(sim.pitch);
+
+        if (hangarOpen || sim.camMode === 2) {
+          // Orbite interactive / inspection 3D Hangar & Blueprint
+          sim.orbitYaw += dt * 0.45;
+          var r = AIRCRAFT_DB[appState.aircraftId].category === 'AIRBUS' ? 30 : 21;
+          camera.fov = 56;
+          camera.updateProjectionMatrix();
+          camera.position.set(
+            sim.pos.x + Math.cos(sim.orbitYaw) * r,
+            sim.pos.y + 6.5,
+            sim.pos.z + Math.sin(sim.orbitYaw) * r
+          );
+          camera.lookAt(sim.pos.x, sim.pos.y, sim.pos.z);
+        } else if (sim.camMode === 0) {
+          // Poursuite avec FOV dynamique selon la vitesse
+          var targetFov = 62 + Math.min(20, (sim.airspeedMs / 240) * 18);
+          camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 6);
+          camera.updateProjectionMatrix();
+          var dist = AIRCRAFT_DB[appState.aircraftId].category === 'AIRBUS' ? 32 : 20;
+          camera.position.set(
+            sim.pos.x - fwdX * dist + shakeX,
+            Math.max(2, sim.pos.y - fwdY * dist + 5.2 + shakeY),
+            sim.pos.z - fwdZ * dist
+          );
+          camera.lookAt(sim.pos.x + fwdX * 35, sim.pos.y + fwdY * 35, sim.pos.z + fwdZ * 35);
+        } else {
+          // Vue Cockpit HUD
+          camera.fov = 68;
+          camera.updateProjectionMatrix();
+          camera.position.set(sim.pos.x + fwdX * 2.5 + shakeX, sim.pos.y + fwdY * 2.5 + 1.2 + shakeY, sim.pos.z + fwdZ * 2.5);
+          camera.lookAt(sim.pos.x + fwdX * 120, sim.pos.y + fwdY * 120, sim.pos.z + fwdZ * 120);
+        }
+        skyDome.position.copy(camera.position);
+
+        // Pluie 3D & Éclairs en mode STORM
+        var isStorm = appState.weather === 'STORM' && skyUniforms.uStorm.value > 0.15;
+        rainPoints.visible = isStorm;
+        if (isStorm && rainGeo.attributes && rainGeo.attributes.position) {
+          rainPoints.position.copy(camera.position);
+          var rArr = rainGeo.attributes.position.array;
+          for (var ri = 0; ri < RAIN_COUNT; ri++) {
+            var yIdx = ri * 3 + 1;
+            rArr[yIdx] -= 95 * dt;
+            if (rArr[yIdx] < -55) rArr[yIdx] = 55;
+          }
+          rainGeo.attributes.position.needsUpdate = true;
+          if (Math.random() < dt * 0.25) {
+            sunLight.intensity = 3.6;
+          } else {
+            var baseInt = appState.timeOfDay === 'NIGHT' ? 0.35 : (appState.timeOfDay === 'DUSK' ? 1.2 : 1.9);
+            sunLight.intensity += (baseInt - sunLight.intensity) * Math.min(1, dt * 8);
+          }
+        }
+      }
+
+      function drawHUD() {
+        if (!hudCtx || !hudCanvas) return;
+        var w = hudCanvas.width;
+        var h = hudCanvas.height;
+        hudCtx.clearRect(0, 0, w, h);
+
+        var cx = w * 0.5;
+        var cy = h * 0.46;
+        var isAirbus = AIRCRAFT_DB[appState.aircraftId].fbw;
+        var colMain = isAirbus ? '#63c7d6' : '#87d69b';
+        var colWarn = '#e8b954';
+        var colAlert = '#f27474';
+
+        hudCtx.save();
+        hudCtx.shadowColor = 'rgba(0, 0, 0, 0.85)';
+        hudCtx.shadowBlur = 4;
+        hudCtx.lineWidth = 1.8;
+        hudCtx.strokeStyle = colMain;
+        hudCtx.fillStyle = colMain;
+        hudCtx.font = '600 13px "Geist Mono", monospace';
+
+        // 1. Échelle de tangage (Pitch Ladder) découpée & synchronisée au roulis
+        hudCtx.save();
+        hudCtx.beginPath();
+        hudCtx.rect(cx - 125, cy - 115, 250, 230);
+        hudCtx.clip();
+
+        hudCtx.translate(cx, cy);
+        hudCtx.rotate(-sim.roll);
+        var pxPerDeg = 4.2;
+        var pitchDeg = (sim.pitch * 180) / Math.PI;
+        for (var deg = -80; deg <= 80; deg += 10) {
+          var yOff = (pitchDeg - deg) * pxPerDeg;
+          if (Math.abs(yOff) > 130) continue;
+          hudCtx.beginPath();
+          if (deg < 0) hudCtx.setLineDash([5, 4]);
+          else hudCtx.setLineDash([]);
+          var span = deg === 0 ? 85 : 36;
+          hudCtx.moveTo(-span, yOff);
+          hudCtx.lineTo(-14, yOff);
+          hudCtx.moveTo(14, yOff);
+          hudCtx.lineTo(span, yOff);
+          hudCtx.stroke();
+          if (deg !== 0) {
+            hudCtx.fillText(String(deg), span + 6, yOff + 4);
+          }
+        }
+        hudCtx.setLineDash([]);
+        hudCtx.restore();
+
+        // Chevrons de redressement si |tangage| > 45°
+        if (Math.abs(pitchDeg) > 45) {
+          hudCtx.strokeStyle = colWarn;
+          hudCtx.fillStyle = colWarn;
+          var dirTxt = pitchDeg > 0 ? 'v  v  POUSSER  v  v' : '^  ^  CABRER  ^  ^';
+          hudCtx.textAlign = 'center';
+          hudCtx.fillText(dirTxt, cx, cy + (pitchDeg > 0 ? 78 : -72));
+        }
+
+        // 2. Maquette Avion fixe (W)
+        hudCtx.strokeStyle = colMain;
+        hudCtx.beginPath();
+        hudCtx.moveTo(cx - 22, cy);
+        hudCtx.lineTo(cx - 8, cy);
+        hudCtx.lineTo(cx - 4, cy + 6);
+        hudCtx.lineTo(cx, cy);
+        hudCtx.lineTo(cx + 4, cy + 6);
+        hudCtx.lineTo(cx + 8, cy);
+        hudCtx.lineTo(cx + 22, cy);
+        hudCtx.stroke();
+
+        // 3. Flight Path Vector (-o-)
+        var horizSpd = Math.max(1, Math.hypot(sim.vel.x, sim.vel.z));
+        var fpvPitch = (Math.atan2(sim.vel.y, horizSpd) * 180) / Math.PI;
+        var fpvY = cy + (pitchDeg - fpvPitch) * pxPerDeg;
+        var driftAngle = Math.atan2(sim.vel.x, -sim.vel.z) - sim.heading;
+        while (driftAngle > Math.PI) driftAngle -= Math.PI * 2;
+        while (driftAngle < -Math.PI) driftAngle += Math.PI * 2;
+        var fpvX = cx + Math.max(-90, Math.min(90, driftAngle * 140));
+
+        hudCtx.strokeStyle = '#63c7d6';
+        hudCtx.beginPath();
+        hudCtx.arc(fpvX, fpvY, 7, 0, Math.PI * 2);
+        hudCtx.moveTo(fpvX - 16, fpvY); hudCtx.lineTo(fpvX - 7, fpvY);
+        hudCtx.moveTo(fpvX + 7, fpvY); hudCtx.lineTo(fpvX + 16, fpvY);
+        hudCtx.moveTo(fpvX, fpvY - 7); hudCtx.lineTo(fpvX, fpvY - 14);
+        hudCtx.stroke();
+
+        // 4. Rubans Vitesse (KTS) & Altitude (FT) compacts
+        var kts = Math.round(sim.airspeedMs * 1.94384);
+        var altFt = Math.round(sim.pos.y * 3.28084);
+        var hdg = Math.round(((sim.heading * 180) / Math.PI + 360) % 360);
+
+        hudCtx.textAlign = 'right';
+        hudCtx.fillStyle = colMain;
+        hudCtx.fillText(kts + ' KTS', cx - 98, cy + 5);
+        hudCtx.textAlign = 'left';
+        hudCtx.fillText(altFt + ' FT', cx + 98, cy + 5);
+        hudCtx.textAlign = 'center';
+        hudCtx.fillText('CAP ' + ('000' + hdg).slice(-3) + '°', cx, cy - 122);
+
+        // 5. Guidage ILS (Localizer & Glideslope)
+        var tX = -1050, tY = 0.65, tZ = 0;
+        if (sim.ilsTarget === 'RWY27') { tX = 1050; }
+        if (sim.ilsTarget === 'PA26') { tX = carrierState.x - 95; tY = carrierState.deckHeight; tZ = carrierState.z; }
+        var distIls = Math.max(50, Math.hypot(sim.pos.x - tX, sim.pos.z - tZ));
+        if (distIls < 9500) {
+          var locErr = Math.max(-1, Math.min(1, (sim.pos.z - tZ) / (distIls * 0.12)));
+          var actualSlope = (Math.atan2(sim.pos.y - tY, distIls) * 180) / Math.PI;
+          var gsErr = Math.max(-1, Math.min(1, (actualSlope - 3.0) / 1.8));
+          hudCtx.strokeStyle = colWarn;
+          hudCtx.beginPath();
+          hudCtx.moveTo(cx + locErr * 70, cy + 88); hudCtx.lineTo(cx + locErr * 70, cy + 102);
+          hudCtx.moveTo(cx + 84, cy + gsErr * 60); hudCtx.lineTo(cx + 96, cy + gsErr * 60);
+          hudCtx.stroke();
+        }
+
+        // 6. Mode HUD+ : Données secondaires (EGT, G, AoA, Vent)
+        if (appState.hudPlus) {
+          hudCtx.textAlign = 'left';
+          hudCtx.fillStyle = sim.egtTemp >= 90 ? colAlert : colMain;
+          hudCtx.fillText('EGT ' + Math.round(sim.egtTemp) + '%', cx - 140, cy + 122);
+          hudCtx.fillStyle = sim.gLoad > 4.5 ? colWarn : colMain;
+          hudCtx.fillText(sim.gLoad.toFixed(1) + ' G · AoA ' + sim.aoaDeg.toFixed(1) + '°', cx + 10, cy + 122);
+        }
+
+        // 7. Alertes Décrochage / Sol Proche / Surchauffe
+        hudCtx.textAlign = 'center';
+        if (sim.buffetShake > 0.25) {
+          hudCtx.fillStyle = colAlert;
+          hudCtx.fillText('DÉCROCHAGE · RENDEZ LA MAIN', cx, cy - 95);
+        } else if (sim.aglMeters < 45 && sim.vel.y < -10 && !sim.gearDown) {
+          hudCtx.fillStyle = colAlert;
+          hudCtx.fillText('SOL PROCHE · SORTIR TRAIN', cx, cy - 95);
+        } else if (sim.egtTemp >= 90) {
+          hudCtx.fillStyle = colWarn;
+          hudCtx.fillText('SURCHAUFFE TUYÈRE ' + Math.round(sim.egtTemp) + '%', cx, cy - 95);
+        }
+
+        hudCtx.restore();
+      }
+
+      function drawRadar() {
+        if (!radarCtx || !radarCanvas) return;
+        var w = radarCanvas.width;
+        var h = radarCanvas.height;
+        var r = w * 0.5;
+        radarCtx.clearRect(0, 0, w, h);
+
+        radarCtx.strokeStyle = 'rgba(99, 199, 214, 0.28)';
+        radarCtx.lineWidth = 1;
+        radarCtx.beginPath(); radarCtx.arc(r, r, r * 0.45, 0, Math.PI * 2); radarCtx.stroke();
+        radarCtx.beginPath(); radarCtx.arc(r, r, r * 0.85, 0, Math.PI * 2); radarCtx.stroke();
+
+        // Sweep line
+        var sweep = (sim.actTimer * 2.4) % (Math.PI * 2);
+        radarCtx.strokeStyle = 'rgba(99, 199, 214, 0.55)';
+        radarCtx.beginPath();
+        radarCtx.moveTo(r, r);
+        radarCtx.lineTo(r + Math.cos(sweep) * r * 0.88, r + Math.sin(sweep) * r * 0.88);
+        radarCtx.stroke();
+
+        var scale = (r * 0.85) / 5500;
+        var cosH = Math.cos(sim.heading);
+        var sinH = Math.sin(sim.heading);
+
+        function plotDot(wx, wz, col, sz) {
+          var dx = wx - sim.pos.x;
+          var dz = wz - sim.pos.z;
+          var rx = (dx * cosH + dz * sinH) * scale;
+          var ry = (dx * sinH - dz * cosH) * scale;
+          var d = Math.hypot(rx, ry);
+          if (d > r * 0.85) {
+            rx = (rx / d) * r * 0.85;
+            ry = (ry / d) * r * 0.85;
+          }
+          radarCtx.fillStyle = col;
+          radarCtx.beginPath();
+          radarCtx.arc(r + rx, r + ry, sz, 0, Math.PI * 2);
+          radarCtx.fill();
+        }
+
+        // PA-26 Carrier & Runway
+        plotDot(carrierState.x, carrierState.z, '#87d69b', 4);
+        plotDot(0, 0, '#94a8b0', 3.5);
+
+        // 12 Appareils IA / ADS-B
+        for (var i = 0; i < aiAircraft.length; i++) {
+          plotDot(aiAircraft[i].x, aiAircraft[i].z, aiAircraft[i].interactive ? '#e8b954' : '#63c7d6', 2.8);
+        }
+
+        // Joueur au centre
+        radarCtx.fillStyle = '#edf3f5';
+        radarCtx.beginPath();
+        radarCtx.arc(r, r, 3.5, 0, Math.PI * 2);
+        radarCtx.fill();
+      }
+
+      /* =====================================================================
+         14. MISE À JOUR MONDE, PNJ INTERACTIFS, PAPI & BOUCLE 60 FPS
+         ===================================================================== */
+      var tmpVec = new THREE.Vector3();
+      function updateWorldAndNPCs(dt) {
+        // PA-26 Mobile + Wake + JBD + Dynamic Wire
+        carrierState.x += carrierState.speedMs * dt;
+        if (carrierState.x > 7500) carrierState.x = 2400;
+        carrierGroup.position.set(carrierState.x, 0, carrierState.z);
+
+        jbdMesh.rotation.z = (sim.onCarrier && sim.throttle > 0.75) ? -0.95 : 0;
+
+        for (var wi = 0; wi < 40; wi++) {
+          var t = ((sim.actTimer * 1.4 + wi * 0.1) % 4) / 4;
+          dummy.position.set(-165 - t * 180, 0.35, (wi % 2 === 0 ? -12 : 12) * (1 + t * 1.5));
+          dummy.rotation.set(-Math.PI / 2, 0, 0);
+          dummy.scale.set(1 + t * 2.5, 1 + t * 2.5, 1);
+          dummy.updateMatrix();
+          wakeInst.setMatrixAt(wi, dummy.matrix);
+        }
+        wakeInst.instanceMatrix.needsUpdate = true;
+
+        if (dynamicWireLine.visible && dynamicWireGeo.attributes && dynamicWireGeo.attributes.position) {
+          var arr = dynamicWireGeo.attributes.position.array;
+          arr[0] = carrierState.x - 85; arr[1] = carrierState.deckHeight + 0.3; arr[2] = carrierState.z - 21;
+          arr[3] = sim.pos.x; arr[4] = sim.pos.y - 0.5; arr[5] = sim.pos.z;
+          arr[6] = carrierState.x - 85; arr[7] = carrierState.deckHeight + 0.3; arr[8] = carrierState.z + 21;
+          dynamicWireGeo.attributes.position.needsUpdate = true;
+        }
+
+        // 4 Feux PAPI en temps réel par rapport à 3.0° au Seuil 09
+        var distThreshold = Math.max(40, sim.pos.x - (-1050));
+        var approachAngle = (Math.atan2(sim.pos.y - 1.0, Math.abs(sim.pos.x - (-1050))) * 180) / Math.PI;
+        for (var pi = 0; pi < 4; pi++) {
+          var cutoff = 2.5 + pi * 0.33;
+          papiLights[pi].color.setHex(approachAngle > cutoff ? 0xffffff : 0xf27474);
+        }
+
+        // Tour Radar & Rampe ALS
+        towerRadar.rotation.y += dt * 1.8;
+        var activeAls = Math.floor(sim.actTimer * 10) % alsLights.length;
+        for (var ai = 0; ai < alsLights.length; ai++) {
+          alsLights[ai].color.setHex(ai === activeAls ? 0xffffff : 0x265466);
+        }
+
+        // Balises magnétiques / Défi Anneaux
+        if ((appState.mode === 'CAMPAIGN' && appState.currentAct === 1) || appState.mode === 'RINGS') {
+          for (var ri = 0; ri < ringMeshes.length; ri++) {
+            var rm = ringMeshes[ri];
+            if (rm.visible) {
+              var dGate = Math.hypot(sim.pos.x - rm.position.x, sim.pos.y - rm.position.y, sim.pos.z - rm.position.z);
+              if (dGate < 56) {
+                rm.visible = false;
+                sim.gatesCleared += 1;
+                awardScore(180);
+                SoundEngine.playChime();
+                triggerHaptic(22);
+                updateMissionHUD();
+                if (sim.gatesCleared >= 5) {
+                  openDebrief('S', `5 BALISES FRANCHIES`, `Calibration magnétique complète en ` + Math.floor(sim.actTimer) + ` s.`, 180);
+                }
+              }
+            }
+          }
+          if (appState.mode === 'RINGS' && sim.cycleTimer >= 45 && !sim.paused) {
+            var rRank = sim.gatesCleared >= 4 ? 'S' : (sim.gatesCleared >= 2 ? 'A' : 'B');
+            openDebrief(rRank, `CHRONO ANNEAUX TERMINÉ`, sim.gatesCleared + ` / 5 balises validées en 45 s.`, 200);
+          }
+        }
+
+        // Trafic IA & PNJ Interactifs (Projection 3D -> Marqueur Tactile)
+        var w = window.innerWidth;
+        var h = window.innerHeight;
+        for (var ti = 0; ti < aiAircraft.length; ti++) {
+          var npc = aiAircraft[ti];
+          npc.angle += (npc.speed / npc.radius) * dt;
+          var nx = npc.centerX + Math.cos(npc.angle) * npc.radius;
+          var nz = npc.centerZ + Math.sin(npc.angle) * npc.radius;
+          npc.vx = (nx - npc.x) / Math.max(0.001, dt);
+          npc.vz = (nz - npc.z) / Math.max(0.001, dt);
+          npc.x = nx; npc.z = nz;
+          npc.mesh.position.set(npc.x, npc.y, npc.z);
+          npc.mesh.rotation.y = -npc.angle;
+
+          if (npc.interactive && npc.el) {
+            var dist = Math.hypot(npc.x - sim.pos.x, npc.y - sim.pos.y, npc.z - sim.pos.z);
+            // Vitesse relative de rapprochement (+/- KTS)
+            var relSpeedMs = (sim.airspeedMs - npc.speed);
+            var relKts = Math.round(relSpeedMs * 1.94384);
+            var relStr = (relKts >= 0 ? '+' : '') + relKts + ' KTS';
+
+            // Synchronisation par proximité < 650 m pendant 6 s
+            if (dist < 650 && !npc.completed) {
+              npc.syncSec = Math.min(6.0, npc.syncSec + dt);
+              if (npc.syncSec >= 6.0) {
+                npc.completed = true;
+                awardScore(350);
+                SoundEngine.playChime();
+                triggerHaptic(35);
+                showRadio(`SYNCHRONISATION VALIDÉE`, npc.callsign + ` · +350 PTS (Palier ` + appState.tier + `)`);
+              }
+            } else if (!npc.completed) {
+              npc.syncSec = Math.max(0, npc.syncSec - dt * 0.5);
+            }
+
+            tmpVec.set(npc.x, npc.y + 8, npc.z);
+            tmpVec.project(camera);
+            if (tmpVec.z < 1 && dist < 9000) {
+              var sx = (tmpVec.x * 0.5 + 0.5) * w;
+              var sy = (-tmpVec.y * 0.5 + 0.5) * h;
+              npc.el.style.display = 'flex';
+              npc.el.style.left = Math.max(36, Math.min(w - 36, sx)) + 'px';
+              npc.el.style.top = Math.max(60, Math.min(h - 90, sy)) + 'px';
+              npc.el.classList.toggle('is-target', dist < 650 && !npc.completed);
+              npc.el.classList.toggle('is-synced', npc.completed);
+
+              var lbl = npc.el.querySelector('.npc-label');
+              if (lbl) {
+                var dStr = dist > 1852 ? (dist / 1852).toFixed(1) + ' NM' : Math.round(dist) + ' m';
+                lbl.textContent = npc.callsign + ' · ' + dStr + ' · ' + relStr;
+              }
+              var arc = npc.el.querySelector('.sync-arc');
+              if (arc) {
+                var prog = npc.completed ? 1 : (npc.syncSec / 6.0);
+                arc.setAttribute('stroke-dashoffset', String(113 * (1 - prog)));
+              }
+            } else {
+              npc.el.style.display = 'none';
+            }
+          }
+        }
+
+        // Leurres / Étincelles Pool
+        for (var fi = 0; fi < flarePool.length; fi++) {
+          var fp = flarePool[fi];
+          if (fp.active) {
+            fp.life -= dt;
+            fp.vy -= 9.8 * dt;
+            fp.x += fp.vx * dt; fp.y += fp.vy * dt; fp.z += fp.vz * dt;
+            flareMeshes[fi].visible = fp.life > 0;
+            flareMeshes[fi].position.set(fp.x, fp.y, fp.z);
+            if (fp.life <= 0) fp.active = false;
+          }
+        }
+
+        // Trace 3D colorée par facteur G
+        traceLine.visible = appState.trace3D;
+        if (appState.trace3D && traceGeo.attributes && traceGeo.attributes.position) {
+          traceTimer += dt;
+          if (traceTimer > 0.14) {
+            traceTimer = 0;
+            if (traceCount >= TRACE_MAX) {
+              for (var k = 0; k < (TRACE_MAX - 1) * 3; k++) {
+                tracePositions[k] = tracePositions[k + 3];
+                traceColors[k] = traceColors[k + 3];
+              }
+              traceCount = TRACE_MAX - 1;
+            }
+            var idx = traceCount * 3;
+            tracePositions[idx] = sim.pos.x;
+            tracePositions[idx + 1] = sim.pos.y;
+            tracePositions[idx + 2] = sim.pos.z;
+            if (sim.gLoad > 4.5) {
+              traceColors[idx] = 0.95; traceColors[idx + 1] = 0.45; traceColors[idx + 2] = 0.45;
+            } else if (sim.gLoad > 2.2) {
+              traceColors[idx] = 0.91; traceColors[idx + 1] = 0.72; traceColors[idx + 2] = 0.33;
+            } else {
+              traceColors[idx] = 0.39; traceColors[idx + 1] = 0.78; traceColors[idx + 2] = 0.84;
+            }
+            traceCount += 1;
+            traceGeo.setDrawRange(0, traceCount);
+            traceGeo.attributes.position.needsUpdate = true;
+            traceGeo.attributes.color.needsUpdate = true;
+          }
+        }
+      }
+
+      /* =====================================================================
+         15. CONTRÔLES & INTERACTIONS UI (DÉCLARATIONS HOISTED POUR ONCLICK)
+         ===================================================================== */
+      window.triggerNpcTap = function (idx) {
+        SoundEngine.init();
+        var npc = aiAircraft[idx];
+        if (!npc) return;
+        triggerHaptic(22);
+        if (!npc.completed) {
+          npc.completed = true;
+          npc.syncSec = 6.0;
+          awardScore(250);
+          showRadio(`MISSION ÉCLAIR PNJ`, npc.mission + ` déclenchée avec ` + npc.callsign + ` (+250 PTS) !`);
+        } else {
+          showRadio(`TÉLÉMÉTRIE PNJ`, npc.callsign + ` · Alt ` + Math.round(npc.y * 3.28) + ` FT · Cap ` + Math.round(npc.speed * 1.94) + ` KTS`);
+        }
+      };
+
+      window.toggleRadarSource = function () {
+        SoundEngine.init();
+        appState.adsbMode = !appState.adsbMode;
+        var tag = document.getElementById('radar-mode-tag');
+        if (tag) tag.textContent = appState.adsbMode ? `ADS-B · SIM 12` : `TCAS · IA 12`;
+        saveAppProgress();
+      };
+
+      window.toggleHudDetail = function () {
+        appState.hudPlus = !appState.hudPlus;
+        document.body.classList.toggle('hud-plus', appState.hudPlus);
+        var btn = document.getElementById('btn-hud-mode');
+        if (btn) btn.classList.toggle('is-active', appState.hudPlus);
+        saveAppProgress();
+      };
+
+      window.cycleCamera = function () {
+        sim.camMode = (sim.camMode + 1) % 3;
+        var labels = ['POURSUITE', 'COCKPIT', 'ORBITE'];
+        showRadio(`CAMÉRA`, `Vue ` + labels[sim.camMode]);
+      };
+
+      window.toggleExtraDrawer = function () {
+        var d = document.getElementById('extra-drawer');
+        var btn = document.getElementById('btn-drawer');
+        if (!d) return;
+        var open = !d.classList.contains('is-open');
+        d.classList.toggle('is-open', open);
+        if (btn) btn.classList.toggle('is-active', open);
+      };
+
+      window.toggleAutothrottle = function () {
+        SoundEngine.init();
+        sim.autothrottle = !sim.autothrottle;
+        sim.targetSpeedKts = Math.max(135, Math.round(sim.airspeedMs * 1.94384));
+        triggerHaptic(18);
+        updateThrottleUI();
+      };
+
+      window.toggleGear = function () {
+        SoundEngine.init();
+        sim.gearDown = !sim.gearDown;
+        triggerHaptic(20);
+        updateFlightButtonsUI();
+      };
+
+      window.toggleFlaps = function () {
+        SoundEngine.init();
+        sim.flapsStep = (sim.flapsStep + 1) % 3;
+        triggerHaptic(16);
+        updateFlightButtonsUI();
+      };
+
+      window.toggleBrakes = function () {
+        SoundEngine.init();
+        sim.brakes = !sim.brakes;
+        updateFlightButtonsUI();
+      };
+
+      window.deployFlares = function () {
+        SoundEngine.init();
+        triggerHaptic(22);
+        var placed = 0;
+        for (var i = 0; i < flarePool.length && placed < 4; i++) {
+          if (!flarePool[i].active) {
+            var p = flarePool[i];
+            p.active = true;
+            p.x = sim.pos.x; p.y = sim.pos.y - 1; p.z = sim.pos.z;
+            p.vx = sim.vel.x * 0.4 + (Math.random() - 0.5) * 18;
+            p.vy = -6 + Math.random() * 6;
+            p.vz = sim.vel.z * 0.4 + (Math.random() - 0.5) * 18;
+            p.life = 2.2;
+            placed++;
+          }
+        }
+      };
+
+      function updateFlightButtonsUI() {
+        var g = document.getElementById('btn-gear');
+        var f = document.getElementById('btn-flaps');
+        var b = document.getElementById('btn-brakes');
+        if (g) g.classList.toggle('is-active', sim.gearDown);
+        if (f) {
+          f.classList.toggle('is-active', sim.flapsStep > 0);
+          var sp = f.querySelector('span');
+          if (sp) sp.textContent = 'VOL ' + sim.flapsStep;
+        }
+        if (b) b.classList.toggle('is-warn', sim.brakes);
+      }
+
+      window.cycleIlsTarget = function () {
+        var order = ['RWY09', 'RWY27', 'PA26'];
+        sim.ilsTarget = order[(order.indexOf(sim.ilsTarget) + 1) % order.length];
+        updateDrawerUI();
+      };
+
+      window.cycleWeather = function () {
+        var order = ['CLEAR', 'CROSSWIND', 'STORM'];
+        appState.weather = order[(order.indexOf(appState.weather) + 1) % order.length];
+        applyEnvironmentUniforms();
+        updateDrawerUI();
+        saveAppProgress();
+      };
+
+      window.cycleTimeOfDay = function () {
+        var order = ['DAY', 'DUSK', 'NIGHT'];
+        appState.timeOfDay = order[(order.indexOf(appState.timeOfDay) + 1) % order.length];
+        applyEnvironmentUniforms();
+        updateDrawerUI();
+        saveAppProgress();
+      };
+
+      function applyEnvironmentUniforms() {
+        skyUniforms.uNight.value = appState.timeOfDay === 'NIGHT' ? 1.0 : 0.0;
+        skyUniforms.uDusk.value = appState.timeOfDay === 'DUSK' ? 1.0 : 0.0;
+        skyUniforms.uStorm.value = appState.weather === 'STORM' ? 1.0 : 0.0;
+        cityMat.emissiveIntensity = appState.timeOfDay === 'DAY' ? 0.15 : 1.1;
+        sunLight.intensity = appState.timeOfDay === 'NIGHT' ? 0.35 : (appState.timeOfDay === 'DUSK' ? 1.2 : 1.9);
+      }
+
+      window.toggleTrace3D = function () {
+        appState.trace3D = !appState.trace3D;
+        updateDrawerUI();
+        saveAppProgress();
+      };
+
+      window.toggleInvertY = function () {
+        appState.invertY = !appState.invertY;
+        updateDrawerUI();
+        saveAppProgress();
+      };
+
+      window.toggleAudio = function () {
+        appState.muted = !appState.muted;
+        if (SoundEngine.master) SoundEngine.master.gain.value = appState.muted ? 0 : 0.42;
+        updateDrawerUI();
+        saveAppProgress();
+      };
+
+      window.toggleGyro = function () {
+        if (!sim.gyroEnabled) {
+          if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+            DeviceOrientationEvent.requestPermission().then(function (res) {
+              if (res === 'granted') sim.gyroEnabled = true;
+              updateDrawerUI();
+            }).catch(function () {});
+          } else {
+            sim.gyroEnabled = true;
+          }
+        } else {
+          sim.gyroEnabled = false;
+        }
+        updateDrawerUI();
+      };
+
+      window.zeroGyro = function () {
+        sim.gyroZeroBeta = sim.gyroPitch;
+        sim.gyroZeroGamma = sim.gyroRoll;
+      };
+
+      window.addEventListener('deviceorientation', function (e) {
+        if (!sim.gyroEnabled || e.beta === null || e.gamma === null) return;
+        sim.gyroPitch = Math.max(-1, Math.min(1, ((e.beta - sim.gyroZeroBeta) - 35) / 30));
+        sim.gyroRoll = Math.max(-1, Math.min(1, (e.gamma - sim.gyroZeroGamma) / 35));
+      });
+
+      function updateDrawerUI() {
+        var el;
+        el = document.getElementById('btn-ils-target'); if (el) el.textContent = sim.ilsTarget;
+        el = document.getElementById('btn-weather'); if (el) el.textContent = appState.weather === 'CLEAR' ? 'CLAIR' : (appState.weather === 'CROSSWIND' ? 'TRAVERSIER' : 'ORAGE');
+        el = document.getElementById('btn-time'); if (el) el.textContent = appState.timeOfDay === 'DAY' ? 'JOUR' : (appState.timeOfDay === 'DUSK' ? 'CRÉPUSCULE' : 'NUIT');
+        el = document.getElementById('btn-trace'); if (el) el.textContent = appState.trace3D ? 'ON' : 'OFF';
+        el = document.getElementById('btn-gyro'); if (el) el.textContent = sim.gyroEnabled ? 'ON' : 'OFF';
+        el = document.getElementById('btn-invert-y'); if (el) el.textContent = appState.invertY ? 'ON' : 'OFF';
+        el = document.getElementById('btn-mute'); if (el) el.textContent = appState.muted ? 'MUET' : 'ON';
+      }
+
+      window.repositionForQuickCycle = function () {
+        toggleExtraDrawer();
+        setupMissionScenario();
+      };
+
+      /* =====================================================================
+         16. HANGAR INTERACTIF (BLUEPRINT) & DÉBRIEFING CAMPAGNE
+         ===================================================================== */
+      window.openHangar = function () {
+        sim.paused = true;
+        renderHangar();
+        var m = document.getElementById('hangar-modal');
+        if (m) m.classList.add('is-open');
+      };
+
+      window.closeHangar = function () {
+        var m = document.getElementById('hangar-modal');
+        if (m) m.classList.remove('is-open');
+        sim.paused = false;
+      };
+
+      window.toggleBlueprint = function () {
+        appState.blueprint = !appState.blueprint;
+        applyBlueprintMaterials();
+        var b = document.getElementById('btn-blueprint');
+        if (b) b.classList.toggle('is-selected', appState.blueprint);
+        saveAppProgress();
+      };
+
+      window.selectAircraft = function (id) {
+        if (!AIRCRAFT_DB[id]) return;
+        appState.aircraftId = id;
+        buildProfiledAircraft(AIRCRAFT_DB[id]);
+        renderHangar();
+        saveAppProgress();
+      };
+
+      window.selectMode = function (mode) {
+        appState.mode = mode;
+        var btns = document.querySelectorAll('#hangar-modal [data-mode]');
+        for (var i = 0; i < btns.length; i++) {
+          btns[i].classList.toggle('is-selected', btns[i].dataset.mode === mode);
+        }
+        saveAppProgress();
+      };
+
+      window.launchSelectedFlight = function () {
+        SoundEngine.init();
+        closeHangar();
+        setupMissionScenario();
+      };
+
+      function renderHangar() {
+        var grid = document.getElementById('fleet-grid');
+        var specsEl = document.getElementById('hangar-specs');
+        if (!grid || !specsEl) return;
+
+        var html = '';
+        var keys = Object.keys(AIRCRAFT_DB);
+        for (var i = 0; i < keys.length; i++) {
+          var a = AIRCRAFT_DB[keys[i]];
+          var sel = a.id === appState.aircraftId ? ' is-selected' : '';
+          html += '<button type="button" class="fleet-card' + sel + '" onclick="selectAircraft(\'' + a.id + '\')">' +
+            '<span class="fleet-name">' + a.name + '</span>' +
+            '<span class="fleet-meta">' + a.role + '</span>' +
+          '</button>';
+        }
+        grid.innerHTML = html;
+
+        var cur = AIRCRAFT_DB[appState.aircraftId];
+        specsEl.innerHTML =
+          '<div class="metric-box"><span class="badge-mono">POUSSÉE MAX</span><span class="metric-val">' + Math.round(cur.thrustN / 1000) + ' kN</span></div>' +
+          '<div class="metric-box"><span class="badge-mono">MASSE VOL</span><span class="metric-val">' + Math.round(cur.massKg / 1000) + ' t</span></div>' +
+          '<div class="metric-box"><span class="badge-mono">LOI DE VOL</span><span class="metric-val">' + (cur.fbw ? 'FBW AIRBUS' : 'DIRECTE') + '</span></div>' +
+          '<div class="metric-box"><span class="badge-mono">CAMPAGNE</span><span class="metric-val">ACTE ' + appState.currentAct + '/4</span></div>';
+
+        var modeBtns = document.querySelectorAll('#hangar-modal [data-mode]');
+        for (var j = 0; j < modeBtns.length; j++) {
+          modeBtns[j].classList.toggle('is-selected', modeBtns[j].dataset.mode === appState.mode);
+        }
+        var bpBtn = document.getElementById('btn-blueprint');
+        if (bpBtn) bpBtn.classList.toggle('is-selected', appState.blueprint);
+      }
+
+      function computeAverageRank() {
+        var map = { S: 4, A: 3, B: 2, C: 1 };
+        var rev = ['C', 'C', 'B', 'A', 'S'];
+        var sum = 0, cnt = 0;
+        for (var act = 1; act <= 4; act++) {
+          var r = appState.actRanks[act];
+          if (r && map[r]) { sum += map[r]; cnt++; }
+        }
+        if (cnt === 0) return 'A';
+        return rev[Math.round(sum / cnt)] || 'A';
+      }
+
+      function openDebrief(rank, title, subtitle, vsFpm) {
+        sim.paused = true;
+        var m = document.getElementById('debrief-modal');
+        if (!m) return;
+
+        if (appState.mode === 'CAMPAIGN' && rank !== 'F') {
+          appState.actRanks[appState.currentAct] = rank;
+          appState.totalCampaignSec += Math.round(sim.actTimer);
+          saveAppProgress();
+        }
+
+        var isCampaignEnd = appState.mode === 'CAMPAIGN' && appState.currentAct === 4 && rank !== 'F';
+        var finalRank = isCampaignEnd ? computeAverageRank() : rank;
+        document.getElementById('debrief-kicker').textContent = isCampaignEnd ? `BILAN CAMPAGNE — PROTOCOLE ÉCLIPSE` : `DÉBRIEFING TACTIQUE`;
+        document.getElementById('debrief-title').textContent = isCampaignEnd ? `PROTOCOLE ÉCLIPSE ACCOMPLI` : title;
+        document.getElementById('debrief-subtitle').textContent = isCampaignEnd
+          ? (`Moyenne rangs : ` + finalRank + ` · Temps total : ` + formatMMSS(appState.totalCampaignSec))
+          : subtitle;
+
+        var badge = document.getElementById('debrief-rank');
+        badge.textContent = finalRank;
+        badge.className = 'rank-badge' + (finalRank === 'S' || finalRank === 'A' ? '' : (finalRank === 'B' ? ' rank-B' : (finalRank === 'C' ? ' rank-C' : ' rank-F')));
+
+        var metrics = document.getElementById('debrief-metrics');
+        metrics.innerHTML =
+          '<div class="metric-box"><span class="badge-mono">TAUX DESCENTE</span><span class="metric-val">' + Math.round(Math.abs(vsFpm)) + ' ft/m</span></div>' +
+          '<div class="metric-box"><span class="badge-mono">G MAX ENCAISSÉ</span><span class="metric-val">' + appState.maxG.toFixed(1) + ' G</span></div>' +
+          '<div class="metric-box"><span class="badge-mono">' + (isCampaignEnd ? 'TEMPS CAMPAGNE' : 'CHRONO CYCLE') + '</span><span class="metric-val">' + formatMMSS(isCampaignEnd ? appState.totalCampaignSec : sim.actTimer) + '</span></div>' +
+          '<div class="metric-box"><span class="badge-mono">SCORE TOTAL</span><span class="metric-val">' + appState.score + '</span></div>';
+
+        var nextBtn = document.getElementById('btn-next-act');
+        if (nextBtn) {
+          if (rank === 'F') {
+            nextBtn.style.display = 'none';
+          } else if (isCampaignEnd) {
+            nextBtn.style.display = 'inline-flex';
+            nextBtn.textContent = `NOUVELLE PARTIE + (MÉTÉO RENFORCÉE)`;
+          } else if (appState.mode === 'CAMPAIGN') {
+            nextBtn.style.display = 'inline-flex';
+            nextBtn.textContent = `ACTE SUIVANT (` + (appState.currentAct + 1) + `/4)`;
+          } else {
+            nextBtn.style.display = 'inline-flex';
+            nextBtn.textContent = `NOUVEAU CYCLE`;
+          }
+        }
+        m.classList.add('is-open');
+      }
+
+      window.openHangarFromDebrief = function () {
+        var d = document.getElementById('debrief-modal');
+        if (d) d.classList.remove('is-open');
+        openHangar();
+      };
+
+      window.replayCurrentAct = function () {
+        var d = document.getElementById('debrief-modal');
+        if (d) d.classList.remove('is-open');
+        sim.paused = false;
+        setupMissionScenario();
+      };
+
+      window.proceedNextAct = function () {
+        var d = document.getElementById('debrief-modal');
+        if (d) d.classList.remove('is-open');
+        if (appState.mode === 'CAMPAIGN') {
+          if (appState.currentAct >= 4) {
+            appState.currentAct = 1;
+            appState.ngPlus = true;
+          } else {
+            appState.currentAct += 1;
+          }
+          saveAppProgress();
+        }
+        sim.paused = false;
+        setupMissionScenario();
+      };
+
+      function formatMMSS(sec) {
+        var s = Math.max(0, Math.floor(sec));
+        var m = Math.floor(s / 60);
+        var r = s % 60;
+        return ('00' + m).slice(-2) + ':' + ('00' + r).slice(-2);
+      }
+
+      /* =====================================================================
+         17. BOUCLE PRINCIPALE 60 FPS ADAPTATIVE & REDIMENSIONNEMENT
+         ===================================================================== */
+      var lastTime = performance.now();
+      var fpsFrames = 0;
+      var fpsAccum = 0;
+
+      function resizeAll() {
+        var w = window.innerWidth;
+        var h = window.innerHeight;
+        renderer.setSize(w, h);
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        if (hudCanvas) {
+          hudCanvas.width = w;
+          hudCanvas.height = h;
+        }
+      }
+      window.addEventListener('resize', resizeAll);
+
+      function mainLoop(now) {
+        requestAnimationFrame(mainLoop);
+        var dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+        lastTime = now;
+
+        // Auto-régulation résolution mobile pour verrouiller 60 FPS
+        fpsFrames++;
+        fpsAccum += dt;
+        if (fpsAccum >= 2.0) {
+          var fps = fpsFrames / fpsAccum;
+          if (fps < 48 && targetPixelRatio > 1.0) {
+            targetPixelRatio = Math.max(1.0, targetPixelRatio - 0.25);
+            renderer.setPixelRatio(targetPixelRatio);
+          }
+          fpsFrames = 0;
+          fpsAccum = 0;
+        }
+
+        skyUniforms.uTime.value += dt;
+        oceanUniforms.uTime.value += dt;
+
+        if (!sim.paused) {
+          sim.actTimer += dt;
+          sim.cycleTimer += dt;
+          var tEl = document.getElementById('hud-timer');
+          if (tEl) tEl.textContent = formatMMSS(sim.actTimer);
+
+          stepFlightPhysics(dt);
+          updateWorldAndNPCs(dt);
+          updateMissionHUD();
+        }
+
+        updateCamera(dt);
+        renderer.render(scene, camera);
+        drawHUD();
+        drawRadar();
+      }
+
+      /* =====================================================================
+         18. PERSISTANCE SHIM API & DÉMARRAGE
+         ===================================================================== */
+      function saveAppProgress() {
+        try {
+          if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === 'function') {
+            window.notebookAppApi.setAppState(appState);
+          }
+        } catch (e) {}
+      }
+
+      async function boot() {
+        resizeAll();
+        try {
+          if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === 'function') {
+            var saved = await window.notebookAppApi.getAppState();
+            if (saved && typeof saved === 'object') {
+              Object.assign(appState, saved);
+            }
+          }
+        } catch (e) {}
+
+        if (appState.hudPlus) document.body.classList.add('hud-plus');
+        buildProfiledAircraft(AIRCRAFT_DB[appState.aircraftId] || AIRCRAFT_DB.XF26);
+        applyEnvironmentUniforms();
+        setupMissionScenario();
+
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+          try { window.lucide.createIcons(); } catch (e) {}
+        }
+
+        if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === 'function') {
+          try { window.notebookAppApi.notifyAppReady(); } catch (e) {}
+        }
+
+        requestAnimationFrame(mainLoop);
+      }
+
+      boot();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,2772 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="artifact-type" content="tool">
+  <meta name="design-style" content="aurora">
+  <title>Astralis — Conquête Spatiale</title>
+  <style>
+    :root {
+      color-scheme: dark;
+
+      /* Aurora palette — luminous mineral-slate & celestial highlights */
+      --background: #0c1214;
+      --surface-container-low: #111a1e;
+      --surface-container: #152024;
+      --surface-container-high: #1c2a30;
+
+      /* Text */
+      --on-surface: #edf3f5;
+      --on-surface-variant: #94a8b0;
+
+      /* Borders */
+      --outline: #38515c;
+      --outline-variant: #213138;
+
+      /* Accents & Factions */
+      --primary: #63c7d6;
+      --on-primary: #081214;
+      --primary-container: #163840;
+      --on-primary-container: #c7f0f7;
+      --secondary: #5d7882;
+      --tertiary: #87d69b;
+      --error: #f27474;
+      --on-error: #1a0606;
+
+      /* Data & Faction Tokens */
+      --data-1: #63c7d6;
+      --data-2: #87d69b;
+      --data-3: #e8b954;
+      --data-4: #f08c70;
+      --data-context: #415861;
+
+      /* Semantic */
+      --positive: #87d69b;
+      --warning: #e8b954;
+      --focus: #63c7d6;
+
+      /* Space Canvas Luminous Tokens */
+      --space-deep: #0b141a;
+      --space-mid: #102029;
+      --space-nebula-a: #163840;
+      --space-nebula-b: #1e2d3b;
+      --space-star: #edf3f5;
+      --faction-player: #63c7d6;
+      --faction-player-core: #c7f0f7;
+      --faction-enemy-1: #f08c70;
+      --faction-enemy-1-core: #ffd0c2;
+      --faction-enemy-2: #e8b954;
+      --faction-enemy-2-core: #fae4aa;
+      --faction-neutral: #8fa3ac;
+      --faction-neutral-core: #d3e0e5;
+
+      /* Self-contained system typography (zero external requests) */
+      --font-headline: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-body: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-label: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+      /* Type scale */
+      --display-size: clamp(1.5rem, 1.2rem + 1.2vw, 2.25rem);
+      --headline-size: clamp(1.125rem, 1rem + 0.4vw, 1.375rem);
+      --subhead-size: clamp(0.95rem, 0.9rem + 0.2vw, 1.125rem);
+      --body-size: clamp(0.875rem, 0.85rem + 0.15vw, 0.95rem);
+      --label-size: 0.75rem;
+
+      /* Shape */
+      --rounded: 0.5rem;
+      --rounded-lg: 0.75rem;
+      --rounded-xl: 1rem;
+      --rounded-full: 9999px;
+
+      /* Spacing scale (4pt base) */
+      --space-2xs: 0.125rem;
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+
+      /* Style effects */
+      --hairline: 1px solid var(--outline-variant);
+      --hairline-strong: 1px solid var(--outline);
+      --panel-gradient: linear-gradient(180deg, var(--surface-container) 0%, var(--surface-container-low) 100%);
+      --hud-backdrop: color-mix(in srgb, var(--surface-container-low) 84%, transparent);
+      --hud-backdrop-strong: color-mix(in srgb, var(--background) 92%, transparent);
+      --sage-tint: color-mix(in srgb, var(--tertiary) 16%, transparent);
+      --cyan-tint: color-mix(in srgb, var(--primary) 16%, transparent);
+      --amber-tint: color-mix(in srgb, var(--warning) 16%, transparent);
+      --coral-tint: color-mix(in srgb, var(--data-4) 16%, transparent);
+      --heading-tracking: -0.025em;
+      --label-tracking: 0.06em;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      overflow-x: clip;
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    button {
+      font-family: inherit;
+      color: inherit;
+      border: 0;
+      background: none;
+      cursor: pointer;
+      padding: 0;
+      touch-action: manipulation;
+    }
+
+    button:focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .app-shell {
+      position: relative;
+      width: 100%;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--space-deep);
+    }
+
+    /* Fullscreen Interactive Canvas */
+    #galaxy-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+      touch-action: none;
+    }
+
+    /* Top HUD — Minimalist Icon & Tabular Readout Bar */
+    .hud-top {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      padding: calc(var(--space-sm) + env(safe-area-inset-top)) calc(var(--space-md) + env(safe-area-inset-right)) var(--space-sm) calc(var(--space-md) + env(safe-area-inset-left));
+      pointer-events: none;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: var(--space-xs);
+      pointer-events: auto;
+    }
+
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      height: 44px;
+      min-width: 44px;
+      padding: 0 var(--space-sm);
+      border-radius: var(--rounded-full);
+      background: var(--hud-backdrop);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: var(--hairline);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.02em;
+      color: var(--on-surface);
+      transition: background-color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+
+    .hud-pill.icon-only {
+      padding: 0;
+      justify-content: center;
+      width: 44px;
+    }
+
+    .hud-pill:hover {
+      background: var(--surface-container-high);
+      border-color: var(--outline);
+    }
+
+    .hud-pill:active {
+      transform: scale(0.95);
+    }
+
+    .hud-pill.sector-pill {
+      padding: 0 var(--space-md);
+      background: var(--cyan-tint);
+      border-color: color-mix(in srgb, var(--primary) 35%, transparent);
+      color: var(--on-primary-container);
+    }
+
+    .hud-pill.energy-pill {
+      color: var(--warning);
+      border-color: color-mix(in srgb, var(--warning) 35%, transparent);
+    }
+
+    .hud-pill.fleet-pill {
+      color: var(--primary);
+    }
+
+    .hud-pill.has-badge {
+      position: relative;
+    }
+
+    .badge-dot {
+      position: absolute;
+      top: 7px;
+      right: 7px;
+      width: 8px;
+      height: 8px;
+      border-radius: var(--rounded-full);
+      background: var(--tertiary);
+      box-shadow: 0 0 0 2px var(--surface-container-low);
+    }
+
+    .badge-dot.hidden {
+      display: none;
+    }
+
+    /* Sector Progress Thin Strip */
+    .dominance-strip {
+      position: relative;
+      z-index: 9;
+      margin: 0 calc(var(--space-md) + env(safe-area-inset-right)) 0 calc(var(--space-md) + env(safe-area-inset-left));
+      height: 5px;
+      border-radius: var(--rounded-full);
+      background: var(--surface-container);
+      overflow: hidden;
+      display: flex;
+      pointer-events: none;
+      border: var(--hairline);
+    }
+
+    .dom-seg {
+      height: 100%;
+      transition: width var(--dur-short) var(--ease-out);
+    }
+
+    .dom-player { background: var(--faction-player); }
+    .dom-neutral { background: var(--data-context); }
+    .dom-enemy1 { background: var(--faction-enemy-1); }
+    .dom-enemy2 { background: var(--faction-enemy-2); }
+
+    /* Spacer keeping center totally open */
+    .center-stage {
+      flex: 1;
+      pointer-events: none;
+      position: relative;
+      z-index: 5;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: var(--space-sm);
+    }
+
+    /* Compact Floating Planet Action Bar (appears only when a friendly planet is selected) */
+    .planet-dock {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: var(--space-xs);
+      padding: var(--space-xs);
+      border-radius: var(--rounded-full);
+      background: var(--hud-backdrop-strong);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: var(--hairline-strong);
+      opacity: 0;
+      transform: translateY(12px) scale(0.96);
+      pointer-events: none;
+      transition: opacity var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out);
+    }
+
+    .planet-dock.visible {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+
+    .dock-stat {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      padding: 0 var(--space-sm);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .dock-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      height: 44px;
+      padding: 0 var(--space-md);
+      border-radius: var(--rounded-full);
+      background: var(--surface-container-high);
+      border: var(--hairline);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      color: var(--on-surface);
+      transition: background-color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+    }
+
+    .dock-btn:hover:not(:disabled) {
+      background: var(--primary-container);
+      border-color: var(--primary);
+      color: var(--on-primary-container);
+    }
+
+    .dock-btn:active:not(:disabled) {
+      transform: scale(0.95);
+    }
+
+    .dock-btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    /* Bottom Thumb Bar */
+    .hud-bottom {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      padding: var(--space-sm) calc(var(--space-md) + env(safe-area-inset-right)) calc(var(--space-md) + env(safe-area-inset-bottom)) calc(var(--space-md) + env(safe-area-inset-left));
+      pointer-events: none;
+    }
+
+    .ratio-bar {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      padding: var(--space-xs);
+      border-radius: var(--rounded-full);
+      background: var(--hud-backdrop);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: var(--hairline);
+    }
+
+    .ratio-btn {
+      height: 44px;
+      min-width: 48px;
+      padding: 0 var(--space-sm);
+      border-radius: var(--rounded-full);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      color: var(--on-surface-variant);
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+    }
+
+    .ratio-btn.active {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+
+    .ratio-btn:active {
+      transform: scale(0.95);
+    }
+
+    .rally-group {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+
+    .action-fab {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-xs);
+      height: 52px;
+      min-width: 52px;
+      padding: 0 var(--space-md);
+      border-radius: var(--rounded-full);
+      background: var(--hud-backdrop);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: var(--hairline-strong);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      color: var(--on-surface);
+      transition: background-color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+
+    .action-fab.active {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+
+    .action-fab:active {
+      transform: scale(0.94);
+    }
+
+    /* Compact Gesture Hint Pill (only Sector 1 before first launch) */
+    .gesture-hint {
+      position: absolute;
+      top: 76px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 8;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded-full);
+      background: var(--hud-backdrop-strong);
+      border: 1px solid color-mix(in srgb, var(--primary) 40%, transparent);
+      color: var(--on-primary-container);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      letter-spacing: 0.03em;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity var(--dur-short) var(--ease-out);
+    }
+
+    .gesture-hint.visible {
+      opacity: 1;
+    }
+
+    /* Modal / Drawer Overlay (Tech Upgrades, Sectors, End-of-Sector, Intro) */
+    .overlay-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: var(--space-md);
+      background: color-mix(in srgb, var(--background) 78%, transparent);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity var(--dur-short) var(--ease-out);
+    }
+
+    .overlay-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .panel-card {
+      width: 100%;
+      max-width: 440px;
+      max-height: 86dvh;
+      overflow-y: auto;
+      background: var(--panel-gradient);
+      border: var(--hairline-strong);
+      border-radius: var(--rounded-xl);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+      transform: translateY(10px) scale(0.98);
+      transition: transform var(--dur-short) var(--ease-out);
+    }
+
+    .overlay-backdrop.open .panel-card {
+      transform: translateY(0) scale(1);
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+
+    .panel-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    .panel-icon-badge {
+      width: 40px;
+      height: 40px;
+      border-radius: var(--rounded);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--cyan-tint);
+      color: var(--primary);
+      border: 1px solid color-mix(in srgb, var(--primary) 35%, transparent);
+      flex-shrink: 0;
+    }
+
+    .panel-icon-badge.victory {
+      background: var(--sage-tint);
+      color: var(--tertiary);
+      border-color: color-mix(in srgb, var(--tertiary) 35%, transparent);
+    }
+
+    .panel-icon-badge.defeat {
+      background: var(--coral-tint);
+      color: var(--data-4);
+      border-color: color-mix(in srgb, var(--data-4) 35%, transparent);
+    }
+
+    .panel-title {
+      margin: 0;
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 700;
+      letter-spacing: var(--heading-tracking);
+      color: var(--on-surface);
+    }
+
+    .panel-sub {
+      margin: 0;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: var(--label-tracking);
+      color: var(--on-surface-variant);
+    }
+
+    .btn-close {
+      width: 44px;
+      height: 44px;
+      border-radius: var(--rounded-full);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--surface-container-high);
+      border: var(--hairline);
+      color: var(--on-surface);
+    }
+
+    .btn-close:hover {
+      border-color: var(--outline);
+    }
+
+    /* Upgrade Cards Grid */
+    .upgrade-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--space-sm);
+    }
+
+    .upgrade-card {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+      padding: var(--space-md);
+      border-radius: var(--rounded-lg);
+      background: var(--background);
+      border: var(--hairline);
+      text-align: left;
+      transition: border-color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
+    }
+
+    .upgrade-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-xs);
+    }
+
+    .upgrade-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: var(--rounded);
+      background: var(--surface-container-high);
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .upgrade-lvl {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--tertiary);
+      background: var(--sage-tint);
+      padding: var(--space-2xs) var(--space-sm);
+      border-radius: var(--rounded-full);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .upgrade-name {
+      font-weight: 600;
+      font-size: var(--body-size);
+      color: var(--on-surface);
+    }
+
+    .upgrade-stat {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .btn-buy {
+      margin-top: auto;
+      height: 44px;
+      width: 100%;
+      border-radius: var(--rounded);
+      background: var(--primary);
+      color: var(--on-primary);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-xs);
+      font-variant-numeric: tabular-nums;
+      transition: opacity var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+    }
+
+    .btn-buy:disabled {
+      background: var(--surface-container-high);
+      color: var(--on-surface-variant);
+      cursor: not-allowed;
+    }
+
+    .btn-buy:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    /* Sector Selector Grid */
+    .sector-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+
+    .sector-tile {
+      height: 60px;
+      border-radius: var(--rounded-lg);
+      background: var(--background);
+      border: var(--hairline);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-2xs);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--on-surface);
+    }
+
+    .sector-tile.current {
+      border-color: var(--primary);
+      background: var(--cyan-tint);
+      color: var(--on-primary-container);
+    }
+
+    .sector-tile.locked {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .stars-mini {
+      display: inline-flex;
+      gap: 2px;
+      color: var(--warning);
+    }
+
+    .stars-mini .dim {
+      color: var(--outline);
+    }
+
+    /* Victory / Defeat Metrics & CTA */
+    .stars-hero {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-md);
+      padding: var(--space-sm) 0;
+      color: var(--warning);
+    }
+
+    .stars-hero .dim {
+      color: var(--outline-variant);
+    }
+
+    .metrics-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+
+    .metric-box {
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-sm);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--space-2xs);
+      text-align: center;
+    }
+
+    .metric-val {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--on-surface);
+    }
+
+    .metric-lbl {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: var(--label-tracking);
+      color: var(--on-surface-variant);
+    }
+
+    .cta-row {
+      display: flex;
+      gap: var(--space-sm);
+    }
+
+    .btn-primary {
+      flex: 1;
+      height: 48px;
+      border-radius: var(--rounded);
+      background: var(--primary);
+      color: var(--on-primary);
+      font-family: var(--font-label);
+      font-size: var(--body-size);
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-xs);
+    }
+
+    .btn-secondary {
+      height: 48px;
+      padding: 0 var(--space-md);
+      border-radius: var(--rounded);
+      background: var(--surface-container-high);
+      border: var(--hairline-strong);
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-xs);
+    }
+
+    .btn-danger {
+      border-color: color-mix(in srgb, var(--error) 45%, transparent);
+      color: var(--error);
+    }
+
+    /* Legend strip inside Sector/Help card — visual icon keys only */
+    .legend-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      padding: var(--space-sm);
+      border-radius: var(--rounded);
+      background: var(--background);
+      border: var(--hairline);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface);
+    }
+
+    .legend-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: var(--rounded-full);
+      flex-shrink: 0;
+    }
+
+    .legend-dot.player { background: var(--faction-player); }
+    .legend-dot.forge { background: var(--tertiary); }
+    .legend-dot.bastion { background: var(--warning); }
+    .legend-dot.pulsar { background: var(--data-4); }
+
+    /* Mobile & Landscape Ergonomics */
+    @media (max-width: 640px) {
+      .hud-top {
+        padding-inline: calc(var(--space-sm) + env(safe-area-inset-left)) calc(var(--space-sm) + env(safe-area-inset-right));
+      }
+      .hud-bottom {
+        padding-inline: calc(var(--space-sm) + env(safe-area-inset-left)) calc(var(--space-sm) + env(safe-area-inset-right));
+      }
+      .dominance-strip {
+        margin-inline: calc(var(--space-sm) + env(safe-area-inset-left)) calc(var(--space-sm) + env(safe-area-inset-right));
+      }
+      .ratio-btn {
+        min-width: 44px;
+        padding: 0 var(--space-xs);
+      }
+      .upgrade-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (orientation: landscape) and (max-height: 540px) {
+      .hud-top {
+        padding-top: calc(var(--space-xs) + env(safe-area-inset-top));
+        padding-bottom: var(--space-xs);
+      }
+      .hud-bottom {
+        padding-top: var(--space-xs);
+        padding-bottom: calc(var(--space-xs) + env(safe-area-inset-bottom));
+      }
+      .hud-pill {
+        height: 40px;
+      }
+      .hud-pill.icon-only {
+        width: 40px;
+      }
+      .ratio-btn {
+        height: 38px;
+      }
+      .action-fab {
+        height: 44px;
+        min-width: 44px;
+      }
+      .panel-card {
+        max-height: 92dvh;
+        padding: var(--space-md);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <canvas id="galaxy-canvas" aria-label="Carte galactique interactive"></canvas>
+
+    <!-- Top HUD -->
+    <header class="hud-top">
+      <div class="hud-group">
+        <button type="button" class="hud-pill sector-pill" id="btn-sectors" onclick="openOverlay('sectors')" aria-label="Secteurs">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+          <span id="hud-sector">S-01</span>
+        </button>
+        <div class="hud-pill fleet-pill" title="Flotte totale">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 19 21 12 17 5 21 12 2"/></svg>
+          <span id="hud-fleet">0</span>
+        </div>
+        <div class="hud-pill energy-pill" title="Énergie">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          <span id="hud-energy">0</span>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <button type="button" class="hud-pill icon-only has-badge" id="btn-tech" onclick="openOverlay('tech')" aria-label="Améliorations">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v4"/><path d="M12 18v4"/><path d="m4.93 4.93 2.83 2.83"/><path d="m16.24 16.24 2.83 2.83"/><path d="M2 12h4"/><path d="M18 12h4"/><path d="m4.93 19.07 2.83-2.83"/><path d="m16.24 7.76 2.83-2.83"/><circle cx="12" cy="12" r="4"/></svg>
+          <span class="badge-dot hidden" id="tech-badge"></span>
+        </button>
+        <button type="button" class="hud-pill icon-only" id="btn-audio" onclick="toggleAudio()" aria-label="Audio">
+          <svg id="icon-audio-on" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+          <svg id="icon-audio-off" style="display:none" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+        </button>
+        <button type="button" class="hud-pill icon-only" id="btn-pause" onclick="togglePause()" aria-label="Menu">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Galactic Dominance Bar -->
+    <div class="dominance-strip" aria-hidden="true">
+      <div class="dom-seg dom-player" id="dom-player" style="width: 33%"></div>
+      <div class="dom-seg dom-neutral" id="dom-neutral" style="width: 34%"></div>
+      <div class="dom-seg dom-enemy1" id="dom-enemy1" style="width: 33%"></div>
+      <div class="dom-seg dom-enemy2" id="dom-enemy2" style="width: 0%"></div>
+    </div>
+
+    <!-- Subtle Sector 1 Gesture Hint -->
+    <div class="gesture-hint" id="gesture-hint">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+      <span>Glisser vers une planète</span>
+    </div>
+
+    <!-- Center Open Playfield + Compact Selected Planet Dock -->
+    <main class="center-stage">
+      <div class="planet-dock" id="planet-dock">
+        <div class="dock-stat">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/></svg>
+          <span id="dock-planet-type">Monde</span>
+        </div>
+        <button type="button" class="dock-btn" id="btn-fortify-prod" onclick="upgradeSelectedPlanet('prod')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+          <span id="lbl-fortify-prod">+Prod (15)</span>
+        </button>
+        <button type="button" class="dock-btn" id="btn-fortify-shield" onclick="upgradeSelectedPlanet('shield')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          <span id="lbl-fortify-shield">+Bouclier (15)</span>
+        </button>
+      </div>
+    </main>
+
+    <!-- Bottom Thumb Controls -->
+    <footer class="hud-bottom">
+      <div class="ratio-bar" role="group" aria-label="Pourcentage de flotte">
+        <button type="button" class="ratio-btn" data-ratio="0.25" onclick="setSendRatio(0.25)">25%</button>
+        <button type="button" class="ratio-btn active" data-ratio="0.5" onclick="setSendRatio(0.5)">50%</button>
+        <button type="button" class="ratio-btn" data-ratio="0.75" onclick="setSendRatio(0.75)">75%</button>
+        <button type="button" class="ratio-btn" data-ratio="1" onclick="setSendRatio(1)">100%</button>
+      </div>
+
+      <div class="rally-group">
+        <button type="button" class="action-fab" id="btn-rally" onclick="toggleSelectAll()" aria-label="Rallier toute la flotte">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M3 12h3"/><path d="M18 12h3"/><path d="M12 3v3"/><path d="M12 18v3"/></svg>
+          <span>TOUS</span>
+        </button>
+        <button type="button" class="action-fab" id="btn-restart-quick" onclick="restartSector()" aria-label="Relancer le secteur">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Tech / Empire Upgrades Overlay -->
+  <div class="overlay-backdrop" id="overlay-tech" role="dialog" aria-modal="true" aria-labelledby="title-tech">
+    <div class="panel-card">
+      <div class="panel-header">
+        <div class="panel-title-wrap">
+          <div class="panel-icon-badge">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          </div>
+          <div>
+            <h2 class="panel-title" id="title-tech">Flotte &amp; Tech</h2>
+            <p class="panel-sub" id="tech-energy-sub">Énergie : 0</p>
+          </div>
+        </div>
+        <button type="button" class="btn-close" onclick="closeOverlays()" aria-label="Fermer">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="upgrade-grid" id="upgrade-grid"></div>
+    </div>
+  </div>
+
+  <!-- Sector Map & Legend Overlay -->
+  <div class="overlay-backdrop" id="overlay-sectors" role="dialog" aria-modal="true" aria-labelledby="title-sectors">
+    <div class="panel-card">
+      <div class="panel-header">
+        <div class="panel-title-wrap">
+          <div class="panel-icon-badge">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/></svg>
+          </div>
+          <div>
+            <h2 class="panel-title" id="title-sectors">Carte des Secteurs</h2>
+            <p class="panel-sub" id="sectors-sub">Conquêtes : 0</p>
+          </div>
+        </div>
+        <button type="button" class="btn-close" onclick="closeOverlays()" aria-label="Fermer">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="sector-grid" id="sector-grid"></div>
+
+      <div class="legend-grid">
+        <div class="legend-item"><span class="legend-dot forge"></span><span>Forge (+60% Prod)</span></div>
+        <div class="legend-item"><span class="legend-dot bastion"></span><span>Bastion (+40% Déf)</span></div>
+        <div class="legend-item"><span class="legend-dot pulsar"></span><span>Pulsar (+35% Vit)</span></div>
+        <div class="legend-item"><span class="legend-dot player"></span><span>Glisser = Attaquer</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pause / Settings Overlay -->
+  <div class="overlay-backdrop" id="overlay-pause" role="dialog" aria-modal="true" aria-labelledby="title-pause">
+    <div class="panel-card">
+      <div class="panel-header">
+        <div class="panel-title-wrap">
+          <div class="panel-icon-badge">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.82 1 1.51 1H21a2 2 0 0 1 0 4h-.09c-.69 0-1.25.4-1.51 1z"/></svg>
+          </div>
+          <div>
+            <h2 class="panel-title" id="title-pause">Astralis</h2>
+            <p class="panel-sub" id="pause-stats-sub">Secteur 1</p>
+          </div>
+        </div>
+        <button type="button" class="btn-close" onclick="closeOverlays()" aria-label="Reprendre">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="metrics-row">
+        <div class="metric-box">
+          <span class="metric-val" id="stat-victories">0</span>
+          <span class="metric-lbl">Victoires</span>
+        </div>
+        <div class="metric-box">
+          <span class="metric-val" id="stat-conquered">0</span>
+          <span class="metric-lbl">Astres</span>
+        </div>
+        <div class="metric-box">
+          <span class="metric-val" id="stat-max-sector">1</span>
+          <span class="metric-lbl">Secteur Max</span>
+        </div>
+      </div>
+
+      <div class="cta-row">
+        <button type="button" class="btn-primary" onclick="closeOverlays()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+          <span>Reprendre</span>
+        </button>
+        <button type="button" class="btn-secondary btn-danger" id="btn-reset-save" onclick="handleResetProgress(this)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+          <span>Réinitialiser</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Victory / Defeat Result Overlay -->
+  <div class="overlay-backdrop" id="overlay-result" role="dialog" aria-modal="true" aria-labelledby="title-result">
+    <div class="panel-card">
+      <div class="panel-header">
+        <div class="panel-title-wrap">
+          <div class="panel-icon-badge victory" id="result-badge">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          </div>
+          <div>
+            <h2 class="panel-title" id="title-result">Secteur Conquis</h2>
+            <p class="panel-sub" id="result-sub">Secteur 01</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="stars-hero" id="result-stars"></div>
+
+      <div class="metrics-row">
+        <div class="metric-box">
+          <span class="metric-val" id="res-time">0s</span>
+          <span class="metric-lbl">Durée</span>
+        </div>
+        <div class="metric-box">
+          <span class="metric-val" id="res-reward">+0</span>
+          <span class="metric-lbl">Énergie</span>
+        </div>
+        <div class="metric-box">
+          <span class="metric-val" id="res-planets">0</span>
+          <span class="metric-lbl">Astres</span>
+        </div>
+      </div>
+
+      <div class="cta-row">
+        <button type="button" class="btn-secondary" onclick="openOverlay('tech')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          <span>Tech</span>
+        </button>
+        <button type="button" class="btn-primary" id="btn-result-next" onclick="nextOrRetrySector()">
+          <span>Secteur Suivant</span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <api-shim></api-shim>
+  <script>
+    (function () {
+      'use strict';
+
+      /* =========================================================
+         1. THEME TOKENS (read dynamically from :root CSS vars)
+         ========================================================= */
+      function readToken(name, fallback) {
+        const val = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+        return val || fallback;
+      }
+
+      const PAL = {
+        spaceDeep: readToken('--space-deep', '#0b141a'),
+        spaceMid: readToken('--space-mid', '#102029'),
+        nebulaA: readToken('--space-nebula-a', '#163840'),
+        nebulaB: readToken('--space-nebula-b', '#1e2d3b'),
+        star: readToken('--space-star', '#edf3f5'),
+        onSurface: readToken('--on-surface', '#edf3f5'),
+        onSurfaceVariant: readToken('--on-surface-variant', '#94a8b0'),
+        outline: readToken('--outline', '#38515c'),
+        tertiary: readToken('--tertiary', '#87d69b'),
+        warning: readToken('--warning', '#e8b954'),
+        player: readToken('--faction-player', '#63c7d6'),
+        playerCore: readToken('--faction-player-core', '#c7f0f7'),
+        enemy1: readToken('--faction-enemy-1', '#f08c70'),
+        enemy1Core: readToken('--faction-enemy-1-core', '#ffd0c2'),
+        enemy2: readToken('--faction-enemy-2', '#e8b954'),
+        enemy2Core: readToken('--faction-enemy-2-core', '#fae4aa'),
+        neutral: readToken('--faction-neutral', '#8fa3ac'),
+        neutralCore: readToken('--faction-neutral-core', '#d3e0e5')
+      };
+
+      const FACTION = {
+        NEUTRAL: 0,
+        PLAYER: 1,
+        ENEMY1: 2,
+        ENEMY2: 3
+      };
+
+      const PLANET_TYPES = {
+        STANDARD: { id: 'standard', label: `Monde`, prodMult: 1.0, defMult: 1.0, speedMult: 1.0 },
+        FORGE:    { id: 'forge',    label: `Forge`, prodMult: 1.6, defMult: 1.0, speedMult: 1.0 },
+        BASTION:  { id: 'bastion',  label: `Bastion`, prodMult: 0.95, defMult: 1.4, speedMult: 1.0 },
+        PULSAR:   { id: 'pulsar',   label: `Pulsar`, prodMult: 1.1, defMult: 0.95, speedMult: 1.35 }
+      };
+
+      const UPGRADE_DEFS = [
+        { key: 'speed',  name: `Propulsion`,  unit: `+12% Vit`,  baseCost: 25, max: 8, icon: `speed` },
+        { key: 'prod',   name: `Chantiers`,   unit: `+10% Prod`, baseCost: 30, max: 8, icon: `prod` },
+        { key: 'shield', name: `Boucliers`,   unit: `+10% Déf`,  baseCost: 30, max: 8, icon: `shield` },
+        { key: 'start',  name: `Avant-Garde`, unit: `+5 Flotte`, baseCost: 35, max: 6, icon: `start` }
+      ];
+
+      /* =========================================================
+         2. PERSISTENT GAME STATE (via notebookAppApi)
+         ========================================================= */
+      const DEFAULT_SAVE = {
+        sector: 1,
+        maxSector: 1,
+        energy: 40,
+        stars: {},
+        upgrades: { speed: 0, prod: 0, shield: 0, start: 0 },
+        stats: { victories: 0, conquered: 0, launched: 0 },
+        settings: { sendRatio: 0.5, muted: false }
+      };
+
+      let saveState = cloneSave(DEFAULT_SAVE);
+      let saveTimer = null;
+
+      function cloneSave(obj) {
+        return JSON.parse(JSON.stringify(obj));
+      }
+
+      function sanitizeSave(raw) {
+        const clean = cloneSave(DEFAULT_SAVE);
+        if (!raw || typeof raw !== 'object') return clean;
+        if (typeof raw.sector === 'number' && raw.sector >= 1) clean.sector = Math.floor(raw.sector);
+        if (typeof raw.maxSector === 'number' && raw.maxSector >= 1) clean.maxSector = Math.max(clean.sector, Math.floor(raw.maxSector));
+        if (typeof raw.energy === 'number' && raw.energy >= 0) clean.energy = Math.floor(raw.energy);
+        if (raw.stars && typeof raw.stars === 'object') {
+          Object.keys(raw.stars).forEach(function (k) {
+            const v = Number(raw.stars[k]);
+            if (v >= 1 && v <= 3) clean.stars[k] = v;
+          });
+        }
+        if (raw.upgrades && typeof raw.upgrades === 'object') {
+          UPGRADE_DEFS.forEach(function (def) {
+            const v = Number(raw.upgrades[def.key]);
+            if (Number.isFinite(v) && v >= 0 && v <= def.max) clean.upgrades[def.key] = Math.floor(v);
+          });
+        }
+        if (raw.stats && typeof raw.stats === 'object') {
+          clean.stats.victories = Math.max(0, Math.floor(Number(raw.stats.victories) || 0));
+          clean.stats.conquered = Math.max(0, Math.floor(Number(raw.stats.conquered) || 0));
+          clean.stats.launched = Math.max(0, Math.floor(Number(raw.stats.launched) || 0));
+        }
+        if (raw.settings && typeof raw.settings === 'object') {
+          const r = Number(raw.settings.sendRatio);
+          if ([0.25, 0.5, 0.75, 1].indexOf(r) !== -1) clean.settings.sendRatio = r;
+          clean.settings.muted = Boolean(raw.settings.muted);
+        }
+        return clean;
+      }
+
+      async function persistSaveNow() {
+        if (!window.notebookAppApi || typeof window.notebookAppApi.setAppState !== 'function') return;
+        try {
+          await window.notebookAppApi.setAppState(saveState);
+        } catch (err) {
+          /* ignore transient host errors */
+        }
+      }
+
+      function scheduleSave() {
+        if (saveTimer) clearTimeout(saveTimer);
+        saveTimer = setTimeout(function () {
+          saveTimer = null;
+          persistSaveNow();
+        }, 250);
+      }
+
+      /* =========================================================
+         3. WEB AUDIO API SYNTHESIZER (Zero external audio files)
+         ========================================================= */
+      const AudioFX = (function () {
+        let ctx = null;
+        let lastImpactTime = 0;
+
+        function ensureCtx() {
+          if (saveState.settings.muted) return null;
+          if (!ctx) {
+            const Ctor = window.AudioContext || window.webkitAudioContext;
+            if (!Ctor) return null;
+            ctx = new Ctor();
+          }
+          if (ctx.state === 'suspended') {
+            ctx.resume().catch(function () {});
+          }
+          return ctx;
+        }
+
+        function tone(freq, endFreq, dur, type, gainPeak, delay) {
+          const ac = ensureCtx();
+          if (!ac) return;
+          const now = ac.currentTime + (delay || 0);
+          const osc = ac.createOscillator();
+          const gain = ac.createGain();
+          osc.type = type || 'sine';
+          osc.frequency.setValueAtTime(freq, now);
+          if (endFreq && endFreq !== freq) {
+            osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + dur);
+          }
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(gainPeak || 0.08, now + 0.012);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+          osc.connect(gain);
+          gain.connect(ac.destination);
+          osc.start(now);
+          osc.stop(now + dur + 0.02);
+        }
+
+        return {
+          unlock: function () { ensureCtx(); },
+          select: function (chainIdx) {
+            const notes = [440, 493.88, 554.37, 659.25, 739.99, 880];
+            const f = notes[Math.min(chainIdx || 0, notes.length - 1)];
+            tone(f, f * 1.06, 0.09, 'sine', 0.065, 0);
+          },
+          launch: function () {
+            tone(240, 110, 0.16, 'triangle', 0.08, 0);
+            tone(480, 660, 0.11, 'sine', 0.04, 0.02);
+          },
+          impact: function () {
+            const ac = ensureCtx();
+            if (!ac) return;
+            const t = ac.currentTime;
+            if (t - lastImpactTime < 0.055) return;
+            lastImpactTime = t;
+            tone(190, 95, 0.05, 'triangle', 0.03, 0);
+          },
+          capture: function (isPlayer) {
+            if (isPlayer) {
+              tone(523.25, 523.25, 0.14, 'sine', 0.08, 0);
+              tone(659.25, 659.25, 0.16, 'sine', 0.075, 0.06);
+              tone(783.99, 1046.5, 0.24, 'triangle', 0.07, 0.12);
+            } else {
+              tone(220, 146.83, 0.22, 'sawtooth', 0.045, 0);
+            }
+          },
+          upgrade: function () {
+            tone(440, 587.33, 0.12, 'sine', 0.07, 0);
+            tone(587.33, 880, 0.18, 'triangle', 0.065, 0.07);
+          },
+          victory: function () {
+            [523.25, 659.25, 783.99, 1046.5].forEach(function (f, i) {
+              tone(f, f, 0.28, 'triangle', 0.075, i * 0.09);
+            });
+          },
+          defeat: function () {
+            [329.63, 293.66, 246.94, 196.0].forEach(function (f, i) {
+              tone(f, f * 0.96, 0.25, 'sine', 0.07, i * 0.11);
+            });
+          }
+        };
+      })();
+
+      /* =========================================================
+         4. CANVAS & GALAXY ENGINE (60 FPS)
+         ========================================================= */
+      const canvas = document.getElementById('galaxy-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+
+      let viewW = 0;
+      let viewH = 0;
+      let dpr = 1;
+      let bgLayer = null; // Offscreen cached nebula + starfield for crisp 60fps
+
+      let planets = [];
+      let fleets = [];
+      let particles = [];
+      let shockwaves = [];
+      let floatingTexts = [];
+      let stars = [];
+
+      let selectedIds = [];
+      let isDragging = false;
+      let pointerPos = { x: 0, y: 0 };
+      let hoveredPlanetId = null;
+      let selectAllActive = false;
+
+      let gamePaused = false;
+      let sectorEnded = false;
+      let sectorElapsed = 0;
+      let hasLaunchedInSector = false;
+      let aiTimer1 = 0;
+      let aiTimer2 = 0;
+      let hudSyncAccum = 0;
+      let lastFrameTime = 0;
+      let animFrameId = null;
+      const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      /* Playable safe bounds in CSS pixels (clears top & bottom HUD) */
+      function getPlayBounds() {
+        const isLandscape = viewW > viewH && viewH < 540;
+        const topPad = isLandscape ? 62 : 96;
+        const botPad = isLandscape ? 66 : 94;
+        const sidePad = Math.max(24, viewW * 0.06);
+        return {
+          left: sidePad,
+          right: viewW - sidePad,
+          top: topPad,
+          bottom: viewH - botPad,
+          width: Math.max(120, viewW - sidePad * 2),
+          height: Math.max(120, viewH - topPad - botPad)
+        };
+      }
+
+      /* Deterministic PRNG per sector so sectors feel authored & replayable */
+      function makeRng(seed) {
+        let s = (seed * 2654435761) >>> 0;
+        return function () {
+          s = (s + 0x6D2B79F5) >>> 0;
+          let t = Math.imul(s ^ (s >>> 15), 1 | s);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      function buildBgLayer() {
+        if (!viewW || !viewH) return;
+        const off = document.createElement('canvas');
+        off.width = Math.floor(viewW * dpr);
+        off.height = Math.floor(viewH * dpr);
+        const octx = off.getContext('2d');
+        octx.scale(dpr, dpr);
+
+        /* Luminous deep mineral space gradient */
+        const grad = octx.createRadialGradient(viewW * 0.5, viewH * 0.45, 20, viewW * 0.5, viewH * 0.5, Math.max(viewW, viewH) * 0.78);
+        grad.addColorStop(0, PAL.spaceMid);
+        grad.addColorStop(1, PAL.spaceDeep);
+        octx.fillStyle = grad;
+        octx.fillRect(0, 0, viewW, viewH);
+
+        /* Soft luminous nebula clouds */
+        const neb1 = octx.createRadialGradient(viewW * 0.22, viewH * 0.28, 10, viewW * 0.22, viewH * 0.28, Math.max(viewW, viewH) * 0.48);
+        neb1.addColorStop(0, PAL.nebulaA);
+        neb1.addColorStop(1, 'transparent');
+        octx.globalAlpha = 0.55;
+        octx.fillStyle = neb1;
+        octx.fillRect(0, 0, viewW, viewH);
+
+        const neb2 = octx.createRadialGradient(viewW * 0.78, viewH * 0.72, 10, viewW * 0.78, viewH * 0.72, Math.max(viewW, viewH) * 0.45);
+        neb2.addColorStop(0, PAL.nebulaB);
+        neb2.addColorStop(1, 'transparent');
+        octx.globalAlpha = 0.5;
+        octx.fillStyle = neb2;
+        octx.fillRect(0, 0, viewW, viewH);
+        octx.globalAlpha = 1;
+
+        /* Subtle tactical sector grid rings in the center */
+        octx.strokeStyle = PAL.outline;
+        octx.globalAlpha = 0.14;
+        octx.lineWidth = 1;
+        const cx = viewW * 0.5;
+        const cy = viewH * 0.5;
+        const minDim = Math.min(viewW, viewH);
+        [0.18, 0.34, 0.5].forEach(function (r) {
+          octx.beginPath();
+          octx.arc(cx, cy, minDim * r, 0, Math.PI * 2);
+          octx.stroke();
+        });
+        octx.globalAlpha = 1;
+
+        bgLayer = off;
+
+        /* Populate twinkling star array */
+        const rng = makeRng(saveState.sector * 31 + 7);
+        stars = [];
+        const count = Math.min(95, Math.floor((viewW * viewH) / 7500));
+        for (let i = 0; i < count; i++) {
+          stars.push({
+            x: rng() * viewW,
+            y: rng() * viewH,
+            r: 0.7 + rng() * 1.4,
+            phase: rng() * Math.PI * 2,
+            speed: 0.8 + rng() * 1.8,
+            alpha: 0.25 + rng() * 0.55
+          });
+        }
+      }
+
+      function resizeCanvas() {
+        const oldW = viewW;
+        const oldH = viewH;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        viewW = window.innerWidth;
+        viewH = window.innerHeight;
+        canvas.width = Math.floor(viewW * dpr);
+        canvas.height = Math.floor(viewH * dpr);
+        buildBgLayer();
+
+        /* Reposition existing planets proportionally on orientation change */
+        if (planets.length > 0 && oldW > 0 && oldH > 0) {
+          const b = getPlayBounds();
+          planets.forEach(function (p) {
+            p.x = b.left + p.nx * b.width;
+            p.y = b.top + p.ny * b.height;
+          });
+        }
+      }
+
+      /* =========================================================
+         5. SECTOR GENERATION
+         ========================================================= */
+      function generateSector(sectorNum) {
+        const rng = makeRng(sectorNum * 97 + 13);
+        const b = getPlayBounds();
+
+        planets = [];
+        fleets = [];
+        particles = [];
+        shockwaves = [];
+        floatingTexts = [];
+        selectedIds = [];
+        selectAllActive = false;
+        isDragging = false;
+        hoveredPlanetId = null;
+        sectorEnded = false;
+        gamePaused = false;
+        sectorElapsed = 0;
+        hasLaunchedInSector = false;
+        aiTimer1 = 1.6;
+        aiTimer2 = 2.4;
+
+        const isThreeWay = sectorNum >= 3 && (sectorNum % 2 === 1 || sectorNum >= 6);
+        const targetCount = Math.min(13, 5 + Math.floor(sectorNum * 0.85));
+        const minSpacing = Math.max(66, Math.min(b.width, b.height) * 0.22);
+
+        function placeNormalized(nx, ny, radius, owner, ships, typeObj) {
+          const px = b.left + nx * b.width;
+          const py = b.top + ny * b.height;
+          planets.push({
+            id: planets.length + 1,
+            nx: nx,
+            ny: ny,
+            x: px,
+            y: py,
+            r: radius,
+            owner: owner,
+            ships: ships,
+            maxShips: Math.round(65 + radius * 1.4),
+            type: typeObj,
+            localProdLvl: 0,
+            localShieldLvl: 0,
+            spawnProg: 0,
+            pulse: 0,
+            ringAngle: rng() * Math.PI * 2
+          });
+        }
+
+        const startBonus = saveState.upgrades.start * 5;
+        const isPortrait = viewH >= viewW;
+
+        /* Player Homeworld */
+        if (isPortrait) {
+          placeNormalized(0.24, 0.84, 30, FACTION.PLAYER, 22 + startBonus, PLANET_TYPES.STANDARD);
+          placeNormalized(0.76, 0.16, 30, FACTION.ENEMY1, 18 + sectorNum * 3, PLANET_TYPES.STANDARD);
+          if (isThreeWay) {
+            placeNormalized(0.18, 0.22, 27, FACTION.ENEMY2, 16 + sectorNum * 2, PLANET_TYPES.STANDARD);
+          }
+        } else {
+          placeNormalized(0.14, 0.52, 30, FACTION.PLAYER, 22 + startBonus, PLANET_TYPES.STANDARD);
+          placeNormalized(0.86, 0.48, 30, FACTION.ENEMY1, 18 + sectorNum * 3, PLANET_TYPES.STANDARD);
+          if (isThreeWay) {
+            placeNormalized(0.78, 0.2, 27, FACTION.ENEMY2, 16 + sectorNum * 2, PLANET_TYPES.STANDARD);
+          }
+        }
+
+        /* Special & Neutral Worlds */
+        let attempts = 0;
+        while (planets.length < targetCount && attempts < 220) {
+          attempts++;
+          const nx = 0.12 + rng() * 0.76;
+          const ny = 0.12 + rng() * 0.76;
+          const px = b.left + nx * b.width;
+          const py = b.top + ny * b.height;
+
+          let tooClose = false;
+          for (let i = 0; i < planets.length; i++) {
+            const dx = planets[i].x - px;
+            const dy = planets[i].y - py;
+            if (Math.hypot(dx, dy) < minSpacing) {
+              tooClose = true;
+              break;
+            }
+          }
+          if (tooClose) continue;
+
+          /* Pick planet archetype based on sector progression */
+          let typeObj = PLANET_TYPES.STANDARD;
+          const roll = rng();
+          if (sectorNum >= 2 && roll < 0.28) {
+            typeObj = PLANET_TYPES.FORGE;
+          } else if (sectorNum >= 2 && roll < 0.5) {
+            typeObj = PLANET_TYPES.BASTION;
+          } else if (sectorNum >= 3 && roll < 0.68) {
+            typeObj = PLANET_TYPES.PULSAR;
+          }
+
+          const radius = 20 + Math.floor(rng() * 11);
+          const neutralShips = Math.floor(5 + rng() * (7 + sectorNum * 1.6));
+          placeNormalized(nx, ny, radius, FACTION.NEUTRAL, neutralShips, typeObj);
+        }
+
+        /* Ensure Sector 1 has a clear close neutral Forge/Moon near player */
+        if (sectorNum === 1 && planets.length >= 3) {
+          planets[2].ships = 6;
+          planets[2].type = PLANET_TYPES.FORGE;
+        }
+
+        updateGestureHint();
+        updatePlanetDock();
+        updateHud();
+        updateRallyButton();
+      }
+
+      /* =========================================================
+         6. COMBAT, FLEETS & UPGRADES
+         ========================================================= */
+      function getFactionColor(owner) {
+        if (owner === FACTION.PLAYER) return { main: PAL.player, core: PAL.playerCore };
+        if (owner === FACTION.ENEMY1) return { main: PAL.enemy1, core: PAL.enemy1Core };
+        if (owner === FACTION.ENEMY2) return { main: PAL.enemy2, core: PAL.enemy2Core };
+        return { main: PAL.neutral, core: PAL.neutralCore };
+      }
+
+      function getPlanetProdRate(p) {
+        const sizeBonus = 0.7 + (p.r - 18) * 0.035;
+        let rate = 1.1 * sizeBonus * p.type.prodMult * (1 + p.localProdLvl * 0.32);
+        if (p.owner === FACTION.PLAYER) {
+          rate *= (1 + saveState.upgrades.prod * 0.10);
+        } else if (p.owner !== FACTION.NEUTRAL) {
+          rate *= Math.min(1.45, 0.85 + saveState.sector * 0.045);
+        }
+        return rate;
+      }
+
+      function getPlanetDefense(p) {
+        let def = p.type.defMult * (1 + p.localShieldLvl * 0.25);
+        if (p.owner === FACTION.PLAYER) {
+          def *= (1 + saveState.upgrades.shield * 0.10);
+        }
+        return def;
+      }
+
+      function launchFleet(fromPlanet, toPlanet, ratio) {
+        if (!fromPlanet || !toPlanet || fromPlanet.id === toPlanet.id) return 0;
+        const count = Math.floor(fromPlanet.ships * ratio);
+        if (count < 1) return 0;
+
+        fromPlanet.ships -= count;
+        fromPlanet.pulse = 1;
+
+        let speed = 132 * fromPlanet.type.speedMult;
+        if (fromPlanet.owner === FACTION.PLAYER) {
+          speed *= (1 + saveState.upgrades.speed * 0.12);
+          saveState.stats.launched += count;
+          if (!hasLaunchedInSector) {
+            hasLaunchedInSector = true;
+            updateGestureHint();
+          }
+        }
+
+        const dx = toPlanet.x - fromPlanet.x;
+        const dy = toPlanet.y - fromPlanet.y;
+        const baseAngle = Math.atan2(dy, dx);
+        const visualShips = Math.min(count, 26);
+        const shipsPerUnit = count / visualShips;
+
+        for (let i = 0; i < visualShips; i++) {
+          const spread = (i - (visualShips - 1) / 2) * 0.12;
+          const jitter = (Math.random() - 0.5) * 8;
+          const sx = fromPlanet.x + Math.cos(baseAngle + spread) * (fromPlanet.r + 4) + jitter * Math.sin(baseAngle);
+          const sy = fromPlanet.y + Math.sin(baseAngle + spread) * (fromPlanet.r + 4) - jitter * Math.cos(baseAngle);
+          const delay = Math.floor(i / 5) * 0.07;
+
+          fleets.push({
+            owner: fromPlanet.owner,
+            x: sx,
+            y: sy,
+            vx: Math.cos(baseAngle + spread * 0.5) * speed,
+            vy: Math.sin(baseAngle + spread * 0.5) * speed,
+            speed: speed * (0.95 + Math.random() * 0.1),
+            targetId: toPlanet.id,
+            power: shipsPerUnit,
+            delay: delay,
+            trail: []
+          });
+        }
+
+        return count;
+      }
+
+      function spawnBurst(x, y, color, count, radiusScale) {
+        for (let i = 0; i < count; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const spd = (30 + Math.random() * 90) * (radiusScale || 1);
+          particles.push({
+            x: x,
+            y: y,
+            vx: Math.cos(a) * spd,
+            vy: Math.sin(a) * spd,
+            life: 0.4 + Math.random() * 0.35,
+            maxLife: 0.75,
+            size: 1.8 + Math.random() * 2.4,
+            color: color
+          });
+        }
+      }
+
+      function spawnShockwave(x, y, color, maxR) {
+        shockwaves.push({
+          x: x,
+          y: y,
+          r: 8,
+          maxR: maxR || 54,
+          color: color,
+          life: 0.45,
+          maxLife: 0.45
+        });
+      }
+
+      function resolveShipArrival(ship, planet) {
+        const col = getFactionColor(ship.owner).main;
+
+        if (planet.owner === ship.owner) {
+          planet.ships += ship.power;
+          planet.pulse = Math.max(planet.pulse, 0.35);
+        } else {
+          const dmg = ship.power / getPlanetDefense(planet);
+          planet.ships -= dmg;
+          planet.pulse = Math.max(planet.pulse, 0.6);
+
+          if (ship.owner === FACTION.PLAYER || planet.owner === FACTION.PLAYER) {
+            AudioFX.impact();
+          }
+
+          if (planet.ships < 0) {
+            const wasEnemy = planet.owner !== FACTION.NEUTRAL;
+            planet.owner = ship.owner;
+            planet.ships = Math.max(1, Math.abs(planet.ships) * getPlanetDefense(planet));
+            planet.localProdLvl = 0;
+            planet.localShieldLvl = 0;
+
+            spawnShockwave(planet.x, planet.y, col, planet.r * 2.4);
+            spawnBurst(planet.x, planet.y, col, 18, 1.2);
+
+            if (ship.owner === FACTION.PLAYER) {
+              AudioFX.capture(true);
+              const bonusEnergy = wasEnemy ? 4 : 2;
+              saveState.energy += bonusEnergy;
+              saveState.stats.conquered += 1;
+              floatingTexts.push({
+                x: planet.x,
+                y: planet.y - planet.r - 8,
+                text: `+${bonusEnergy} ⚡`,
+                color: PAL.warning,
+                life: 1.1,
+                maxLife: 1.1
+              });
+              scheduleSave();
+            } else {
+              AudioFX.capture(false);
+              selectedIds = selectedIds.filter(function (id) { return id !== planet.id; });
+            }
+            updatePlanetDock();
+          }
+        }
+        spawnBurst(ship.x, ship.y, col, 3, 0.5);
+      }
+
+      /* =========================================================
+         7. TACTICAL AI (Fair, readable, multi-faction)
+         ========================================================= */
+      function runAI(factionId) {
+        const owned = planets.filter(function (p) { return p.owner === factionId && p.ships >= 8; });
+        if (owned.length === 0) return;
+
+        /* Pick strongest planet or two to launch a smart strike */
+        owned.sort(function (a, b) { return b.ships - a.ships; });
+        const source = owned[0];
+        const candidates = planets.filter(function (p) { return p.id !== source.id; });
+        if (candidates.length === 0) return;
+
+        let bestTarget = null;
+        let bestScore = -Infinity;
+
+        candidates.forEach(function (t) {
+          const dist = Math.hypot(t.x - source.x, t.y - source.y);
+          if (t.owner === factionId) {
+            /* Reinforce threatened ally only if source is brimming */
+            if (source.ships > source.maxShips * 0.7 && t.ships < 12) {
+              const sc = 15 - dist * 0.03;
+              if (sc > bestScore) { bestScore = sc; bestTarget = t; }
+            }
+            return;
+          }
+
+          const effectiveDef = t.ships * getPlanetDefense(t);
+          if (source.ships * 0.68 > effectiveDef + 2) {
+            const typeValue = t.type === PLANET_TYPES.FORGE ? 22 : (t.type === PLANET_TYPES.BASTION ? 14 : 8);
+            const neutralBonus = t.owner === FACTION.NEUTRAL ? 10 : 4;
+            const sc = typeValue + neutralBonus - effectiveDef * 0.7 - dist * 0.045;
+            if (sc > bestScore) {
+              bestScore = sc;
+              bestTarget = t;
+            }
+          }
+        });
+
+        if (bestTarget) {
+          launchFleet(source, bestTarget, 0.55);
+        }
+      }
+
+      /* =========================================================
+         8. SIMULATION & RENDER LOOP (60 FPS)
+         ========================================================= */
+      function checkEndConditions() {
+        if (sectorEnded) return;
+
+        const playerPlanets = planets.filter(function (p) { return p.owner === FACTION.PLAYER; }).length;
+        const playerFleets = fleets.filter(function (f) { return f.owner === FACTION.PLAYER; }).length;
+        const enemyPlanets = planets.filter(function (p) { return p.owner === FACTION.ENEMY1 || p.owner === FACTION.ENEMY2; }).length;
+        const enemyFleets = fleets.filter(function (f) { return f.owner === FACTION.ENEMY1 || f.owner === FACTION.ENEMY2; }).length;
+
+        if (enemyPlanets === 0 && enemyFleets === 0 && playerPlanets > 0) {
+          finishSector(true);
+        } else if (playerPlanets === 0 && playerFleets === 0) {
+          finishSector(false);
+        }
+      }
+
+      function finishSector(won) {
+        sectorEnded = true;
+        isDragging = false;
+        AudioFX[won ? 'victory' : 'defeat']();
+
+        let reward = 0;
+        let starRating = 0;
+        if (won) {
+          starRating = sectorElapsed < 48 ? 3 : (sectorElapsed < 85 ? 2 : 1);
+          reward = 20 + saveState.sector * 8 + starRating * 5;
+          saveState.energy += reward;
+          saveState.stats.victories += 1;
+          const prevStars = saveState.stars[String(saveState.sector)] || 0;
+          if (starRating > prevStars) saveState.stars[String(saveState.sector)] = starRating;
+          if (saveState.sector >= saveState.maxSector) {
+            saveState.maxSector = saveState.sector + 1;
+          }
+        } else {
+          reward = 5;
+          saveState.energy += reward;
+        }
+        persistSaveNow();
+
+        /* Populate Result Modal */
+        const badge = document.getElementById('result-badge');
+        const title = document.getElementById('title-result');
+        const sub = document.getElementById('result-sub');
+        const starsEl = document.getElementById('result-stars');
+        const timeEl = document.getElementById('res-time');
+        const rewardEl = document.getElementById('res-reward');
+        const planetsEl = document.getElementById('res-planets');
+        const nextBtn = document.getElementById('btn-result-next');
+
+        if (badge) {
+          badge.className = 'panel-icon-badge ' + (won ? 'victory' : 'defeat');
+        }
+        if (title) title.textContent = won ? `Secteur Conquis` : `Flotte Perdue`;
+        if (sub) sub.textContent = `Secteur ${String(saveState.sector).padStart(2, '0')}`;
+        if (timeEl) timeEl.textContent = `${Math.round(sectorElapsed)}s`;
+        if (rewardEl) rewardEl.textContent = `+${reward}`;
+        if (planetsEl) {
+          const pCount = planets.filter(function (p) { return p.owner === FACTION.PLAYER; }).length;
+          planetsEl.textContent = `${pCount}/${planets.length}`;
+        }
+        if (starsEl) {
+          let html = '';
+          for (let i = 1; i <= 3; i++) {
+            const cls = i <= starRating ? '' : 'class="dim"';
+            html += `<svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor" ${cls} aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`;
+          }
+          starsEl.innerHTML = html;
+        }
+        if (nextBtn) {
+          nextBtn.dataset.mode = won ? 'next' : 'retry';
+          nextBtn.innerHTML = won
+            ? `<span>Secteur Suivant</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>`
+            : `<span>Réessayer</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>`;
+        }
+
+        openOverlay('result');
+        updateHud();
+      }
+
+      function updateSimulation(dt) {
+        if (gamePaused || sectorEnded) return;
+        sectorElapsed += dt;
+
+        /* Planet Production */
+        for (let i = 0; i < planets.length; i++) {
+          const p = planets[i];
+          p.ringAngle += dt * (p.type === PLANET_TYPES.PULSAR ? 0.9 : 0.4);
+          if (p.pulse > 0) p.pulse = Math.max(0, p.pulse - dt * 2.5);
+
+          if (p.owner !== FACTION.NEUTRAL) {
+            const rate = getPlanetProdRate(p);
+            if (p.ships < p.maxShips) {
+              p.spawnProg += rate * dt;
+              if (p.spawnProg >= 1) {
+                const add = Math.floor(p.spawnProg);
+                p.ships = Math.min(p.maxShips, p.ships + add);
+                p.spawnProg -= add;
+              }
+            } else {
+              p.spawnProg = 0;
+            }
+          }
+        }
+
+        /* Fleets Movement */
+        const planetMap = {};
+        for (let i = 0; i < planets.length; i++) planetMap[planets[i].id] = planets[i];
+
+        for (let i = fleets.length - 1; i >= 0; i--) {
+          const f = fleets[i];
+          if (f.delay > 0) {
+            f.delay -= dt;
+            continue;
+          }
+          const target = planetMap[f.targetId];
+          if (!target) {
+            fleets.splice(i, 1);
+            continue;
+          }
+
+          const dx = target.x - f.x;
+          const dy = target.y - f.y;
+          const dist = Math.hypot(dx, dy);
+
+          if (dist <= target.r + 4) {
+            resolveShipArrival(f, target);
+            fleets.splice(i, 1);
+            continue;
+          }
+
+          const desiredVx = (dx / dist) * f.speed;
+          const desiredVy = (dy / dist) * f.speed;
+          const steer = Math.min(1, dt * 6.5);
+          f.vx += (desiredVx - f.vx) * steer;
+          f.vy += (desiredVy - f.vy) * steer;
+
+          f.trail.push({ x: f.x, y: f.y });
+          if (f.trail.length > 5) f.trail.shift();
+
+          f.x += f.vx * dt;
+          f.y += f.vy * dt;
+        }
+
+        /* Particles & Shockwaves */
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const pt = particles[i];
+          pt.x += pt.vx * dt;
+          pt.y += pt.vy * dt;
+          pt.vx *= 0.94;
+          pt.vy *= 0.94;
+          pt.life -= dt;
+          if (pt.life <= 0) particles.splice(i, 1);
+        }
+
+        for (let i = shockwaves.length - 1; i >= 0; i--) {
+          const sw = shockwaves[i];
+          sw.life -= dt;
+          if (sw.life <= 0) shockwaves.splice(i, 1);
+        }
+
+        for (let i = floatingTexts.length - 1; i >= 0; i--) {
+          const ft = floatingTexts[i];
+          ft.y -= 24 * dt;
+          ft.life -= dt;
+          if (ft.life <= 0) floatingTexts.splice(i, 1);
+        }
+
+        /* AI Ticks */
+        const aiInterval = Math.max(1.15, 2.5 - saveState.sector * 0.08);
+        aiTimer1 -= dt;
+        if (aiTimer1 <= 0) {
+          aiTimer1 = aiInterval;
+          runAI(FACTION.ENEMY1);
+        }
+        aiTimer2 -= dt;
+        if (aiTimer2 <= 0) {
+          aiTimer2 = aiInterval * 1.15;
+          runAI(FACTION.ENEMY2);
+        }
+
+        /* Periodic HUD refresh (~8Hz) */
+        hudSyncAccum += dt;
+        if (hudSyncAccum >= 0.12) {
+          hudSyncAccum = 0;
+          updateHud();
+          updatePlanetDock();
+        }
+
+        checkEndConditions();
+      }
+
+      function renderScene(timeSec) {
+        ctx.save();
+        ctx.scale(dpr, dpr);
+
+        /* 1. Cached Nebula + Grid Background */
+        if (bgLayer) {
+          ctx.drawImage(bgLayer, 0, 0, viewW, viewH);
+        } else {
+          ctx.fillStyle = PAL.spaceDeep;
+          ctx.fillRect(0, 0, viewW, viewH);
+        }
+
+        /* 2. Twinkling Stars */
+        ctx.fillStyle = PAL.star;
+        for (let i = 0; i < stars.length; i++) {
+          const st = stars[i];
+          const tw = prefersReducedMotion ? 0.8 : (0.55 + 0.45 * Math.sin(timeSec * st.speed + st.phase));
+          ctx.globalAlpha = st.alpha * tw;
+          ctx.beginPath();
+          ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        /* 3. Tactical Drag Vector Lines */
+        if (isDragging && selectedIds.length > 0) {
+          const targetP = hoveredPlanetId ? planets.find(function (p) { return p.id === hoveredPlanetId; }) : null;
+          const tx = targetP ? targetP.x : pointerPos.x;
+          const ty = targetP ? targetP.y : pointerPos.y;
+
+          ctx.save();
+          ctx.strokeStyle = targetP && targetP.owner !== FACTION.PLAYER ? PAL.warning : PAL.player;
+          ctx.lineWidth = 2.5;
+          ctx.setLineDash([7, 6]);
+          ctx.lineDashOffset = -timeSec * 42;
+          ctx.globalAlpha = 0.85;
+
+          selectedIds.forEach(function (sid) {
+            const sp = planets.find(function (p) { return p.id === sid; });
+            if (!sp || (targetP && targetP.id === sp.id)) return;
+            ctx.beginPath();
+            ctx.moveTo(sp.x, sp.y);
+            ctx.lineTo(tx, ty);
+            ctx.stroke();
+          });
+
+          if (targetP) {
+            ctx.setLineDash([]);
+            ctx.beginPath();
+            ctx.arc(targetP.x, targetP.y, targetP.r + 11 + Math.sin(timeSec * 8) * 2, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        /* 4. Shockwaves */
+        for (let i = 0; i < shockwaves.length; i++) {
+          const sw = shockwaves[i];
+          const prog = 1 - sw.life / sw.maxLife;
+          const r = sw.r + (sw.maxR - sw.r) * prog;
+          ctx.globalAlpha = (1 - prog) * 0.7;
+          ctx.strokeStyle = sw.color;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(sw.x, sw.y, r, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+
+        /* 5. Planets */
+        for (let i = 0; i < planets.length; i++) {
+          const p = planets[i];
+          const col = getFactionColor(p.owner);
+          const isSelected = selectedIds.indexOf(p.id) !== -1;
+          const drawR = p.r + p.pulse * 3.5;
+
+          /* Outer atmospheric halo */
+          const halo = ctx.createRadialGradient(p.x, p.y, drawR * 0.6, p.x, p.y, drawR * 1.75);
+          halo.addColorStop(0, col.main);
+          halo.addColorStop(1, 'transparent');
+          ctx.globalAlpha = p.owner === FACTION.NEUTRAL ? 0.16 : 0.34;
+          ctx.fillStyle = halo;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, drawR * 1.75, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.globalAlpha = 1;
+
+          /* Selection highlight ring */
+          if (isSelected) {
+            ctx.strokeStyle = PAL.playerCore;
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, drawR + 8 + Math.sin(timeSec * 5) * 1.5, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+
+          /* Archetype tactical orbit cue */
+          if (p.type === PLANET_TYPES.FORGE) {
+            ctx.strokeStyle = PAL.tertiary;
+            ctx.lineWidth = 1.6;
+            ctx.globalAlpha = 0.75;
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate(p.ringAngle);
+            ctx.beginPath();
+            for (let k = 0; k < 6; k++) {
+              const a = (k / 6) * Math.PI * 2;
+              const rx = Math.cos(a) * (drawR + 5);
+              const ry = Math.sin(a) * (drawR + 5);
+              if (k === 0) ctx.moveTo(rx, ry);
+              else ctx.lineTo(rx, ry);
+            }
+            ctx.closePath();
+            ctx.stroke();
+            ctx.restore();
+            ctx.globalAlpha = 1;
+          } else if (p.type === PLANET_TYPES.BASTION || p.localShieldLvl > 0) {
+            ctx.strokeStyle = PAL.warning;
+            ctx.lineWidth = 2;
+            ctx.globalAlpha = 0.75;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, drawR + 5, p.ringAngle, p.ringAngle + Math.PI * 1.45);
+            ctx.stroke();
+            ctx.globalAlpha = 1;
+          } else if (p.type === PLANET_TYPES.PULSAR) {
+            ctx.strokeStyle = PAL.enemy1;
+            ctx.lineWidth = 1.6;
+            ctx.globalAlpha = 0.7;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, drawR + 5, p.ringAngle, p.ringAngle + Math.PI * 0.7);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, drawR + 5, p.ringAngle + Math.PI, p.ringAngle + Math.PI * 1.7);
+            ctx.stroke();
+            ctx.globalAlpha = 1;
+          }
+
+          /* Luminous Planet Sphere */
+          const sphere = ctx.createRadialGradient(
+            p.x - drawR * 0.32,
+            p.y - drawR * 0.32,
+            drawR * 0.15,
+            p.x,
+            p.y,
+            drawR
+          );
+          sphere.addColorStop(0, col.core);
+          sphere.addColorStop(0.55, col.main);
+          sphere.addColorStop(1, PAL.spaceDeep);
+
+          ctx.fillStyle = sphere;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, drawR, 0, Math.PI * 2);
+          ctx.fill();
+
+          /* Crisp Rim */
+          ctx.strokeStyle = col.core;
+          ctx.globalAlpha = 0.65;
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+
+          /* Production Arc */
+          if (p.owner !== FACTION.NEUTRAL && p.ships < p.maxShips) {
+            ctx.strokeStyle = PAL.onSurface;
+            ctx.globalAlpha = 0.55;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, drawR - 3, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * p.spawnProg);
+            ctx.stroke();
+            ctx.globalAlpha = 1;
+          }
+
+          /* Ship Count Label (high-contrast legible center) */
+          const dispShips = Math.floor(p.ships);
+          ctx.fillStyle = PAL.spaceDeep;
+          ctx.globalAlpha = 0.55;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, Math.min(13, drawR * 0.52), 0, Math.PI * 2);
+          ctx.fill();
+          ctx.globalAlpha = 1;
+
+          ctx.fillStyle = PAL.onSurface;
+          ctx.font = `700 ${Math.max(12, Math.round(drawR * 0.48))}px ${readToken('--font-label', 'monospace')}`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(String(dispShips), p.x, p.y + 0.5);
+
+          /* In-battle fortification pips (Prod = green, Shield = amber) */
+          if (p.localProdLvl > 0 || p.localShieldLvl > 0) {
+            const totalPips = p.localProdLvl + p.localShieldLvl;
+            const pipGap = 7;
+            const startX = p.x - ((totalPips - 1) * pipGap) / 2;
+            const pipY = p.y + drawR + 9;
+            let idx = 0;
+            for (let k = 0; k < p.localProdLvl; k++) {
+              ctx.fillStyle = PAL.tertiary;
+              ctx.beginPath();
+              ctx.arc(startX + idx * pipGap, pipY, 2.3, 0, Math.PI * 2);
+              ctx.fill();
+              idx++;
+            }
+            for (let k = 0; k < p.localShieldLvl; k++) {
+              ctx.fillStyle = PAL.warning;
+              ctx.beginPath();
+              ctx.arc(startX + idx * pipGap, pipY, 2.3, 0, Math.PI * 2);
+              ctx.fill();
+              idx++;
+            }
+          }
+        }
+
+        /* 6. Fleets & Contrails */
+        for (let i = 0; i < fleets.length; i++) {
+          const f = fleets[i];
+          if (f.delay > 0) continue;
+          const col = getFactionColor(f.owner);
+
+          if (f.trail.length > 1) {
+            ctx.strokeStyle = col.main;
+            ctx.lineWidth = 1.6;
+            ctx.globalAlpha = 0.45;
+            ctx.beginPath();
+            ctx.moveTo(f.trail[0].x, f.trail[0].y);
+            for (let t = 1; t < f.trail.length; t++) {
+              ctx.lineTo(f.trail[t].x, f.trail[t].y);
+            }
+            ctx.lineTo(f.x, f.y);
+            ctx.stroke();
+            ctx.globalAlpha = 1;
+          }
+
+          const angle = Math.atan2(f.vy, f.vx);
+          ctx.save();
+          ctx.translate(f.x, f.y);
+          ctx.rotate(angle);
+          ctx.fillStyle = col.core;
+          ctx.beginPath();
+          ctx.moveTo(6.5, 0);
+          ctx.lineTo(-4.5, 3.8);
+          ctx.lineTo(-2.5, 0);
+          ctx.lineTo(-4.5, -3.8);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+
+        /* 7. Impact Particles & Floating Energy Gains */
+        for (let i = 0; i < particles.length; i++) {
+          const pt = particles[i];
+          ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+          ctx.fillStyle = pt.color;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        for (let i = 0; i < floatingTexts.length; i++) {
+          const ft = floatingTexts[i];
+          ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
+          ctx.fillStyle = ft.color;
+          ctx.font = `700 13px ${readToken('--font-label', 'monospace')}`;
+          ctx.textAlign = 'center';
+          ctx.fillText(ft.text, ft.x, ft.y);
+        }
+        ctx.globalAlpha = 1;
+
+        ctx.restore();
+      }
+
+      function mainLoop(nowMs) {
+        if (!lastFrameTime) lastFrameTime = nowMs;
+        const dt = Math.min(0.05, Math.max(0.001, (nowMs - lastFrameTime) / 1000));
+        lastFrameTime = nowMs;
+
+        updateSimulation(dt);
+        renderScene(nowMs / 1000);
+
+        animFrameId = requestAnimationFrame(mainLoop);
+      }
+
+      /* =========================================================
+         9. FLUID THUMB / POINTER CONTROLS
+         ========================================================= */
+      function findPlanetAt(x, y, extraPad) {
+        let best = null;
+        let bestDist = Infinity;
+        for (let i = 0; i < planets.length; i++) {
+          const p = planets[i];
+          const hitR = p.r + (extraPad || 18);
+          const d = Math.hypot(p.x - x, p.y - y);
+          if (d <= hitR && d < bestDist) {
+            best = p;
+            bestDist = d;
+          }
+        }
+        return best;
+      }
+
+      canvas.addEventListener('pointerdown', function (e) {
+        if (gamePaused || sectorEnded) return;
+        AudioFX.unlock();
+        const rect = canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        pointerPos = { x: x, y: y };
+
+        const hit = findPlanetAt(x, y, 18);
+        if (hit && hit.owner === FACTION.PLAYER) {
+          if (!selectAllActive && selectedIds.indexOf(hit.id) === -1) {
+            selectedIds = [hit.id];
+          } else if (selectedIds.indexOf(hit.id) === -1) {
+            selectedIds.push(hit.id);
+          }
+          isDragging = true;
+          hoveredPlanetId = hit.id;
+          AudioFX.select(selectedIds.length - 1);
+          updatePlanetDock();
+        } else if (hit && selectedIds.length > 0) {
+          /* Tap directly on target planet when friendly planets already selected */
+          let sent = 0;
+          selectedIds.forEach(function (sid) {
+            const src = planets.find(function (p) { return p.id === sid && p.owner === FACTION.PLAYER; });
+            if (src) sent += launchFleet(src, hit, saveState.settings.sendRatio);
+          });
+          if (sent > 0) AudioFX.launch();
+          if (!selectAllActive) selectedIds = [];
+          updatePlanetDock();
+        } else {
+          selectedIds = [];
+          selectAllActive = false;
+          updateRallyButton();
+          updatePlanetDock();
+        }
+      });
+
+      canvas.addEventListener('pointermove', function (e) {
+        if (!isDragging) return;
+        const rect = canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        pointerPos = { x: x, y: y };
+
+        const hit = findPlanetAt(x, y, 20);
+        hoveredPlanetId = hit ? hit.id : null;
+
+        /* Multi-planet sweep: dragging across another friendly planet adds it to selection! */
+        if (hit && hit.owner === FACTION.PLAYER && selectedIds.indexOf(hit.id) === -1) {
+          selectedIds.push(hit.id);
+          AudioFX.select(selectedIds.length - 1);
+          updatePlanetDock();
+        }
+      });
+
+      function endDrag(e) {
+        if (!isDragging) return;
+        isDragging = false;
+        const rect = canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        const target = findPlanetAt(x, y, 24);
+
+        if (target && selectedIds.length > 0) {
+          /* If released on same single planet -> keep selected for tapping target or planet upgrade */
+          if (selectedIds.length === 1 && selectedIds[0] === target.id) {
+            hoveredPlanetId = null;
+            return;
+          }
+          let sent = 0;
+          selectedIds.forEach(function (sid) {
+            const src = planets.find(function (p) { return p.id === sid && p.owner === FACTION.PLAYER; });
+            if (src && src.id !== target.id) {
+              sent += launchFleet(src, target, saveState.settings.sendRatio);
+            }
+          });
+          if (sent > 0) AudioFX.launch();
+          if (!selectAllActive) {
+            selectedIds = [];
+            updatePlanetDock();
+          }
+        }
+        hoveredPlanetId = null;
+      }
+
+      canvas.addEventListener('pointerup', endDrag);
+      canvas.addEventListener('pointercancel', endDrag);
+
+      /* =========================================================
+         10. HUD, DOCK & OVERLAY CONTROLLERS
+         ========================================================= */
+      function updateHud() {
+        const sEl = document.getElementById('hud-sector');
+        const fEl = document.getElementById('hud-fleet');
+        const eEl = document.getElementById('hud-energy');
+        const badgeEl = document.getElementById('tech-badge');
+
+        if (sEl) sEl.textContent = `S-${String(saveState.sector).padStart(2, '0')}`;
+        if (eEl) eEl.textContent = String(saveState.energy);
+
+        let pFleet = 0;
+        let cPlayer = 0;
+        let cNeutral = 0;
+        let cE1 = 0;
+        let cE2 = 0;
+
+        for (let i = 0; i < planets.length; i++) {
+          const p = planets[i];
+          if (p.owner === FACTION.PLAYER) { pFleet += Math.floor(p.ships); cPlayer++; }
+          else if (p.owner === FACTION.ENEMY1) cE1++;
+          else if (p.owner === FACTION.ENEMY2) cE2++;
+          else cNeutral++;
+        }
+        for (let i = 0; i < fleets.length; i++) {
+          if (fleets[i].owner === FACTION.PLAYER) pFleet += Math.round(fleets[i].power);
+        }
+
+        if (fEl) fEl.textContent = String(pFleet);
+
+        const total = Math.max(1, planets.length);
+        const dp = document.getElementById('dom-player');
+        const dn = document.getElementById('dom-neutral');
+        const de1 = document.getElementById('dom-enemy1');
+        const de2 = document.getElementById('dom-enemy2');
+        if (dp) dp.style.width = `${(cPlayer / total) * 100}%`;
+        if (dn) dn.style.width = `${(cNeutral / total) * 100}%`;
+        if (de1) de1.style.width = `${(cE1 / total) * 100}%`;
+        if (de2) de2.style.width = `${(cE2 / total) * 100}%`;
+
+        /* Badge dot if any upgrade is affordable */
+        if (badgeEl) {
+          const canBuy = UPGRADE_DEFS.some(function (def) {
+            const lvl = saveState.upgrades[def.key] || 0;
+            const cost = getUpgradeCost(def, lvl);
+            return lvl < def.max && saveState.energy >= cost;
+          });
+          badgeEl.classList.toggle('hidden', !canBuy);
+        }
+      }
+
+      function updateGestureHint() {
+        const hint = document.getElementById('gesture-hint');
+        if (!hint) return;
+        const show = saveState.sector === 1 && !hasLaunchedInSector && !sectorEnded;
+        hint.classList.toggle('visible', show);
+      }
+
+      function updatePlanetDock() {
+        const dock = document.getElementById('planet-dock');
+        if (!dock) return;
+
+        if (selectedIds.length !== 1) {
+          dock.classList.remove('visible');
+          return;
+        }
+        const p = planets.find(function (item) { return item.id === selectedIds[0] && item.owner === FACTION.PLAYER; });
+        if (!p) {
+          dock.classList.remove('visible');
+          return;
+        }
+
+        dock.classList.add('visible');
+        const typeEl = document.getElementById('dock-planet-type');
+        const btnProd = document.getElementById('btn-fortify-prod');
+        const lblProd = document.getElementById('lbl-fortify-prod');
+        const btnShield = document.getElementById('btn-fortify-shield');
+        const lblShield = document.getElementById('lbl-fortify-shield');
+
+        if (typeEl) typeEl.textContent = p.type.label;
+
+        const costProd = 15 + p.localProdLvl * 15;
+        const costShield = 15 + p.localShieldLvl * 15;
+
+        if (lblProd) lblProd.textContent = p.localProdLvl >= 2 ? `Prod MAX` : `+Prod (${costProd})`;
+        if (btnProd) btnProd.disabled = p.localProdLvl >= 2 || p.ships < costProd + 2;
+
+        if (lblShield) lblShield.textContent = p.localShieldLvl >= 2 ? `Bouclier MAX` : `+Bouclier (${costShield})`;
+        if (btnShield) btnShield.disabled = p.localShieldLvl >= 2 || p.ships < costShield + 2;
+      }
+
+      function updateRallyButton() {
+        const btn = document.getElementById('btn-rally');
+        if (btn) btn.classList.toggle('active', selectAllActive);
+      }
+
+      function updateRatioButtons() {
+        const btns = document.querySelectorAll('.ratio-btn');
+        btns.forEach(function (b) {
+          const r = Number(b.getAttribute('data-ratio'));
+          b.classList.toggle('active', r === saveState.settings.sendRatio);
+        });
+      }
+
+      function updateAudioIcon() {
+        const onIcon = document.getElementById('icon-audio-on');
+        const offIcon = document.getElementById('icon-audio-off');
+        const muted = saveState.settings.muted;
+        if (onIcon) onIcon.style.display = muted ? 'none' : 'block';
+        if (offIcon) offIcon.style.display = muted ? 'block' : 'none';
+      }
+
+      function getUpgradeCost(def, lvl) {
+        return Math.round(def.baseCost * Math.pow(1.45, lvl));
+      }
+
+      function renderTechGrid() {
+        const grid = document.getElementById('upgrade-grid');
+        const sub = document.getElementById('tech-energy-sub');
+        if (sub) sub.textContent = `Énergie : ${saveState.energy}`;
+        if (!grid) return;
+
+        const icons = {
+          speed: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="12 2 19 21 12 17 5 21 12 2"/></svg>`,
+          prod: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v4"/><path d="M12 18v4"/><path d="M2 12h4"/><path d="M18 12h4"/></svg>`,
+          shield: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`,
+          start: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`
+        };
+
+        let html = '';
+        UPGRADE_DEFS.forEach(function (def) {
+          const lvl = saveState.upgrades[def.key] || 0;
+          const isMax = lvl >= def.max;
+          const cost = getUpgradeCost(def, lvl);
+          const disabled = isMax || saveState.energy < cost ? 'disabled' : '';
+          const btnText = isMax ? `MAX` : `${cost} ⚡`;
+
+          html += `
+            <div class="upgrade-card">
+              <div class="upgrade-top">
+                <div class="upgrade-icon">${icons[def.icon]}</div>
+                <span class="upgrade-lvl">Niv ${lvl}/${def.max}</span>
+              </div>
+              <div class="upgrade-name">${def.name}</div>
+              <div class="upgrade-stat">${def.unit}</div>
+              <button type="button" class="btn-buy" ${disabled} onclick="buyUpgrade('${def.key}')">${btnText}</button>
+            </div>
+          `;
+        });
+        grid.innerHTML = html;
+      }
+
+      function renderSectorGrid() {
+        const grid = document.getElementById('sector-grid');
+        const sub = document.getElementById('sectors-sub');
+        if (sub) sub.textContent = `Victoires : ${saveState.stats.victories}`;
+        if (!grid) return;
+
+        const totalShown = Math.max(12, Math.ceil((saveState.maxSector + 2) / 4) * 4);
+        let html = '';
+        for (let s = 1; s <= totalShown; s++) {
+          const unlocked = s <= saveState.maxSector;
+          const isCurrent = s === saveState.sector;
+          const st = saveState.stars[String(s)] || 0;
+          let starsHtml = '';
+          for (let k = 1; k <= 3; k++) {
+            const cls = k <= st ? '' : 'class="dim"';
+            starsHtml += `<svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" ${cls} aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`;
+          }
+          const cls = `sector-tile${isCurrent ? ' current' : ''}${unlocked ? '' : ' locked'}`;
+          const dis = unlocked ? '' : 'disabled';
+          html += `
+            <button type="button" class="${cls}" ${dis} onclick="selectSector(${s})">
+              <span>${String(s).padStart(2, '0')}</span>
+              <span class="stars-mini">${starsHtml}</span>
+            </button>
+          `;
+        }
+        grid.innerHTML = html;
+      }
+
+      /* =========================================================
+         11. GLOBAL HOISTED HANDLERS (for inline onclick)
+         ========================================================= */
+      window.setSendRatio = function (val) {
+        AudioFX.unlock();
+        AudioFX.select(0);
+        saveState.settings.sendRatio = val;
+        updateRatioButtons();
+        scheduleSave();
+      };
+
+      window.toggleSelectAll = function () {
+        AudioFX.unlock();
+        selectAllActive = !selectAllActive;
+        if (selectAllActive) {
+          selectedIds = planets
+            .filter(function (p) { return p.owner === FACTION.PLAYER; })
+            .map(function (p) { return p.id; });
+          AudioFX.select(2);
+        } else {
+          selectedIds = [];
+        }
+        updateRallyButton();
+        updatePlanetDock();
+      };
+
+      window.upgradeSelectedPlanet = function (kind) {
+        if (selectedIds.length !== 1) return;
+        const p = planets.find(function (item) { return item.id === selectedIds[0] && item.owner === FACTION.PLAYER; });
+        if (!p) return;
+
+        if (kind === 'prod' && p.localProdLvl < 2) {
+          const cost = 15 + p.localProdLvl * 15;
+          if (p.ships >= cost + 2) {
+            p.ships -= cost;
+            p.localProdLvl += 1;
+            p.pulse = 1;
+            AudioFX.upgrade();
+            spawnShockwave(p.x, p.y, PAL.tertiary, p.r * 2);
+          }
+        } else if (kind === 'shield' && p.localShieldLvl < 2) {
+          const cost = 15 + p.localShieldLvl * 15;
+          if (p.ships >= cost + 2) {
+            p.ships -= cost;
+            p.localShieldLvl += 1;
+            p.pulse = 1;
+            AudioFX.upgrade();
+            spawnShockwave(p.x, p.y, PAL.warning, p.r * 2);
+          }
+        }
+        updatePlanetDock();
+        updateHud();
+      };
+
+      window.toggleAudio = function () {
+        saveState.settings.muted = !saveState.settings.muted;
+        updateAudioIcon();
+        if (!saveState.settings.muted) {
+          AudioFX.unlock();
+          AudioFX.select(1);
+        }
+        scheduleSave();
+      };
+
+      window.togglePause = function () {
+        const pauseEl = document.getElementById('overlay-pause');
+        if (pauseEl && pauseEl.classList.contains('open')) {
+          closeOverlays();
+        } else {
+          openOverlay('pause');
+        }
+      };
+
+      window.openOverlay = function (name) {
+        closeOverlays(true);
+        gamePaused = true;
+
+        if (name === 'tech') renderTechGrid();
+        if (name === 'sectors') renderSectorGrid();
+        if (name === 'pause') {
+          const v = document.getElementById('stat-victories');
+          const c = document.getElementById('stat-conquered');
+          const m = document.getElementById('stat-max-sector');
+          const ps = document.getElementById('pause-stats-sub');
+          const rb = document.getElementById('btn-reset-save');
+          if (v) v.textContent = String(saveState.stats.victories);
+          if (c) c.textContent = String(saveState.stats.conquered);
+          if (m) m.textContent = String(saveState.maxSector);
+          if (ps) ps.textContent = `Secteur ${String(saveState.sector).padStart(2, '0')}`;
+          if (rb) {
+            rb.dataset.armed = 'false';
+            rb.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg><span>Réinitialiser</span>`;
+          }
+        }
+
+        const el = document.getElementById('overlay-' + name);
+        if (el) el.classList.add('open');
+      };
+
+      window.closeOverlays = function (keepPaused) {
+        const all = document.querySelectorAll('.overlay-backdrop');
+        all.forEach(function (el) { el.classList.remove('open'); });
+        if (!keepPaused && !sectorEnded) {
+          gamePaused = false;
+        }
+      };
+
+      window.buyUpgrade = function (key) {
+        const def = UPGRADE_DEFS.find(function (d) { return d.key === key; });
+        if (!def) return;
+        const lvl = saveState.upgrades[key] || 0;
+        if (lvl >= def.max) return;
+        const cost = getUpgradeCost(def, lvl);
+        if (saveState.energy < cost) return;
+
+        saveState.energy -= cost;
+        saveState.upgrades[key] = lvl + 1;
+        AudioFX.upgrade();
+        renderTechGrid();
+        updateHud();
+        persistSaveNow();
+      };
+
+      window.selectSector = function (num) {
+        if (num > saveState.maxSector) return;
+        saveState.sector = num;
+        closeOverlays();
+        generateSector(num);
+        persistSaveNow();
+      };
+
+      window.restartSector = function () {
+        AudioFX.unlock();
+        AudioFX.select(0);
+        closeOverlays();
+        generateSector(saveState.sector);
+      };
+
+      window.nextOrRetrySector = function () {
+        const btn = document.getElementById('btn-result-next');
+        const mode = btn ? btn.dataset.mode : 'next';
+        if (mode === 'next') {
+          saveState.sector += 1;
+          if (saveState.sector > saveState.maxSector) saveState.maxSector = saveState.sector;
+        }
+        closeOverlays();
+        generateSector(saveState.sector);
+        persistSaveNow();
+      };
+
+      window.handleResetProgress = function (btn) {
+        if (!btn) return;
+        if (btn.dataset.armed !== 'true') {
+          btn.dataset.armed = 'true';
+          btn.innerHTML = `<span>Confirmer ?</span>`;
+          return;
+        }
+        btn.dataset.armed = 'false';
+        saveState = cloneSave(DEFAULT_SAVE);
+        updateRatioButtons();
+        updateAudioIcon();
+        closeOverlays();
+        generateSector(1);
+        persistSaveNow();
+      };
+
+      /* =========================================================
+         12. INITIALIZATION & HOST SHIM INTEGRATION
+         ========================================================= */
+      async function initApp() {
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        ['overlay-tech', 'overlay-sectors', 'overlay-pause'].forEach(function (oid) {
+          const el = document.getElementById(oid);
+          if (el) {
+            el.addEventListener('click', function (e) {
+              if (e.target === el) closeOverlays();
+            });
+          }
+        });
+
+        if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === 'function') {
+          try {
+            const loaded = await window.notebookAppApi.getAppState();
+            if (loaded) {
+              saveState = sanitizeSave(loaded);
+            }
+          } catch (err) {
+            saveState = cloneSave(DEFAULT_SAVE);
+          }
+        }
+
+        updateRatioButtons();
+        updateAudioIcon();
+        generateSector(saveState.sector);
+
+        if (animFrameId) cancelAnimationFrame(animFrameId);
+        lastFrameTime = 0;
+        animFrameId = requestAnimationFrame(mainLoop);
+
+        if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === 'function') {
+          window.notebookAppApi.notifyAppReady();
+        }
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initApp);
+      } else {
+        initApp();
+      }
+    })();
+  </script>
+</body>
+</html>

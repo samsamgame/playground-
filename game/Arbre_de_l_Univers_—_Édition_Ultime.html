@@ -1,0 +1,3009 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="artifact-type" content="tool">
+  <meta name="design-style" content="nocturne">
+  <title>Arbre de l'Univers — Évolution Cosmique</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400..700;1,400..600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+
+      /* Nocturne base tokens */
+      --background: #080e1a;
+      --surface-container-low: #0e1728;
+      --surface-container: #121e33;
+      --surface-container-high: #192a46;
+
+      /* Text */
+      --on-surface: #f2ece1;
+      --on-surface-variant: #a6b2c6;
+
+      /* Borders */
+      --outline: #3c527a;
+      --outline-variant: #243554;
+
+      /* Rich Natural & Cosmic Accents (No pastel, no neon) */
+      --primary: #d9a44b;                 /* Solar gold */
+      --on-primary: #0a101d;
+      --primary-container: #2e2414;
+      --on-primary-container: #f3dbb0;
+      --secondary: #687a99;
+      --tertiary: #4e9a78;                /* Rich emerald accent */
+      --error: #c75b50;
+      --on-error: #1a0806;
+
+      /* Semantic tokens */
+      --positive: #3b8c5c;
+      --warning: #d4893b;
+      --focus: #d9a44b;
+
+      /* World & Canvas Natural Palette Tokens */
+      --earth-dark: #21150c;
+      --earth-mid: #3a2515;
+      --earth-clay: #7a462b;
+      --earth-terracotta: #965232;
+      --earth-ochre: #b5783a;
+      --wood-deep: #2b1a0e;
+      --wood-mid: #4a2e1a;
+      --wood-bark: #694426;
+      --foliage-deep: #133b27;
+      --foliage-emerald: #1e6341;
+      --foliage-canopy: #328255;
+      --foliage-olive: #4c783f;
+      --solar-core: #f0c96a;
+      --solar-amber: #d99336;
+      --cosmic-deep: #060b16;
+      --cosmic-mid: #0c172c;
+      --cosmic-indigo: #172747;
+      --water-vein: #2f6c8a;
+      --planet-earth-ocean: #1b4d78;
+      --planet-earth-land: #2d6b47;
+      --planet-moon: #9c9588;
+      --planet-mars: #9e4b30;
+      --planet-jupiter-a: #a87b51;
+      --planet-jupiter-b: #d1b58e;
+      --planet-saturn: #bfa06b;
+
+      /* Translucent UI surfaces */
+      --hud-glass: rgba(10, 16, 29, 0.78);
+      --hud-glass-strong: rgba(12, 20, 36, 0.92);
+      --hud-border: rgba(217, 164, 75, 0.24);
+      --hud-border-subtle: rgba(166, 178, 198, 0.16);
+      --emerald-tint: rgba(30, 99, 65, 0.28);
+      --gold-tint: rgba(217, 164, 75, 0.18);
+      --gold-glow: rgba(217, 164, 75, 0.35);
+      --shadow-elevated: 0 12px 32px rgba(4, 7, 15, 0.65);
+
+      /* Fonts */
+      --font-headline: 'EB Garamond', Georgia, serif;
+      --font-body: 'Plus Jakarta Sans', system-ui, sans-serif;
+      --font-label: 'JetBrains Mono', monospace;
+
+      /* Type scale (Focused Tool / Simulation) */
+      --display-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem);
+      --headline-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+
+      /* Shape & Motion */
+      --rounded: 0.5rem;
+      --rounded-lg: 0.875rem;
+      --rounded-full: 9999px;
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+      --hairline: 1px solid var(--outline-variant);
+      --panel-highlight: inset 0 1px 0 rgba(242, 236, 225, 0.06);
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+    header { position: static !important; }
+
+    button {
+      font-family: inherit;
+      color: inherit;
+      border: none;
+      background: none;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    button:focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* Fullscreen Interactive Stage */
+    .game-stage {
+      position: relative;
+      width: 100%;
+      height: 100dvh;
+      min-height: 480px;
+      overflow: hidden;
+      background: var(--background);
+    }
+
+    #world-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: pointer;
+    }
+
+    /* Top HUD (Compact & Discreet) */
+    .hud-top {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      padding: max(var(--space-sm), env(safe-area-inset-top)) var(--space-md) var(--space-sm);
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: var(--space-sm);
+      pointer-events: none;
+      z-index: 10;
+      transition: opacity var(--dur-long) var(--ease-out), transform var(--dur-long) var(--ease-out);
+    }
+
+    .hud-top.is-hidden {
+      opacity: 0;
+      transform: translateY(-12px);
+    }
+
+    .altitude-pill {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      background: var(--hud-glass);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid var(--hud-border-subtle);
+      box-shadow: var(--panel-highlight);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-xs) var(--space-md) var(--space-xs) var(--space-xs);
+    }
+
+    .tier-ring-wrap {
+      position: relative;
+      width: 42px;
+      height: 42px;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+    }
+
+    .tier-ring-svg {
+      width: 42px;
+      height: 42px;
+      transform: rotate(-90deg);
+    }
+
+    .tier-ring-bg {
+      fill: none;
+      stroke: var(--outline-variant);
+      stroke-width: 3;
+    }
+
+    .tier-ring-progress {
+      fill: none;
+      stroke: var(--primary);
+      stroke-width: 3;
+      stroke-linecap: round;
+      transition: stroke-dashoffset var(--dur-short) var(--ease-out);
+    }
+
+    .tier-numeral {
+      position: absolute;
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: 0.95rem;
+      color: var(--primary);
+    }
+
+    .altitude-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .altitude-value {
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      font-size: 1.05rem;
+      line-height: 1.15;
+      color: var(--on-surface);
+      letter-spacing: -0.02em;
+    }
+
+    .tier-subline {
+      display: flex;
+      align-items: center;
+      gap: var(--space-xs);
+      font-family: var(--font-label);
+      font-size: 0.6875rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--on-surface-variant);
+    }
+
+    .landmark-tag {
+      color: var(--primary);
+    }
+
+    /* Top Right: Sap + Combo + Icon Buttons */
+    .hud-top-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: var(--space-xs);
+      pointer-events: none;
+    }
+
+    .top-actions-row {
+      display: flex;
+      align-items: center;
+      gap: var(--space-xs);
+      pointer-events: auto;
+    }
+
+    .sap-pill {
+      display: flex;
+      align-items: center;
+      gap: var(--space-xs);
+      background: var(--hud-glass);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid var(--hud-border);
+      box-shadow: var(--panel-highlight);
+      border-radius: var(--rounded-full);
+      padding: 6px 12px;
+      height: 44px;
+    }
+
+    .sap-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: var(--rounded-full);
+      background: var(--primary);
+      box-shadow: 0 0 8px var(--gold-glow);
+      flex-shrink: 0;
+    }
+
+    .sap-value {
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      font-size: 0.9rem;
+      color: var(--on-surface);
+    }
+
+    .icon-btn {
+      position: relative;
+      width: 44px;
+      height: 44px;
+      border-radius: var(--rounded-full);
+      background: var(--hud-glass);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid var(--hud-border-subtle);
+      box-shadow: var(--panel-highlight);
+      color: var(--on-surface);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform var(--dur-micro) var(--ease-out),
+                  background-color var(--dur-short) var(--ease-out),
+                  border-color var(--dur-short) var(--ease-out);
+    }
+
+    .icon-btn:hover {
+      background: var(--surface-container-high);
+      border-color: var(--outline);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.92);
+    }
+
+    .icon-btn.is-active {
+      background: var(--primary-container);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .icon-btn svg {
+      width: 20px;
+      height: 20px;
+      stroke-width: 1.9;
+    }
+
+    .notif-badge {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      min-width: 16px;
+      height: 16px;
+      padding: 0 4px;
+      border-radius: var(--rounded-full);
+      background: var(--primary);
+      color: var(--on-primary);
+      font-family: var(--font-label);
+      font-size: 0.625rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transform: scale(0.6);
+      transition: opacity var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out);
+      pointer-events: none;
+    }
+
+    .notif-badge.is-visible {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    /* Combo & Event floating indicators */
+    .combo-pill {
+      pointer-events: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--primary-container);
+      border: 1px solid var(--primary);
+      color: var(--on-primary-container);
+      border-radius: var(--rounded-full);
+      padding: 4px 10px;
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      opacity: 0;
+      transform: translateY(-4px) scale(0.94);
+      transition: opacity var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+    }
+
+    .combo-pill.is-visible {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    /* Interactive Cosmic Event Trigger Button (discreet floating orb-button) */
+    .event-trigger {
+      position: absolute;
+      top: 76px;
+      left: 50%;
+      transform: translateX(-50%) scale(0.9);
+      z-index: 12;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      background: var(--primary-container);
+      border: 1px solid var(--primary);
+      color: var(--on-primary-container);
+      border-radius: var(--rounded-full);
+      padding: 8px 16px;
+      min-height: 44px;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      box-shadow: var(--shadow-elevated);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out);
+    }
+
+    .event-trigger.is-visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(-50%) scale(1);
+    }
+
+    .event-trigger:active {
+      transform: translateX(-50%) scale(0.95);
+    }
+
+    .event-trigger.is-active-buff {
+      background: var(--emerald-tint);
+      border-color: var(--tertiary);
+      color: var(--on-surface);
+      pointer-events: none;
+    }
+
+    /* Trophy & Milestone Toast */
+    .toast-banner {
+      position: absolute;
+      top: 72px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-16px);
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      background: var(--hud-glass-strong);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--primary);
+      border-radius: var(--rounded-lg);
+      padding: 10px 16px;
+      box-shadow: var(--shadow-elevated);
+      max-width: min(360px, calc(100vw - 2rem));
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out);
+    }
+
+    .toast-banner.is-visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .toast-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: var(--rounded);
+      background: var(--gold-tint);
+      color: var(--primary);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .toast-text {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .toast-kicker {
+      font-family: var(--font-label);
+      font-size: 0.65rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--primary);
+    }
+
+    .toast-title {
+      font-family: var(--font-body);
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--on-surface);
+    }
+
+    /* Seed Planting Opening Overlay (minimal, non-blocking canvas interaction) */
+    .seed-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: clamp(2rem, 8vh, 4.5rem) var(--space-lg) clamp(2.5rem, 10vh, 5.5rem);
+      z-index: 15;
+      transition: opacity var(--dur-long) var(--ease-out);
+    }
+
+    .seed-overlay.is-hidden {
+      opacity: 0;
+      visibility: hidden;
+    }
+
+    .seed-title-block {
+      text-align: center;
+      max-width: 34ch;
+    }
+
+    .seed-title {
+      font-family: var(--font-headline);
+      font-weight: 500;
+      font-size: clamp(2rem, 1.5rem + 2.4vw, 3rem);
+      line-height: 1.08;
+      letter-spacing: -0.015em;
+      color: var(--on-surface);
+      margin: 0;
+    }
+
+    .seed-title em {
+      font-style: italic;
+      font-weight: 400;
+      color: var(--primary);
+    }
+
+    .seed-subtitle {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+      margin: var(--space-sm) 0 0;
+    }
+
+    .seed-prompt-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      background: var(--hud-glass);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--hud-border);
+      border-radius: var(--rounded-full);
+      padding: 10px 20px;
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 500;
+      color: var(--on-primary-container);
+      box-shadow: var(--shadow-elevated);
+    }
+
+    /* Bottom Ergonomic Thumb-Zone Icon Dock (One-Handed Mobile UX) */
+    .hud-bottom {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      padding: var(--space-sm) var(--space-md) max(var(--space-md), env(safe-area-inset-bottom));
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 14px;
+      pointer-events: none;
+      z-index: 15;
+      transition: opacity var(--dur-long) var(--ease-out), transform var(--dur-long) var(--ease-out);
+    }
+
+    .hud-bottom.is-hidden {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+
+    .dock-btn {
+      pointer-events: auto;
+      position: relative;
+      width: 56px;
+      height: 56px;
+      border-radius: var(--rounded-full);
+      background: var(--hud-glass-strong);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--outline);
+      box-shadow: var(--shadow-elevated), var(--panel-highlight);
+      color: var(--on-surface);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-short) var(--ease-out),
+                  background-color var(--dur-short) var(--ease-out);
+    }
+
+    .dock-btn:hover {
+      background: var(--surface-container-high);
+      border-color: var(--primary);
+    }
+
+    .dock-btn:active {
+      transform: scale(0.91);
+    }
+
+    .dock-btn.is-open {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+
+    .dock-btn.is-prestige {
+      border-color: var(--primary);
+      background: var(--primary-container);
+      color: var(--primary);
+      display: none;
+    }
+
+    .dock-btn.is-prestige.is-unlocked {
+      display: inline-flex;
+    }
+
+    .dock-btn svg {
+      width: 24px;
+      height: 24px;
+      stroke-width: 1.9;
+    }
+
+    .dock-afford-dot {
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      width: 11px;
+      height: 11px;
+      border-radius: var(--rounded-full);
+      background: var(--primary);
+      border: 2px solid var(--background);
+      opacity: 0;
+      transform: scale(0.5);
+      transition: opacity var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out);
+    }
+
+    .dock-afford-dot.is-visible {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    /* Translucent Slide-Up Drawer (Never covers the upper canopy) */
+    .drawer-backdrop {
+      position: absolute;
+      inset: 0;
+      z-index: 18;
+      background: rgba(6, 11, 22, 0.35);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity var(--dur-short) var(--ease-out);
+    }
+
+    .drawer-backdrop.is-open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .drawer-sheet {
+      position: absolute;
+      left: 50%;
+      bottom: calc(84px + env(safe-area-inset-bottom));
+      transform: translateX(-50%) translateY(18px);
+      width: min(440px, calc(100vw - 1.5rem));
+      max-height: min(52dvh, 420px);
+      z-index: 20;
+      background: var(--hud-glass-strong);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--outline);
+      box-shadow: var(--shadow-elevated), var(--panel-highlight);
+      border-radius: var(--rounded-lg);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out);
+    }
+
+    .drawer-sheet.is-open {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .drawer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: var(--space-md) var(--space-md) var(--space-sm);
+      border-bottom: var(--hairline);
+      flex-shrink: 0;
+    }
+
+    .drawer-title-group {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .drawer-kicker {
+      font-family: var(--font-label);
+      font-size: 0.6875rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--primary);
+    }
+
+    .drawer-title {
+      font-family: var(--font-headline);
+      font-weight: 500;
+      font-size: var(--headline-size);
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    .drawer-close {
+      width: 44px;
+      height: 44px;
+      border-radius: var(--rounded-full);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--on-surface-variant);
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+
+    .drawer-close:hover {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+
+    .drawer-body {
+      padding: var(--space-sm) var(--space-md) var(--space-md);
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    /* Upgrade & Trophy Cards */
+    .upgrade-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      background: var(--surface-container);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: 10px 12px;
+      transition: border-color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
+    }
+
+    .upgrade-card.is-affordable {
+      border-color: var(--primary);
+      background: var(--surface-container-high);
+    }
+
+    .upgrade-card.is-locked {
+      opacity: 0.52;
+    }
+
+    .upgrade-info {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .upgrade-name-row {
+      display: flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+
+    .upgrade-name {
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: var(--on-surface);
+    }
+
+    .upgrade-lvl {
+      font-family: var(--font-label);
+      font-size: 0.6875rem;
+      color: var(--primary);
+      background: var(--gold-tint);
+      padding: 1px 6px;
+      border-radius: var(--rounded);
+    }
+
+    .upgrade-desc {
+      font-size: 0.78rem;
+      color: var(--on-surface-variant);
+      line-height: 1.35;
+    }
+
+    .upgrade-buy-btn {
+      flex-shrink: 0;
+      min-width: 88px;
+      min-height: 44px;
+      padding: 6px 12px;
+      border-radius: var(--rounded);
+      background: var(--primary);
+      color: var(--on-primary);
+      font-family: var(--font-label);
+      font-size: 0.78rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: transform var(--dur-micro) var(--ease-out), opacity var(--dur-micro) var(--ease-out);
+    }
+
+    .upgrade-buy-btn:active:not(:disabled) {
+      transform: scale(0.95);
+    }
+
+    .upgrade-buy-btn:disabled {
+      background: var(--surface-container-high);
+      color: var(--on-surface-variant);
+      border: var(--hairline);
+      cursor: not-allowed;
+      opacity: 0.75;
+    }
+
+    /* Trophy cards */
+    .trophy-summary {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: var(--space-xs) 0 var(--space-sm);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      border-bottom: var(--hairline);
+    }
+
+    .trophy-card {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      padding: 10px 12px;
+      border-radius: var(--rounded);
+      background: var(--surface-container);
+      border: var(--hairline);
+    }
+
+    .trophy-card.is-unlocked {
+      border-color: var(--primary);
+      background: var(--primary-container);
+    }
+
+    .trophy-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: var(--rounded);
+      background: var(--surface-container-high);
+      color: var(--on-surface-variant);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .trophy-card.is-unlocked .trophy-badge {
+      background: var(--gold-tint);
+      color: var(--primary);
+    }
+
+    .trophy-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .trophy-title {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--on-surface);
+    }
+
+    .trophy-desc {
+      font-size: 0.75rem;
+      color: var(--on-surface-variant);
+    }
+
+    .trophy-reward {
+      font-family: var(--font-label);
+      font-size: 0.6875rem;
+      color: var(--primary);
+      flex-shrink: 0;
+    }
+
+    /* Prestige & Reset Panel inside Prestige Drawer */
+    .prestige-panel {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+      padding: var(--space-xs) 0;
+    }
+
+    .prestige-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--space-sm);
+    }
+
+    .stat-tile {
+      background: var(--surface-container);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+    }
+
+    .stat-label {
+      font-family: var(--font-label);
+      font-size: 0.6875rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+    }
+
+    .stat-val {
+      font-family: var(--font-headline);
+      font-size: 1.35rem;
+      font-weight: 500;
+      color: var(--primary);
+      margin-top: 2px;
+    }
+
+    .prestige-action-btn {
+      width: 100%;
+      min-height: 48px;
+      padding: 12px 16px;
+      border-radius: var(--rounded);
+      background: var(--primary);
+      color: var(--on-primary);
+      font-family: var(--font-body);
+      font-weight: 700;
+      font-size: 0.9375rem;
+      transition: transform var(--dur-micro) var(--ease-out);
+    }
+
+    .prestige-action-btn:active {
+      transform: scale(0.98);
+    }
+
+    .prestige-action-btn:disabled {
+      background: var(--surface-container-high);
+      color: var(--on-surface-variant);
+      cursor: not-allowed;
+    }
+
+    .secondary-reset-btn {
+      width: 100%;
+      min-height: 44px;
+      padding: 8px 14px;
+      border-radius: var(--rounded);
+      border: 1px solid var(--outline);
+      color: var(--on-surface-variant);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+    }
+
+    @media (max-width: 640px) {
+      .hud-top { padding: max(var(--space-xs), env(safe-area-inset-top)) var(--space-sm) var(--space-xs); }
+      .altitude-value { font-size: 0.95rem; }
+      .sap-pill { padding: 4px 10px; }
+      .drawer-sheet { bottom: calc(78px + env(safe-area-inset-bottom)); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="game-stage" id="game-stage">
+    <canvas id="world-canvas" aria-label="Simulation interactive de l'Arbre de l'Univers"></canvas>
+
+    <!-- Opening Interactive Seed Prompt -->
+    <div class="seed-overlay" id="seed-overlay">
+      <div class="seed-title-block">
+        <h1 class="seed-title">Arbre de <em>l’Univers</em></h1>
+        <p class="seed-subtitle">Du germe originel à l’échelle cosmique</p>
+      </div>
+      <div class="seed-prompt-pill" id="seed-prompt-pill">
+        <i data-lucide="sprout" aria-hidden="true"></i>
+        <span>Touchez la terre pour planter la graine</span>
+      </div>
+    </div>
+
+    <!-- Top Compact HUD -->
+    <div class="hud-top is-hidden" id="hud-top">
+      <div class="altitude-pill" title="Hauteur actuelle et progression du palier">
+        <div class="tier-ring-wrap">
+          <svg class="tier-ring-svg" viewBox="0 0 42 42" aria-hidden="true">
+            <circle class="tier-ring-bg" cx="21" cy="21" r="17"></circle>
+            <circle class="tier-ring-progress" id="tier-ring-progress" cx="21" cy="21" r="17" stroke-dasharray="106.81" stroke-dashoffset="106.81"></circle>
+          </svg>
+          <span class="tier-numeral" id="tier-numeral">I</span>
+        </div>
+        <div class="altitude-meta">
+          <span class="altitude-value" id="altitude-display">5,0 cm</span>
+          <span class="tier-subline">
+            <span id="tier-name">Terroir</span>
+            <span aria-hidden="true">·</span>
+            <span class="landmark-tag" id="landmark-display">Graine</span>
+          </span>
+        </div>
+      </div>
+
+      <div class="hud-top-right">
+        <div class="top-actions-row">
+          <div class="sap-pill" title="Sève accumulée">
+            <span class="sap-dot" aria-hidden="true"></span>
+            <span class="sap-value" id="sap-display">0</span>
+          </div>
+          <button type="button" class="icon-btn" id="btn-audio" onclick="toggleAudio()" aria-label="Activer ou couper le synthétiseur sonore" title="Ambiance sonore">
+            <i data-lucide="volume-x" id="icon-audio-off" aria-hidden="true"></i>
+            <i data-lucide="volume-2" id="icon-audio-on" style="display:none;" aria-hidden="true"></i>
+          </button>
+          <button type="button" class="icon-btn" id="btn-trophies" onclick="toggleDrawer('trophies')" aria-label="Exploits et trophées" title="Exploits et trophées">
+            <i data-lucide="trophy" aria-hidden="true"></i>
+            <span class="notif-badge" id="trophy-badge">0</span>
+          </button>
+        </div>
+        <div class="combo-pill" id="combo-pill" aria-live="polite">
+          <i data-lucide="zap" style="width:14px;height:14px;" aria-hidden="true"></i>
+          <span id="combo-text">×1.0</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Temporary Cosmic / Natural Event Pill -->
+    <button type="button" class="event-trigger" id="event-trigger" onclick="activateCurrentEvent()" aria-label="Activer l'événement cosmique temporaire">
+      <i data-lucide="sparkles" style="width:16px;height:16px;" aria-hidden="true"></i>
+      <span id="event-trigger-label">Pluie d’Or</span>
+    </button>
+
+    <!-- Achievement / Milestone Toast -->
+    <div class="toast-banner" id="toast-banner" role="status" aria-live="polite">
+      <div class="toast-icon" aria-hidden="true">
+        <i data-lucide="award" style="width:18px;height:18px;"></i>
+      </div>
+      <div class="toast-text">
+        <span class="toast-kicker" id="toast-kicker">Exploit débloqué</span>
+        <span class="toast-title" id="toast-title">Première pousse</span>
+      </div>
+    </div>
+
+    <!-- Bottom Thumb-Zone Icon Dock (Ergonomic One-Handed Play) -->
+    <nav class="hud-bottom is-hidden" id="hud-bottom" aria-label="Améliorations de l'arbre">
+      <button type="button" class="dock-btn" id="dock-roots" onclick="toggleDrawer('roots')" aria-label="Racines et absorption souterraine" title="Racines">
+        <i data-lucide="git-fork" style="transform: rotate(180deg);" aria-hidden="true"></i>
+        <span class="dock-afford-dot" id="dot-roots"></span>
+      </button>
+      <button type="button" class="dock-btn" id="dock-trunk" onclick="toggleDrawer('trunk')" aria-label="Tronc, sève et puissance tactile" title="Tronc & Sève">
+        <i data-lucide="sprout" aria-hidden="true"></i>
+        <span class="dock-afford-dot" id="dot-trunk"></span>
+      </button>
+      <button type="button" class="dock-btn" id="dock-canopy" onclick="toggleDrawer('canopy')" aria-label="Canopée, rayons solaires et cosmos" title="Canopée & Cosmos">
+        <i data-lucide="sun" aria-hidden="true"></i>
+        <span class="dock-afford-dot" id="dot-canopy"></span>
+      </button>
+      <button type="button" class="dock-btn is-prestige" id="dock-prestige" onclick="toggleDrawer('prestige')" aria-label="Graine Cosmique et Renaissance" title="Graine Cosmique">
+        <i data-lucide="orbit" aria-hidden="true"></i>
+      </button>
+    </nav>
+
+    <!-- Slide-up Translucent Drawer -->
+    <div class="drawer-backdrop" id="drawer-backdrop" onclick="closeDrawer()"></div>
+    <section class="drawer-sheet" id="drawer-sheet" aria-modal="true" aria-labelledby="drawer-title">
+      <div class="drawer-header">
+        <div class="drawer-title-group">
+          <span class="drawer-kicker" id="drawer-kicker">Évolution</span>
+          <h2 class="drawer-title" id="drawer-title">Racines</h2>
+        </div>
+        <button type="button" class="drawer-close" onclick="closeDrawer()" aria-label="Fermer le panneau">
+          <i data-lucide="x" style="width:20px;height:20px;" aria-hidden="true"></i>
+        </button>
+      </div>
+      <div class="drawer-body" id="drawer-body"></div>
+    </section>
+  </main>
+
+  <api-shim></api-shim>
+
+  <script>
+    /* ========================================================================
+       ARBRE DE L'UNIVERS — Simulation & Infinite Logarithmic Zoom Engine
+       ======================================================================== */
+
+    // 1. Read CSS :root color tokens so Canvas uses the exact design palette
+    function readPaletteTokens() {
+      const s = getComputedStyle(document.documentElement);
+      const get = (name, fallback) => (s.getPropertyValue(name) || '').trim() || fallback;
+      return {
+        bg: get('--background', '#080e1a'),
+        onSurface: get('--on-surface', '#f2ece1'),
+        onSurfaceVar: get('--on-surface-variant', '#a6b2c6'),
+        primary: get('--primary', '#d9a44b'),
+        earthDark: get('--earth-dark', '#21150c'),
+        earthMid: get('--earth-mid', '#3a2515'),
+        earthClay: get('--earth-clay', '#7a462b'),
+        earthTerra: get('--earth-terracotta', '#965232'),
+        earthOchre: get('--earth-ochre', '#b5783a'),
+        woodDeep: get('--wood-deep', '#2b1a0e'),
+        woodMid: get('--wood-mid', '#4a2e1a'),
+        woodBark: get('--wood-bark', '#694426'),
+        foliageDeep: get('--foliage-deep', '#133b27'),
+        foliageEmerald: get('--foliage-emerald', '#1e6341'),
+        foliageCanopy: get('--foliage-canopy', '#328255'),
+        foliageOlive: get('--foliage-olive', '#4c783f'),
+        solarCore: get('--solar-core', '#f0c96a'),
+        solarAmber: get('--solar-amber', '#d99336'),
+        cosmicDeep: get('--cosmic-deep', '#060b16'),
+        cosmicMid: get('--cosmic-mid', '#0c172c'),
+        cosmicIndigo: get('--cosmic-indigo', '#172747'),
+        waterVein: get('--water-vein', '#2f6c8a'),
+        planetEarthOcean: get('--planet-earth-ocean', '#1b4d78'),
+        planetEarthLand: get('--planet-earth-land', '#2d6b47'),
+        planetMoon: get('--planet-moon', '#9c9588'),
+        planetMars: get('--planet-mars', '#9e4b30'),
+        planetJupiterA: get('--planet-jupiter-a', '#a87b51'),
+        planetJupiterB: get('--planet-jupiter-b', '#d1b58e'),
+        planetSaturn: get('--planet-saturn', '#bfa06b')
+      };
+    }
+
+    const PAL = readPaletteTokens();
+
+    // 2. Game Data: 5 Evolution Tiers, Scale Landmarks & Planets, Upgrades, Trophies
+    const TIERS = [
+      { id: 1, numeral: `I`, name: `Terroir`, minH: 0.05, maxH: 10, desc: `Pot & jardin originel` },
+      { id: 2, numeral: `II`, name: `Forêt`, minH: 10, maxH: 1000, desc: `Canopée & nappes profondes` },
+      { id: 3, numeral: `III`, name: `Nuages`, minH: 1000, maxH: 1000000, desc: `Pilier céleste & cités d’écorce` },
+      { id: 4, numeral: `IV`, name: `Planètes`, minH: 1000000, maxH: 150000000, desc: `Étreinte terrestre & système solaire` },
+      { id: 5, numeral: `V`, name: `Cosmos`, minH: 150000000, maxH: 5000000000, desc: `Plus grand que les astres` }
+    ];
+
+    // Physical scale landmarks (height/diameter in meters)
+    const LANDMARKS = [
+      { h: 0.15, label: `Pot en terre cuite`, type: `terrestrial` },
+      { h: 1.8, label: `Clôture de bois`, type: `terrestrial` },
+      { h: 15, label: `Chêne centenaire`, type: `terrestrial` },
+      { h: 115, label: `Séquoia géant`, type: `terrestrial` },
+      { h: 480, label: `Colline brumeuse`, type: `terrestrial` },
+      { h: 4800, label: `Sommet alpin`, type: `terrestrial` },
+      { h: 50000, label: `Stratosphère`, type: `terrestrial` },
+      { h: 400000, label: `Orbite basse`, type: `terrestrial` },
+      { h: 3474000, label: `Lune · 3 474 km`, type: `planet`, planetId: `moon` },
+      { h: 6779000, label: `Mars · 6 779 km`, type: `planet`, planetId: `mars` },
+      { h: 12742000, label: `Terre · 12 742 km`, type: `planet`, planetId: `earth` },
+      { h: 116460000, label: `Saturne · 116 460 km`, type: `planet`, planetId: `saturn` },
+      { h: 139820000, label: `Jupiter · 139 820 km`, type: `planet`, planetId: `jupiter` },
+      { h: 1392700000, label: `Soleil · 1 392 700 km`, type: `planet`, planetId: `sun` }
+    ];
+
+    const UPGRADE_DEFS = {
+      roots: [
+        { id: `r1`, name: `Radicelles Vives`, desc: `Puise automatiquement la sève du terroir.`, baseCost: 12, growth: 1.48, sapPerSec: 1.4, growRate: 0.004, minTier: 1 },
+        { id: `r2`, name: `Réseau Mycorhizien`, desc: `Multiplie l’absorption d’eau et minéraux.`, baseCost: 95, growth: 1.55, sapPerSec: 8.5, growRate: 0.008, minTier: 1 },
+        { id: `r3`, name: `Nappes & Géothermie`, desc: `Puise l’énergie profonde de la croûte.`, baseCost: 850, growth: 1.62, sapPerSec: 55, growRate: 0.015, minTier: 2 },
+        { id: `r4`, name: `Étreinte Gravitationnelle`, desc: `Enlace les noyaux planétaires pour nourrir le cosmos.`, baseCost: 12000, growth: 1.72, sapPerSec: 480, growRate: 0.026, minTier: 4 }
+      ],
+      trunk: [
+        { id: `t1`, name: `Poussée de Sève`, desc: `Augmente la sève et la taille gagnées à chaque toucher.`, baseCost: 10, growth: 1.45, tapSap: 1.5, tapGrow: 0.007, minTier: 1 },
+        { id: `t2`, name: `Écorce Résonante`, desc: `Renforce la montée et la durée du multiplicateur de combo.`, baseCost: 110, growth: 1.56, comboBonus: 0.25, tapSap: 6, minTier: 1 },
+        { id: `t3`, name: `Cœur d’Ambre`, desc: `Propulse la sève dorée dans tout l’axe central.`, baseCost: 1100, growth: 1.64, tapSap: 42, tapGrow: 0.014, minTier: 2 },
+        { id: `t4`, name: `Pilier d’Yggdrasil`, desc: `Canalise la vigueur de l’arbre au-delà des atmosphères.`, baseCost: 16000, growth: 1.75, tapSap: 380, tapGrow: 0.025, minTier: 3 }
+      ],
+      canopy: [
+        { id: `c1`, name: `Bourgeons Solaires`, desc: `Enrichit les orbes d’énergie captés dans la ramure.`, baseCost: 18, growth: 1.50, orbMult: 0.45, sapPerSec: 0.8, minTier: 1 },
+        { id: `c2`, name: `Pollen Magnétique`, desc: `Attire doucement les orbes vers vos doigts et booste la sève.`, baseCost: 180, growth: 1.60, attract: 1, sapPerSec: 6, minTier: 2 },
+        { id: `c3`, name: `Microclimat Céleste`, desc: `Déclenche plus souvent des pluies d’étoiles et éruptions.`, baseCost: 1600, growth: 1.68, eventFreq: 0.15, growRate: 0.014, minTier: 3 },
+        { id: `c4`, name: `Voile Stellaire`, desc: `Capte directement le vent solaire et les nébuleuses.`, baseCost: 22000, growth: 1.78, orbMult: 1.2, growRate: 0.028, minTier: 4 }
+      ]
+    };
+
+    const TROPHY_DEFS = [
+      { id: `tr_seed`, title: `Premier Souffle`, desc: `Planter la graine originelle en terre`, reward: `+10% Sève`, check: s => s.planted },
+      { id: `tr_pot`, title: `Hors du Pot`, desc: `Dépasser 1 mètre de hauteur`, reward: `+10% Croissance`, check: s => s.maxH >= 1 },
+      { id: `tr_t2`, title: `Roi de la Forêt`, desc: `Atteindre le Palier II (10 m)`, reward: `+15% Sève`, check: s => s.maxH >= 10 },
+      { id: `tr_t3`, title: `Perce-Nuages`, desc: `Atteindre le Palier III (1 km)`, reward: `+15% Croissance`, check: s => s.maxH >= 1000 },
+      { id: `tr_moon`, title: `À Portée de Lune`, desc: `Surpasser le diamètre lunaire (3 474 km)`, reward: `+20% Sève`, check: s => s.maxH >= 3474000 },
+      { id: `tr_earth`, title: `L’Étreinte du Monde`, desc: `Dépasser le diamètre de la Terre (12 742 km)`, reward: `+25% Croissance`, check: s => s.maxH >= 12742000 },
+      { id: `tr_saturn`, title: `Anneaux dans la Ramure`, desc: `Surpasser Saturne (116 460 km)`, reward: `+25% Sève`, check: s => s.maxH >= 116460000 },
+      { id: `tr_jupiter`, title: `Géant des Géants`, desc: `Surpasser Jupiter (139 820 km)`, reward: `+30% Croissance`, check: s => s.maxH >= 139820000 },
+      { id: `tr_sun`, title: `Couronne Solaire`, desc: `Dépasser le Soleil (1 392 700 km)`, reward: `+50% Sève`, check: s => s.maxH >= 1392700000 },
+      { id: `tr_taps50`, title: `Sève Ardente`, desc: `Effectuer 50 touchers sur l’arbre`, reward: `+15% Toucher`, check: s => s.totalTaps >= 50 },
+      { id: `tr_taps300`, title: `Pulseur Infatigable`, desc: `Effectuer 300 touchers sur l’arbre`, reward: `+25% Toucher`, check: s => s.totalTaps >= 300 },
+      { id: `tr_combo`, title: `Frénésie Solaire`, desc: `Atteindre un combo multiplicateur ×4.0`, reward: `+20% Combo`, check: s => s.bestCombo >= 4.0 },
+      { id: `tr_orbs`, title: `Chasseur d’Éclats`, desc: `Collecter 15 orbes d’énergie`, reward: `+25% Orbes`, check: s => s.totalOrbs >= 15 },
+      { id: `tr_events`, title: `Maître des Saisons`, desc: `Saisir 3 événements cosmiques ou naturels`, reward: `+20% Événements`, check: s => s.totalEvents >= 3 },
+      { id: `tr_prestige`, title: `Graine Cosmique`, desc: `Accomplir une renaissance stellaire`, reward: `+100% Global`, check: s => s.cosmicSeeds >= 1 }
+    ];
+
+    const EVENT_TYPES = [
+      { id: `golden_rain`, name: `Pluie d’Or`, minTier: 1, multSap: 2.5, multGrow: 1.8, duration: 12 },
+      { id: `storm_ether`, name: `Orage d’Éther`, minTier: 3, multSap: 3.0, multGrow: 2.2, duration: 12 },
+      { id: `meteor_shower`, name: `Pluie d’Étoiles`, minTier: 4, multSap: 3.5, multGrow: 2.6, duration: 14 },
+      { id: `solar_flare`, name: `Éruption Solaire`, minTier: 4, multSap: 4.0, multGrow: 3.2, duration: 12 }
+    ];
+
+    // 3. Mutable Game State
+    function createDefaultState() {
+      return {
+        planted: false,
+        heightMeters: 0.05,
+        maxH: 0.05,
+        sap: 0,
+        totalSap: 0,
+        upgrades: {
+          r1: 0, r2: 0, r3: 0, r4: 0,
+          t1: 0, t2: 0, t3: 0, t4: 0,
+          c1: 0, c2: 0, c3: 0, c4: 0
+        },
+        trophies: [],
+        totalTaps: 0,
+        totalOrbs: 0,
+        totalEvents: 0,
+        bestCombo: 1.0,
+        cosmicSeeds: 0,
+        lastSavedAt: Date.now()
+      };
+    }
+
+    let state = createDefaultState();
+
+    // Runtime Transient Simulation Variables
+    let activeDrawer = null;
+    let audioEnabled = false;
+    let audioCtx = null;
+    let droneGain = null;
+    let droneOsc1 = null;
+    let droneOsc2 = null;
+
+    let tapImpulse = 0;
+    let seedPlantAnim = 0; // 0 -> 1 animation when planting
+    let comboHits = 0;
+    let comboTimer = 0;
+    let comboMult = 1.0;
+
+    let particles = [];
+    let floatingTexts = [];
+    let orbs = [];
+    let stars = [];
+    let clouds = [];
+    let shootingStars = [];
+
+    let orbSpawnTimer = 2.2;
+    let eventOfferTimer = 26;
+    let pendingEvent = null;     // { def, ttl }
+    let activeEventBuff = null;  // { def, remaining }
+    let toastQueue = [];
+    let toastTimer = 0;
+    let currentLandmarkLabel = `Graine`;
+    let lastShownTier = 1;
+    let prestigeArmed = false;
+    let resetArmed = false;
+    let saveAccumulator = 0;
+
+    // 4. Web Audio Procedural Synthesizer (Warm, organic, discreet)
+    function initAudio() {
+      if (audioCtx) return;
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return;
+      audioCtx = new AudioContextClass();
+
+      // Gentle ambient drone
+      droneGain = audioCtx.createGain();
+      droneGain.gain.value = 0.0001;
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = `lowpass`;
+      filter.frequency.value = 340;
+      droneGain.connect(filter);
+      filter.connect(audioCtx.destination);
+
+      droneOsc1 = audioCtx.createOscillator();
+      droneOsc1.type = `sine`;
+      droneOsc1.frequency.value = 110;
+      droneOsc2 = audioCtx.createOscillator();
+      droneOsc2.type = `triangle`;
+      droneOsc2.frequency.value = 164.81;
+
+      const subGain = audioCtx.createGain();
+      subGain.gain.value = 0.35;
+      droneOsc1.connect(droneGain);
+      droneOsc2.connect(subGain);
+      subGain.connect(droneGain);
+      droneOsc1.start();
+      droneOsc2.start();
+    }
+
+    function toggleAudio() {
+      initAudio();
+      audioEnabled = !audioEnabled;
+      if (audioCtx && audioCtx.state === `suspended` && audioEnabled) {
+        audioCtx.resume();
+      }
+      if (droneGain && audioCtx) {
+        droneGain.gain.setTargetAtTime(audioEnabled ? 0.032 : 0.0001, audioCtx.currentTime, 0.25);
+      }
+      updateAudioIcons();
+    }
+
+    function updateAudioIcons() {
+      const offEl = document.getElementById(`icon-audio-off`);
+      const onEl = document.getElementById(`icon-audio-on`);
+      const btn = document.getElementById(`btn-audio`);
+      if (offEl) offEl.style.display = audioEnabled ? `none` : `block`;
+      if (onEl) onEl.style.display = audioEnabled ? `block` : `none`;
+      if (btn) {
+        btn.classList.toggle(`is-active`, audioEnabled);
+        btn.setAttribute(`aria-pressed`, audioEnabled ? `true` : `false`);
+      }
+    }
+
+    function playTone(freq, dur, vol, type) {
+      if (!audioEnabled || !audioCtx) return;
+      if (audioCtx.state === `suspended`) audioCtx.resume();
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type || `sine`;
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(vol || 0.06, now + 0.018);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + (dur || 0.22));
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + (dur || 0.22) + 0.02);
+    }
+
+    const PENTATONIC = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25];
+    function playTapSound(comboIdx) {
+      const note = PENTATONIC[comboIdx % PENTATONIC.length];
+      playTone(note, 0.19, 0.055, `sine`);
+      playTone(note * 0.5, 0.14, 0.03, `triangle`);
+    }
+
+    function playOrbSound() {
+      playTone(587.33, 0.24, 0.06, `sine`);
+      setTimeout(() => playTone(880, 0.32, 0.05, `sine`), 55);
+    }
+
+    function playTrophySound() {
+      [392.0, 493.88, 587.33, 783.99].forEach((f, idx) => {
+        setTimeout(() => playTone(f, 0.45, 0.055, `triangle`), idx * 80);
+      });
+    }
+
+    function updateDronePitch(logScale) {
+      if (!audioEnabled || !audioCtx || !droneOsc1 || !droneOsc2) return;
+      const t = Math.max(0, Math.min(1, (logScale + 1.3) / 10.5));
+      const baseFreq = 98 + t * 52;
+      droneOsc1.frequency.setTargetAtTime(baseFreq, audioCtx.currentTime, 0.5);
+      droneOsc2.frequency.setTargetAtTime(baseFreq * 1.5, audioCtx.currentTime, 0.5);
+    }
+
+    // 5. Economy, Multipliers & Formatting
+    function getTrophyBonus(kind) {
+      let mult = 1.0;
+      const unlocked = state.trophies;
+      if (kind === `sap`) {
+        if (unlocked.includes(`tr_seed`)) mult *= 1.10;
+        if (unlocked.includes(`tr_t2`)) mult *= 1.15;
+        if (unlocked.includes(`tr_moon`)) mult *= 1.20;
+        if (unlocked.includes(`tr_saturn`)) mult *= 1.25;
+        if (unlocked.includes(`tr_sun`)) mult *= 1.50;
+      } else if (kind === `growth`) {
+        if (unlocked.includes(`tr_pot`)) mult *= 1.10;
+        if (unlocked.includes(`tr_t3`)) mult *= 1.15;
+        if (unlocked.includes(`tr_earth`)) mult *= 1.25;
+        if (unlocked.includes(`tr_jupiter`)) mult *= 1.30;
+      } else if (kind === `tap`) {
+        if (unlocked.includes(`tr_taps50`)) mult *= 1.15;
+        if (unlocked.includes(`tr_taps300`)) mult *= 1.25;
+      }
+      if (unlocked.includes(`tr_prestige`)) mult *= 2.0;
+      return mult;
+    }
+
+    function getPrestigeMult() {
+      return 1 + state.cosmicSeeds * 1.5;
+    }
+
+    function getUpgradeCost(def, lvl) {
+      return Math.floor(def.baseCost * Math.pow(def.growth, lvl));
+    }
+
+    function getPassiveSapPerSec() {
+      let base = 0.6;
+      const allDefs = [...UPGRADE_DEFS.roots, ...UPGRADE_DEFS.canopy];
+      for (const d of allDefs) {
+        if (d.sapPerSec) base += d.sapPerSec * (state.upgrades[d.id] || 0);
+      }
+      const evMult = activeEventBuff ? activeEventBuff.def.multSap : 1;
+      return base * getTrophyBonus(`sap`) * getPrestigeMult() * evMult;
+    }
+
+    function getPassiveGrowthExpRate() {
+      let rate = 0.008;
+      const allDefs = [...UPGRADE_DEFS.roots, ...UPGRADE_DEFS.canopy];
+      for (const d of allDefs) {
+        if (d.growRate) rate += d.growRate * (state.upgrades[d.id] || 0);
+      }
+      const evMult = activeEventBuff ? activeEventBuff.def.multGrow : 1;
+      return rate * getTrophyBonus(`growth`) * Math.min(4, 1 + state.cosmicSeeds * 0.45) * evMult;
+    }
+
+    function getTapSapGain() {
+      let base = 1.2;
+      for (const d of UPGRADE_DEFS.trunk) {
+        if (d.tapSap) base += d.tapSap * (state.upgrades[d.id] || 0);
+      }
+      const evMult = activeEventBuff ? activeEventBuff.def.multSap : 1;
+      return base * comboMult * getTrophyBonus(`sap`) * getTrophyBonus(`tap`) * getPrestigeMult() * evMult;
+    }
+
+    function getTapGrowthBoost() {
+      let boost = 0.012;
+      for (const d of UPGRADE_DEFS.trunk) {
+        if (d.tapGrow) boost += d.tapGrow * (state.upgrades[d.id] || 0);
+      }
+      const comboBonus = state.trophies.includes(`tr_combo`) ? 1.2 : 1.0;
+      const evMult = activeEventBuff ? activeEventBuff.def.multGrow : 1;
+      return boost * (1 + (comboMult - 1) * 0.4 * comboBonus) * getTrophyBonus(`growth`) * evMult;
+    }
+
+    function getMaxCombo() {
+      const bonus = (state.upgrades.t2 || 0) * 0.25;
+      return Math.min(6.0, 3.0 + bonus);
+    }
+
+    function getOrbSapValue() {
+      let mult = 1;
+      for (const d of UPGRADE_DEFS.canopy) {
+        if (d.orbMult) mult += d.orbMult * (state.upgrades[d.id] || 0);
+      }
+      const trophyMult = state.trophies.includes(`tr_orbs`) ? 1.25 : 1.0;
+      return Math.max(4, getTapSapGain() * 6.5 * mult * trophyMult);
+    }
+
+    function getCurrentTier(h) {
+      for (let i = TIERS.length - 1; i >= 0; i--) {
+        if (h >= TIERS[i].minH) return TIERS[i];
+      }
+      return TIERS[0];
+    }
+
+    function formatHeight(m) {
+      if (m < 1) {
+        return `${(m * 100).toFixed(1).replace(`.`, `,`)} cm`;
+      }
+      if (m < 1000) {
+        return `${m.toFixed(m < 10 ? 2 : 1).replace(`.`, `,`)} m`;
+      }
+      const km = m / 1000;
+      if (km < 1000) {
+        return `${km.toFixed(km < 10 ? 2 : 0).replace(`.`, `,`)} km`;
+      }
+      if (km < 1e6) {
+        return `${Math.round(km).toLocaleString(`fr-FR`)} km`;
+      }
+      if (km < 1e9) {
+        return `${(km / 1e6).toFixed(2).replace(`.`, `,`)} M km`;
+      }
+      return `${(km / 1e9).toFixed(2).replace(`.`, `,`)} Md km`;
+    }
+
+    function formatNumber(n) {
+      if (n < 1000) return Math.floor(n).toString();
+      if (n < 1e6) return `${(n / 1e3).toFixed(1).replace(`.`, `,`)} k`;
+      if (n < 1e9) return `${(n / 1e6).toFixed(2).replace(`.`, `,`)} M`;
+      if (n < 1e12) return `${(n / 1e9).toFixed(2).replace(`.`, `,`)} Md`;
+      return `${(n / 1e12).toFixed(2).replace(`.`, `,`)} Bn`;
+    }
+
+    // 6. Canvas Setup & Static Backdrop Generation
+    const canvas = document.getElementById(`world-canvas`);
+    const ctx = canvas ? canvas.getContext(`2d`) : null;
+    let cw = 390;
+    let ch = 844;
+
+    function initAmbientScene() {
+      stars = [];
+      for (let i = 0; i < 140; i++) {
+        stars.push({
+          x: Math.random(),
+          y: Math.random(),
+          r: 0.6 + Math.random() * 1.5,
+          phase: Math.random() * Math.PI * 2,
+          speed: 0.5 + Math.random() * 1.5
+        });
+      }
+      clouds = [];
+      for (let i = 0; i < 14; i++) {
+        clouds.push({
+          x: Math.random(),
+          y: 0.14 + Math.random() * 0.42,
+          w: 0.18 + Math.random() * 0.25,
+          h: 0.04 + Math.random() * 0.045,
+          speed: (0.004 + Math.random() * 0.008) * (Math.random() > 0.5 ? 1 : -1),
+          layer: i % 3
+        });
+      }
+    }
+
+    function resizeCanvas() {
+      if (!canvas || !ctx) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      cw = canvas.clientWidth || window.innerWidth;
+      ch = canvas.clientHeight || window.innerHeight;
+      canvas.width = Math.floor(cw * dpr);
+      canvas.height = Math.floor(ch * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    // Color helpers for smooth tier blending
+    function hexToRgb(hex) {
+      const clean = hex.replace(`#`, ``);
+      const num = parseInt(clean, 16);
+      return [(num >> 16) & 255, (num >> 8) & 255, num & 255];
+    }
+
+    function lerpColor(hexA, hexB, t) {
+      const c = Math.max(0, Math.min(1, t));
+      const a = hexToRgb(hexA);
+      const b = hexToRgb(hexB);
+      const r = Math.round(a[0] + (b[0] - a[0]) * c);
+      const g = Math.round(a[1] + (b[1] - a[1]) * c);
+      const bl = Math.round(a[2] + (b[2] - a[2]) * c);
+      return `rgb(${r},${g},${bl})`;
+    }
+
+    function rgba(hex, alpha) {
+      const [r, g, b] = hexToRgb(hex);
+      return `rgba(${r},${g},${b},${alpha})`;
+    }
+
+    // 7. Procedural Tree & Scale Rendering
+    function drawSkyAndAtmosphere(logS, time) {
+      // Sky stops across logS from -1.3 (garden) to 9.5 (deep cosmos)
+      const skyStops = [
+        { s: -1.3, top: `#182b24`, mid: `#2b473a`, low: `#526e52` },
+        { s: 1.2,  top: `#132622`, mid: `#23473b`, low: `#486b54` },
+        { s: 3.2,  top: `#11223d`, mid: `#21416b`, low: `#527796` },
+        { s: 5.4,  top: `#091326`, mid: `#102447`, low: `#1d3d6e` },
+        { s: 7.2,  top: PAL.cosmicDeep, mid: PAL.cosmicMid, low: PAL.cosmicIndigo },
+        { s: 9.8,  top: PAL.cosmicDeep, mid: `#091020`, low: `#101b36` }
+      ];
+
+      let i = 0;
+      while (i < skyStops.length - 2 && logS > skyStops[i + 1].s) i++;
+      const a = skyStops[i];
+      const b = skyStops[i + 1];
+      const t = Math.max(0, Math.min(1, (logS - a.s) / (b.s - a.s)));
+
+      const grad = ctx.createLinearGradient(0, 0, 0, ch);
+      grad.addColorStop(0, lerpColor(a.top, b.top, t));
+      grad.addColorStop(0.55, lerpColor(a.mid, b.mid, t));
+      grad.addColorStop(1, lerpColor(a.low, b.low, t));
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, cw, ch);
+
+      // Subtle warm solar glow behind upper canopy in early tiers, shifting to nebula in cosmos
+      const sunGlowAlpha = logS < 4.5 ? 0.14 : 0.08;
+      const radial = ctx.createRadialGradient(cw * 0.72, ch * 0.22, 10, cw * 0.72, ch * 0.22, cw * 0.75);
+      radial.addColorStop(0, rgba(PAL.primary, sunGlowAlpha));
+      radial.addColorStop(1, `rgba(0,0,0,0)`);
+      ctx.fillStyle = radial;
+      ctx.fillRect(0, 0, cw, ch);
+
+      // Stars fade in above cloud layer (S > 3.2)
+      const starVisibility = Math.max(0, Math.min(1, (logS - 3.2) / 2.2));
+      if (starVisibility > 0.01) {
+        for (const st of stars) {
+          const twinkle = 0.45 + 0.55 * Math.sin(time * st.speed + st.phase);
+          ctx.fillStyle = rgba(PAL.onSurface, starVisibility * twinkle * 0.85);
+          ctx.beginPath();
+          ctx.arc(st.x * cw, st.y * ch, st.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Shooting stars during Tier 4-5 or Meteor event
+      for (let k = shootingStars.length - 1; k >= 0; k--) {
+        const ss = shootingStars[k];
+        ctx.strokeStyle = rgba(PAL.solarCore, ss.alpha);
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(ss.x, ss.y);
+        ctx.lineTo(ss.x - ss.vx * 0.06, ss.y - ss.vy * 0.06);
+        ctx.stroke();
+      }
+    }
+
+    function drawPlanetBody(px, py, radiusPx, planetId, alpha, time) {
+      if (radiusPx < 2 || alpha <= 0.01) return;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+
+      // Subtle outer halo
+      if (planetId === `sun` || planetId === `earth`) {
+        const haloColor = planetId === `sun` ? PAL.solarCore : `#5fa3d4`;
+        const halo = ctx.createRadialGradient(px, py, radiusPx * 0.85, px, py, radiusPx * 1.45);
+        halo.addColorStop(0, rgba(haloColor, planetId === `sun` ? 0.55 : 0.28));
+        halo.addColorStop(1, `rgba(0,0,0,0)`);
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(px, py, radiusPx * 1.45, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Clip sphere
+      ctx.beginPath();
+      ctx.arc(px, py, radiusPx, 0, Math.PI * 2);
+      ctx.clip();
+
+      if (planetId === `moon`) {
+        const g = ctx.createRadialGradient(px - radiusPx * 0.3, py - radiusPx * 0.3, radiusPx * 0.1, px, py, radiusPx);
+        g.addColorStop(0, `#bdb6a8`);
+        g.addColorStop(1, `#59544b`);
+        ctx.fillStyle = g;
+        ctx.fillRect(px - radiusPx, py - radiusPx, radiusPx * 2, radiusPx * 2);
+        // Craters
+        ctx.fillStyle = rgba(`#38342e`, 0.35);
+        ctx.beginPath();
+        ctx.arc(px - radiusPx * 0.25, py + radiusPx * 0.15, radiusPx * 0.18, 0, Math.PI * 2);
+        ctx.arc(px + radiusPx * 0.3, py - radiusPx * 0.2, radiusPx * 0.12, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (planetId === `mars`) {
+        const g = ctx.createRadialGradient(px - radiusPx * 0.3, py - radiusPx * 0.3, radiusPx * 0.1, px, py, radiusPx);
+        g.addColorStop(0, `#c4623d`);
+        g.addColorStop(1, `#5c2817`);
+        ctx.fillStyle = g;
+        ctx.fillRect(px - radiusPx, py - radiusPx, radiusPx * 2, radiusPx * 2);
+      } else if (planetId === `earth`) {
+        const g = ctx.createRadialGradient(px - radiusPx * 0.28, py - radiusPx * 0.28, radiusPx * 0.1, px, py, radiusPx);
+        g.addColorStop(0, `#2973ad`);
+        g.addColorStop(0.65, PAL.planetEarthOcean);
+        g.addColorStop(1, `#0c243b`);
+        ctx.fillStyle = g;
+        ctx.fillRect(px - radiusPx, py - radiusPx, radiusPx * 2, radiusPx * 2);
+        // Continents (gentle rotating patches)
+        ctx.fillStyle = PAL.planetEarthLand;
+        const rot = Math.sin(time * 0.08) * radiusPx * 0.18;
+        ctx.beginPath();
+        ctx.ellipse(px - radiusPx * 0.25 + rot, py - radiusPx * 0.15, radiusPx * 0.32, radiusPx * 0.22, 0.3, 0, Math.PI * 2);
+        ctx.ellipse(px + radiusPx * 0.28 + rot, py + radiusPx * 0.18, radiusPx * 0.25, radiusPx * 0.28, -0.4, 0, Math.PI * 2);
+        ctx.fill();
+        // Cloud wisps
+        ctx.fillStyle = rgba(PAL.onSurface, 0.22);
+        ctx.beginPath();
+        ctx.ellipse(px - radiusPx * 0.1, py - radiusPx * 0.45, radiusPx * 0.42, radiusPx * 0.08, 0.1, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (planetId === `jupiter`) {
+        const g = ctx.createLinearGradient(px, py - radiusPx, px, py + radiusPx);
+        g.addColorStop(0, `#856142`);
+        g.addColorStop(0.28, PAL.planetJupiterB);
+        g.addColorStop(0.48, PAL.planetJupiterA);
+        g.addColorStop(0.68, `#c9aa7d`);
+        g.addColorStop(1, `#63452c`);
+        ctx.fillStyle = g;
+        ctx.fillRect(px - radiusPx, py - radiusPx, radiusPx * 2, radiusPx * 2);
+        ctx.fillStyle = rgba(`#9e4b30`, 0.72);
+        ctx.beginPath();
+        ctx.ellipse(px + radiusPx * 0.22, py + radiusPx * 0.25, radiusPx * 0.2, radiusPx * 0.11, 0, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (planetId === `saturn`) {
+        const g = ctx.createRadialGradient(px - radiusPx * 0.25, py - radiusPx * 0.25, radiusPx * 0.1, px, py, radiusPx);
+        g.addColorStop(0, `#dec087`);
+        g.addColorStop(1, `#735a34`);
+        ctx.fillStyle = g;
+        ctx.fillRect(px - radiusPx, py - radiusPx, radiusPx * 2, radiusPx * 2);
+      } else if (planetId === `sun`) {
+        const g = ctx.createRadialGradient(px - radiusPx * 0.2, py - radiusPx * 0.2, radiusPx * 0.1, px, py, radiusPx);
+        g.addColorStop(0, `#fff1c2`);
+        g.addColorStop(0.45, PAL.solarCore);
+        g.addColorStop(0.85, PAL.solarAmber);
+        g.addColorStop(1, `#a85a1d`);
+        ctx.fillStyle = g;
+        ctx.fillRect(px - radiusPx, py - radiusPx, radiusPx * 2, radiusPx * 2);
+      }
+      ctx.restore();
+
+      // Saturn's outer rings (drawn outside sphere clip)
+      if (planetId === `saturn` && radiusPx >= 5) {
+        ctx.save();
+        ctx.globalAlpha = alpha * 0.85;
+        ctx.translate(px, py);
+        ctx.rotate(-0.32);
+        ctx.strokeStyle = PAL.planetSaturn;
+        ctx.lineWidth = Math.max(1.5, radiusPx * 0.16);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, radiusPx * 2.15, radiusPx * 0.45, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = rgba(PAL.solarCore, 0.45);
+        ctx.lineWidth = Math.max(1, radiusPx * 0.06);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, radiusPx * 1.72, radiusPx * 0.35, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    function drawLandmarksAndPlanets(logS, pxPerMeter, groundY, treeTopY, time) {
+      const centerX = cw * 0.5;
+
+      // Cloud layers for Tier 2-3 (S between 1.8 and 5.2)
+      const cloudVis = Math.max(0, Math.min(1, (logS - 1.5) / 1.2)) * Math.max(0, Math.min(1, (5.8 - logS) / 1.4));
+      if (cloudVis > 0.02) {
+        for (const cl of clouds) {
+          const cx = ((cl.x + time * cl.speed) % 1.3 + 1.3) % 1.3 - 0.15;
+          const cy = cl.y * ch;
+          ctx.fillStyle = rgba(`#cad6e3`, cloudVis * (0.14 + cl.layer * 0.06));
+          ctx.beginPath();
+          ctx.ellipse(cx * cw, cy, cl.w * cw, cl.h * ch, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Terrestrial scale references (pot, wooden fence, oak, mountain)
+      // 1) Terracotta Pot for very early stage (H < 1.5 m)
+      const potHeightPx = 0.16 * pxPerMeter;
+      if (potHeightPx > 8 && logS < 0.8) {
+        const potAlpha = Math.max(0, Math.min(1, (0.6 - logS) / 0.8));
+        ctx.save();
+        ctx.globalAlpha = potAlpha;
+        const pw = potHeightPx * 1.45;
+        const ph = potHeightPx;
+        ctx.fillStyle = PAL.earthTerra;
+        ctx.beginPath();
+        ctx.moveTo(centerX - pw * 0.5, groundY);
+        ctx.lineTo(centerX + pw * 0.5, groundY);
+        ctx.lineTo(centerX + pw * 0.38, groundY + ph);
+        ctx.lineTo(centerX - pw * 0.38, groundY + ph);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = PAL.earthClay;
+        ctx.fillRect(centerX - pw * 0.55, groundY - ph * 0.16, pw * 1.1, ph * 0.18);
+        ctx.restore();
+      }
+
+      // 2) Silhouette garden fence (1.8 m) & companion oak (15 m) & mountain (4800 m)
+      const fenceH = 1.8 * pxPerMeter;
+      if (fenceH > 6 && fenceH < ch * 2.2) {
+        const fAlpha = Math.min(0.6, fenceH / 30) * Math.min(1, (ch * 2.0 - fenceH) / 100);
+        if (fAlpha > 0.02) {
+          ctx.save();
+          ctx.globalAlpha = fAlpha;
+          ctx.fillStyle = PAL.woodDeep;
+          const postW = Math.max(3, fenceH * 0.14);
+          for (let p = -3; p <= 3; p++) {
+            if (p === 0) continue;
+            const px = centerX + p * fenceH * 0.65;
+            ctx.fillRect(px - postW * 0.5, groundY - fenceH, postW, fenceH);
+          }
+          ctx.fillRect(centerX - fenceH * 2.1, groundY - fenceH * 0.72, fenceH * 4.2, Math.max(2, fenceH * 0.1));
+          ctx.fillRect(centerX - fenceH * 2.1, groundY - fenceH * 0.35, fenceH * 4.2, Math.max(2, fenceH * 0.1));
+          ctx.restore();
+        }
+      }
+
+      const oakH = 15 * pxPerMeter;
+      if (oakH > 6 && oakH < ch * 1.5) {
+        const oAlpha = Math.min(0.55, oakH / 24) * Math.min(1, (ch * 1.4 - oakH) / 80);
+        if (oAlpha > 0.02) {
+          ctx.save();
+          ctx.globalAlpha = oAlpha;
+          const ox = centerX - Math.max(68, cw * 0.26);
+          ctx.fillStyle = PAL.woodDeep;
+          ctx.fillRect(ox - oakH * 0.06, groundY - oakH * 0.55, oakH * 0.12, oakH * 0.55);
+          ctx.fillStyle = PAL.foliageDeep;
+          ctx.beginPath();
+          ctx.arc(ox, groundY - oakH * 0.68, oakH * 0.34, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      const mtnH = 4800 * pxPerMeter;
+      if (mtnH > 8 && mtnH < ch * 1.6) {
+        const mAlpha = Math.min(0.5, mtnH / 28) * Math.min(1, (ch * 1.5 - mtnH) / 90);
+        if (mAlpha > 0.02) {
+          ctx.save();
+          ctx.globalAlpha = mAlpha;
+          ctx.fillStyle = `#1c2d42`;
+          ctx.beginPath();
+          ctx.moveTo(centerX + cw * 0.12, groundY);
+          ctx.lineTo(centerX + cw * 0.36, groundY - mtnH);
+          ctx.lineTo(centerX + cw * 0.62, groundY);
+          ctx.closePath();
+          ctx.fill();
+          // Snow ridge
+          ctx.fillStyle = rgba(PAL.onSurface, 0.38);
+          ctx.beginPath();
+          ctx.moveTo(centerX + cw * 0.36, groundY - mtnH);
+          ctx.lineTo(centerX + cw * 0.31, groundY - mtnH * 0.72);
+          ctx.lineTo(centerX + cw * 0.41, groundY - mtnH * 0.74);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      // 3) Solar System Planets (drawn at TRUE SCALE relative to the tree as S > 5.0!)
+      const planetSpecs = [
+        { id: `moon`,    diam: 3474000,    label: `Lune`,    ang: -0.78, distFactor: 0.32 },
+        { id: `mars`,    diam: 6779000,    label: `Mars`,    ang: 0.72,  distFactor: 0.36 },
+        { id: `saturn`,  diam: 116460000,  label: `Saturne`, ang: -0.62, distFactor: 0.38 },
+        { id: `jupiter`, diam: 139820000,  label: `Jupiter`, ang: 0.66,  distFactor: 0.38 },
+        { id: `sun`,     diam: 1392700000, label: `Soleil`,  ang: -0.35, distFactor: 0.42 }
+      ];
+
+      for (const p of planetSpecs) {
+        const radiusPx = (p.diam * pxPerMeter) * 0.5;
+        if (radiusPx < 4 || radiusPx > ch * 1.35) continue;
+        const fadeIn = Math.min(1, (radiusPx - 4) / 14);
+        const fadeOut = radiusPx > ch * 0.85 ? Math.max(0, 1 - (radiusPx - ch * 0.85) / (ch * 0.5)) : 1;
+        const alpha = fadeIn * fadeOut * 0.92;
+        if (alpha <= 0.02) continue;
+
+        const side = p.ang >= 0 ? 1 : -1;
+        const px = centerX + side * Math.min(cw * 0.34, Math.max(66, radiusPx * 1.25 + cw * 0.14));
+        const py = Math.max(radiusPx + 64, Math.min(groundY - radiusPx * 0.5, ch * 0.36 + Math.sin(time * 0.3 + p.ang) * 8));
+
+        drawPlanetBody(px, py, radiusPx, p.id, alpha, time);
+
+        // Crisp monospace scale label
+        if (radiusPx >= 10) {
+          ctx.save();
+          ctx.globalAlpha = alpha * 0.85;
+          ctx.font = `500 10px "JetBrains Mono", monospace`;
+          ctx.fillStyle = PAL.onSurface;
+          ctx.textAlign = `center`;
+          ctx.fillText(p.label.toUpperCase(), px, py + radiusPx + 14);
+          ctx.restore();
+        }
+      }
+    }
+
+    function drawGroundAndRoots(logS, pxPerMeter, groundY, time, rootSpreadFactor) {
+      const centerX = cw * 0.5;
+      const earthRadiusPx = 6371000 * pxPerMeter;
+
+      // Determine whether Earth is a flat cross-section or curved globe
+      const earthGlobeAlpha = Math.max(0, Math.min(1, (logS - 5.6) / 1.2));
+
+      if (earthGlobeAlpha < 0.98) {
+        ctx.save();
+        ctx.globalAlpha = 1 - earthGlobeAlpha;
+
+        // Soil cross-section (flat at low S, curving gently as earthRadiusPx shrinks)
+        const curveDrop = Math.min(ch * 0.25, (cw * cw) / (8 * Math.max(80, earthRadiusPx)));
+        const soilGrad = ctx.createLinearGradient(0, groundY, 0, ch);
+        soilGrad.addColorStop(0, PAL.earthMid);
+        soilGrad.addColorStop(0.4, PAL.earthDark);
+        soilGrad.addColorStop(1, `#120a05`);
+        ctx.fillStyle = soilGrad;
+
+        ctx.beginPath();
+        ctx.moveTo(0, groundY + curveDrop);
+        ctx.quadraticCurveTo(centerX, groundY - curveDrop * 0.6, cw, groundY + curveDrop);
+        ctx.lineTo(cw, ch);
+        ctx.lineTo(0, ch);
+        ctx.closePath();
+        ctx.fill();
+
+        // Topsoil moss/grass strip
+        ctx.strokeStyle = PAL.foliageOlive;
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(0, groundY + curveDrop);
+        ctx.quadraticCurveTo(centerX, groundY - curveDrop * 0.6, cw, groundY + curveDrop);
+        ctx.stroke();
+
+        // Underground aquifers / geothermal glow veins
+        if (logS > 0.2) {
+          const veinAlpha = Math.min(0.42, (logS - 0.2) * 0.14);
+          ctx.strokeStyle = rgba(logS > 3.5 ? PAL.solarAmber : PAL.waterVein, veinAlpha);
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(0, groundY + (ch - groundY) * 0.48);
+          ctx.bezierCurveTo(cw * 0.3, groundY + (ch - groundY) * 0.35, cw * 0.7, groundY + (ch - groundY) * 0.65, cw, groundY + (ch - groundY) * 0.5);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // Planet Earth globe cradled in roots (S > 5.6)
+      let planetCenterY = groundY + earthRadiusPx;
+      if (earthGlobeAlpha > 0.01) {
+        const displayR = Math.max(10, Math.min(ch * 2.5, earthRadiusPx));
+        planetCenterY = groundY + displayR;
+        drawPlanetBody(centerX, planetCenterY, displayR, `earth`, earthGlobeAlpha, time);
+
+        // Wrapping cosmic roots around Earth globe
+        ctx.save();
+        ctx.globalAlpha = earthGlobeAlpha;
+        const rootCount = 6;
+        for (let r = 0; r < rootCount; r++) {
+          const side = r % 2 === 0 ? 1 : -1;
+          const span = (0.35 + (r / rootCount) * 0.6) * Math.PI;
+          ctx.strokeStyle = r % 2 === 0 ? PAL.woodMid : PAL.earthOchre;
+          ctx.lineWidth = Math.max(1.5, displayR * 0.08 * (1 - r * 0.1));
+          ctx.lineCap = `round`;
+          ctx.beginPath();
+          const startAng = -Math.PI * 0.5;
+          const endAng = startAng + side * span;
+          ctx.arc(centerX, planetCenterY, displayR * (1.01 + r * 0.012), Math.min(startAng, endAng), Math.max(startAng, endAng));
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // Organic Subterranean Roots (visible in Tiers 1-4)
+      if (earthGlobeAlpha < 0.92) {
+        ctx.save();
+        ctx.globalAlpha = 1 - earthGlobeAlpha;
+        const rootDepth = Math.min(ch - groundY - 12, Math.max(24, (ch - groundY) * (0.28 + rootSpreadFactor * 0.52)));
+        const pulseGlow = Math.min(1, tapImpulse);
+
+        function drawRootBranch(x, y, len, angle, width, depth) {
+          if (depth <= 0 || len < 4) return;
+          const ex = x + Math.sin(angle) * len;
+          const ey = y + Math.cos(angle) * len;
+          const cx = (x + ex) * 0.5 + Math.cos(angle) * len * 0.14;
+          const cy = (y + ey) * 0.5 - Math.sin(angle) * len * 0.14;
+
+          ctx.strokeStyle = pulseGlow > 0.05 && depth >= 2
+            ? lerpColor(PAL.woodMid, PAL.primary, pulseGlow * 0.55)
+            : PAL.woodMid;
+          ctx.lineWidth = width;
+          ctx.lineCap = `round`;
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.quadraticCurveTo(cx, cy, ex, ey);
+          ctx.stroke();
+
+          drawRootBranch(ex, ey, len * 0.68, angle - 0.36, width * 0.62, depth - 1);
+          drawRootBranch(ex, ey, len * 0.65, angle + 0.34, width * 0.62, depth - 1);
+        }
+
+        const rBaseW = Math.max(3, Math.min(14, 4 + (logS + 1.3) * 1.4));
+        drawRootBranch(centerX, groundY, rootDepth * 0.44, -0.38, rBaseW * 0.72, 3);
+        drawRootBranch(centerX, groundY, rootDepth * 0.52, 0.04, rBaseW, 3);
+        drawRootBranch(centerX, groundY, rootDepth * 0.44, 0.42, rBaseW * 0.72, 3);
+        ctx.restore();
+      }
+    }
+
+    function drawProceduralTree(logS, groundY, treeHeightPx, time) {
+      const centerX = cw * 0.5;
+      const tier = getCurrentTier(logS > -1 ? Math.pow(10, logS) : 0.05);
+      const tNorm = Math.max(0, Math.min(1, (logS + 1.3) / 10.5)); // 0 (5cm) -> 1 (Sun+)
+
+      // Trunk color evolves from tender green shoot -> deep walnut -> cosmic obsidian-bark veined with gold
+      let trunkColor = PAL.foliageCanopy;
+      if (tNorm > 0.08 && tNorm <= 0.65) {
+        trunkColor = lerpColor(PAL.foliageOlive, PAL.woodMid, Math.min(1, (tNorm - 0.08) / 0.25));
+      } else if (tNorm > 0.65) {
+        trunkColor = lerpColor(PAL.woodMid, PAL.woodDeep, (tNorm - 0.65) / 0.35);
+      }
+
+      // Canopy color richness across tiers (always rich emerald + golden cosmic shimmer)
+      const leafMain = tNorm < 0.7 ? PAL.foliageEmerald : lerpColor(PAL.foliageEmerald, `#165239`, (tNorm - 0.7) / 0.3);
+      const leafLight = tNorm < 0.6 ? PAL.foliageCanopy : lerpColor(PAL.foliageCanopy, PAL.primary, 0.22);
+
+      // Sway & tactile tap impulse
+      const swayBase = Math.sin(time * 1.1) * (0.018 + tNorm * 0.012);
+      const bounce = Math.sin(time * 18) * tapImpulse * 0.025;
+
+      // Very early tender sprout (H < 0.35 m)
+      if (logS < -0.45) {
+        const sproutProg = Math.max(0.15, (logS + 1.3) / 0.85);
+        const h = treeHeightPx;
+        ctx.strokeStyle = PAL.foliageCanopy;
+        ctx.lineWidth = 4 + sproutProg * 3;
+        ctx.lineCap = `round`;
+        ctx.beginPath();
+        ctx.moveTo(centerX, groundY);
+        ctx.quadraticCurveTo(centerX + swayBase * 180, groundY - h * 0.5, centerX + swayBase * 240, groundY - h);
+        ctx.stroke();
+
+        // Two tender cotyledon leaves
+        const topX = centerX + swayBase * 240;
+        const topY = groundY - h;
+        const leafR = 10 + sproutProg * 16;
+        for (const side of [-1, 1]) {
+          ctx.save();
+          ctx.translate(topX, topY + 6);
+          ctx.rotate(side * (0.65 + Math.sin(time * 2) * 0.06));
+          ctx.fillStyle = side === 1 ? PAL.foliageCanopy : PAL.foliageEmerald;
+          ctx.beginPath();
+          ctx.ellipse(side * leafR * 0.6, 0, leafR * 0.72, leafR * 0.38, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        return;
+      }
+
+      // Recursive Fractal Tree for Tiers 1-5
+      const maxDepth = tNorm < 0.2 ? 3 : tNorm < 0.5 ? 4 : 5;
+      const baseTrunkWidth = Math.max(6, Math.min(34, treeHeightPx * (0.08 + tNorm * 0.045)));
+      const firstLen = treeHeightPx * (0.36 + (1 - tNorm) * 0.06);
+
+      // Prestige essence hue tint on cosmic leaves
+      const hasCosmicTint = state.cosmicSeeds > 0;
+
+      function drawBranch(x, y, len, angle, width, depth) {
+        const wind = swayBase * (maxDepth - depth + 1) + bounce * (maxDepth - depth + 1);
+        const a = angle + wind;
+        const ex = x + Math.sin(a) * len;
+        const ey = y - Math.cos(a) * len;
+        const ctrlX = (x + ex) * 0.5 + Math.cos(a) * len * 0.08;
+        const ctrlY = (y + ey) * 0.5 + Math.sin(a) * len * 0.08;
+
+        ctx.strokeStyle = trunkColor;
+        ctx.lineWidth = width;
+        ctx.lineCap = `round`;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.quadraticCurveTo(ctrlX, ctrlY, ex, ey);
+        ctx.stroke();
+
+        // Glowing golden sap vein along trunk & main limbs on tap or Tier 4-5
+        if ((tapImpulse > 0.05 || tNorm > 0.55) && depth >= maxDepth - 2) {
+          ctx.strokeStyle = rgba(PAL.primary, Math.max(tapImpulse * 0.65, tNorm > 0.55 ? 0.28 : 0));
+          ctx.lineWidth = Math.max(1.2, width * 0.22);
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.quadraticCurveTo(ctrlX, ctrlY, ex, ey);
+          ctx.stroke();
+        }
+
+        // Miniature bark settlements in Tier 3 (warm golden lantern dots)
+        if (logS >= 3.0 && logS <= 6.3 && depth === maxDepth - 2) {
+          ctx.fillStyle = PAL.solarCore;
+          ctx.beginPath();
+          ctx.arc(ex - width * 0.35, ey + 2, 2.2, 0, Math.PI * 2);
+          ctx.arc(ex + width * 0.25, ey + 5, 1.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        if (depth <= 1) {
+          // Foliage cluster
+          const clusterR = Math.max(11, len * 0.68);
+          ctx.fillStyle = PAL.foliageDeep;
+          ctx.beginPath();
+          ctx.arc(ex, ey, clusterR * 1.05, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = leafMain;
+          ctx.beginPath();
+          ctx.arc(ex - clusterR * 0.16, ey - clusterR * 0.14, clusterR * 0.82, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = hasCosmicTint ? lerpColor(leafLight, PAL.primary, 0.25) : leafLight;
+          ctx.beginPath();
+          ctx.arc(ex + clusterR * 0.18, ey - clusterR * 0.24, clusterR * 0.52, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Orbiting tiny moons / stardust berries in Tier 5
+          if (logS >= 8.1) {
+            ctx.fillStyle = PAL.solarCore;
+            ctx.beginPath();
+            ctx.arc(ex + Math.cos(time * 1.2 + x) * clusterR * 0.7, ey + Math.sin(time * 1.2 + y) * clusterR * 0.5, 2.3, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          return;
+        }
+
+        const spread = 0.42 + tNorm * 0.12;
+        drawBranch(ex, ey, len * 0.72, a - spread, width * 0.64, depth - 1);
+        drawBranch(ex, ey, len * 0.75, a + spread * 0.92, width * 0.64, depth - 1);
+        if (depth >= 3) {
+          drawBranch(ex, ey, len * 0.68, a + (depth % 2 === 0 ? 0.08 : -0.08), width * 0.56, depth - 1);
+        }
+      }
+
+      drawBranch(centerX, groundY, firstLen, 0, baseTrunkWidth, maxDepth);
+    }
+
+    function drawSeedOpening(time) {
+      const centerX = cw * 0.5;
+      const groundY = ch * 0.64;
+
+      // Warm twilight garden sky
+      const sky = ctx.createLinearGradient(0, 0, 0, groundY);
+      sky.addColorStop(0, `#0a1424`);
+      sky.addColorStop(0.6, `#182e2a`);
+      sky.addColorStop(1, `#334d3d`);
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, cw, groundY);
+
+      // Subtle golden sunbeam
+      const beam = ctx.createRadialGradient(centerX, groundY - 40, 12, centerX, groundY - 40, cw * 0.65);
+      beam.addColorStop(0, rgba(PAL.primary, 0.22));
+      beam.addColorStop(1, `rgba(0,0,0,0)`);
+      ctx.fillStyle = beam;
+      ctx.fillRect(0, 0, cw, groundY);
+
+      // Rich layered earth below
+      const soil = ctx.createLinearGradient(0, groundY, 0, ch);
+      soil.addColorStop(0, PAL.earthMid);
+      soil.addColorStop(0.45, PAL.earthDark);
+      soil.addColorStop(1, `#100904`);
+      ctx.fillStyle = soil;
+      ctx.fillRect(0, groundY, cw, ch - groundY);
+
+      ctx.strokeStyle = PAL.foliageOlive;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(0, groundY);
+      ctx.lineTo(cw, groundY);
+      ctx.stroke();
+
+      // Planting hollow
+      ctx.fillStyle = `#170e07`;
+      ctx.beginPath();
+      ctx.ellipse(centerX, groundY + 6, 36, 10, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Hovering luminous Origin Seed
+      const hoverY = groundY - 38 + Math.sin(time * 2.6) * 6;
+      const pulseR = 26 + Math.sin(time * 3.2) * 5;
+      ctx.strokeStyle = rgba(PAL.primary, 0.45);
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(centerX, hoverY, pulseR, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.save();
+      ctx.translate(centerX, hoverY);
+      ctx.rotate(Math.sin(time * 1.4) * 0.08);
+      const seedGrad = ctx.createRadialGradient(-3, -4, 2, 0, 0, 16);
+      seedGrad.addColorStop(0, PAL.solarCore);
+      seedGrad.addColorStop(0.55, PAL.earthOchre);
+      seedGrad.addColorStop(1, PAL.woodMid);
+      ctx.fillStyle = seedGrad;
+      ctx.beginPath();
+      ctx.moveTo(0, -16);
+      ctx.bezierCurveTo(12, -4, 10, 14, 0, 15);
+      ctx.bezierCurveTo(-10, 14, -12, -4, 0, -16);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 8. Particles, Orbs & Floating Texts
+    function spawnBurst(x, y, count, colorHex, speedScale) {
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = (35 + Math.random() * 110) * (speedScale || 1);
+        particles.push({
+          x, y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 35,
+          life: 0.45 + Math.random() * 0.45,
+          maxLife: 0.9,
+          r: 2 + Math.random() * 3,
+          color: colorHex || PAL.primary
+        });
+      }
+      if (particles.length > 140) particles.splice(0, particles.length - 140);
+    }
+
+    function spawnFloatingText(x, y, text, colorHex) {
+      floatingTexts.push({
+        x, y,
+        text,
+        color: colorHex || PAL.solarCore,
+        life: 0.85,
+        maxLife: 0.85
+      });
+      if (floatingTexts.length > 10) floatingTexts.shift();
+    }
+
+    function spawnOrb(groundY) {
+      const centerX = cw * 0.5;
+      const spreadX = Math.min(cw * 0.36, 150);
+      orbs.push({
+        x: centerX + (Math.random() - 0.5) * spreadX * 2,
+        y: ch * 0.22 + Math.random() * (groundY - ch * 0.26),
+        vx: (Math.random() - 0.5) * 14,
+        vy: -8 - Math.random() * 10,
+        r: 13,
+        life: 11,
+        phase: Math.random() * Math.PI * 2
+      });
+      if (orbs.length > 6) orbs.shift();
+    }
+
+    // 9. Interaction Handling (Planting, Tapping Tree, Catching Orbs)
+    function handleCanvasPointerDown(ev) {
+      if (!canvas) return;
+      const rect = canvas.getBoundingClientRect();
+      const px = ev.clientX - rect.left;
+      const py = ev.clientY - rect.top;
+
+      // Prime audio cleanly on first gesture if already enabled
+      if (audioEnabled && audioCtx && audioCtx.state === `suspended`) {
+        audioCtx.resume();
+      }
+
+      if (!state.planted) {
+        plantOriginalSeed();
+        return;
+      }
+
+      // Check collectible orbs first (generous 38px mobile touch target)
+      for (let i = orbs.length - 1; i >= 0; i--) {
+        const o = orbs[i];
+        const dist = Math.hypot(px - o.x, py - o.y);
+        if (dist <= 38) {
+          collectOrb(i, px, py);
+          return;
+        }
+      }
+
+      // Regular tactile tap on the tree/cosmos
+      performTreeTap(px, py);
+    }
+
+    function plantOriginalSeed() {
+      state.planted = true;
+      state.heightMeters = 0.05;
+      state.maxH = Math.max(state.maxH, 0.05);
+      state.sap = Math.max(state.sap, 5);
+      tapImpulse = 1.0;
+      seedPlantAnim = 0.08;
+
+      const seedOverlay = document.getElementById(`seed-overlay`);
+      const hudTop = document.getElementById(`hud-top`);
+      const hudBottom = document.getElementById(`hud-bottom`);
+      if (seedOverlay) seedOverlay.classList.add(`is-hidden`);
+      if (hudTop) hudTop.classList.remove(`is-hidden`);
+      if (hudBottom) hudBottom.classList.remove(`is-hidden`);
+
+      spawnBurst(cw * 0.5, ch * 0.64, 24, PAL.solarCore, 1.3);
+      spawnBurst(cw * 0.5, ch * 0.64, 14, PAL.foliageCanopy, 0.9);
+      playTrophySound();
+      checkTrophies();
+      updateHUD();
+      saveState();
+    }
+
+    function collectOrb(index, px, py) {
+      const o = orbs[index];
+      orbs.splice(index, 1);
+      const gain = getOrbSapValue();
+      state.sap += gain;
+      state.totalSap += gain;
+      state.totalOrbs += 1;
+      state.heightMeters *= Math.exp(getTapGrowthBoost() * 2.2);
+      state.maxH = Math.max(state.maxH, state.heightMeters);
+      tapImpulse = Math.min(1.2, tapImpulse + 0.55);
+
+      spawnBurst(o.x, o.y, 18, PAL.solarCore, 1.25);
+      spawnFloatingText(o.x, o.y - 12, `+${formatNumber(gain)} Éclat`, PAL.solarCore);
+      playOrbSound();
+      checkTrophies();
+      updateHUD();
+    }
+
+    function performTreeTap(px, py) {
+      state.totalTaps += 1;
+      comboHits += 1;
+      const comboDuration = 2.0 + (state.upgrades.t2 || 0) * 0.15 + (state.upgrades.c2 || 0) * 0.12;
+      comboTimer = comboDuration;
+
+      const maxCombo = getMaxCombo();
+      comboMult = Math.min(maxCombo, 1 + Math.floor(comboHits / 4) * 0.5);
+      if (comboMult > state.bestCombo) state.bestCombo = comboMult;
+
+      const sapGain = getTapSapGain();
+      state.sap += sapGain;
+      state.totalSap += sapGain;
+
+      state.heightMeters *= Math.exp(getTapGrowthBoost());
+      state.maxH = Math.max(state.maxH, state.heightMeters);
+      tapImpulse = Math.min(1.15, tapImpulse + 0.35);
+
+      // Sap surge particle up along trunk
+      spawnBurst(px, py, 7, PAL.primary, 0.85);
+      spawnBurst(cw * 0.5, ch * 0.52, 4, PAL.foliageCanopy, 0.6);
+      spawnFloatingText(px, py - 14, `+${formatNumber(sapGain)}`, PAL.onSurface);
+
+      playTapSound(comboHits);
+      checkTrophies();
+      updateHUD();
+    }
+
+    // 10. Events, Upgrades, Drawers, Trophies & Prestige
+    function activateCurrentEvent() {
+      if (!pendingEvent) return;
+      const def = pendingEvent.def;
+      pendingEvent = null;
+      const extraDur = (state.upgrades.c3 || 0) * 1.5 + (state.trophies.includes(`tr_events`) ? 2.5 : 0);
+      activeEventBuff = { def, remaining: def.duration + extraDur };
+      state.totalEvents += 1;
+
+      spawnBurst(cw * 0.5, ch * 0.25, 28, PAL.solarCore, 1.5);
+      playTrophySound();
+      showToast(`Événement activé`, `${def.name} · Sève ×${def.multSap}`);
+      checkTrophies();
+      updateEventButton();
+    }
+
+    function updateEventButton() {
+      const btn = document.getElementById(`event-trigger`);
+      const lbl = document.getElementById(`event-trigger-label`);
+      if (!btn || !lbl) return;
+
+      if (activeEventBuff) {
+        btn.classList.add(`is-visible`, `is-active-buff`);
+        lbl.textContent = `${activeEventBuff.def.name} · ${Math.ceil(activeEventBuff.remaining)}s`;
+      } else if (pendingEvent) {
+        btn.classList.add(`is-visible`);
+        btn.classList.remove(`is-active-buff`);
+        lbl.textContent = `${pendingEvent.def.name} — Saisir`;
+      } else {
+        btn.classList.remove(`is-visible`, `is-active-buff`);
+      }
+    }
+
+    function buyUpgrade(category, id) {
+      const def = UPGRADE_DEFS[category].find(u => u.id === id);
+      if (!def) return;
+      const lvl = state.upgrades[id] || 0;
+      const cost = getUpgradeCost(def, lvl);
+      const currentTier = getCurrentTier(state.heightMeters).id;
+      if (state.sap < cost || currentTier < def.minTier) return;
+
+      state.sap -= cost;
+      state.upgrades[id] = lvl + 1;
+      tapImpulse = Math.min(1.2, tapImpulse + 0.45);
+      playOrbSound();
+      renderDrawerContent();
+      updateHUD();
+      saveState();
+    }
+
+    function toggleDrawer(name) {
+      if (activeDrawer === name) {
+        closeDrawer();
+        return;
+      }
+      activeDrawer = name;
+      prestigeArmed = false;
+      resetArmed = false;
+      const backdrop = document.getElementById(`drawer-backdrop`);
+      const sheet = document.getElementById(`drawer-sheet`);
+      if (backdrop) backdrop.classList.add(`is-open`);
+      if (sheet) sheet.classList.add(`is-open`);
+
+      document.querySelectorAll(`.dock-btn`).forEach(b => b.classList.remove(`is-open`));
+      const dockMap = { roots: `dock-roots`, trunk: `dock-trunk`, canopy: `dock-canopy`, prestige: `dock-prestige` };
+      const activeDock = document.getElementById(dockMap[name]);
+      if (activeDock) activeDock.classList.add(`is-open`);
+
+      renderDrawerContent();
+    }
+
+    function closeDrawer() {
+      activeDrawer = null;
+      prestigeArmed = false;
+      resetArmed = false;
+      const backdrop = document.getElementById(`drawer-backdrop`);
+      const sheet = document.getElementById(`drawer-sheet`);
+      if (backdrop) backdrop.classList.remove(`is-open`);
+      if (sheet) sheet.classList.remove(`is-open`);
+      document.querySelectorAll(`.dock-btn`).forEach(b => b.classList.remove(`is-open`));
+    }
+
+    function renderDrawerContent() {
+      const kickerEl = document.getElementById(`drawer-kicker`);
+      const titleEl = document.getElementById(`drawer-title`);
+      const bodyEl = document.getElementById(`drawer-body`);
+      if (!kickerEl || !titleEl || !bodyEl || !activeDrawer) return;
+
+      const currentTier = getCurrentTier(state.heightMeters).id;
+
+      if (activeDrawer === `roots` || activeDrawer === `trunk` || activeDrawer === `canopy`) {
+        const titles = {
+          roots: [`Système Souterrain`, `Racines`],
+          trunk: [`Axe & Vitalité`, `Tronc & Sève`],
+          canopy: [`Photosynthèse & Cosmos`, `Canopée`]
+        };
+        kickerEl.textContent = titles[activeDrawer][0];
+        titleEl.textContent = titles[activeDrawer][1];
+
+        bodyEl.innerHTML = UPGRADE_DEFS[activeDrawer].map(u => {
+          const lvl = state.upgrades[u.id] || 0;
+          const cost = getUpgradeCost(u, lvl);
+          const unlocked = currentTier >= u.minTier;
+          const affordable = unlocked && state.sap >= cost;
+          return `
+            <div class="upgrade-card ${affordable ? `is-affordable` : ``} ${!unlocked ? `is-locked` : ``}">
+              <div class="upgrade-info">
+                <div class="upgrade-name-row">
+                  <span class="upgrade-name">${u.name}</span>
+                  <span class="upgrade-lvl">Niv. ${lvl}</span>
+                </div>
+                <span class="upgrade-desc">${unlocked ? u.desc : `Débloqué au Palier ${TIERS[u.minTier - 1].numeral} (${TIERS[u.minTier - 1].name})`}</span>
+              </div>
+              <button type="button" class="upgrade-buy-btn" ${!affordable ? `disabled` : ``} onclick="buyUpgrade('${activeDrawer}', '${u.id}')">
+                <span>${unlocked ? formatNumber(cost) : `Palier ${TIERS[u.minTier - 1].numeral}`}</span>
+              </button>
+            </div>
+          `;
+        }).join(``);
+      } else if (activeDrawer === `trophies`) {
+        kickerEl.textContent = `Panthéon d’Yggdrasil`;
+        titleEl.textContent = `Exploits & Trophées`;
+
+        const count = state.trophies.length;
+        const listHtml = TROPHY_DEFS.map(t => {
+          const done = state.trophies.includes(t.id);
+          return `
+            <div class="trophy-card ${done ? `is-unlocked` : ``}">
+              <div class="trophy-badge" aria-hidden="true">
+                <i data-lucide="${done ? `award` : `lock`}" style="width:18px;height:18px;"></i>
+              </div>
+              <div class="trophy-meta">
+                <span class="trophy-title">${t.title}</span>
+                <span class="trophy-desc">${t.desc}</span>
+              </div>
+              <span class="trophy-reward">${t.reward}</span>
+            </div>
+          `;
+        }).join(``);
+
+        bodyEl.innerHTML = `
+          <div class="trophy-summary">
+            <span>Débloqués : ${count} / ${TROPHY_DEFS.length}</span>
+            <span>Bonus Sève : ×${getTrophyBonus(`sap`).toFixed(2)}</span>
+          </div>
+          ${listHtml}
+        `;
+        if (window.lucide) window.lucide.createIcons();
+      } else if (activeDrawer === `prestige`) {
+        kickerEl.textContent = `Cycle des Graines d’Étoiles`;
+        titleEl.textContent = `Graine Cosmique`;
+
+        const canPrestige = state.heightMeters >= 1400000000; // Surpassing the Sun!
+        bodyEl.innerHTML = `
+          <div class="prestige-panel">
+            <div class="prestige-stats">
+              <div class="stat-tile">
+                <div class="stat-label">Graines Cosmiques</div>
+                <div class="stat-val">${state.cosmicSeeds}</div>
+              </div>
+              <div class="stat-tile">
+                <div class="stat-label">Multiplicateur</div>
+                <div class="stat-val">×${getPrestigeMult().toFixed(1)}</div>
+              </div>
+            </div>
+            <p class="upgrade-desc" style="margin:0;">
+              En dépassant le Soleil (1 392 700 km), vous pouvez condenser l’arbre en une Graine Cosmique pour renaître sur un nouveau monde avec un bonus permanent de +150%. Vos trophées restent acquis.
+            </p>
+            <button type="button" class="prestige-action-btn" id="btn-do-prestige" ${!canPrestige ? `disabled` : ``} onclick="triggerPrestige(this)">
+              ${canPrestige ? `Planter une Graine Cosmique (+150%)` : `Atteignez 1 400 000 km pour renaître`}
+            </button>
+            <button type="button" class="secondary-reset-btn" onclick="resetProgress(this)">
+              Réinitialiser toute la partie
+            </button>
+          </div>
+        `;
+      }
+    }
+
+    function triggerPrestige(btn) {
+      if (state.heightMeters < 1400000000) return;
+      if (!prestigeArmed) {
+        prestigeArmed = true;
+        if (btn) btn.textContent = `Confirmer la Renaissance Cosmique`;
+        return;
+      }
+      const preservedTrophies = [...state.trophies];
+      const nextSeeds = state.cosmicSeeds + 1;
+      const totalTaps = state.totalTaps;
+      const totalOrbs = state.totalOrbs;
+      const totalEvents = state.totalEvents;
+      const bestCombo = state.bestCombo;
+
+      state = createDefaultState();
+      state.trophies = preservedTrophies;
+      state.cosmicSeeds = nextSeeds;
+      state.totalTaps = totalTaps;
+      state.totalOrbs = totalOrbs;
+      state.totalEvents = totalEvents;
+      state.bestCombo = bestCombo;
+      state.planted = false;
+
+      closeDrawer();
+      const seedOverlay = document.getElementById(`seed-overlay`);
+      const hudTop = document.getElementById(`hud-top`);
+      const hudBottom = document.getElementById(`hud-bottom`);
+      if (seedOverlay) seedOverlay.classList.remove(`is-hidden`);
+      if (hudTop) hudTop.classList.add(`is-hidden`);
+      if (hudBottom) hudBottom.classList.add(`is-hidden`);
+
+      checkTrophies();
+      updateHUD();
+      saveState();
+      showToast(`Renaissance Cosmique`, `Graine #${nextSeeds} prête à germer`);
+    }
+
+    function resetProgress(btn) {
+      if (!resetArmed) {
+        resetArmed = true;
+        if (btn) btn.textContent = `Touchez encore pour tout effacer`;
+        return;
+      }
+      state = createDefaultState();
+      activeEventBuff = null;
+      pendingEvent = null;
+      orbs = [];
+      closeDrawer();
+      const seedOverlay = document.getElementById(`seed-overlay`);
+      const hudTop = document.getElementById(`hud-top`);
+      const hudBottom = document.getElementById(`hud-bottom`);
+      if (seedOverlay) seedOverlay.classList.remove(`is-hidden`);
+      if (hudTop) hudTop.classList.add(`is-hidden`);
+      if (hudBottom) hudBottom.classList.add(`is-hidden`);
+      updateHUD();
+      saveState();
+    }
+
+    function checkTrophies() {
+      let newlyUnlocked = false;
+      for (const t of TROPHY_DEFS) {
+        if (!state.trophies.includes(t.id) && t.check(state)) {
+          state.trophies.push(t.id);
+          newlyUnlocked = true;
+          showToast(`Exploit débloqué · ${t.reward}`, t.title);
+          playTrophySound();
+        }
+      }
+      if (newlyUnlocked) {
+        if (activeDrawer === `trophies`) renderDrawerContent();
+        saveState();
+      }
+    }
+
+    function showToast(kicker, title) {
+      toastQueue.push({ kicker, title });
+      if (toastTimer <= 0) advanceToast();
+    }
+
+    function advanceToast() {
+      const banner = document.getElementById(`toast-banner`);
+      const kickerEl = document.getElementById(`toast-kicker`);
+      const titleEl = document.getElementById(`toast-title`);
+      if (!banner || !kickerEl || !titleEl) return;
+
+      if (toastQueue.length === 0) {
+        banner.classList.remove(`is-visible`);
+        toastTimer = 0;
+        return;
+      }
+      const next = toastQueue.shift();
+      kickerEl.textContent = next.kicker;
+      titleEl.textContent = next.title;
+      banner.classList.add(`is-visible`);
+      toastTimer = 3.2;
+    }
+
+    // 11. HUD Synchronization
+    function updateHUD() {
+      const altEl = document.getElementById(`altitude-display`);
+      const tierNumEl = document.getElementById(`tier-numeral`);
+      const tierNameEl = document.getElementById(`tier-name`);
+      const landmarkEl = document.getElementById(`landmark-display`);
+      const ringEl = document.getElementById(`tier-ring-progress`);
+      const sapEl = document.getElementById(`sap-display`);
+      const comboPill = document.getElementById(`combo-pill`);
+      const comboText = document.getElementById(`combo-text`);
+      const trophyBadge = document.getElementById(`trophy-badge`);
+      const prestigeDock = document.getElementById(`dock-prestige`);
+
+      const h = state.heightMeters;
+      const tier = getCurrentTier(h);
+
+      if (altEl) altEl.textContent = formatHeight(h);
+      if (tierNumEl) tierNumEl.textContent = tier.numeral;
+      if (tierNameEl) tierNameEl.textContent = tier.name;
+      if (sapEl) sapEl.textContent = formatNumber(state.sap);
+
+      // Ring progress within current tier in log space
+      if (ringEl) {
+        const logMin = Math.log10(tier.minH);
+        const logMax = Math.log10(tier.maxH);
+        const logH = Math.log10(Math.max(0.05, h));
+        const pct = Math.max(0, Math.min(1, (logH - logMin) / (logMax - logMin)));
+        const circum = 106.81;
+        ringEl.style.strokeDashoffset = (circum * (1 - pct)).toFixed(2);
+      }
+
+      // Closest surpassed or next landmark label
+      let lmLabel = `Pousse`;
+      for (const lm of LANDMARKS) {
+        if (h >= lm.h) lmLabel = lm.label.split(`·`)[0].trim();
+      }
+      if (h > 1392700000) lmLabel = `Au-delà du Soleil`;
+      currentLandmarkLabel = lmLabel;
+      if (landmarkEl) landmarkEl.textContent = lmLabel;
+
+      // Combo pill
+      if (comboPill && comboText) {
+        const showCombo = comboMult > 1.01 && comboTimer > 0;
+        comboPill.classList.toggle(`is-visible`, showCombo);
+        comboText.textContent = `×${comboMult.toFixed(1)}`;
+      }
+
+      // Trophy badge
+      if (trophyBadge) {
+        trophyBadge.textContent = state.trophies.length.toString();
+        trophyBadge.classList.toggle(`is-visible`, state.trophies.length > 0);
+      }
+
+      // Prestige button visibility
+      if (prestigeDock) {
+        const showPrestige = h >= 150000000 || state.cosmicSeeds > 0;
+        prestigeDock.classList.toggle(`is-unlocked`, showPrestige);
+      }
+
+      // Affordable upgrade dots on bottom dock
+      [`roots`, `trunk`, `canopy`].forEach(cat => {
+        const dot = document.getElementById(`dot-${cat}`);
+        if (!dot) return;
+        const canBuy = UPGRADE_DEFS[cat].some(u => {
+          const unlocked = tier.id >= u.minTier;
+          return unlocked && state.sap >= getUpgradeCost(u, state.upgrades[u.id] || 0);
+        });
+        dot.classList.toggle(`is-visible`, canBuy);
+      });
+
+      // Tier evolution celebration
+      if (tier.id > lastShownTier) {
+        lastShownTier = tier.id;
+        showToast(`Palier ${tier.numeral} atteint`, `${tier.name} — ${tier.desc}`);
+      }
+    }
+
+    // 12. Main Simulation & Render Loop (Single owner)
+    let animId = null;
+    let lastTs = 0;
+
+    function tick(ts) {
+      if (!lastTs) lastTs = ts;
+      const dt = Math.min(0.1, (ts - lastTs) / 1000);
+      lastTs = ts;
+      const timeSec = ts / 1000;
+
+      // Update simulation state if planted
+      if (state.planted) {
+        const sapGain = getPassiveSapPerSec() * dt;
+        state.sap += sapGain;
+        state.totalSap += sapGain;
+
+        const growthRate = getPassiveGrowthExpRate();
+        state.heightMeters *= Math.exp(growthRate * dt);
+        if (state.heightMeters > state.maxH) state.maxH = state.heightMeters;
+
+        // Combo decay
+        if (comboTimer > 0) {
+          comboTimer -= dt;
+          if (comboTimer <= 0) {
+            comboTimer = 0;
+            comboHits = 0;
+            comboMult = 1.0;
+          }
+        }
+
+        // Tap impulse & sprout animation
+        tapImpulse = Math.max(0, tapImpulse - dt * 1.9);
+        if (seedPlantAnim < 1) {
+          seedPlantAnim = Math.min(1, seedPlantAnim + dt * 1.6);
+        }
+
+        // Energy orbs spawning
+        orbSpawnTimer -= dt;
+        if (orbSpawnTimer <= 0) {
+          orbSpawnTimer = Math.max(2.5, 5.2 - (state.upgrades.c1 || 0) * 0.25);
+          spawnOrb(ch * 0.66);
+        }
+
+        // Magnetic attraction to center/canopy if c2 upgraded
+        const attractPower = (state.upgrades.c2 || 0) * 12;
+        for (let i = orbs.length - 1; i >= 0; i--) {
+          const o = orbs[i];
+          o.life -= dt;
+          o.x += (o.vx + Math.sin(timeSec * 1.8 + o.phase) * 14) * dt;
+          o.y += o.vy * dt;
+          if (attractPower > 0) {
+            o.x += (cw * 0.5 - o.x) * Math.min(0.6, attractPower * 0.015) * dt;
+          }
+          if (o.life <= 0 || o.y < 60) orbs.splice(i, 1);
+        }
+
+        // Temporary Events Scheduler
+        if (activeEventBuff) {
+          activeEventBuff.remaining -= dt;
+          if (activeEventBuff.def.id === `meteor_shower` && Math.random() < 0.25) {
+            shootingStars.push({
+              x: Math.random() * cw,
+              y: Math.random() * ch * 0.45,
+              vx: 260 + Math.random() * 180,
+              vy: 140 + Math.random() * 110,
+              alpha: 0.9
+            });
+          }
+          if (activeEventBuff.remaining <= 0) {
+            activeEventBuff = null;
+          }
+          updateEventButton();
+        } else if (pendingEvent) {
+          pendingEvent.ttl -= dt;
+          if (pendingEvent.ttl <= 0) {
+            pendingEvent = null;
+            updateEventButton();
+          }
+        } else {
+          eventOfferTimer -= dt * (1 + (state.upgrades.c3 || 0) * 0.15);
+          if (eventOfferTimer <= 0) {
+            const tierId = getCurrentTier(state.heightMeters).id;
+            const eligible = EVENT_TYPES.filter(e => e.minTier <= tierId);
+            const chosen = eligible[Math.floor(Math.random() * eligible.length)];
+            pendingEvent = { def: chosen, ttl: 14 };
+            eventOfferTimer = 28 + Math.random() * 14;
+            updateEventButton();
+          }
+        }
+
+        // Toast timer
+        if (toastTimer > 0) {
+          toastTimer -= dt;
+          if (toastTimer <= 0) advanceToast();
+        }
+
+        // Shooting stars update
+        for (let i = shootingStars.length - 1; i >= 0; i--) {
+          const ss = shootingStars[i];
+          ss.x += ss.vx * dt;
+          ss.y += ss.vy * dt;
+          ss.alpha -= dt * 0.9;
+          if (ss.alpha <= 0) shootingStars.splice(i, 1);
+        }
+
+        // Periodic checks & auto-save
+        saveAccumulator += dt;
+        if (saveAccumulator >= 5.0) {
+          saveAccumulator = 0;
+          checkTrophies();
+          saveState();
+        }
+
+        updateDronePitch(Math.log10(Math.max(0.05, state.heightMeters)));
+        updateHUD();
+      }
+
+      // Particles & floating texts update
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vy += 90 * dt;
+        p.life -= dt;
+        if (p.life <= 0) particles.splice(i, 1);
+      }
+      for (let i = floatingTexts.length - 1; i >= 0; i--) {
+        const ft = floatingTexts[i];
+        ft.y -= 36 * dt;
+        ft.life -= dt;
+        if (ft.life <= 0) floatingTexts.splice(i, 1);
+      }
+
+      // Render Frame
+      if (ctx) {
+        ctx.clearRect(0, 0, cw, ch);
+        if (!state.planted) {
+          drawSeedOpening(timeSec);
+        } else {
+          const logS = Math.log10(Math.max(0.05, state.heightMeters));
+
+          // Continuous monotonic logarithmic camera proportion (zero discontinuity at powers of 10):
+          // Tree rises smoothly from 34% to 50% of viewport height while all landmarks shrink continuously past it
+          const scaleNorm = Math.max(0, Math.min(1, (logS + 1.3) / 4.8));
+          const easeScale = scaleNorm * scaleNorm * (3 - 2 * scaleNorm);
+          const sproutEase = seedPlantAnim < 1 ? (1 - Math.pow(1 - seedPlantAnim, 3)) : 1;
+          const treeHeightPx = ch * (0.34 + easeScale * 0.16 + Math.min(0.04, tapImpulse * 0.02)) * sproutEase;
+          const pxPerMeter = Math.max(1e-9, treeHeightPx / Math.max(0.05, state.heightMeters));
+
+          // Ground level stays around 66% of screen height (shifts slightly to cradle Earth in Tier 4-5)
+          const earthCrownFactor = Math.max(0, Math.min(1, (logS - 6.2) / 1.4));
+          const groundY = ch * (0.66 + earthCrownFactor * 0.04);
+          const treeTopY = groundY - treeHeightPx;
+
+          drawSkyAndAtmosphere(logS, timeSec);
+          drawLandmarksAndPlanets(logS, pxPerMeter, groundY, treeTopY, timeSec);
+
+          const rootSpreadFactor = Math.min(1, ((state.upgrades.r1 || 0) + (state.upgrades.r2 || 0) * 2) * 0.08);
+          drawGroundAndRoots(logS, pxPerMeter, groundY, timeSec, rootSpreadFactor);
+          drawProceduralTree(logS, groundY, treeHeightPx, timeSec);
+
+          // Active Event Ambient Visuals
+          if (activeEventBuff) {
+            const evId = activeEventBuff.def.id;
+            if (evId === `golden_rain`) {
+              ctx.strokeStyle = rgba(PAL.solarCore, 0.42);
+              ctx.lineWidth = 1.6;
+              for (let r = 0; r < 18; r++) {
+                const rx = ((r * 73 + timeSec * 120) % (cw + 40)) - 20;
+                const ry = ((r * 137 + timeSec * 380) % ch);
+                ctx.beginPath();
+                ctx.moveTo(rx, ry);
+                ctx.lineTo(rx - 4, ry + 16);
+                ctx.stroke();
+              }
+            } else if (evId === `solar_flare`) {
+              const flare = ctx.createRadialGradient(cw * 0.5, ch * 0.12, 10, cw * 0.5, ch * 0.12, cw * 0.85);
+              flare.addColorStop(0, rgba(PAL.solarCore, 0.28 + Math.sin(timeSec * 4) * 0.06));
+              flare.addColorStop(1, `rgba(0,0,0,0)`);
+              ctx.fillStyle = flare;
+              ctx.fillRect(0, 0, cw, ch);
+            } else if (evId === `storm_ether`) {
+              if (Math.sin(timeSec * 11) > 0.78) {
+                ctx.strokeStyle = rgba(PAL.solarCore, 0.55);
+                ctx.lineWidth = 2;
+                const bx = cw * (0.25 + (Math.sin(timeSec * 3) * 0.5 + 0.5) * 0.5);
+                ctx.beginPath();
+                ctx.moveTo(bx, 0);
+                ctx.lineTo(bx - 16, ch * 0.22);
+                ctx.lineTo(bx + 12, ch * 0.34);
+                ctx.lineTo(cw * 0.5, treeTopY + 18);
+                ctx.stroke();
+              }
+            }
+          }
+
+          // Collectible Energy Orbs
+          for (const o of orbs) {
+            const alpha = Math.min(1, o.life);
+            const g = ctx.createRadialGradient(o.x, o.y, 2, o.x, o.y, o.r * 1.8);
+            g.addColorStop(0, rgba(PAL.solarCore, alpha));
+            g.addColorStop(0.5, rgba(PAL.primary, alpha * 0.65));
+            g.addColorStop(1, `rgba(0,0,0,0)`);
+            ctx.fillStyle = g;
+            ctx.beginPath();
+            ctx.arc(o.x, o.y, o.r * 1.8, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = rgba(PAL.onSurface, alpha);
+            ctx.beginPath();
+            ctx.arc(o.x, o.y, 4.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Particles
+          for (const p of particles) {
+            const alpha = Math.max(0, p.life / p.maxLife);
+            ctx.fillStyle = rgba(p.color, alpha);
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r * alpha, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Floating texts
+          ctx.font = `600 13px "JetBrains Mono", monospace`;
+          ctx.textAlign = `center`;
+          for (const ft of floatingTexts) {
+            const alpha = Math.max(0, ft.life / ft.maxLife);
+            ctx.fillStyle = rgba(ft.color, alpha);
+            ctx.fillText(ft.text, ft.x, ft.y);
+          }
+        }
+      }
+
+      animId = requestAnimationFrame(tick);
+    }
+
+    // 13. Notebook App API State Persistence & Initialization
+    async function saveState() {
+      state.lastSavedAt = Date.now();
+      if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === `function`) {
+        try {
+          await window.notebookAppApi.setAppState(state);
+        } catch (err) {
+          // Graceful fallback if viewer rejects transient write
+        }
+      }
+    }
+
+    async function bootGame() {
+      initAmbientScene();
+      resizeCanvas();
+      window.addEventListener(`resize`, resizeCanvas);
+
+      if (canvas) {
+        canvas.addEventListener(`pointerdown`, handleCanvasPointerDown);
+      }
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+        try {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && typeof saved === `object`) {
+            const def = createDefaultState();
+            state = {
+              ...def,
+              ...saved,
+              upgrades: { ...def.upgrades, ...(saved.upgrades || {}) },
+              trophies: Array.isArray(saved.trophies) ? saved.trophies : []
+            };
+
+            // Compute offline growth if planted
+            if (state.planted && saved.lastSavedAt) {
+              const elapsedSec = Math.min(3600 * 12, Math.max(0, (Date.now() - saved.lastSavedAt) / 1000));
+              if (elapsedSec > 8) {
+                const offlineSap = getPassiveSapPerSec() * elapsedSec * 0.6;
+                state.sap += offlineSap;
+                state.totalSap += offlineSap;
+                state.heightMeters *= Math.exp(getPassiveGrowthExpRate() * elapsedSec * 0.35);
+                state.maxH = Math.max(state.maxH, state.heightMeters);
+                showToast(`Croissance hors-ligne`, `+${formatNumber(offlineSap)} Sève accumulée`);
+              }
+            }
+          }
+        } catch (err) {
+          // Proceed with fresh default state
+        }
+      }
+
+      lastShownTier = getCurrentTier(state.heightMeters).id;
+
+      if (state.planted) {
+        seedPlantAnim = 1;
+        const seedOverlay = document.getElementById(`seed-overlay`);
+        const hudTop = document.getElementById(`hud-top`);
+        const hudBottom = document.getElementById(`hud-bottom`);
+        if (seedOverlay) seedOverlay.classList.add(`is-hidden`);
+        if (hudTop) hudTop.classList.remove(`is-hidden`);
+        if (hudBottom) hudBottom.classList.remove(`is-hidden`);
+      }
+
+      updateAudioIcons();
+      updateHUD();
+      if (window.lucide) window.lucide.createIcons();
+
+      if (animId) cancelAnimationFrame(animId);
+      animId = requestAnimationFrame(tick);
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    bootGame();
+  </script>
+</body>
+</html>

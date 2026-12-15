@@ -1,0 +1,3265 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="artifact-type" content="tool">
+  <meta name="design-style" content="showroom">
+  <title>Conquête Solaire — Défense du Système</title>
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Palette Showroom lumineuse */
+      --background: #e6f2ff;
+      --surface-container-low: #f5f7fb;
+      --surface-container: #e4eaf3;
+      --surface-container-high: #d2dce9;
+      --surface-glass: rgba(251, 252, 255, 0.84);
+      --surface-glass-strong: rgba(251, 252, 255, 0.94);
+
+      /* Ink */
+      --on-surface: #1d1d1f;
+      --on-surface-variant: #525866;
+
+      /* Rules */
+      --outline: #c7d2e2;
+      --outline-variant: rgba(29, 29, 31, 0.1);
+
+      /* Accents */
+      --primary: #006bd6;
+      --on-primary: #ffffff;
+      --primary-container: #e4f0ff;
+      --on-primary-container: #0051a8;
+      --secondary: #bf4800;
+      --tertiary: #1d1d1f;
+      --positive: #1f8a3c;
+      --warning: #d97706;
+      --error: #d70015;
+      --on-error: #ffffff;
+      --focus: #006bd6;
+
+      /* Data series */
+      --data-1: #006bd6;
+      --data-2: #bf4800;
+      --data-3: #1f8a3c;
+      --data-4: #8944ab;
+      --data-context: #9ca3af;
+
+      /* Typography */
+      --font-headline: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', system-ui, sans-serif;
+      --font-body: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', system-ui, sans-serif;
+      --font-label: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+      --display-size: clamp(1.6rem, 1.2rem + 2vw, 2.35rem);
+      --headline-size: clamp(1.15rem, 1rem + 0.7vw, 1.45rem);
+      --subhead-size: clamp(0.95rem, 0.9rem + 0.3vw, 1.1rem);
+      --body-size: clamp(0.875rem, 0.85rem + 0.15vw, 0.975rem);
+      --label-size: 0.75rem;
+
+      /* Shape */
+      --rounded: 9999px;
+      --rounded-lg: 1.25rem;
+      --rounded-md: 0.875rem;
+      --rounded-full: 9999px;
+
+      /* Spacing */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2rem;
+
+      /* Effects */
+      --shadow-glass: 0 10px 30px rgba(15, 32, 64, 0.12);
+      --shadow-btn: 0 6px 18px rgba(0, 62, 130, 0.18);
+      --shadow-danger: 0 6px 20px rgba(215, 0, 21, 0.25);
+      --backdrop-sky: linear-gradient(180deg, #b8dcff 0%, #e1f0ff 55%, #fff3dc 100%);
+      --ring-track: rgba(29, 29, 31, 0.12);
+      --ring-track-on-primary: rgba(255, 255, 255, 0.25);
+      --overlay-backdrop: rgba(215, 232, 250, 0.56);
+      --joystick-ring: rgba(0, 107, 214, 0.26);
+      --joystick-fill: rgba(251, 252, 255, 0.55);
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 400ms;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100dvh;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      font-family: var(--font-body);
+      color: var(--on-surface);
+      background: var(--backdrop-sky);
+      overscroll-behavior: none;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: 0;
+      background: none;
+      color: inherit;
+      padding: 0;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    button:focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    #game-root {
+      position: relative;
+      width: 100vw;
+      height: 100dvh;
+      min-height: 300px;
+      overflow: hidden;
+      background: var(--backdrop-sky);
+    }
+
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      min-height: 300px;
+      touch-action: none;
+    }
+
+    /* --- HUD TOP (Minimalist, center 100% open) --- */
+    .hud-top {
+      position: absolute;
+      top: max(var(--space-sm), env(safe-area-inset-top));
+      left: max(var(--space-sm), env(safe-area-inset-left));
+      right: max(var(--space-sm), env(safe-area-inset-right));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-xs);
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: var(--space-xs);
+      pointer-events: auto;
+      flex-wrap: nowrap;
+      min-width: 0;
+    }
+
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      min-height: 40px;
+      padding: 0.35rem 0.7rem;
+      border-radius: var(--rounded);
+      background: var(--surface-glass);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: var(--shadow-glass);
+      font-size: var(--label-size);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--on-surface);
+      white-space: nowrap;
+      transition: transform var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
+    }
+
+    .hud-pill.interactive:active {
+      transform: scale(0.95);
+      background: var(--surface-container);
+    }
+
+    .hud-pill.primary-tint {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    .hud-icon {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .hud-val {
+      font-family: var(--font-label);
+      font-weight: 700;
+      font-size: 0.8rem;
+    }
+
+    .hull-track {
+      width: 54px;
+      height: 8px;
+      border-radius: var(--rounded);
+      background: var(--surface-container-high);
+      overflow: hidden;
+    }
+
+    .hull-fill {
+      height: 100%;
+      width: 100%;
+      border-radius: var(--rounded);
+      background: var(--positive);
+      transition: width var(--dur-short) var(--ease-out), background-color var(--dur-short) var(--ease-out);
+    }
+
+    .hull-fill.low {
+      background: var(--error);
+    }
+
+    .hull-fill.mid {
+      background: var(--warning);
+    }
+
+    .icon-btn {
+      width: 44px;
+      height: 44px;
+      min-width: 44px;
+      border-radius: var(--rounded);
+      background: var(--surface-glass);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: var(--shadow-glass);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--on-surface);
+      transition: transform var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.92);
+      background: var(--surface-container);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* --- BOSS BAR (Compact top-center strip, only during boss) --- */
+    .boss-hud {
+      position: absolute;
+      top: calc(max(var(--space-sm), env(safe-area-inset-top)) + 48px);
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(320px, 78vw);
+      padding: 0.45rem 0.85rem;
+      border-radius: var(--rounded-md);
+      background: var(--surface-glass-strong);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: var(--shadow-danger);
+      pointer-events: none;
+      z-index: 9;
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+    }
+
+    .boss-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--error);
+      font-family: var(--font-label);
+    }
+
+    .boss-track {
+      width: 100%;
+      height: 8px;
+      border-radius: var(--rounded);
+      background: var(--surface-container);
+      overflow: hidden;
+    }
+
+    .boss-fill {
+      height: 100%;
+      width: 100%;
+      background: var(--error);
+      border-radius: var(--rounded);
+      transition: width var(--dur-micro) linear;
+    }
+
+    /* --- TOAST NOTIFICATION (Top-center non-blocking) --- */
+    .toast-banner {
+      position: absolute;
+      top: calc(max(var(--space-sm), env(safe-area-inset-top)) + 50px);
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      padding: 0.45rem 1rem;
+      border-radius: var(--rounded);
+      background: var(--tertiary);
+      color: var(--on-primary);
+      font-size: 0.8rem;
+      font-weight: 600;
+      box-shadow: var(--shadow-glass);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 15;
+      white-space: nowrap;
+      max-width: 90vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: opacity var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out);
+    }
+
+    .toast-banner.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* --- VIRTUAL JOYSTICK (Left half touch zone) --- */
+    .joystick-zone {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      width: 52vw;
+      height: 55dvh;
+      z-index: 8;
+      touch-action: none;
+    }
+
+    .joystick-base {
+      position: absolute;
+      left: max(1.25rem, env(safe-area-inset-left));
+      bottom: max(1.5rem, env(safe-area-inset-bottom));
+      width: 112px;
+      height: 112px;
+      border-radius: var(--rounded-full);
+      background: var(--joystick-fill);
+      border: 2px solid var(--joystick-ring);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      opacity: 0.72;
+      transition: opacity var(--dur-short) var(--ease-out);
+    }
+
+    .joystick-base.active {
+      opacity: 1;
+    }
+
+    .joystick-knob {
+      width: 48px;
+      height: 48px;
+      border-radius: var(--rounded-full);
+      background: var(--primary);
+      box-shadow: var(--shadow-btn);
+      transform: translate3d(0, 0, 0);
+      pointer-events: none;
+    }
+
+    /* --- PERIPHERAL ACTION BUTTONS (Bottom-Right Arc) --- */
+    .action-cluster {
+      position: absolute;
+      right: max(var(--space-md), env(safe-area-inset-right));
+      bottom: max(var(--space-md), env(safe-area-inset-bottom));
+      display: grid;
+      grid-template-columns: repeat(2, auto);
+      gap: 0.65rem;
+      align-items: end;
+      justify-items: end;
+      z-index: 10;
+      pointer-events: auto;
+    }
+
+    .action-btn {
+      position: relative;
+      width: 62px;
+      height: 62px;
+      border-radius: var(--rounded-full);
+      background: var(--surface-glass-strong);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: var(--shadow-glass);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1px;
+      transition: transform var(--dur-micro) var(--ease-out), opacity var(--dur-short) var(--ease-out);
+    }
+
+    .action-btn.primary {
+      width: 72px;
+      height: 72px;
+      background: var(--primary);
+      color: var(--on-primary);
+      box-shadow: var(--shadow-btn);
+      grid-column: 2;
+      grid-row: 2;
+    }
+
+    .action-btn.dash {
+      grid-column: 1;
+      grid-row: 2;
+    }
+
+    .action-btn.build {
+      grid-column: 2;
+      grid-row: 1;
+    }
+
+    .action-btn.evolve {
+      grid-column: 1;
+      grid-row: 1;
+    }
+
+    .action-btn.escort {
+      position: absolute;
+      right: 0;
+      bottom: 148px;
+      width: 56px;
+      height: 56px;
+    }
+
+    .action-btn:active:not(:disabled) {
+      transform: scale(0.91);
+    }
+
+    .action-btn.disabled {
+      opacity: 0.56;
+    }
+
+    .action-btn.ready-glow {
+      box-shadow: 0 0 0 3px var(--primary-container), var(--shadow-btn);
+    }
+
+    .radial-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      transform: rotate(-90deg);
+      pointer-events: none;
+    }
+
+    .radial-track {
+      fill: none;
+      stroke: var(--ring-track);
+      stroke-width: 3.5;
+    }
+
+    .radial-fill {
+      fill: none;
+      stroke: var(--primary);
+      stroke-width: 3.5;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 80ms linear;
+    }
+
+    .action-btn.primary .radial-track {
+      stroke: var(--ring-track-on-primary);
+    }
+
+    .action-btn.primary .radial-fill {
+      stroke: var(--on-primary);
+    }
+
+    .action-btn.build .radial-fill {
+      stroke: var(--positive);
+    }
+
+    .action-btn.evolve .radial-fill {
+      stroke: var(--secondary);
+    }
+
+    .action-ico {
+      width: 22px;
+      height: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1;
+    }
+
+    .action-sub {
+      font-family: var(--font-label);
+      font-size: 0.62rem;
+      font-weight: 700;
+      line-height: 1;
+      z-index: 1;
+      max-width: 52px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .action-badge {
+      position: absolute;
+      top: -4px;
+      right: -4px;
+      min-width: 20px;
+      height: 20px;
+      padding: 0 4px;
+      border-radius: var(--rounded);
+      background: var(--tertiary);
+      color: var(--on-primary);
+      font-family: var(--font-label);
+      font-size: 0.62rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 2;
+    }
+
+    /* --- OVERLAYS / MODALS (Light Showroom Tiles) --- */
+    .overlay-backdrop {
+      position: absolute;
+      inset: 0;
+      background: var(--overlay-backdrop);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: var(--space-md);
+      z-index: 30;
+      animation: fadeIn var(--dur-short) var(--ease-out);
+    }
+
+    .modal-tile {
+      width: min(440px, 94vw);
+      max-height: 86dvh;
+      overflow-y: auto;
+      background: var(--surface-glass-strong);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      box-shadow: var(--shadow-glass);
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    .eyebrow {
+      font-size: var(--label-size);
+      font-weight: 600;
+      color: var(--secondary);
+      margin: 0;
+    }
+
+    .modal-title {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.08;
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    .modal-sub {
+      font-size: var(--body-size);
+      color: var(--on-surface-variant);
+      line-height: 1.45;
+      margin: 0 auto;
+      max-width: 38ch;
+    }
+
+    .stat-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+
+    .stat-tile {
+      background: var(--surface-container-low);
+      border-radius: var(--rounded-md);
+      padding: var(--space-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .stat-label {
+      font-size: 0.7rem;
+      color: var(--on-surface-variant);
+      font-weight: 500;
+    }
+
+    .stat-num {
+      font-family: var(--font-headline);
+      font-size: 1.05rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--on-surface);
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: var(--space-sm);
+    }
+
+    .pill-btn {
+      min-height: 44px;
+      padding: 0.65rem 1.4rem;
+      border-radius: var(--rounded);
+      font-size: 0.92rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      transition: transform var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
+    }
+
+    .pill-btn.primary {
+      background: var(--primary);
+      color: var(--on-primary);
+      box-shadow: var(--shadow-btn);
+    }
+
+    .pill-btn.secondary {
+      background: var(--surface-container);
+      color: var(--on-surface);
+    }
+
+    .pill-btn.danger {
+      background: var(--error);
+      color: var(--on-error);
+    }
+
+    .pill-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* Sector Map Grid */
+    .sector-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-sm);
+      text-align: left;
+    }
+
+    .sector-card {
+      background: var(--surface-container-low);
+      border-radius: var(--rounded-md);
+      padding: var(--space-sm) 0.75rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      min-height: 70px;
+      transition: transform var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
+    }
+
+    .sector-card.active {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    .sector-card.locked {
+      opacity: 0.5;
+    }
+
+    .sector-card-title {
+      font-weight: 700;
+      font-size: 0.85rem;
+    }
+
+    .sector-card-sub {
+      font-size: 0.72rem;
+      color: var(--on-surface-variant);
+    }
+
+    .sector-card.active .sector-card-sub {
+      color: var(--on-primary-container);
+    }
+
+    /* Landscape optimizations */
+    @media (orientation: landscape) and (max-height: 520px) {
+      .joystick-base {
+        width: 96px;
+        height: 96px;
+        bottom: max(0.85rem, env(safe-area-inset-bottom));
+      }
+      .joystick-knob {
+        width: 40px;
+        height: 40px;
+      }
+      .action-cluster {
+        bottom: max(0.75rem, env(safe-area-inset-bottom));
+        gap: 0.45rem;
+      }
+      .action-btn {
+        width: 54px;
+        height: 54px;
+      }
+      .action-btn.primary {
+        width: 64px;
+        height: 64px;
+      }
+      .action-btn.escort {
+        bottom: 126px;
+        width: 50px;
+        height: 50px;
+      }
+      .modal-tile {
+        padding: var(--space-md);
+        gap: var(--space-sm);
+      }
+    }
+
+    /* Compact portrait screens */
+    @media (max-width: 640px) {
+      .hud-pill {
+        padding: 0.3rem 0.55rem;
+        min-height: 36px;
+      }
+      .hull-track {
+        width: 38px;
+      }
+      .sector-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: scale(0.97); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-root">
+    <canvas id="game-canvas" aria-label="Champ de bataille spatial 3D"></canvas>
+
+    <!-- Minimalist Icon HUD -->
+    <div id="hud-top" class="hud-top">
+      <div class="hud-group">
+        <button id="btn-sector-map" class="hud-pill interactive primary-tint" onclick="openSectorModal()" aria-label="Carte des secteurs">
+          <span class="hud-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
+          </span>
+          <span id="hud-sector-label">S1</span>
+          <span id="hud-wave-label" class="hud-val">V1/3</span>
+        </button>
+
+        <div class="hud-pill" aria-label="Énergie solaire">
+          <span class="hud-icon" aria-hidden="true">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z"/></svg>
+          </span>
+          <span id="hud-energy" class="hud-val">60</span>
+        </div>
+
+        <div class="hud-pill" aria-label="Alliage orbital">
+          <span class="hud-icon" aria-hidden="true">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 21 7 21 17 12 22 3 17 3 7"/></svg>
+          </span>
+          <span id="hud-alloy" class="hud-val">40</span>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <div class="hud-pill" aria-label="Intégrité de coque">
+          <span class="hud-icon" aria-hidden="true">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7-4.5-9.5-9.2C.8 8.4 2.8 4 6.8 4c2.1 0 3.9 1.1 5.2 2.8C13.3 5.1 15.1 4 17.2 4c4 0 6 4.4 4.3 7.8C19 16.5 12 21 12 21z"/></svg>
+          </span>
+          <div class="hull-track"><div id="hud-hull-bar" class="hull-fill"></div></div>
+          <span id="hud-hull-text" class="hud-val">100</span>
+        </div>
+
+        <div class="hud-pill" aria-label="Palier du vaisseau">
+          <span id="hud-tier-badge" class="hud-val">P1</span>
+        </div>
+
+        <button id="btn-audio" class="icon-btn" onclick="toggleAudio()" aria-label="Activer ou couper le son">
+          <svg id="icon-audio-on" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a9.5 9.5 0 0 1 0 14"/></svg>
+          <svg id="icon-audio-off" class="hidden" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Boss Health Bar -->
+    <div id="boss-hud" class="boss-hud hidden">
+      <div class="boss-header">
+        <span id="boss-name">BOSS</span>
+        <span id="boss-hp-text">100%</span>
+      </div>
+      <div class="boss-track"><div id="boss-hp-fill" class="boss-fill"></div></div>
+    </div>
+
+    <!-- Non-blocking status toast -->
+    <div id="toast-banner" class="toast-banner" role="status" aria-live="polite">
+      <span id="toast-text">Secteur prêt</span>
+    </div>
+
+    <!-- Left-thumb Virtual Joystick -->
+    <div id="joystick-zone" class="joystick-zone" aria-label="Joystick de pilotage">
+      <div id="joystick-base" class="joystick-base">
+        <div id="joystick-knob" class="joystick-knob"></div>
+      </div>
+    </div>
+
+    <!-- Right-thumb Action Buttons with Radial Gauges -->
+    <div id="action-cluster" class="action-cluster">
+      <button id="btn-escort" class="action-btn escort" onclick="actionEscort()" aria-label="Déployer un vaisseau d'escorte">
+        <svg class="radial-svg" viewBox="0 0 64 64" aria-hidden="true">
+          <circle class="radial-track" cx="32" cy="32" r="28"/>
+          <circle id="ring-escort" class="radial-fill" cx="32" cy="32" r="28" stroke-dasharray="176" stroke-dashoffset="0"/>
+        </svg>
+        <span class="action-ico" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l6 15-6-3-6 3 6-15z"/></svg>
+        </span>
+        <span id="cost-escort" class="action-sub">35⚡</span>
+        <span id="escort-count" class="action-badge">0/4</span>
+      </button>
+
+      <button id="btn-evolve" class="action-btn evolve" onclick="actionEvolve()" aria-label="Évoluer le vaisseau">
+        <svg class="radial-svg" viewBox="0 0 64 64" aria-hidden="true">
+          <circle class="radial-track" cx="32" cy="32" r="28"/>
+          <circle id="ring-evolve" class="radial-fill" cx="32" cy="32" r="28" stroke-dasharray="176" stroke-dashoffset="0"/>
+        </svg>
+        <span class="action-ico" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg>
+        </span>
+        <span id="label-evolve" class="action-sub">Palier 2</span>
+        <span id="cost-evolve" class="action-badge">65⬢</span>
+      </button>
+
+      <button id="btn-build" class="action-btn build" onclick="actionBuild()" aria-label="Construire ville ou base spatiale">
+        <svg class="radial-svg" viewBox="0 0 64 64" aria-hidden="true">
+          <circle class="radial-track" cx="32" cy="32" r="28"/>
+          <circle id="ring-build" class="radial-fill" cx="32" cy="32" r="28" stroke-dasharray="176" stroke-dashoffset="0"/>
+        </svg>
+        <span class="action-ico" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V9l7-5 7 5v12"/><path d="M9 21v-6h6v6"/></svg>
+        </span>
+        <span id="label-build" class="action-sub">Ville</span>
+        <span id="cost-build" class="action-badge">30⬢</span>
+      </button>
+
+      <button id="btn-dash" class="action-btn dash" onclick="actionDash()" aria-label="Turbo et bouclier impulsionnel">
+        <svg class="radial-svg" viewBox="0 0 64 64" aria-hidden="true">
+          <circle class="radial-track" cx="32" cy="32" r="28"/>
+          <circle id="ring-dash" class="radial-fill" cx="32" cy="32" r="28" stroke-dasharray="176" stroke-dashoffset="0"/>
+        </svg>
+        <span class="action-ico" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        </span>
+        <span id="cd-dash" class="action-sub">Turbo</span>
+      </button>
+
+      <button id="btn-nova" class="action-btn primary" onclick="actionNova()" aria-label="Tir Nova surchargé">
+        <svg class="radial-svg" viewBox="0 0 64 64" aria-hidden="true">
+          <circle class="radial-track" cx="32" cy="32" r="28"/>
+          <circle id="ring-nova" class="radial-fill" cx="32" cy="32" r="28" stroke-dasharray="176" stroke-dashoffset="0"/>
+        </svg>
+        <span class="action-ico" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.9 6.3L22 9.2l-5 4.8 1.2 7-6.2-3.3L5.8 21 7 14 2 9.2l7.1-.9L12 2z"/></svg>
+        </span>
+        <span id="cd-nova" class="action-sub">Nova</span>
+      </button>
+    </div>
+
+    <!-- Start / Welcome Overlay -->
+    <div id="overlay-start" class="overlay-backdrop">
+      <div class="modal-tile">
+        <p class="eyebrow">Défense du Système Solaire</p>
+        <h1 id="start-title" class="modal-title">Conquête Solaire</h1>
+        <p id="start-sub" class="modal-sub">Explorez les planètes, bâtissez des villes et bases orbitales, faites évoluer votre vaisseau à travers 4 paliers et repoussez les boss de chaque secteur.</p>
+        <div id="start-stats" class="stat-row">
+          <div class="stat-tile">
+            <span class="stat-label">Secteurs</span>
+            <span class="stat-num" id="stat-sectors">1 / 6</span>
+          </div>
+          <div class="stat-tile">
+            <span class="stat-label">Palier</span>
+            <span class="stat-num" id="stat-tier">Palier 1</span>
+          </div>
+          <div class="stat-tile">
+            <span class="stat-label">Planètes</span>
+            <span class="stat-num" id="stat-planets">0</span>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button id="btn-launch" class="pill-btn primary" onclick="startGame(false)">Décoller</button>
+          <button id="btn-continue" class="pill-btn secondary hidden" onclick="startGame(true)">Reprendre la campagne</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sector Map Modal -->
+    <div id="overlay-sector" class="overlay-backdrop hidden">
+      <div class="modal-tile">
+        <p class="eyebrow">Carte Solaire</p>
+        <h2 class="modal-title">Secteurs du Système</h2>
+        <div id="sector-grid" class="sector-grid"></div>
+        <div class="btn-row">
+          <button id="btn-close-sector" class="pill-btn primary" onclick="closeSectorModal()">Retour au vol</button>
+          <button id="btn-reset-save" class="pill-btn secondary" onclick="handleResetSave(this)">Réinitialiser</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sector Victory Overlay -->
+    <div id="overlay-victory" class="overlay-backdrop hidden">
+      <div class="modal-tile">
+        <p class="eyebrow">Secteur Sécurisé</p>
+        <h2 id="victory-title" class="modal-title">Boss Vaincu</h2>
+        <p id="victory-sub" class="modal-sub">Les planètes du secteur prospèrent sous votre protection.</p>
+        <div class="btn-row">
+          <button id="btn-next-sector" class="pill-btn primary" onclick="advanceSector()">Secteur suivant</button>
+          <button id="btn-replay-sector" class="pill-btn secondary" onclick="continueCurrentSector()">Rester &amp; bâtir</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Defeat / Repair Overlay -->
+    <div id="overlay-defeat" class="overlay-backdrop hidden">
+      <div class="modal-tile">
+        <p class="eyebrow">Alerte Coque</p>
+        <h2 class="modal-title">Vaisseau Endommagé</h2>
+        <p class="modal-sub">Votre réacteur s’est mis en sécurité. Vos planètes conquises et votre palier sont conservés.</p>
+        <div class="btn-row">
+          <button id="btn-retry-wave" class="pill-btn primary" onclick="retryWave()">Réparer et relancer</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <api-shim></api-shim>
+  <script>
+    'use strict';
+
+    /* =========================================================================
+       1. DONNÉES DE CAMPAGNE & PALIERS (Zéro réseau, 100% autonome)
+    ========================================================================= */
+    const SECTORS = [
+      {
+        id: 0,
+        code: `S1`,
+        name: `Orbite Sol-Mercure`,
+        skyTop: [0.68, 0.84, 1.0],
+        skyBot: [1.0, 0.94, 0.82],
+        bossName: `Dreadnought Scorie`,
+        bossHp: 620,
+        planets: [
+          { name: `Mercure`, x: -16, z: -8, radius: 3.1, tex: `mercury`, color: [0.92, 0.72, 0.56], ring: false },
+          { name: `Hélios-IV`, x: 16, z: -12, radius: 2.7, tex: `earth`, color: [0.65, 0.86, 0.98], ring: false }
+        ]
+      },
+      {
+        id: 1,
+        code: `S2`,
+        name: `Ceinture Vénus-Terre`,
+        skyTop: [0.62, 0.83, 0.99],
+        skyBot: [0.97, 0.96, 0.86],
+        bossName: `Léviathan Solaire`,
+        bossHp: 940,
+        planets: [
+          { name: `Vénus`, x: -19, z: 6, radius: 3.3, tex: `venus`, color: [0.98, 0.83, 0.52], ring: false },
+          { name: `Terre`, x: 2, z: -16, radius: 3.6, tex: `earth`, color: [0.58, 0.86, 1.0], ring: false },
+          { name: `Lune`, x: 20, z: 7, radius: 2.2, tex: `mercury`, color: [0.88, 0.90, 0.94], ring: false }
+        ]
+      },
+      {
+        id: 2,
+        code: `S3`,
+        name: `Frontière Martienne`,
+        skyTop: [0.72, 0.84, 0.99],
+        skyBot: [1.0, 0.89, 0.80],
+        bossName: `Bastion Phobos-X`,
+        bossHp: 1320,
+        planets: [
+          { name: `Mars`, x: -17, z: -11, radius: 3.3, tex: `mars`, color: [0.95, 0.58, 0.42], ring: false },
+          { name: `Phobos`, x: 18, z: -9, radius: 2.4, tex: `mercury`, color: [0.85, 0.68, 0.58], ring: false },
+          { name: `Arès-Station`, x: 0, z: 14, radius: 2.7, tex: `earth`, color: [0.70, 0.88, 0.96], ring: false }
+        ]
+      },
+      {
+        id: 3,
+        code: `S4`,
+        name: `Ceinture d'Astéroïdes`,
+        skyTop: [0.64, 0.82, 0.98],
+        skyBot: [0.93, 0.95, 0.98],
+        bossName: `Foreuse Titanesque`,
+        bossHp: 1750,
+        planets: [
+          { name: `Cérès`, x: -18, z: -7, radius: 2.9, tex: `ice`, color: [0.75, 0.90, 0.98], ring: false },
+          { name: `Vesta`, x: 18, z: -11, radius: 2.8, tex: `venus`, color: [0.94, 0.82, 0.66], ring: false },
+          { name: `Pallas`, x: 0, z: 15, radius: 2.6, tex: `mercury`, color: [0.84, 0.86, 0.92], ring: false }
+        ]
+      },
+      {
+        id: 4,
+        code: `S5`,
+        name: `Géantes Gazeuses`,
+        skyTop: [0.60, 0.80, 0.98],
+        skyBot: [0.99, 0.92, 0.80],
+        bossName: `Archonte Stellaire`,
+        bossHp: 2250,
+        planets: [
+          { name: `Jupiter`, x: -17, z: -9, radius: 4.3, tex: `jupiter`, color: [0.98, 0.82, 0.64], ring: false },
+          { name: `Saturne`, x: 18, z: -7, radius: 3.9, tex: `venus`, color: [0.98, 0.89, 0.68], ring: true },
+          { name: `Titan`, x: 1, z: 15, radius: 2.6, tex: `mars`, color: [0.94, 0.78, 0.52], ring: false }
+        ]
+      },
+      {
+        id: 5,
+        code: `S6`,
+        name: `Confins Glacés`,
+        skyTop: [0.56, 0.78, 0.99],
+        skyBot: [0.88, 0.95, 1.0],
+        bossName: `Némésis du Vide`,
+        bossHp: 2900,
+        planets: [
+          { name: `Uranus`, x: -18, z: -10, radius: 3.6, tex: `ice`, color: [0.66, 0.94, 0.98], ring: true },
+          { name: `Neptune`, x: 18, z: -9, radius: 3.7, tex: `neptune`, color: [0.52, 0.76, 1.0], ring: false },
+          { name: `Pluton`, x: 0, z: 15, radius: 2.5, tex: `mercury`, color: [0.86, 0.89, 0.96], ring: false }
+        ]
+      }
+    ];
+
+    const SHIP_TIERS = [
+      { tier: 1, name: `Chasseur Aube`, maxHp: 110, speed: 17.5, dmg: 22, fireRate: 0.24, shots: 1, costAlloy: 0 },
+      { tier: 2, name: `Corvette Zénith`, maxHp: 165, speed: 19.5, dmg: 26, fireRate: 0.20, shots: 2, costAlloy: 65 },
+      { tier: 3, name: `Croiseur Solis`, maxHp: 235, speed: 21.0, dmg: 32, fireRate: 0.17, shots: 3, costAlloy: 130 },
+      { tier: 4, name: `Cuirassé Astral`, maxHp: 330, speed: 22.8, dmg: 40, fireRate: 0.14, shots: 4, costAlloy: 220 }
+    ];
+
+    /* =========================================================================
+       2. SYNTHÈSE AUDIO PROCÉDURALE (Web Audio API) & HAPTIQUE
+    ========================================================================= */
+    const AudioFX = {
+      ctx: null,
+      muted: false,
+      unlock() {
+        if (this.ctx) {
+          if (this.ctx.state === `suspended`) this.ctx.resume().catch(() => {});
+          return;
+        }
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        this.ctx = new AC();
+      },
+      tone(freqStart, freqEnd, dur, type, vol) {
+        if (this.muted || !this.ctx || this.ctx.state !== `running`) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type || `sine`;
+        osc.frequency.setValueAtTime(freqStart, now);
+        osc.frequency.exponentialRampToValueAtTime(Math.max(24, freqEnd), now + dur);
+        gain.gain.setValueAtTime(vol || 0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + dur + 0.02);
+      },
+      laser() { this.tone(760, 260, 0.08, `triangle`, 0.045); },
+      nova() {
+        this.tone(420, 90, 0.28, `sawtooth`, 0.09);
+        this.tone(880, 180, 0.24, `triangle`, 0.07);
+      },
+      dash() { this.tone(240, 680, 0.16, `sine`, 0.07); },
+      hit() { this.tone(190, 75, 0.09, `square`, 0.045); },
+      explode() { this.tone(140, 32, 0.26, `sawtooth`, 0.09); },
+      capture() {
+        this.tone(440, 660, 0.14, `sine`, 0.08);
+        setTimeout(() => this.tone(660, 880, 0.20, `triangle`, 0.08), 90);
+      },
+      build() {
+        this.tone(330, 495, 0.12, `triangle`, 0.08);
+        setTimeout(() => this.tone(495, 740, 0.16, `sine`, 0.07), 80);
+      },
+      evolve() {
+        [440, 554, 659, 880].forEach((f, idx) => {
+          setTimeout(() => this.tone(f, f * 1.06, 0.16, `triangle`, 0.08), idx * 75);
+        });
+      },
+      bossAlarm() {
+        this.tone(180, 110, 0.25, `sawtooth`, 0.09);
+        setTimeout(() => this.tone(180, 110, 0.25, `sawtooth`, 0.09), 260);
+      }
+    };
+
+    function haptic(ms) {
+      if (navigator.vibrate) {
+        try { navigator.vibrate(ms); } catch (e) {}
+      }
+    }
+
+    /* =========================================================================
+       3. MATHÉMATIQUES 3D & MOTEUR WEBGL AUTONOME
+    ========================================================================= */
+    const M4 = {
+      identity(out) {
+        out[0]=1; out[1]=0; out[2]=0; out[3]=0;
+        out[4]=0; out[5]=1; out[6]=0; out[7]=0;
+        out[8]=0; out[9]=0; out[10]=1; out[11]=0;
+        out[12]=0; out[13]=0; out[14]=0; out[15]=1;
+        return out;
+      },
+      perspective(out, fovy, aspect, near, far) {
+        const f = 1.0 / Math.tan(fovy / 2);
+        const nf = 1 / (near - far);
+        out[0] = f / aspect; out[1]=0; out[2]=0; out[3]=0;
+        out[4]=0; out[5] = f; out[6]=0; out[7]=0;
+        out[8]=0; out[9]=0; out[10]=(far+near)*nf; out[11]=-1;
+        out[12]=0; out[13]=0; out[14]=2*far*near*nf; out[15]=0;
+        return out;
+      },
+      lookAt(out, eye, center, up) {
+        let zx = eye[0]-center[0], zy = eye[1]-center[1], zz = eye[2]-center[2];
+        let len = Math.hypot(zx, zy, zz) || 1;
+        zx/=len; zy/=len; zz/=len;
+        let xx = up[1]*zz - up[2]*zy;
+        let xy = up[2]*zx - up[0]*zz;
+        let xz = up[0]*zy - up[1]*zx;
+        len = Math.hypot(xx, xy, xz) || 1;
+        xx/=len; xy/=len; xz/=len;
+        let yx = zy*xz - zz*xy;
+        let yy = zz*xx - zx*xz;
+        let yz = zx*xy - zy*xx;
+        out[0]=xx; out[1]=yx; out[2]=zx; out[3]=0;
+        out[4]=xy; out[5]=yy; out[6]=zy; out[7]=0;
+        out[8]=xz; out[9]=yz; out[10]=zz; out[11]=0;
+        out[12]=-(xx*eye[0]+xy*eye[1]+xz*eye[2]);
+        out[13]=-(yx*eye[0]+yy*eye[1]+yz*eye[2]);
+        out[14]=-(zx*eye[0]+zy*eye[1]+zz*eye[2]);
+        out[15]=1;
+        return out;
+      },
+      compose(out, px, py, pz, rx, ry, rz, sx, sy, sz) {
+        const cx = Math.cos(rx), sxr = Math.sin(rx);
+        const cy = Math.cos(ry), syr = Math.sin(ry);
+        const cz = Math.cos(rz), szr = Math.sin(rz);
+        // R = Ry * Rx * Rz * S
+        const a00 = cy*cz + syr*sxr*szr, a01 = cx*szr, a02 = -syr*cz + cy*sxr*szr;
+        const a10 = -cy*szr + syr*sxr*cz, a11 = cx*cz, a12 = syr*szr + cy*sxr*cz;
+        const a20 = syr*cx, a21 = -sxr, a22 = cy*cx;
+        out[0]=a00*sx; out[1]=a01*sx; out[2]=a02*sx; out[3]=0;
+        out[4]=a10*sy; out[5]=a11*sy; out[6]=a12*sy; out[7]=0;
+        out[8]=a20*sz; out[9]=a21*sz; out[10]=a22*sz; out[11]=0;
+        out[12]=px; out[13]=py; out[14]=pz; out[15]=1;
+        return out;
+      },
+      mul(out, a, b) {
+        for (let c = 0; c < 4; c++) {
+          const b0 = b[c*4], b1 = b[c*4+1], b2 = b[c*4+2], b3 = b[c*4+3];
+          out[c*4]   = a[0]*b0 + a[4]*b1 + a[8]*b2  + a[12]*b3;
+          out[c*4+1] = a[1]*b0 + a[5]*b1 + a[9]*b2  + a[13]*b3;
+          out[c*4+2] = a[2]*b0 + a[6]*b1 + a[10]*b2 + a[14]*b3;
+          out[c*4+3] = a[3]*b0 + a[7]*b1 + a[11]*b2 + a[15]*b3;
+        }
+        return out;
+      },
+      normalFromMat4(out, m) {
+        const a00 = m[0], a01 = m[1], a02 = m[2];
+        const a10 = m[4], a11 = m[5], a12 = m[6];
+        const a20 = m[8], a21 = m[9], a22 = m[10];
+        const b01 = a22*a11 - a12*a21;
+        const b11 = -a22*a10 + a12*a20;
+        const b21 = a21*a10 - a11*a20;
+        let det = a00*b01 + a01*b11 + a02*b21;
+        if (!det) { out[0]=1;out[1]=0;out[2]=0;out[3]=0;out[4]=1;out[5]=0;out[6]=0;out[7]=0;out[8]=1; return out; }
+        det = 1.0 / det;
+        out[0] = b01*det;
+        out[1] = (-a22*a01 + a02*a21)*det;
+        out[2] = (a12*a01 - a02*a11)*det;
+        out[3] = b11*det;
+        out[4] = (a22*a00 - a02*a20)*det;
+        out[5] = (-a12*a00 + a02*a10)*det;
+        out[6] = b21*det;
+        out[7] = (-a21*a00 + a01*a20)*det;
+        out[8] = (a11*a00 - a01*a10)*det;
+        return out;
+      }
+    };
+
+    const GL = {
+      gl: null,
+      meshProg: null,
+      spriteProg: null,
+      skyProg: null,
+      meshes: {},
+      textures: {},
+      quadVbo: null,
+      skyVbo: null,
+      mProj: new Float32Array(16),
+      mView: new Float32Array(16),
+      mParent: new Float32Array(16),
+      mChild: new Float32Array(16),
+      mModel: new Float32Array(16),
+      mNorm: new Float32Array(9),
+      camPos: [0, 32, 24],
+
+      init(canvas) {
+        const gl = canvas.getContext(`webgl`, { antialias: true, alpha: false, powerPreference: `high-performance` });
+        if (!gl) return false;
+        this.gl = gl;
+
+        const meshVS = `
+          attribute vec3 aPos;
+          attribute vec3 aNorm;
+          attribute vec2 aUv;
+          uniform mat4 uProj;
+          uniform mat4 uView;
+          uniform mat4 uModel;
+          uniform mat3 uNormalMat;
+          varying vec3 vNormal;
+          varying vec3 vWorldPos;
+          varying vec2 vUv;
+          void main() {
+            vec4 wp = uModel * vec4(aPos, 1.0);
+            vWorldPos = wp.xyz;
+            vNormal = normalize(uNormalMat * aNorm);
+            vUv = aUv;
+            gl_Position = uProj * uView * wp;
+          }
+        `;
+        const meshFS = `
+          precision mediump float;
+          varying vec3 vNormal;
+          varying vec3 vWorldPos;
+          varying vec2 vUv;
+          uniform sampler2D uTex;
+          uniform vec3 uColor;
+          uniform vec3 uEmissive;
+          uniform vec3 uLightDir;
+          uniform vec3 uCamPos;
+          uniform float uFlash;
+          uniform float uAlpha;
+          void main() {
+            vec3 N = normalize(vNormal);
+            vec3 L = normalize(uLightDir);
+            vec3 V = normalize(uCamPos - vWorldPos);
+            vec3 H = normalize(L + V);
+            float diff = max(dot(N, L), 0.0);
+            float hemi = 0.5 + 0.5 * N.y;
+            vec3 ambient = mix(vec3(0.46, 0.54, 0.68), vec3(0.86, 0.93, 1.0), hemi) * 0.62;
+            float spec = pow(max(dot(N, H), 0.0), 28.0) * 0.42;
+            float rim = pow(1.0 - max(dot(N, V), 0.0), 2.6) * 0.34;
+            vec3 texCol = texture2D(uTex, vUv).rgb;
+            vec3 base = texCol * uColor;
+            vec3 lit = base * (ambient + diff * 0.72) + vec3(1.0, 0.98, 0.92) * spec + vec3(0.75, 0.90, 1.0) * rim + uEmissive;
+            lit = mix(lit, vec3(1.0, 1.0, 1.0), uFlash);
+            gl_FragColor = vec4(lit, uAlpha);
+          }
+        `;
+
+        const spriteVS = `
+          attribute vec2 aQuad;
+          uniform mat4 uProj;
+          uniform mat4 uView;
+          uniform mat4 uModel;
+          varying vec2 vUv;
+          void main() {
+            vUv = aQuad * 0.5 + 0.5;
+            gl_Position = uProj * uView * uModel * vec4(aQuad.x, 0.0, aQuad.y, 1.0);
+          }
+        `;
+        const spriteFS = `
+          precision mediump float;
+          varying vec2 vUv;
+          uniform sampler2D uTex;
+          uniform vec4 uTint;
+          void main() {
+            vec4 t = texture2D(uTex, vUv);
+            gl_FragColor = t * uTint;
+          }
+        `;
+
+        const skyVS = `
+          attribute vec2 aPos;
+          varying vec2 vUv;
+          void main() {
+            vUv = aPos * 0.5 + 0.5;
+            gl_Position = vec4(aPos, 0.999, 1.0);
+          }
+        `;
+        const skyFS = `
+          precision mediump float;
+          varying vec2 vUv;
+          uniform vec3 uSkyTop;
+          uniform vec3 uSkyBot;
+          uniform float uTime;
+          uniform vec2 uCamOffset;
+          void main() {
+            vec3 col = mix(uSkyBot, uSkyTop, smoothstep(0.05, 0.95, vUv.y));
+            vec2 p = vUv * 12.0 + uCamOffset * 0.03;
+            vec2 gv = fract(p) - 0.5;
+            vec2 id = floor(p);
+            float h = fract(sin(dot(id, vec2(127.1, 311.7))) * 43758.5453);
+            float d = length(gv);
+            float star = smoothstep(0.11, 0.01, d) * step(0.78, h) * (0.4 + 0.6 * sin(uTime * 2.5 + h * 40.0));
+            float sunGlow = exp(-length(vUv - vec2(0.78, 0.85)) * 2.8) * 0.25;
+            col += vec3(1.0, 0.96, 0.84) * sunGlow + vec3(1.0) * star * 0.45;
+            gl_FragColor = vec4(col, 1.0);
+          }
+        `;
+
+        this.meshProg = this.createProgram(meshVS, meshFS);
+        this.spriteProg = this.createProgram(spriteVS, spriteFS);
+        this.skyProg = this.createProgram(skyVS, skyFS);
+
+        this.quadVbo = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, this.quadVbo);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, -1,1, 1,-1, 1,1]), gl.STATIC_DRAW);
+
+        this.skyVbo = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, this.skyVbo);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, -1,1, 1,-1, 1,1]), gl.STATIC_DRAW);
+
+        this.buildTextures();
+        this.buildMeshes();
+
+        gl.enable(gl.DEPTH_TEST);
+        gl.enable(gl.CULL_FACE);
+        gl.cullFace(gl.BACK);
+        return true;
+      },
+
+      createProgram(vsSrc, fsSrc) {
+        const gl = this.gl;
+        const vs = gl.createShader(gl.VERTEX_SHADER);
+        gl.shaderSource(vs, vsSrc);
+        gl.compileShader(vs);
+        const fs = gl.createShader(gl.FRAGMENT_SHADER);
+        gl.shaderSource(fs, fsSrc);
+        gl.compileShader(fs);
+        const p = gl.createProgram();
+        gl.attachShader(p, vs);
+        gl.attachShader(p, fs);
+        gl.linkProgram(p);
+        const locs = {};
+        const nAttribs = gl.getProgramParameter(p, gl.ACTIVE_ATTRIBUTES);
+        for (let i = 0; i < nAttribs; i++) {
+          const info = gl.getActiveAttrib(p, i);
+          locs[info.name] = gl.getAttribLocation(p, info.name);
+        }
+        const nUnis = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+        for (let i = 0; i < nUnis; i++) {
+          const info = gl.getActiveUniform(p, i);
+          locs[info.name] = gl.getUniformLocation(p, info.name);
+        }
+        return { p, locs };
+      },
+
+      makeTex(size, drawFn, repeat) {
+        const gl = this.gl;
+        const c = document.createElement(`canvas`);
+        c.width = size; c.height = size;
+        const ctx = c.getContext(`2d`);
+        drawFn(ctx, size);
+        const tex = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+        gl.generateMipmap(gl.TEXTURE_2D);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        const wrap = repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE;
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap);
+        return tex;
+      },
+
+      buildTextures() {
+        // 1. Hull metallic panel texture
+        this.textures.hull = this.makeTex(128, (ctx, s) => {
+          ctx.fillStyle = `#f4f7fc`;
+          ctx.fillRect(0, 0, s, s);
+          ctx.strokeStyle = `rgba(140, 160, 190, 0.35)`;
+          ctx.lineWidth = 2;
+          for (let i = 0; i <= s; i += 32) {
+            ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, s); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(s, i); ctx.stroke();
+          }
+          ctx.fillStyle = `rgba(255,255,255,0.6)`;
+          for (let x = 8; x < s; x += 32) {
+            for (let y = 8; y < s; y += 32) {
+              ctx.fillRect(x, y, 4, 4);
+            }
+          }
+        }, true);
+
+        // 2. Solar grid texture
+        this.textures.solar = this.makeTex(128, (ctx, s) => {
+          ctx.fillStyle = `#1b4d89`;
+          ctx.fillRect(0, 0, s, s);
+          ctx.strokeStyle = `#67b8ff`;
+          ctx.lineWidth = 2;
+          for (let i = 0; i <= s; i += 16) {
+            ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, s); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(s, i); ctx.stroke();
+          }
+        }, true);
+
+        // 3. Planet procedural textures
+        const planetGen = (bg, accent1, accent2, bands) => this.makeTex(256, (ctx, s) => {
+          ctx.fillStyle = bg;
+          ctx.fillRect(0, 0, s, s);
+          if (bands) {
+            for (let y = 0; y < s; y += 16) {
+              ctx.fillStyle = y % 32 === 0 ? accent1 : accent2;
+              ctx.globalAlpha = 0.42;
+              ctx.fillRect(0, y, s, 10 + Math.sin(y) * 4);
+            }
+            ctx.globalAlpha = 1;
+          } else {
+            ctx.fillStyle = accent1;
+            for (let i = 0; i < 26; i++) {
+              const x = (Math.sin(i * 12.98) * 0.5 + 0.5) * s;
+              const y = (Math.cos(i * 7.23) * 0.5 + 0.5) * s;
+              const r = 10 + (i % 5) * 8;
+              ctx.globalAlpha = 0.55;
+              ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.fillStyle = accent2;
+            ctx.globalAlpha = 0.4;
+            ctx.fillRect(0, 0, s, 18);
+            ctx.fillRect(0, s - 18, s, 18);
+            ctx.globalAlpha = 1;
+          }
+        }, true);
+
+        this.textures.mercury = planetGen(`#d89a72`, `#b56e48`, `#f2c49e`, false);
+        this.textures.venus   = planetGen(`#f5cf7a`, `#e2a546`, `#fff0be`, true);
+        this.textures.earth   = planetGen(`#2f8df5`, `#39b86c`, `#ffffff`, false);
+        this.textures.mars    = planetGen(`#e06a48`, `#b84028`, `#f6b69b`, false);
+        this.textures.jupiter = planetGen(`#ecc28d`, `#d1834c`, `#fff1dc`, true);
+        this.textures.ice     = planetGen(`#88e4f5`, `#4eb8d6`, `#ecfcff`, true);
+        this.textures.neptune = planetGen(`#3e7ff0`, `#2352b8`, `#a6d4ff`, true);
+
+        // 4. Soft Shadow texture
+        this.textures.shadow = this.makeTex(128, (ctx, s) => {
+          const g = ctx.createRadialGradient(s/2, s/2, 4, s/2, s/2, s/2);
+          g.addColorStop(0, `rgba(18, 42, 84, 0.36)`);
+          g.addColorStop(0.55, `rgba(18, 42, 84, 0.14)`);
+          g.addColorStop(1, `rgba(18, 42, 84, 0)`);
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, s, s);
+        }, false);
+
+        // 5. Additive Halo / Glow texture
+        this.textures.glow = this.makeTex(128, (ctx, s) => {
+          const g = ctx.createRadialGradient(s/2, s/2, 2, s/2, s/2, s/2);
+          g.addColorStop(0, `rgba(255, 255, 255, 1)`);
+          g.addColorStop(0.32, `rgba(255, 255, 255, 0.55)`);
+          g.addColorStop(1, `rgba(255, 255, 255, 0)`);
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, s, s);
+        }, false);
+
+        // 6. Orbital / Capture Ring texture
+        this.textures.ring = this.makeTex(256, (ctx, s) => {
+          ctx.clearRect(0, 0, s, s);
+          ctx.strokeStyle = `rgba(255, 255, 255, 0.95)`;
+          ctx.lineWidth = 8;
+          ctx.beginPath(); ctx.arc(s/2, s/2, s/2 - 14, 0, Math.PI * 2); ctx.stroke();
+          ctx.strokeStyle = `rgba(255, 255, 255, 0.35)`;
+          ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(s/2, s/2, s/2 - 28, 0, Math.PI * 2); ctx.stroke();
+        }, false);
+
+        // 7. Planetary Rings (Saturn/Uranus)
+        this.textures.planetRing = this.makeTex(256, (ctx, s) => {
+          ctx.clearRect(0, 0, s, s);
+          const g = ctx.createRadialGradient(s/2, s/2, s*0.26, s/2, s/2, s*0.49);
+          g.addColorStop(0, `rgba(255, 245, 215, 0)`);
+          g.addColorStop(0.2, `rgba(246, 224, 178, 0.85)`);
+          g.addColorStop(0.55, `rgba(224, 188, 128, 0.45)`);
+          g.addColorStop(0.75, `rgba(248, 232, 198, 0.82)`);
+          g.addColorStop(1, `rgba(255, 245, 215, 0)`);
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, s, s);
+        }, false);
+      },
+
+      uploadMesh(pos, norm, uv, idx) {
+        const gl = this.gl;
+        const vboPos = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, vboPos);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(pos), gl.STATIC_DRAW);
+
+        const vboNorm = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, vboNorm);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(norm), gl.STATIC_DRAW);
+
+        const vboUv = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, vboUv);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(uv), gl.STATIC_DRAW);
+
+        const ibo = gl.createBuffer();
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
+        gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(idx), gl.STATIC_DRAW);
+
+        return { vboPos, vboNorm, vboUv, ibo, count: idx.length };
+      },
+
+      buildMeshes() {
+        // Tapered fuselage / beveled box builder
+        const makeBox = (w, h, d, taperFront, taperTop) => {
+          const hw = w/2, hh = h/2, hd = d/2;
+          const tf = taperFront || 1, tt = taperTop || 1;
+          const verts = [
+            // Front (+Z)
+            [-hw*tf, -hh, hd], [hw*tf, -hh, hd], [hw*tf*tt, hh, hd], [-hw*tf*tt, hh, hd],
+            // Back (-Z)
+            [hw, -hh, -hd], [-hw, -hh, -hd], [-hw*tt, hh, -hd], [hw*tt, hh, -hd],
+            // Top (+Y)
+            [-hw*tt, hh, -hd], [-hw*tf*tt, hh, hd], [hw*tf*tt, hh, hd], [hw*tt, hh, -hd],
+            // Bottom (-Y)
+            [-hw, -hh, -hd], [hw, -hh, -hd], [hw*tf, -hh, hd], [-hw*tf, -hh, hd],
+            // Right (+X)
+            [hw, -hh, -hd], [hw*tt, hh, -hd], [hw*tf*tt, hh, hd], [hw*tf, -hh, hd],
+            // Left (-X)
+            [-hw, -hh, -hd], [-hw*tf, -hh, hd], [-hw*tf*tt, hh, hd], [-hw*tt, hh, -hd]
+          ];
+          const norms = [
+            [0,0,1],[0,0,1],[0,0,1],[0,0,1],
+            [0,0,-1],[0,0,-1],[0,0,-1],[0,0,-1],
+            [0,1,0],[0,1,0],[0,1,0],[0,1,0],
+            [0,-1,0],[0,-1,0],[0,-1,0],[0,-1,0],
+            [1,0,0],[1,0,0],[1,0,0],[1,0,0],
+            [-1,0,0],[-1,0,0],[-1,0,0],[-1,0,0]
+          ];
+          const pos=[], norm=[], uv=[], idx=[];
+          for (let f = 0; f < 6; f++) {
+            const b = f * 4;
+            for (let k = 0; k < 4; k++) {
+              pos.push(...verts[b+k]);
+              norm.push(...norms[b+k]);
+            }
+            uv.push(0,0, 1,0, 1,1, 0,1);
+            idx.push(b, b+1, b+2, b, b+2, b+3);
+          }
+          return this.uploadMesh(pos, norm, uv, idx);
+        };
+
+        // Swept wing builder (right wing, mirror with scale [-1,1,1] for left)
+        const makeWing = (span, rootC, tipC, sweep, thick) => {
+          const t = thick/2;
+          const pts = [
+            [0, t, rootC/2], [span, t, tipC/2 - sweep], [span, t, -tipC/2 - sweep], [0, t, -rootC/2],
+            [0, -t, rootC/2], [0, -t, -rootC/2], [span, -t, -tipC/2 - sweep], [span, -t, tipC/2 - sweep]
+          ];
+          const pos=[], norm=[], uv=[], idx=[];
+          const pushQuad = (a,b,c,d, n) => {
+            const base = pos.length/3;
+            pos.push(...pts[a], ...pts[b], ...pts[c], ...pts[d]);
+            for(let i=0;i<4;i++) norm.push(...n);
+            uv.push(0,0, 1,0, 1,1, 0,1);
+            idx.push(base, base+1, base+2, base, base+2, base+3);
+          };
+          pushQuad(0,1,2,3, [0,1,0]); // top
+          pushQuad(4,5,6,7, [0,-1,0]); // bot
+          pushQuad(0,4,7,1, [0,0,1]); // leading edge
+          pushQuad(2,6,5,3, [0,0,-1]); // trailing edge
+          pushQuad(1,7,6,2, [1,0,0]); // tip
+          return this.uploadMesh(pos, norm, uv, idx);
+        };
+
+        // Sphere builder
+        const makeSphere = (r, lat, lon) => {
+          const pos=[], norm=[], uv=[], idx=[];
+          for (let y=0; y<=lat; y++) {
+            const v = y/lat, th = v * Math.PI;
+            for (let x=0; x<=lon; x++) {
+              const u = x/lon, ph = u * Math.PI * 2;
+              const nx = -Math.cos(ph)*Math.sin(th);
+              const ny = Math.cos(th);
+              const nz = Math.sin(ph)*Math.sin(th);
+              pos.push(nx*r, ny*r, nz*r);
+              norm.push(nx, ny, nz);
+              uv.push(u, v);
+            }
+          }
+          for (let y=0; y<lat; y++) {
+            for (let x=0; x<lon; x++) {
+              const a = y*(lon+1)+x, b = a + lon + 1;
+              idx.push(a, a+1, b, a+1, b+1, b);
+            }
+          }
+          return this.uploadMesh(pos, norm, uv, idx);
+        };
+
+        // Cylinder / Cone builder
+        const makeCyl = (rTop, rBot, h, segs) => {
+          const pos=[], norm=[], uv=[], idx=[];
+          const hh = h/2;
+          for (let y=0; y<=1; y++) {
+            const py = y===0 ? -hh : hh;
+            const r = y===0 ? rBot : rTop;
+            for (let i=0; i<=segs; i++) {
+              const a = (i/segs)*Math.PI*2;
+              const nx = Math.cos(a), nz = Math.sin(a);
+              pos.push(nx*r, py, nz*r);
+              norm.push(nx, 0.2, nz);
+              uv.push(i/segs, y);
+            }
+          }
+          for (let i=0; i<segs; i++) {
+            const a = i, b = i + segs + 1;
+            idx.push(a, a+1, b, a+1, b+1, b);
+          }
+          // caps
+          const topCenter = pos.length/3;
+          pos.push(0, hh, 0); norm.push(0,1,0); uv.push(0.5,0.5);
+          for (let i=0; i<=segs; i++) {
+            const a = (i/segs)*Math.PI*2;
+            pos.push(Math.cos(a)*rTop, hh, Math.sin(a)*rTop);
+            norm.push(0,1,0); uv.push(0.5,0.5);
+          }
+          for (let i=0; i<segs; i++) idx.push(topCenter, topCenter+1+i+1, topCenter+1+i);
+
+          const botCenter = pos.length/3;
+          pos.push(0, -hh, 0); norm.push(0,-1,0); uv.push(0.5,0.5);
+          for (let i=0; i<=segs; i++) {
+            const a = (i/segs)*Math.PI*2;
+            pos.push(Math.cos(a)*rBot, -hh, Math.sin(a)*rBot);
+            norm.push(0,-1,0); uv.push(0.5,0.5);
+          }
+          for (let i=0; i<segs; i++) idx.push(botCenter, botCenter+1+i, botCenter+1+i+1);
+
+          return this.uploadMesh(pos, norm, uv, idx);
+        };
+
+        // Torus Ring builder
+        const makeTorus = (R, r, maj, min) => {
+          const pos=[], norm=[], uv=[], idx=[];
+          for (let i=0; i<=maj; i++) {
+            const u = (i/maj)*Math.PI*2, cu = Math.cos(u), su = Math.sin(u);
+            for (let j=0; j<=min; j++) {
+              const v = (j/min)*Math.PI*2, cv = Math.cos(v), sv = Math.sin(v);
+              const px = (R + r*cv)*cu, py = r*sv, pz = (R + r*cv)*su;
+              const nx = cv*cu, ny = sv, nz = cv*su;
+              pos.push(px, py, pz); norm.push(nx, ny, nz); uv.push(i/maj, j/min);
+            }
+          }
+          for (let i=0; i<maj; i++) {
+            for (let j=0; j<min; j++) {
+              const a = i*(min+1)+j, b = a+min+1;
+              idx.push(a, b, a+1, a+1, b, b+1);
+            }
+          }
+          return this.uploadMesh(pos, norm, uv, idx);
+        };
+
+        this.meshes.hullCore   = makeBox(0.9, 0.52, 2.2, 0.35, 0.65);
+        this.meshes.hullHeavy  = makeBox(1.3, 0.65, 2.5, 0.55, 0.72);
+        this.meshes.wingDelta  = makeWing(1.35, 1.35, 0.4, 0.55, 0.12);
+        this.meshes.wingHeavy  = makeWing(1.75, 1.5, 0.65, 0.3, 0.16);
+        this.meshes.noseCone   = makeCyl(0.06, 0.36, 0.9, 8);
+        this.meshes.thruster   = makeCyl(0.24, 0.30, 0.65, 8);
+        this.meshes.cockpit    = makeSphere(0.32, 8, 10);
+        this.meshes.sphere     = makeSphere(1.0, 20, 28);
+        this.meshes.dome       = makeSphere(0.35, 10, 12);
+        this.meshes.tower      = makeCyl(0.10, 0.16, 0.75, 6);
+        this.meshes.solarPanel = makeBox(1.2, 0.06, 0.48, 1.0, 1.0);
+        this.meshes.torus      = makeTorus(1.0, 0.14, 24, 8);
+        this.meshes.torusThin  = makeTorus(1.0, 0.08, 24, 8);
+        this.meshes.hexPod     = makeCyl(0.36, 0.36, 0.42, 6);
+        this.meshes.laserBolt  = makeBox(0.16, 0.16, 1.25, 0.8, 1.0);
+      },
+
+      beginFrame(aspect, camPos, camTarget, skyTop, skyBot, time) {
+        const gl = this.gl;
+        this.camPos = camPos;
+        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+        // 1. Sky Dome Quad
+        gl.disable(gl.DEPTH_TEST);
+        gl.disable(gl.CULL_FACE);
+        const sp = this.skyProg;
+        gl.useProgram(sp.p);
+        gl.bindBuffer(gl.ARRAY_BUFFER, this.skyVbo);
+        gl.enableVertexAttribArray(sp.locs.aPos);
+        gl.vertexAttribPointer(sp.locs.aPos, 2, gl.FLOAT, false, 0, 0);
+        gl.uniform3fv(sp.locs.uSkyTop, skyTop);
+        gl.uniform3fv(sp.locs.uSkyBot, skyBot);
+        gl.uniform1f(sp.locs.uTime, time);
+        gl.uniform2f(sp.locs.uCamOffset, camTarget[0], camTarget[2]);
+        gl.drawArrays(gl.TRIANGLES, 0, 6);
+        gl.disableVertexAttribArray(sp.locs.aPos);
+
+        // 2. Setup 3D Camera
+        gl.enable(gl.DEPTH_TEST);
+        gl.enable(gl.CULL_FACE);
+        const fovy = aspect < 0.85 ? 0.92 : 0.78;
+        M4.perspective(this.mProj, fovy, aspect, 1.0, 220.0);
+        M4.lookAt(this.mView, camPos, camTarget, [0, 1, 0]);
+
+        const mp = this.meshProg;
+        gl.useProgram(mp.p);
+        gl.uniformMatrix4fv(mp.locs.uProj, false, this.mProj);
+        gl.uniformMatrix4fv(mp.locs.uView, false, this.mView);
+        gl.uniform3f(mp.locs.uLightDir, 0.55, 0.82, 0.42);
+        gl.uniform3fv(mp.locs.uCamPos, camPos);
+      },
+
+      drawPart(meshName, texName, modelMat, color, emissive, flash, alpha) {
+        const gl = this.gl;
+        const m = this.meshes[meshName];
+        const mp = this.meshProg;
+        if (!m) return;
+
+        M4.normalFromMat4(this.mNorm, modelMat);
+        gl.uniformMatrix4fv(mp.locs.uModel, false, modelMat);
+        gl.uniformMatrix3fv(mp.locs.uNormalMat, false, this.mNorm);
+        gl.uniform3fv(mp.locs.uColor, color);
+        gl.uniform3fv(mp.locs.uEmissive, emissive || [0,0,0]);
+        gl.uniform1f(mp.locs.uFlash, flash || 0);
+        gl.uniform1f(mp.locs.uAlpha, alpha !== undefined ? alpha : 1.0);
+
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, this.textures[texName] || this.textures.hull);
+        gl.uniform1i(mp.locs.uTex, 0);
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, m.vboPos);
+        gl.enableVertexAttribArray(mp.locs.aPos);
+        gl.vertexAttribPointer(mp.locs.aPos, 3, gl.FLOAT, false, 0, 0);
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, m.vboNorm);
+        gl.enableVertexAttribArray(mp.locs.aNorm);
+        gl.vertexAttribPointer(mp.locs.aNorm, 3, gl.FLOAT, false, 0, 0);
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, m.vboUv);
+        gl.enableVertexAttribArray(mp.locs.aUv);
+        gl.vertexAttribPointer(mp.locs.aUv, 2, gl.FLOAT, false, 0, 0);
+
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.ibo);
+        gl.drawElements(gl.TRIANGLES, m.count, gl.UNSIGNED_SHORT, 0);
+      },
+
+      beginSprites(additive) {
+        const gl = this.gl;
+        const sp = this.spriteProg;
+        const mp = this.meshProg;
+        gl.disableVertexAttribArray(mp.locs.aNorm);
+        gl.disableVertexAttribArray(mp.locs.aUv);
+        gl.useProgram(sp.p);
+        gl.enable(gl.BLEND);
+        gl.disable(gl.CULL_FACE);
+        gl.depthMask(false);
+        if (additive) {
+          gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+        } else {
+          gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+        }
+        gl.uniformMatrix4fv(sp.locs.uProj, false, this.mProj);
+        gl.uniformMatrix4fv(sp.locs.uView, false, this.mView);
+        gl.bindBuffer(gl.ARRAY_BUFFER, this.quadVbo);
+        gl.enableVertexAttribArray(sp.locs.aQuad);
+        gl.vertexAttribPointer(sp.locs.aQuad, 2, gl.FLOAT, false, 0, 0);
+      },
+
+      drawSprite(texName, px, py, pz, rx, ry, rz, sx, sz, tint) {
+        const gl = this.gl;
+        const sp = this.spriteProg;
+        M4.compose(this.mModel, px, py, pz, rx, ry, rz, sx, 1, sz);
+        gl.uniformMatrix4fv(sp.locs.uModel, false, this.mModel);
+        gl.uniform4fv(sp.locs.uTint, tint);
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, this.textures[texName]);
+        gl.uniform1i(sp.locs.uTex, 0);
+        gl.drawArrays(gl.TRIANGLES, 0, 6);
+      },
+
+      endSprites() {
+        const gl = this.gl;
+        gl.disableVertexAttribArray(this.spriteProg.locs.aQuad);
+        gl.depthMask(true);
+        gl.disable(gl.BLEND);
+        gl.enable(gl.CULL_FACE);
+        gl.useProgram(this.meshProg.p);
+      }
+    };
+
+    /* =========================================================================
+       4. ENTITÉS COMPOSÉES 3D (Zéro primitive brute!)
+    ========================================================================= */
+    function drawComposedShip(x, y, z, yaw, roll, pitch, tier, flash, time, isAlly, shieldActive) {
+      const mP = GL.mParent, mC = GL.mChild, mF = GL.mModel;
+      const scale = isAlly ? 0.62 : (0.95 + (tier - 1) * 0.12);
+      M4.compose(mP, x, y, z, pitch, yaw, roll, scale, scale, scale);
+
+      const hullCol = isAlly ? [0.85, 0.96, 1.0] : [0.96, 0.98, 1.0];
+      const trimCol = isAlly ? [0.12, 0.72, 0.45] : (tier >= 3 ? [0.96, 0.65, 0.14] : [0.05, 0.48, 0.92]);
+      const glowEm  = isAlly ? [0.08, 0.45, 0.25] : [0.05, 0.35, 0.75];
+
+      // 1. Core fuselage
+      M4.compose(mC, 0, 0, 0, 0, 0, 0, tier >= 3 ? 1.15 : 1.0, 1.0, 1.0);
+      M4.mul(mF, mP, mC);
+      GL.drawPart(tier >= 3 ? `hullHeavy` : `hullCore`, `hull`, mF, hullCol, [0,0,0], flash, 1);
+
+      // 2. Nose cone
+      M4.compose(mC, 0, -0.02, 1.35, Math.PI/2, 0, 0, 1, 1, 1);
+      M4.mul(mF, mP, mC);
+      GL.drawPart(`noseCone`, `hull`, mF, trimCol, [0,0,0], flash, 1);
+
+      // 3. Cockpit canopy
+      M4.compose(mC, 0, 0.32, 0.28, 0, 0, 0, 0.85, 0.65, 1.35);
+      M4.mul(mF, mP, mC);
+      GL.drawPart(`cockpit`, `hull`, mF, [0.22, 0.72, 1.0], glowEm, flash, 1);
+
+      // 4. Swept Wings (Left & Right)
+      const wingMesh = tier >= 2 ? `wingHeavy` : `wingDelta`;
+      M4.compose(mC, 0.28, 0, -0.15, 0, 0, -0.08, 1, 1, 1);
+      M4.mul(mF, mP, mC);
+      GL.drawPart(wingMesh, `hull`, mF, hullCol, [0,0,0], flash, 1);
+
+      M4.compose(mC, -0.28, 0, -0.15, 0, 0, 0.08, -1, 1, 1);
+      M4.mul(mF, mP, mC);
+      GL.drawPart(wingMesh, `hull`, mF, hullCol, [0,0,0], flash, 1);
+
+      // 5. Twin or Quad Thruster Nacelles
+      const engOffsets = tier >= 3 ? [-0.62, -0.26, 0.26, 0.62] : (tier === 2 ? [-0.36, 0.36] : [0]);
+      for (let i = 0; i < engOffsets.length; i++) {
+        M4.compose(mC, engOffsets[i], -0.02, -1.12, Math.PI/2, 0, 0, 0.8, 1, 0.8);
+        M4.mul(mF, mP, mC);
+        GL.drawPart(`thruster`, `hull`, mF, trimCol, glowEm, flash, 1);
+      }
+
+      // 6. Tier 2+ Wing Cannons & Dorsal Stabilizer
+      if (tier >= 2) {
+        [-1.15, 1.15].forEach(wx => {
+          M4.compose(mC, wx, -0.05, 0.2, Math.PI/2, 0, 0, 0.35, 1.2, 0.35);
+          M4.mul(mF, mP, mC);
+          GL.drawPart(`thruster`, `hull`, mF, trimCol, [0,0,0], flash, 1);
+        });
+      }
+
+      // 7. Tier 3+ Canard Front Fins + Dorsal Turret
+      if (tier >= 3) {
+        M4.compose(mC, 0.32, 0.05, 0.72, 0, 0, 0.12, 0.55, 0.8, 0.55);
+        M4.mul(mF, mP, mC);
+        GL.drawPart(`wingDelta`, `hull`, mF, trimCol, [0,0,0], flash, 1);
+
+        M4.compose(mC, -0.32, 0.05, 0.72, 0, 0, -0.12, -0.55, 0.8, 0.55);
+        M4.mul(mF, mP, mC);
+        GL.drawPart(`wingDelta`, `hull`, mF, trimCol, [0,0,0], flash, 1);
+
+        M4.compose(mC, 0, 0.42, -0.38, 0, time * 1.4, 0, 0.75, 0.75, 0.75);
+        M4.mul(mF, mP, mC);
+        GL.drawPart(`hexPod`, `hull`, mF, trimCol, glowEm, flash, 1);
+      }
+
+      // 8. Tier 4 Rotating Gravitational Halo Ring
+      if (tier >= 4) {
+        M4.compose(mC, 0, 0, -0.35, Math.PI/2, 0, time * 1.8, 1.45, 1.45, 1.45);
+        M4.mul(mF, mP, mC);
+        GL.drawPart(`torusThin`, `hull`, mF, [1.0, 0.84, 0.28], [0.4, 0.25, 0.02], flash, 1);
+      }
+
+      // 9. Active Impulse Shield Halo
+      if (shieldActive) {
+        M4.compose(mC, 0, 0, 0, time * 2.2, time * 1.6, 0, 1.9, 1.9, 1.9);
+        M4.mul(mF, mP, mC);
+        GL.drawPart(`torusThin`, `hull`, mF, [0.3, 0.88, 1.0], [0.25, 0.6, 0.95], 0, 1);
+      }
+    }
+
+    function drawComposedEnemy(e, time) {
+      const mP = GL.mParent, mC = GL.mChild, mF = GL.mModel;
+      const isBoss = e.type === `boss`;
+      const s = isBoss ? 2.5 : (e.type === `heavy` ? 1.18 : 0.86);
+      M4.compose(mP, e.x, e.y, e.z, 0, e.yaw, e.roll, s, s, s);
+
+      const mainCol = isBoss ? [0.42, 0.16, 0.58] : (e.type === `heavy` ? [0.88, 0.16, 0.30] : [0.92, 0.22, 0.38]);
+      const accCol  = isBoss ? [1.0, 0.28, 0.45] : [0.22, 0.20, 0.30];
+      const glowEm  = [0.55, 0.08, 0.22];
+
+      // Core hull
+      M4.compose(mC, 0, 0, 0, 0, 0, 0, isBoss ? 1.5 : 0.95, 0.95, 1.05);
+      M4.mul(mF, mP, mC);
+      GL.drawPart(`hullHeavy`, `hull`, mF, mainCol, [0,0,0], e.flash, 1);
+
+      // Swept forward/reverse menace wings
+      M4.compose(mC, 0.35, 0, 0.1, 0, 0, 0.15, 1.05, 1, -0.95);
+      M4.mul(mF, mP, mC);
+      GL.drawPart(`wingDelta`, `hull`, mF, accCol, [0,0,0], e.flash, 1);
+
+      M4.compose(mC, -0.35, 0, 0.1, 0, 0, -0.15, -1.05, 1, -0.95);
+      M4.mul(mF, mP, mC);
+      GL.drawPart(`wingDelta`, `hull`, mF, accCol, [0,0,0], e.flash, 1);
+
+      // Glowing reactor eye
+      M4.compose(mC, 0, 0.36, 0.3, 0, 0, 0, 0.9, 0.7, 0.9);
+      M4.mul(mF, mP, mC);
+      GL.drawPart(`cockpit`, `hull`, mF, [1.0, 0.75, 0.2], glowEm, e.flash, 1);
+
+      if (e.type === `shield` || isBoss) {
+        M4.compose(mC, 0, 0, 0, Math.PI/2 + Math.sin(time*2)*0.2, time * 2.1, 0, isBoss ? 2.1 : 1.45, isBoss ? 2.1 : 1.45, isBoss ? 2.1 : 1.45);
+        M4.mul(mF, mP, mC);
+        GL.drawPart(`torusThin`, `hull`, mF, [1.0, 0.32, 0.52], glowEm, e.flash, 1);
+      }
+
+      if (isBoss) {
+        // Articulated heavy weapon arms & dorsal crown
+        [-1.65, 1.65].forEach((ax, idx) => {
+          const swing = Math.sin(time * 2.5 + idx * Math.PI) * 0.18;
+          M4.compose(mC, ax, -0.1, 0.45, swing, 0, 0, 0.65, 0.65, 1.35);
+          M4.mul(mF, mP, mC);
+          GL.drawPart(`hullCore`, `hull`, mF, accCol, [0,0,0], e.flash, 1);
+
+          M4.compose(mC, ax, -0.1, 1.3, Math.PI/2, 0, 0, 0.7, 1.2, 0.7);
+          M4.mul(mF, mP, mC);
+          GL.drawPart(`noseCone`, `hull`, mF, [1.0, 0.68, 0.2], glowEm, e.flash, 1);
+        });
+        M4.compose(mC, 0, 0.72, -0.35, 0, -time * 1.4, 0, 1.3, 1.1, 1.3);
+        M4.mul(mF, mP, mC);
+        GL.drawPart(`hexPod`, `hull`, mF, [1.0, 0.35, 0.45], glowEm, e.flash, 1);
+      }
+    }
+
+    function drawComposedPlanet(p, time) {
+      const mP = GL.mParent, mC = GL.mChild, mF = GL.mModel;
+      const r = p.radius;
+      M4.compose(mP, p.x, 0, p.z, 0, time * 0.14, 0, 1, 1, 1);
+
+      // 1. Textured Planet Sphere
+      M4.compose(mC, 0, 0, 0, 0, 0, 0, r, r, r);
+      M4.mul(mF, mP, mC);
+      const em = p.conquered ? [0.02, 0.12, 0.24] : [0.04, 0.04, 0.06];
+      GL.drawPart(`sphere`, p.tex, mF, p.color, em, p.flash || 0, 1);
+
+      // 2. Planetary Cities (Niv 1..3) directly on the planet surface!
+      if (p.cityLevel > 0) {
+        const cityCount = p.cityLevel * 3;
+        for (let i = 0; i < cityCount; i++) {
+          const ang = (i / cityCount) * Math.PI * 2;
+          const lat = (i % 2 === 0 ? 0.35 : -0.25);
+          const cx = Math.cos(ang) * Math.cos(lat) * r * 0.96;
+          const cy = Math.sin(lat) * r * 0.96;
+          const cz = Math.sin(ang) * Math.cos(lat) * r * 0.96;
+          M4.compose(mC, cx, cy, cz, lat, -ang, 0, 0.95, 0.95, 0.95);
+          M4.mul(mF, mP, mC);
+          GL.drawPart(`dome`, `hull`, mF, [0.95, 0.98, 1.0], [0.15, 0.45, 0.78], 0, 1);
+          if (p.cityLevel >= 2 && i % 2 === 0) {
+            M4.compose(mC, cx * 1.08, cy * 1.08, cz * 1.08, lat, -ang, 0, 0.8, 0.8 + p.cityLevel * 0.25, 0.8);
+            M4.mul(mF, mP, mC);
+            GL.drawPart(`tower`, `hull`, mF, [0.98, 0.82, 0.28], [0.22, 0.16, 0.04], 0, 1);
+          }
+        }
+      }
+
+      // 3. Orbital Space Base (Niv 1..3) orbiting above the planet!
+      if (p.baseLevel > 0) {
+        const orbDist = r + 1.55;
+        const orbAng = time * 0.65;
+        const bx = p.x + Math.cos(orbAng) * orbDist;
+        const bz = p.z + Math.sin(orbAng) * orbDist;
+        const by = 0.85 + Math.sin(time * 2.0) * 0.15;
+        M4.compose(mP, bx, by, bz, 0, orbAng * 1.2, 0, 0.9 + p.baseLevel * 0.15, 0.9 + p.baseLevel * 0.15, 0.9 + p.baseLevel * 0.15);
+
+        // Station hub
+        M4.compose(mC, 0, 0, 0, 0, 0, 0, 1.1, 1.3, 1.1);
+        M4.mul(mF, mP, mC);
+        GL.drawPart(`hexPod`, `hull`, mF, [0.96, 0.98, 1.0], [0.06, 0.28, 0.6], 0, 1);
+
+        // Orbital docking ring
+        M4.compose(mC, 0, 0, 0, 0, 0, 0, 1.05, 1.05, 1.05);
+        M4.mul(mF, mP, mC);
+        GL.drawPart(`torusThin`, `hull`, mF, [0.16, 0.62, 0.98], [0.05, 0.25, 0.5], 0, 1);
+
+        // Solar wing arrays (2 or 4 depending on baseLevel)
+        const wings = p.baseLevel >= 2 ? 4 : 2;
+        for (let w = 0; w < wings; w++) {
+          const wa = (w / wings) * Math.PI * 2;
+          M4.compose(mC, Math.cos(wa)*1.4, 0, Math.sin(wa)*1.4, 0, -wa, 0, 1, 1, 1);
+          M4.mul(mF, mP, mC);
+          GL.drawPart(`solarPanel`, `solar`, mF, [0.85, 0.95, 1.0], [0.05, 0.18, 0.42], 0, 1);
+        }
+
+        // Defense turret spire (Niv 3 adds crown)
+        M4.compose(mC, 0, 0.55, 0, 0, time * 2, 0, 0.8, 0.8, 0.8);
+        M4.mul(mF, mP, mC);
+        GL.drawPart(`tower`, `hull`, mF, [0.96, 0.72, 0.18], [0.25, 0.18, 0.02], 0, 1);
+      }
+    }
+
+    /* =========================================================================
+       5. POOLS D'OBJETS & ÉTAT DU JEU (60 FPS, deltaTime borné)
+    ========================================================================= */
+    const MAX_PROJ = 160;
+    const MAX_PART = 220;
+    const MAX_RING = 32;
+
+    const State = {
+      running: false,
+      paused: false,
+      time: 0,
+      sectorIdx: 0,
+      unlockedSectors: 1,
+      wave: 1,
+      totalWaves: 3,
+      waveTimer: 0,
+      bossSpawned: false,
+      energy: 60,
+      alloy: 45,
+      score: 0,
+      shipTier: 1,
+      escortTargetCount: 0,
+      sectorSave: {}, // sectorIdx -> array of { conquered, cityLevel, baseLevel }
+
+      player: {
+        x: 0, y: 0.4, z: 10,
+        vx: 0, vz: 0,
+        yaw: Math.PI,
+        roll: 0,
+        pitch: 0,
+        hp: 110,
+        maxHp: 110,
+        fireCd: 0,
+        novaCd: 0,
+        novaMax: 6.5,
+        dashCd: 0,
+        dashMax: 4.0,
+        shieldTimer: 0,
+        flash: 0
+      },
+
+      planets: [],
+      enemies: [],
+      escorts: [],
+      projectiles: [],
+      particles: [],
+      rings: [],
+      shake: 0,
+      incomeTick: 0,
+      nearestPlanet: null,
+      joy: { active: false, pointerId: null, originX: 0, originY: 0, dx: 0, dy: 0 },
+      keys: {}
+    };
+
+    function initPools() {
+      State.projectiles = Array.from({ length: MAX_PROJ }, () => ({
+        active: false, x: 0, y: 0, z: 0, vx: 0, vz: 0, yaw: 0, dmg: 10, friendly: true, life: 0, color: [0.2, 0.85, 1.0]
+      }));
+      State.particles = Array.from({ length: MAX_PART }, () => ({
+        active: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, size: 0.5, life: 0, maxLife: 0.5, color: [0.3, 0.85, 1.0]
+      }));
+      State.rings = Array.from({ length: MAX_RING }, () => ({
+        active: false, x: 0, y: 0, z: 0, size: 1, grow: 14, life: 0, maxLife: 0.45, color: [0.2, 0.8, 1.0]
+      }));
+    }
+
+    function spawnProjectile(x, z, vx, vz, dmg, friendly, color) {
+      const pool = State.projectiles;
+      for (let i = 0; i < pool.length; i++) {
+        if (!pool[i].active) {
+          const p = pool[i];
+          p.active = true;
+          p.x = x; p.y = 0.4; p.z = z;
+          p.vx = vx; p.vz = vz;
+          p.yaw = Math.atan2(vx, vz);
+          p.dmg = dmg;
+          p.friendly = friendly;
+          p.life = friendly ? 1.55 : 2.2;
+          p.color = color;
+          return;
+        }
+      }
+    }
+
+    function spawnParticle(x, y, z, vx, vy, vz, size, life, color) {
+      const pool = State.particles;
+      for (let i = 0; i < pool.length; i++) {
+        if (!pool[i].active) {
+          const p = pool[i];
+          p.active = true;
+          p.x = x; p.y = y; p.z = z;
+          p.vx = vx; p.vy = vy; p.vz = vz;
+          p.size = size; p.life = life; p.maxLife = life;
+          p.color = color;
+          return;
+        }
+      }
+    }
+
+    function spawnRing(x, y, z, startSize, grow, life, color) {
+      const pool = State.rings;
+      for (let i = 0; i < pool.length; i++) {
+        if (!pool[i].active) {
+          const r = pool[i];
+          r.active = true;
+          r.x = x; r.y = y; r.z = z;
+          r.size = startSize; r.grow = grow; r.life = life; r.maxLife = life;
+          r.color = color;
+          return;
+        }
+      }
+    }
+
+    /* =========================================================================
+       6. GESTION DES SECTEURS, VAGUES, ESCORTE & PERSISTANCE (notebookAppApi)
+    ========================================================================= */
+    let toastTimer = null;
+    function showToast(msg) {
+      const box = document.getElementById(`toast-banner`);
+      const txt = document.getElementById(`toast-text`);
+      if (!box || !txt) return;
+      txt.textContent = msg;
+      box.classList.add(`visible`);
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => box.classList.remove(`visible`), 2400);
+    }
+
+    function loadSector(idx, keepWave) {
+      State.sectorIdx = Math.max(0, Math.min(SECTORS.length - 1, idx));
+      const sec = SECTORS[State.sectorIdx];
+      const savedList = State.sectorSave[State.sectorIdx] || [];
+
+      State.planets = sec.planets.map((def, i) => {
+        const sv = savedList[i] || {};
+        return {
+          name: def.name,
+          x: def.x,
+          z: def.z,
+          radius: def.radius,
+          tex: def.tex,
+          color: def.color,
+          ring: def.ring,
+          conquered: !!sv.conquered,
+          captureProgress: sv.conquered ? 1 : 0,
+          cityLevel: sv.cityLevel || 0,
+          baseLevel: sv.baseLevel || 0,
+          baseCd: 0,
+          flash: 0
+        };
+      });
+
+      State.enemies = [];
+      State.bossSpawned = false;
+      if (!keepWave) {
+        State.wave = 1;
+      }
+      State.waveTimer = 1.1;
+
+      const tierDef = SHIP_TIERS[State.shipTier - 1];
+      State.player.maxHp = tierDef.maxHp;
+      State.player.hp = tierDef.maxHp;
+      State.player.x = 0;
+      State.player.z = 11;
+      State.player.vx = 0;
+      State.player.vz = 0;
+
+      // Clear active projectiles
+      for (let i = 0; i < State.projectiles.length; i++) State.projectiles[i].active = false;
+
+      syncEscorts();
+      updateHud();
+      const bossHud = document.getElementById(`boss-hud`);
+      if (bossHud) bossHud.classList.add(`hidden`);
+    }
+
+    function syncEscorts() {
+      while (State.escorts.length < State.escortTargetCount) {
+        const ang = (State.escorts.length / 4) * Math.PI * 2;
+        State.escorts.push({
+          x: State.player.x + Math.cos(ang) * 4,
+          y: 0.4,
+          z: State.player.z + Math.sin(ang) * 4,
+          yaw: Math.PI,
+          roll: 0,
+          fireCd: 0,
+          flash: 0,
+          orbitOffset: ang
+        });
+      }
+      if (State.escorts.length > State.escortTargetCount) {
+        State.escorts.length = State.escortTargetCount;
+      }
+    }
+
+    function spawnWaveEnemies(waveNum) {
+      const sec = SECTORS[State.sectorIdx];
+      const count = 4 + waveNum * 2 + State.sectorIdx;
+      for (let i = 0; i < count; i++) {
+        const ang = (i / count) * Math.PI * 2 + Math.random() * 0.4;
+        const dist = 34 + Math.random() * 8;
+        const roll = Math.random();
+        const type = roll > 0.72 ? `heavy` : (roll > 0.45 ? `shield` : `scout`);
+        const baseHp = (type === `heavy` ? 95 : (type === `shield` ? 70 : 42)) * (1 + State.sectorIdx * 0.32);
+        State.enemies.push({
+          type,
+          x: Math.cos(ang) * dist,
+          y: 0.4,
+          z: Math.sin(ang) * dist,
+          vx: 0, vz: 0,
+          yaw: ang + Math.PI,
+          roll: 0,
+          hp: baseHp,
+          maxHp: baseHp,
+          speed: type === `scout` ? 11.2 : (type === `shield` ? 8.8 : 7.0),
+          fireCd: 1.0 + Math.random() * 1.4,
+          flash: 0
+        });
+      }
+      showToast(`${sec.name} — Vague ${waveNum}/${State.totalWaves}`);
+    }
+
+    function spawnBoss() {
+      const sec = SECTORS[State.sectorIdx];
+      State.bossSpawned = true;
+      State.enemies.push({
+        type: `boss`,
+        x: 0,
+        y: 0.9,
+        z: -32,
+        vx: 0, vz: 0,
+        yaw: 0,
+        roll: 0,
+        hp: sec.bossHp,
+        maxHp: sec.bossHp,
+        speed: 5.5,
+        fireCd: 1.2,
+        phaseTimer: 0,
+        flash: 0
+      });
+      AudioFX.bossAlarm();
+      haptic([60, 40, 80]);
+      showToast(`Alerte Boss : ${sec.bossName}`);
+      const bossHud = document.getElementById(`boss-hud`);
+      const bossName = document.getElementById(`boss-name`);
+      if (bossHud) bossHud.classList.remove(`hidden`);
+      if (bossName) bossName.textContent = sec.bossName;
+    }
+
+    async function saveProgress() {
+      // Snapshot current sector planets
+      State.sectorSave[State.sectorIdx] = State.planets.map(p => ({
+        conquered: p.conquered,
+        cityLevel: p.cityLevel,
+        baseLevel: p.baseLevel
+      }));
+      const payload = {
+        sectorIdx: State.sectorIdx,
+        unlockedSectors: State.unlockedSectors,
+        energy: Math.floor(State.energy),
+        alloy: Math.floor(State.alloy),
+        score: Math.floor(State.score),
+        shipTier: State.shipTier,
+        escortTargetCount: State.escortTargetCount,
+        sectorSave: State.sectorSave
+      };
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === `function`) {
+          await window.notebookAppApi.setAppState(payload);
+        }
+      } catch (e) {}
+    }
+
+    async function loadSavedProgress() {
+      let saved = null;
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+          saved = await window.notebookAppApi.getAppState();
+        }
+      } catch (e) {}
+      if (saved && typeof saved === `object`) {
+        State.sectorIdx = saved.sectorIdx || 0;
+        State.unlockedSectors = saved.unlockedSectors || 1;
+        State.energy = saved.energy !== undefined ? saved.energy : 60;
+        State.alloy = saved.alloy !== undefined ? saved.alloy : 45;
+        State.score = saved.score || 0;
+        State.shipTier = Math.max(1, Math.min(4, saved.shipTier || 1));
+        State.escortTargetCount = Math.max(0, Math.min(4, saved.escortTargetCount || 0));
+        State.sectorSave = saved.sectorSave || {};
+
+        const contBtn = document.getElementById(`btn-continue`);
+        if (contBtn) contBtn.classList.remove(`hidden`);
+        const launchBtn = document.getElementById(`btn-launch`);
+        if (launchBtn) launchBtn.textContent = `Nouveau départ`;
+      }
+      refreshStartStats();
+    }
+
+    function refreshStartStats() {
+      const sSec = document.getElementById(`stat-sectors`);
+      const sTier = document.getElementById(`stat-tier`);
+      const sPlan = document.getElementById(`stat-planets`);
+      let totalConquered = 0;
+      Object.values(State.sectorSave).forEach(arr => {
+        if (Array.isArray(arr)) arr.forEach(p => { if (p && p.conquered) totalConquered++; });
+      });
+      if (sSec) sSec.textContent = `${State.unlockedSectors} / ${SECTORS.length}`;
+      if (sTier) sTier.textContent = `Palier ${State.shipTier}`;
+      if (sPlan) sPlan.textContent = `${totalConquered}`;
+    }
+
+    /* =========================================================================
+       7. ACTIONS & CONTRÔLES UTILISATEUR (Hoisted for inline onclick)
+    ========================================================================= */
+    function startGame(resume) {
+      AudioFX.unlock();
+      AudioFX.capture();
+      haptic(25);
+      if (!resume) {
+        State.sectorIdx = 0;
+        State.unlockedSectors = 1;
+        State.energy = 60;
+        State.alloy = 45;
+        State.score = 0;
+        State.shipTier = 1;
+        State.escortTargetCount = 0;
+        State.sectorSave = {};
+      }
+      loadSector(State.sectorIdx, false);
+      const ov = document.getElementById(`overlay-start`);
+      if (ov) ov.classList.add(`hidden`);
+      State.running = true;
+      State.paused = false;
+      showToast(`${SECTORS[State.sectorIdx].name} — En vol`);
+      saveProgress();
+    }
+
+    function toggleAudio() {
+      AudioFX.unlock();
+      AudioFX.muted = !AudioFX.muted;
+      const onIcon = document.getElementById(`icon-audio-on`);
+      const offIcon = document.getElementById(`icon-audio-off`);
+      if (onIcon) onIcon.classList.toggle(`hidden`, AudioFX.muted);
+      if (offIcon) offIcon.classList.toggle(`hidden`, !AudioFX.muted);
+      if (!AudioFX.muted) AudioFX.laser();
+    }
+
+    function actionNova() {
+      AudioFX.unlock();
+      const pl = State.player;
+      if (!State.running || State.paused || pl.novaCd > 0) return;
+      pl.novaCd = pl.novaMax;
+      State.shake = Math.max(State.shake, 0.55);
+      AudioFX.nova();
+      haptic(35);
+
+      const bolts = 12 + State.shipTier * 2;
+      const dmg = 34 + State.shipTier * 14;
+      for (let i = 0; i < bolts; i++) {
+        const a = (i / bolts) * Math.PI * 2;
+        spawnProjectile(pl.x, pl.z, Math.sin(a) * 32, Math.cos(a) * 32, dmg, true, [1.0, 0.85, 0.25]);
+      }
+      spawnRing(pl.x, 0.4, pl.z, 1.2, 24, 0.42, [0.25, 0.85, 1.0]);
+    }
+
+    function actionDash() {
+      AudioFX.unlock();
+      const pl = State.player;
+      if (!State.running || State.paused || pl.dashCd > 0) return;
+      pl.dashCd = pl.dashMax;
+      pl.shieldTimer = 2.0;
+      const spd = 40;
+      pl.vx = Math.sin(pl.yaw) * spd;
+      pl.vz = Math.cos(pl.yaw) * spd;
+      AudioFX.dash();
+      haptic(20);
+      spawnRing(pl.x, 0.4, pl.z, 1.0, 16, 0.35, [0.35, 0.92, 1.0]);
+    }
+
+    function getBuildTarget() {
+      // Pick nearest conquered planet (within 15u preferred, else any conquered in sector)
+      let best = null, bestDist = Infinity;
+      for (let i = 0; i < State.planets.length; i++) {
+        const p = State.planets[i];
+        if (!p.conquered) continue;
+        const d = Math.hypot(p.x - State.player.x, p.z - State.player.z);
+        if (d < bestDist) { bestDist = d; best = p; }
+      }
+      if (!best) return null;
+      // Alternate upgrading City & Orbital Base up to Level 3 each
+      if (best.cityLevel <= best.baseLevel && best.cityLevel < 3) {
+        const cost = 30 + best.cityLevel * 25;
+        return { planet: best, kind: `city`, label: `Ville N${best.cityLevel + 1}`, cost };
+      }
+      if (best.baseLevel < 3) {
+        const cost = 40 + best.baseLevel * 30;
+        return { planet: best, kind: `base`, label: `Base N${best.baseLevel + 1}`, cost };
+      }
+      return { planet: best, kind: `max`, label: `Max`, cost: 0 };
+    }
+
+    function actionBuild() {
+      AudioFX.unlock();
+      if (!State.running || State.paused) return;
+      const target = getBuildTarget();
+      if (!target) {
+        showToast(`Approchez une planète pour la conquérir d'abord`);
+        return;
+      }
+      if (target.kind === `max`) {
+        showToast(`${target.planet.name} est au niveau maximal`);
+        return;
+      }
+      if (State.alloy < target.cost) {
+        showToast(`Alliage insuffisant (${target.cost} requis)`);
+        return;
+      }
+      State.alloy -= target.cost;
+      if (target.kind === `city`) {
+        target.planet.cityLevel++;
+        showToast(`${target.planet.name} : Ville Niveau ${target.planet.cityLevel}`);
+      } else {
+        target.planet.baseLevel++;
+        showToast(`${target.planet.name} : Base Spatiale Niveau ${target.planet.baseLevel}`);
+      }
+      AudioFX.build();
+      haptic(25);
+      spawnRing(target.planet.x, 0.4, target.planet.z, target.planet.radius, 18, 0.5, [0.22, 0.9, 0.52]);
+      saveProgress();
+      updateHud();
+    }
+
+    function actionEvolve() {
+      AudioFX.unlock();
+      if (!State.running || State.paused) return;
+      if (State.shipTier >= 4) {
+        showToast(`Cuirassé Astral (Palier 4) déjà atteint`);
+        return;
+      }
+      const nextTier = SHIP_TIERS[State.shipTier];
+      if (State.alloy < nextTier.costAlloy) {
+        showToast(`Alliage requis pour Palier ${nextTier.tier} : ${nextTier.costAlloy}`);
+        return;
+      }
+      State.alloy -= nextTier.costAlloy;
+      State.shipTier = nextTier.tier;
+      State.player.maxHp = nextTier.maxHp;
+      State.player.hp = nextTier.maxHp;
+      if (State.escortTargetCount < 4) {
+        State.escortTargetCount++;
+        syncEscorts();
+      }
+      State.shake = Math.max(State.shake, 0.35);
+      AudioFX.evolve();
+      haptic([30, 30, 50]);
+      spawnRing(State.player.x, 0.4, State.player.z, 1.5, 22, 0.55, [1.0, 0.82, 0.2]);
+      showToast(`Évolution : ${nextTier.name} (Palier ${nextTier.tier})`);
+      saveProgress();
+      updateHud();
+    }
+
+    function actionEscort() {
+      AudioFX.unlock();
+      if (!State.running || State.paused) return;
+      if (State.escortTargetCount >= 4) {
+        showToast(`Escadrille au complet (4/4 vaisseaux)`);
+        return;
+      }
+      const cost = 35 + State.escortTargetCount * 20;
+      if (State.energy < cost) {
+        showToast(`Énergie insuffisante (${cost} requise)`);
+        return;
+      }
+      State.energy -= cost;
+      State.escortTargetCount++;
+      syncEscorts();
+      AudioFX.capture();
+      haptic(20);
+      spawnRing(State.player.x, 0.4, State.player.z, 1.2, 15, 0.4, [0.22, 0.92, 0.62]);
+      showToast(`Escorte déployée (${State.escortTargetCount}/4)`);
+      saveProgress();
+      updateHud();
+    }
+
+    function openSectorModal() {
+      AudioFX.unlock();
+      State.paused = true;
+      const grid = document.getElementById(`sector-grid`);
+      if (grid) {
+        grid.innerHTML = ``;
+        SECTORS.forEach((sec, idx) => {
+          const locked = idx >= State.unlockedSectors;
+          const btn = document.createElement(`button`);
+          btn.className = `sector-card` + (idx === State.sectorIdx ? ` active` : ``) + (locked ? ` locked` : ``);
+          btn.disabled = locked;
+          btn.innerHTML = `<span class="sector-card-title">${sec.code} · ${sec.name}</span><span class="sector-card-sub">${locked ? `Verrouillé` : `${sec.planets.length} planètes · Boss ${sec.bossName}`}</span>`;
+          btn.onclick = function() {
+            if (locked) return;
+            loadSector(idx, false);
+            closeSectorModal();
+            showToast(`Cap sur ${sec.name}`);
+            saveProgress();
+          };
+          grid.appendChild(btn);
+        });
+      }
+      const ov = document.getElementById(`overlay-sector`);
+      if (ov) ov.classList.remove(`hidden`);
+    }
+
+    function closeSectorModal() {
+      const ov = document.getElementById(`overlay-sector`);
+      if (ov) ov.classList.add(`hidden`);
+      const resetBtn = document.getElementById(`btn-reset-save`);
+      if (resetBtn) {
+        resetBtn.dataset.armed = `false`;
+        resetBtn.textContent = `Réinitialiser`;
+      }
+      State.paused = false;
+    }
+
+    function handleResetSave(btn) {
+      if (btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        btn.textContent = `Confirmer ?`;
+        return;
+      }
+      btn.dataset.armed = `false`;
+      btn.textContent = `Réinitialiser`;
+      State.sectorIdx = 0;
+      State.unlockedSectors = 1;
+      State.energy = 60;
+      State.alloy = 45;
+      State.score = 0;
+      State.shipTier = 1;
+      State.escortTargetCount = 0;
+      State.sectorSave = {};
+      loadSector(0, false);
+      saveProgress();
+      closeSectorModal();
+      showToast(`Campagne réinitialisée`);
+    }
+
+    function advanceSector() {
+      const ov = document.getElementById(`overlay-victory`);
+      if (ov) ov.classList.add(`hidden`);
+      const next = Math.min(SECTORS.length - 1, State.sectorIdx + 1);
+      loadSector(next, false);
+      State.paused = false;
+      showToast(`Bienvenue : ${SECTORS[next].name}`);
+      saveProgress();
+    }
+
+    function continueCurrentSector() {
+      const ov = document.getElementById(`overlay-victory`);
+      if (ov) ov.classList.add(`hidden`);
+      State.wave = 1;
+      State.bossSpawned = false;
+      State.waveTimer = 3.0;
+      State.paused = false;
+      const bossHud = document.getElementById(`boss-hud`);
+      if (bossHud) bossHud.classList.add(`hidden`);
+    }
+
+    function retryWave() {
+      const ov = document.getElementById(`overlay-defeat`);
+      if (ov) ov.classList.add(`hidden`);
+      loadSector(State.sectorIdx, true);
+      State.paused = false;
+      showToast(`Vaisseau réparé — Vague ${State.wave}`);
+    }
+
+    /* =========================================================================
+       8. INPUT TACTILE (JOYSTICK POUCE GAUCHE) & CLAVIER
+    ========================================================================= */
+    function initControls() {
+      const zone = document.getElementById(`joystick-zone`);
+      const base = document.getElementById(`joystick-base`);
+      const knob = document.getElementById(`joystick-knob`);
+      if (!zone || !base || !knob) return;
+
+      const maxDist = 40;
+      const updateKnob = (dx, dy) => {
+        const len = Math.hypot(dx, dy);
+        const clamped = Math.min(len, maxDist);
+        const ang = Math.atan2(dy, dx);
+        const kx = len > 0 ? Math.cos(ang) * clamped : 0;
+        const ky = len > 0 ? Math.sin(ang) * clamped : 0;
+        knob.style.transform = `translate3d(${kx}px, ${ky}px, 0)`;
+        const norm = clamped / maxDist;
+        // Deadzone 0.12
+        if (norm < 0.12) {
+          State.joy.dx = 0; State.joy.dy = 0;
+        } else {
+          const curve = (norm - 0.12) / 0.88;
+          State.joy.dx = Math.cos(ang) * curve;
+          State.joy.dy = Math.sin(ang) * curve;
+        }
+      };
+
+      zone.addEventListener(`pointerdown`, (e) => {
+        if (!State.running || State.paused) return;
+        AudioFX.unlock();
+        State.joy.active = true;
+        State.joy.pointerId = e.pointerId;
+        const rect = zone.getBoundingClientRect();
+        const cx = e.clientX - rect.left;
+        const cy = e.clientY - rect.top;
+        State.joy.originX = e.clientX;
+        State.joy.originY = e.clientY;
+        base.style.left = `${Math.max(12, Math.min(rect.width - 124, cx - 56))}px`;
+        base.style.bottom = `auto`;
+        base.style.top = `${Math.max(12, Math.min(rect.height - 124, cy - 56))}px`;
+        base.classList.add(`active`);
+        zone.setPointerCapture(e.pointerId);
+        updateKnob(0, 0);
+      });
+
+      zone.addEventListener(`pointermove`, (e) => {
+        if (!State.joy.active || e.pointerId !== State.joy.pointerId) return;
+        updateKnob(e.clientX - State.joy.originX, e.clientY - State.joy.originY);
+      });
+
+      const endJoy = (e) => {
+        if (!State.joy.active || e.pointerId !== State.joy.pointerId) return;
+        State.joy.active = false;
+        State.joy.pointerId = null;
+        State.joy.dx = 0;
+        State.joy.dy = 0;
+        base.classList.remove(`active`);
+        knob.style.transform = `translate3d(0, 0, 0)`;
+      };
+
+      zone.addEventListener(`pointerup`, endJoy);
+      zone.addEventListener(`pointercancel`, endJoy);
+
+      window.addEventListener(`keydown`, (e) => {
+        State.keys[e.code] = true;
+        if (e.code === `Space`) actionNova();
+        if (e.code === `ShiftLeft` || e.code === `ShiftRight`) actionDash();
+        if (e.code === `KeyB`) actionBuild();
+        if (e.code === `KeyE`) actionEvolve();
+      });
+      window.addEventListener(`keyup`, (e) => { State.keys[e.code] = false; });
+    }
+
+    /* =========================================================================
+       9. BOUCLE SIMULATION & RENDU 60 FPS
+    ========================================================================= */
+    function updateHud() {
+      const sec = SECTORS[State.sectorIdx];
+      const pl = State.player;
+      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+
+      setTxt(`hud-sector-label`, sec.code);
+      setTxt(`hud-wave-label`, State.bossSpawned ? `BOSS` : `V${State.wave}/${State.totalWaves}`);
+      setTxt(`hud-energy`, Math.floor(State.energy));
+      setTxt(`hud-alloy`, Math.floor(State.alloy));
+      setTxt(`hud-hull-text`, Math.max(0, Math.ceil(pl.hp)));
+      setTxt(`hud-tier-badge`, `P${State.shipTier}`);
+
+      const hpPct = Math.max(0, Math.min(100, (pl.hp / pl.maxHp) * 100));
+      const hullBar = document.getElementById(`hud-hull-bar`);
+      if (hullBar) {
+        hullBar.style.width = `${hpPct}%`;
+        hullBar.classList.toggle(`low`, hpPct < 30);
+        hullBar.classList.toggle(`mid`, hpPct >= 30 && hpPct < 60);
+      }
+
+      // Radial gauges (circumference = 176)
+      const C = 176;
+      const setRing = (id, ratio) => {
+        const el = document.getElementById(id);
+        if (el) el.style.strokeDashoffset = (C * (1 - Math.max(0, Math.min(1, ratio)))).toFixed(1);
+      };
+
+      const novaReady = pl.novaCd <= 0;
+      setRing(`ring-nova`, novaReady ? 1 : 1 - pl.novaCd / pl.novaMax);
+      setTxt(`cd-nova`, novaReady ? `Nova` : `${Math.ceil(pl.novaCd)}s`);
+      const btnNova = document.getElementById(`btn-nova`);
+      if (btnNova) btnNova.classList.toggle(`disabled`, !novaReady);
+
+      const dashReady = pl.dashCd <= 0;
+      setRing(`ring-dash`, dashReady ? 1 : 1 - pl.dashCd / pl.dashMax);
+      setTxt(`cd-dash`, dashReady ? `Turbo` : `${Math.ceil(pl.dashCd)}s`);
+      const btnDash = document.getElementById(`btn-dash`);
+      if (btnDash) btnDash.classList.toggle(`disabled`, !dashReady);
+
+      // Build radial gauge
+      const bTarget = getBuildTarget();
+      const btnBuild = document.getElementById(`btn-build`);
+      if (!bTarget) {
+        setTxt(`label-build`, `Conquérir`);
+        setTxt(`cost-build`, `0`);
+        setRing(`ring-build`, 0);
+        if (btnBuild) { btnBuild.classList.add(`disabled`); btnBuild.classList.remove(`ready-glow`); }
+      } else if (bTarget.kind === `max`) {
+        setTxt(`label-build`, `Max`);
+        setTxt(`cost-build`, `✓`);
+        setRing(`ring-build`, 1);
+        if (btnBuild) { btnBuild.classList.add(`disabled`); btnBuild.classList.remove(`ready-glow`); }
+      } else {
+        setTxt(`label-build`, bTarget.label);
+        setTxt(`cost-build`, `${bTarget.cost}⬢`);
+        const ratio = State.alloy / bTarget.cost;
+        setRing(`ring-build`, ratio);
+        if (btnBuild) {
+          btnBuild.classList.toggle(`disabled`, ratio < 1);
+          btnBuild.classList.toggle(`ready-glow`, ratio >= 1);
+        }
+      }
+
+      // Evolve radial gauge
+      const btnEvo = document.getElementById(`btn-evolve`);
+      if (State.shipTier >= 4) {
+        setTxt(`label-evolve`, `Palier 4`);
+        setTxt(`cost-evolve`, `MAX`);
+        setRing(`ring-evolve`, 1);
+        if (btnEvo) { btnEvo.classList.add(`disabled`); btnEvo.classList.remove(`ready-glow`); }
+      } else {
+        const nextT = SHIP_TIERS[State.shipTier];
+        setTxt(`label-evolve`, `Palier ${nextT.tier}`);
+        setTxt(`cost-evolve`, `${nextT.costAlloy}⬢`);
+        const ratio = State.alloy / nextT.costAlloy;
+        setRing(`ring-evolve`, ratio);
+        if (btnEvo) {
+          btnEvo.classList.toggle(`disabled`, ratio < 1);
+          btnEvo.classList.toggle(`ready-glow`, ratio >= 1);
+        }
+      }
+
+      // Escort radial gauge
+      const btnEsc = document.getElementById(`btn-escort`);
+      setTxt(`escort-count`, `${State.escortTargetCount}/4`);
+      if (State.escortTargetCount >= 4) {
+        setTxt(`cost-escort`, `MAX`);
+        setRing(`ring-escort`, 1);
+        if (btnEsc) { btnEsc.classList.add(`disabled`); btnEsc.classList.remove(`ready-glow`); }
+      } else {
+        const eCost = 35 + State.escortTargetCount * 20;
+        setTxt(`cost-escort`, `${eCost}⚡`);
+        const ratio = State.energy / eCost;
+        setRing(`ring-escort`, ratio);
+        if (btnEsc) {
+          btnEsc.classList.toggle(`disabled`, ratio < 1);
+          btnEsc.classList.toggle(`ready-glow`, ratio >= 1);
+        }
+      }
+    }
+
+    function stepGame(dt) {
+      State.time += dt;
+      if (!State.running || State.paused) return;
+
+      const pl = State.player;
+      const tierDef = SHIP_TIERS[State.shipTier - 1];
+
+      // 1. Player Movement (Joystick + Keyboard)
+      let ix = State.joy.dx;
+      let iz = State.joy.dy;
+      if (State.keys.ArrowLeft || State.keys.KeyA) ix -= 1;
+      if (State.keys.ArrowRight || State.keys.KeyD) ix += 1;
+      if (State.keys.ArrowUp || State.keys.KeyW) iz -= 1;
+      if (State.keys.ArrowDown || State.keys.KeyS) iz += 1;
+      const mag = Math.hypot(ix, iz);
+      if (mag > 1) { ix /= mag; iz /= mag; }
+
+      const targetVx = ix * tierDef.speed;
+      const targetVz = iz * tierDef.speed;
+      const lerp = 1 - Math.exp(-10 * dt);
+      pl.vx += (targetVx - pl.vx) * lerp;
+      pl.vz += (targetVz - pl.vz) * lerp;
+      pl.x += pl.vx * dt;
+      pl.z += pl.vz * dt;
+
+      // Soft sector arena bounds
+      const bound = 32;
+      pl.x = Math.max(-bound, Math.min(bound, pl.x));
+      pl.z = Math.max(-bound, Math.min(bound, pl.z));
+
+      const spdNow = Math.hypot(pl.vx, pl.vz);
+      if (spdNow > 0.6) {
+        const targetYaw = Math.atan2(pl.vx, pl.vz);
+        let diff = targetYaw - pl.yaw;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        pl.yaw += diff * Math.min(1, dt * 12);
+        pl.roll = Math.max(-0.45, Math.min(0.45, -diff * 0.55));
+      } else {
+        pl.roll *= Math.exp(-8 * dt);
+      }
+
+      // Thruster wake particles
+      if (spdNow > 2.5 && Math.random() < 0.75) {
+        const bx = pl.x - Math.sin(pl.yaw) * 1.3;
+        const bz = pl.z - Math.cos(pl.yaw) * 1.3;
+        spawnParticle(bx, 0.35, bz, (Math.random()-0.5)*1.5, 0.2, (Math.random()-0.5)*1.5, 0.45 + State.shipTier*0.08, 0.32, pl.shieldTimer > 0 ? [0.3, 0.95, 1.0] : [0.2, 0.72, 1.0]);
+      }
+
+      // Cooldowns
+      if (pl.fireCd > 0) pl.fireCd -= dt;
+      if (pl.novaCd > 0) pl.novaCd -= dt;
+      if (pl.dashCd > 0) pl.dashCd -= dt;
+      if (pl.shieldTimer > 0) pl.shieldTimer -= dt;
+      if (pl.flash > 0) pl.flash = Math.max(0, pl.flash - dt * 5);
+
+      // 2. Auto-aim & Auto-fire at nearest enemy
+      let nearestEnemy = null, nearestDist = 26;
+      for (let i = 0; i < State.enemies.length; i++) {
+        const e = State.enemies[i];
+        const d = Math.hypot(e.x - pl.x, e.z - pl.z);
+        if (d < nearestDist) { nearestDist = d; nearestEnemy = e; }
+      }
+      if (nearestEnemy && pl.fireCd <= 0) {
+        pl.fireCd = tierDef.fireRate;
+        const aimAng = Math.atan2(nearestEnemy.x - pl.x, nearestEnemy.z - pl.z);
+        const shots = tierDef.shots;
+        for (let s = 0; s < shots; s++) {
+          const offset = (s - (shots - 1) / 2) * 0.08;
+          const a = aimAng + offset;
+          spawnProjectile(pl.x, pl.z, Math.sin(a) * 34, Math.cos(a) * 34, tierDef.dmg, true, [0.15, 0.85, 1.0]);
+        }
+        AudioFX.laser();
+      }
+
+      // 3. Planets: Conquest, Passive Income, Base Turrets & Repair
+      let energyRate = 2.0, alloyRate = 1.6;
+      for (let i = 0; i < State.planets.length; i++) {
+        const p = State.planets[i];
+        if (p.flash > 0) p.flash = Math.max(0, p.flash - dt * 4);
+        const distP = Math.hypot(p.x - pl.x, p.z - pl.z);
+
+        // Capture orbit
+        if (!p.conquered && distP < p.radius + 4.8) {
+          p.captureProgress += dt * 0.48;
+          if (p.captureProgress >= 1) {
+            p.conquered = true;
+            p.captureProgress = 1;
+            State.alloy += 25;
+            State.energy += 25;
+            State.score += 150;
+            AudioFX.capture();
+            haptic([25, 30, 35]);
+            spawnRing(p.x, 0.3, p.z, p.radius, 20, 0.6, [0.2, 0.88, 0.52]);
+            showToast(`${p.name} conquise ! (+25⚡ +25⬢)`);
+            saveProgress();
+          }
+        }
+
+        if (p.conquered) {
+          energyRate += 1.5 + p.cityLevel * 1.4;
+          alloyRate  += 1.2 + p.cityLevel * 1.5;
+
+          // Orbital Base repairs player nearby & fires defense turrets
+          if (p.baseLevel > 0) {
+            if (distP < p.radius + 6.5 && pl.hp < pl.maxHp) {
+              pl.hp = Math.min(pl.maxHp, pl.hp + (4 + p.baseLevel * 3) * dt);
+            }
+            p.baseCd -= dt;
+            if (p.baseCd <= 0) {
+              let targetE = null, td = 24;
+              for (let k = 0; k < State.enemies.length; k++) {
+                const e = State.enemies[k];
+                const de = Math.hypot(e.x - p.x, e.z - p.z);
+                if (de < td) { td = de; targetE = e; }
+              }
+              if (targetE) {
+                p.baseCd = Math.max(0.32, 0.9 - p.baseLevel * 0.18);
+                const a = Math.atan2(targetE.x - p.x, targetE.z - p.z);
+                spawnProjectile(p.x, p.z, Math.sin(a) * 30, Math.cos(a) * 30, 14 + p.baseLevel * 8, true, [0.28, 0.95, 0.55]);
+              }
+            }
+          }
+        }
+      }
+      State.energy = Math.min(999, State.energy + energyRate * dt);
+      State.alloy  = Math.min(999, State.alloy + alloyRate * dt);
+
+      // 4. Allied Escorts AI
+      for (let i = 0; i < State.escorts.length; i++) {
+        const es = State.escorts[i];
+        const ang = es.orbitOffset + State.time * 1.1;
+        const tx = pl.x + Math.cos(ang) * 4.2;
+        const tz = pl.z + Math.sin(ang) * 4.2;
+        es.x += (tx - es.x) * Math.min(1, dt * 5);
+        es.z += (tz - es.z) * Math.min(1, dt * 5);
+        es.yaw = Math.atan2(tx - es.x, tz - es.z);
+        es.fireCd -= dt;
+        if (es.fireCd <= 0 && State.enemies.length > 0) {
+          let best = null, bd = 22;
+          for (let k = 0; k < State.enemies.length; k++) {
+            const d = Math.hypot(State.enemies[k].x - es.x, State.enemies[k].z - es.z);
+            if (d < bd) { bd = d; best = State.enemies[k]; }
+          }
+          if (best) {
+            es.fireCd = 0.55;
+            const a = Math.atan2(best.x - es.x, best.z - es.z);
+            es.yaw = a;
+            spawnProjectile(es.x, es.z, Math.sin(a) * 30, Math.cos(a) * 30, 14 + State.shipTier * 3, true, [0.3, 0.95, 0.6]);
+          }
+        }
+      }
+
+      // 5. Enemies & Boss AI
+      for (let i = State.enemies.length - 1; i >= 0; i--) {
+        const e = State.enemies[i];
+        if (e.flash > 0) e.flash = Math.max(0, e.flash - dt * 5);
+
+        const dx = pl.x - e.x, dz = pl.z - e.z;
+        const dist = Math.hypot(dx, dz) || 1;
+        e.yaw = Math.atan2(dx, dz);
+
+        const desiredRange = e.type === `boss` ? 13 : (e.type === `heavy` ? 11 : 8);
+        if (dist > desiredRange) {
+          e.vx = (dx / dist) * e.speed;
+          e.vz = (dz / dist) * e.speed;
+        } else {
+          // Strafe smoothly
+          e.vx = (-dz / dist) * e.speed * 0.65;
+          e.vz = (dx / dist) * e.speed * 0.65;
+        }
+        e.x += e.vx * dt;
+        e.z += e.vz * dt;
+
+        e.fireCd -= dt;
+        if (e.fireCd <= 0 && dist < 29) {
+          if (e.type === `boss`) {
+            e.fireCd = 1.05;
+            e.phaseTimer = (e.phaseTimer || 0) + 1;
+            const spread = e.phaseTimer % 3 === 0 ? 7 : 3;
+            for (let s = 0; s < spread; s++) {
+              const a = e.yaw + (s - (spread - 1) / 2) * 0.24;
+              spawnProjectile(e.x, e.z, Math.sin(a) * 16.5, Math.cos(a) * 16.5, 16, false, [1.0, 0.25, 0.45]);
+            }
+          } else {
+            e.fireCd = e.type === `heavy` ? 1.45 : 1.75;
+            spawnProjectile(e.x, e.z, (dx / dist) * 15, (dz / dist) * 15, e.type === `heavy` ? 13 : 9, false, [1.0, 0.32, 0.45]);
+          }
+        }
+
+        // Boss HUD update
+        if (e.type === `boss`) {
+          const fill = document.getElementById(`boss-hp-fill`);
+          const txt  = document.getElementById(`boss-hp-text`);
+          const pct = Math.max(0, Math.round((e.hp / e.maxHp) * 100));
+          if (fill) fill.style.width = `${pct}%`;
+          if (txt) txt.textContent = `${pct}%`;
+        }
+      }
+
+      // 6. Projectiles & Collisions
+      for (let i = 0; i < State.projectiles.length; i++) {
+        const pr = State.projectiles[i];
+        if (!pr.active) continue;
+        pr.x += pr.vx * dt;
+        pr.z += pr.vz * dt;
+        pr.life -= dt;
+        if (pr.life <= 0) { pr.active = false; continue; }
+
+        if (pr.friendly) {
+          for (let j = State.enemies.length - 1; j >= 0; j--) {
+            const e = State.enemies[j];
+            const hitR = e.type === `boss` ? 2.9 : 1.45;
+            if (Math.hypot(pr.x - e.x, pr.z - e.z) < hitR) {
+              pr.active = false;
+              e.hp -= pr.dmg;
+              e.flash = 1.0;
+              spawnParticle(pr.x, 0.4, pr.z, (Math.random()-0.5)*6, 2, (Math.random()-0.5)*6, 0.55, 0.22, [1.0, 0.9, 0.4]);
+              if (e.hp <= 0) {
+                const isBoss = e.type === `boss`;
+                State.enemies.splice(j, 1);
+                State.alloy += isBoss ? 80 : 9;
+                State.energy += isBoss ? 80 : 7;
+                State.score += isBoss ? 600 : 40;
+                State.shake = Math.max(State.shake, isBoss ? 0.9 : 0.25);
+                AudioFX.explode();
+                if (isBoss) haptic([60, 40, 90]);
+                const burst = isBoss ? 28 : 10;
+                for (let k = 0; k < burst; k++) {
+                  spawnParticle(e.x, 0.5, e.z, (Math.random()-0.5)*14, Math.random()*5, (Math.random()-0.5)*14, isBoss ? 1.1 : 0.65, 0.5, [1.0, 0.45, 0.25]);
+                }
+                spawnRing(e.x, 0.4, e.z, 1.0, isBoss ? 28 : 14, 0.45, [1.0, 0.6, 0.2]);
+
+                if (isBoss) {
+                  onBossDefeated();
+                }
+              } else {
+                AudioFX.hit();
+              }
+              break;
+            }
+          }
+        } else {
+          // Enemy projectile vs Player
+          if (Math.hypot(pr.x - pl.x, pr.z - pl.z) < 1.35) {
+            pr.active = false;
+            if (pl.shieldTimer <= 0) {
+              pl.hp -= pr.dmg;
+              pl.flash = 1.0;
+              State.shake = Math.max(State.shake, 0.32);
+              haptic(20);
+              spawnParticle(pl.x, 0.4, pl.z, (Math.random()-0.5)*6, 2, (Math.random()-0.5)*6, 0.6, 0.25, [1.0, 0.35, 0.35]);
+              if (pl.hp <= 0) {
+                pl.hp = 0;
+                State.paused = true;
+                const ov = document.getElementById(`overlay-defeat`);
+                if (ov) ov.classList.remove(`hidden`);
+              }
+            } else {
+              spawnRing(pl.x, 0.4, pl.z, 1.4, 8, 0.22, [0.35, 0.92, 1.0]);
+            }
+          }
+        }
+      }
+
+      // 7. Particles & Shockwave Rings
+      for (let i = 0; i < State.particles.length; i++) {
+        const pt = State.particles[i];
+        if (!pt.active) continue;
+        pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.z += pt.vz * dt;
+        pt.life -= dt;
+        if (pt.life <= 0) pt.active = false;
+      }
+      for (let i = 0; i < State.rings.length; i++) {
+        const rg = State.rings[i];
+        if (!rg.active) continue;
+        rg.size += rg.grow * dt;
+        rg.life -= dt;
+        if (rg.life <= 0) rg.active = false;
+      }
+
+      // 8. Wave Progression
+      if (State.enemies.length === 0 && !State.bossSpawned) {
+        State.waveTimer -= dt;
+        if (State.waveTimer <= 0) {
+          if (State.wave <= State.totalWaves) {
+            spawnWaveEnemies(State.wave);
+            State.wave++;
+            State.waveTimer = 2.2;
+          } else {
+            spawnBoss();
+          }
+        }
+      }
+
+      if (State.shake > 0) State.shake = Math.max(0, State.shake - dt * 2.4);
+
+      State.incomeTick += dt;
+      if (State.incomeTick >= 0.12) {
+        State.incomeTick = 0;
+        updateHud();
+      }
+    }
+
+    function onBossDefeated() {
+      const bossHud = document.getElementById(`boss-hud`);
+      if (bossHud) bossHud.classList.add(`hidden`);
+
+      const sec = SECTORS[State.sectorIdx];
+      if (State.sectorIdx + 1 >= State.unlockedSectors && State.unlockedSectors < SECTORS.length) {
+        State.unlockedSectors = State.sectorIdx + 2;
+      }
+      saveProgress();
+
+      const ov = document.getElementById(`overlay-victory`);
+      const vt = document.getElementById(`victory-title`);
+      const vs = document.getElementById(`victory-sub`);
+      const nextBtn = document.getElementById(`btn-next-sector`);
+      if (vt) vt.textContent = `${sec.bossName} Vaincu !`;
+      if (vs) {
+        vs.textContent = State.sectorIdx < SECTORS.length - 1
+          ? `Le secteur ${sec.name} est sécurisé. Cap débloqué vers ${SECTORS[State.sectorIdx + 1].name} !`
+          : `Félicitations Commandant ! Tout le Système Solaire est sous votre protection.`;
+      }
+      if (nextBtn) {
+        nextBtn.classList.toggle(`hidden`, State.sectorIdx >= SECTORS.length - 1);
+      }
+      State.paused = true;
+      if (ov) ov.classList.remove(`hidden`);
+    }
+
+    function renderScene() {
+      const canvas = document.getElementById(`game-canvas`);
+      if (!canvas || !GL.gl) return;
+      const aspect = canvas.width / Math.max(1, canvas.height);
+      const sec = SECTORS[State.sectorIdx];
+      const pl = State.player;
+
+      // Responsive camera framing (adapts cleanly between portrait & landscape)
+      const camH = aspect < 0.9 ? 31 : 25;
+      const camBack = aspect < 0.9 ? 23 : 20;
+      const sx = (Math.random() - 0.5) * State.shake * 1.4;
+      const sz = (Math.random() - 0.5) * State.shake * 1.4;
+
+      const camTarget = [pl.x * 0.65 + sx, 0, pl.z * 0.65 + sz];
+      const camPos    = [camTarget[0], camH, camTarget[2] + camBack];
+
+      GL.beginFrame(aspect, camPos, camTarget, sec.skyTop, sec.skyBot, State.time);
+
+      // 1. 3D Planets & Cities & Space Bases
+      for (let i = 0; i < State.planets.length; i++) {
+        drawComposedPlanet(State.planets[i], State.time);
+      }
+
+      // 2. Player Flagship
+      drawComposedShip(pl.x, pl.y, pl.z, pl.yaw, pl.roll, 0, State.shipTier, pl.flash, State.time, false, pl.shieldTimer > 0);
+
+      // 3. Allied Escorts
+      for (let i = 0; i < State.escorts.length; i++) {
+        const es = State.escorts[i];
+        drawComposedShip(es.x, es.y, es.z, es.yaw, 0, 0, Math.min(2, State.shipTier), 0, State.time, true, false);
+      }
+
+      // 4. Enemies & Boss
+      for (let i = 0; i < State.enemies.length; i++) {
+        drawComposedEnemy(State.enemies[i], State.time);
+      }
+
+      // 5. Projectiles (3D bolts)
+      for (let i = 0; i < State.projectiles.length; i++) {
+        const pr = State.projectiles[i];
+        if (!pr.active) continue;
+        M4.compose(GL.mModel, pr.x, pr.y, pr.z, 0, pr.yaw, 0, 1, 1, 1);
+        GL.drawPart(`laserBolt`, `hull`, GL.mModel, pr.color, pr.color, 0, 1);
+      }
+
+      // 6. Soft Shadows & Planet Rings (Alpha blended)
+      GL.beginSprites(false);
+      // Player shadow
+      GL.drawSprite(`shadow`, pl.x, -1.7, pl.z, 0, 0, 0, 2.2, 2.2, [1, 1, 1, 0.9]);
+      // Escort shadows
+      for (let i = 0; i < State.escorts.length; i++) {
+        GL.drawSprite(`shadow`, State.escorts[i].x, -1.7, State.escorts[i].z, 0, 0, 0, 1.3, 1.3, [1, 1, 1, 0.75]);
+      }
+      // Enemy shadows
+      for (let i = 0; i < State.enemies.length; i++) {
+        const e = State.enemies[i];
+        const szS = e.type === `boss` ? 5.2 : 1.9;
+        GL.drawSprite(`shadow`, e.x, -1.7, e.z, 0, 0, 0, szS, szS, [1, 1, 1, 0.85]);
+      }
+      // Planet orbital rings, capture progress rings, planetary rings, & shadows
+      for (let i = 0; i < State.planets.length; i++) {
+        const p = State.planets[i];
+        GL.drawSprite(`shadow`, p.x, -p.radius - 0.6, p.z, 0, 0, 0, p.radius * 1.45, p.radius * 1.45, [1, 1, 1, 0.8]);
+        if (p.ring) {
+          GL.drawSprite(`planetRing`, p.x, 0.05, p.z, 0.25, State.time * 0.15, 0.15, p.radius * 2.1, p.radius * 2.1, [1, 1, 1, 0.92]);
+        }
+        const ringCol = p.conquered ? [0.1, 0.72, 0.45, 0.72] : [0.95, 0.62, 0.12, 0.65 + Math.sin(State.time * 4) * 0.15];
+        GL.drawSprite(`ring`, p.x, -0.8, p.z, 0, State.time * 0.4, 0, p.radius + 3.2, p.radius + 3.2, ringCol);
+        if (!p.conquered && p.captureProgress > 0.02) {
+          const capSz = (p.radius + 3.0) * p.captureProgress;
+          GL.drawSprite(`ring`, p.x, -0.5, p.z, 0, -State.time * 0.8, 0, capSz, capSz, [0.15, 0.88, 0.72, 0.85]);
+        }
+      }
+
+      // 7. Additive Halos, Navigation Pips, Thruster Glows, Particles & Shockwaves
+      GL.beginSprites(true);
+      // Directional beacon toward active Boss or nearest unconquered planet
+      let navTarget = State.enemies.find(e => e.type === `boss`) || null;
+      let navCol = [1.0, 0.28, 0.45, 0.85];
+      if (!navTarget) {
+        let bestD = Infinity;
+        for (let i = 0; i < State.planets.length; i++) {
+          const p = State.planets[i];
+          if (p.conquered) continue;
+          const d = Math.hypot(p.x - pl.x, p.z - pl.z);
+          if (d < bestD) { bestD = d; navTarget = p; }
+        }
+        navCol = [1.0, 0.78, 0.22, 0.82];
+      }
+      if (navTarget) {
+        const nd = Math.hypot(navTarget.x - pl.x, navTarget.z - pl.z);
+        if (nd > 7.5) {
+          const na = Math.atan2(navTarget.x - pl.x, navTarget.z - pl.z);
+          const bx = pl.x + Math.sin(na) * 3.1;
+          const bz = pl.z + Math.cos(na) * 3.1;
+          GL.drawSprite(`glow`, bx, 0.35, bz, 0.65, 0, 0, 0.72, 0.72, navCol);
+        }
+      }
+
+      // Planet atmospheric halos (tilted toward camera)
+      for (let i = 0; i < State.planets.length; i++) {
+        const p = State.planets[i];
+        const haloCol = p.conquered ? [0.22, 0.68, 1.0, 0.32] : [1.0, 0.82, 0.45, 0.22];
+        GL.drawSprite(`glow`, p.x, 0, p.z, 0.65, 0, 0, p.radius * 1.65, p.radius * 1.65, haloCol);
+      }
+      // Particles (tilted toward camera)
+      for (let i = 0; i < State.particles.length; i++) {
+        const pt = State.particles[i];
+        if (!pt.active) continue;
+        const a = Math.max(0, pt.life / pt.maxLife);
+        GL.drawSprite(`glow`, pt.x, pt.y, pt.z, 0.65, 0, 0, pt.size * a, pt.size * a, [pt.color[0], pt.color[1], pt.color[2], a]);
+      }
+      // Shockwave rings
+      for (let i = 0; i < State.rings.length; i++) {
+        const rg = State.rings[i];
+        if (!rg.active) continue;
+        const a = Math.max(0, rg.life / rg.maxLife);
+        GL.drawSprite(`ring`, rg.x, rg.y, rg.z, 0, 0, 0, rg.size, rg.size, [rg.color[0], rg.color[1], rg.color[2], a * 0.9]);
+      }
+
+      GL.endSprites();
+    }
+
+    function resizeCanvas() {
+      const canvas = document.getElementById(`game-canvas`);
+      if (!canvas) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(1, Math.floor(window.innerWidth * dpr));
+      const h = Math.max(1, Math.floor(window.innerHeight * dpr));
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+        if (GL.gl) GL.gl.viewport(0, 0, w, h);
+      }
+    }
+
+    let animId = 0;
+    let lastTs = 0;
+    function gameLoop(ts) {
+      if (!lastTs) lastTs = ts;
+      const dt = Math.min((ts - lastTs) / 1000, 0.05);
+      lastTs = ts;
+      stepGame(dt);
+      renderScene();
+      animId = requestAnimationFrame(gameLoop);
+    }
+
+    async function boot() {
+      initPools();
+      const canvas = document.getElementById(`game-canvas`);
+      if (canvas) {
+        resizeCanvas();
+        GL.init(canvas);
+      }
+      window.addEventListener(`resize`, resizeCanvas);
+      window.addEventListener(`orientationchange`, () => setTimeout(resizeCanvas, 80));
+
+      initControls();
+      await loadSavedProgress();
+      loadSector(State.sectorIdx, false);
+
+      cancelAnimationFrame(animId);
+      animId = requestAnimationFrame(gameLoop);
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    boot();
+  </script>
+</body>
+</html>

@@ -1,0 +1,3887 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="tool">
+  <meta name="design-style" content="carbon">
+  <title>Atelier Menuiserie & RDM — Professeur Interactif 2D/3D</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&family=IBM+Plex+Mono:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
+
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
+
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Carbon palette tokens */
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+
+      --primary: #0f62fe;
+      --on-primary: #ffffff;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --error: #da1e28;
+      --on-error: #ffffff;
+
+      /* Semantic tokens */
+      --positive: #198038;
+      --positive-bg: #defbe6;
+      --warning: #8e6a00;
+      --warning-bg: #fcf4d6;
+      --error-bg: #fff1f1;
+      --focus: #0f62fe;
+
+      /* Data series */
+      --data-1: #0f62fe;
+      --data-2: #6929c4;
+      --data-3: #005d5d;
+      --data-4: #9f1853;
+      --data-context: #8d8d8d;
+
+      /* Wood visual tokens (for 2D/3D canvas rendering) */
+      --wood-spruce: #e3c391;
+      --wood-douglas: #d69c6c;
+      --wood-oak: #b98f5c;
+      --wood-beech: #d29d76;
+      --wood-glulam: #deb783;
+      --wood-plywood: #e7d1a7;
+      --wood-mdf: #b5926b;
+      --canvas-bg: #fafafa;
+      --canvas-grid: #e8e8e8;
+      --canvas-grid-major: #d0d0d0;
+
+      /* Fonts */
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Effects */
+      --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+      --shadow-2: 0 4px 12px rgb(0 0 0 / 0.12);
+      --rule: 1px solid var(--outline-variant);
+      --field-rule: 1px solid var(--outline);
+      --indicator: 2px solid var(--primary);
+
+      /* Type scale (Focused Tool) */
+      --display-size: clamp(1.625rem, 1.3rem + 1vw, 2.125rem);
+      --headline-size: clamp(1.125rem, 1rem + 0.4vw, 1.375rem);
+      --subhead-size: clamp(1rem, 0.95rem + 0.2vw, 1.125rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.12vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .app-shell {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: var(--space-md) var(--space-lg) var(--space-2xl);
+      display: grid;
+      gap: var(--space-lg);
+    }
+    .app-shell * { min-width: 0; }
+
+    /* Header */
+    .top-header {
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-md);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-md);
+    }
+    .title-block {
+      max-width: 68ch;
+    }
+    .eyebrow {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--on-surface-variant);
+      margin: 0 0 var(--space-xs) 0;
+    }
+    .headline {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 300;
+      line-height: 1.15;
+      letter-spacing: 0;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .headline strong { font-weight: 600; }
+    .subtitle {
+      margin: var(--space-xs) 0 0 0;
+      color: var(--on-surface-variant);
+      font-size: var(--body-size);
+    }
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+
+    /* Buttons (Carbon style: square corners, no shadows, left-aligned feel) */
+    .btn {
+      font-family: var(--font-body);
+      font-size: 0.875rem;
+      font-weight: 400;
+      min-height: 40px;
+      padding: var(--space-sm) var(--space-md);
+      border-radius: 0;
+      border: 1px solid transparent;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-primary:hover {
+      background: color-mix(in srgb, var(--primary), var(--on-surface) 22%);
+    }
+    .btn-secondary {
+      background: var(--background);
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+    .btn-secondary:hover {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .btn-ghost {
+      background: var(--surface-container);
+      color: var(--on-surface);
+      border-color: var(--outline-variant);
+    }
+    .btn-ghost:hover {
+      background: var(--surface-container-high);
+    }
+    .btn-danger-ghost {
+      background: var(--surface-container);
+      color: var(--error);
+      border-color: var(--outline-variant);
+    }
+    .btn-danger-ghost:hover {
+      background: var(--error-bg);
+    }
+    .btn-sm {
+      min-height: 34px;
+      padding: 0.25rem 0.625rem;
+      font-size: 0.8125rem;
+    }
+    .btn[aria-pressed="true"], .btn.is-active {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+
+    /* Presets bar */
+    .presets-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container);
+      border-left: var(--indicator);
+    }
+    .label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+    }
+
+    /* KPI Summary Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+    .kpi-tile {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--space-xs);
+      border-bottom: 2px solid transparent;
+    }
+    .kpi-tile.key-tile {
+      border-bottom: var(--indicator);
+    }
+    .kpi-tile.status-ok { border-bottom-color: var(--tertiary); }
+    .kpi-tile.status-warn { border-bottom-color: var(--warning); }
+    .kpi-tile.status-err { border-bottom-color: var(--error); }
+
+    .kpi-value {
+      font-family: var(--font-label);
+      font-weight: 300;
+      font-size: clamp(1.375rem, 1.1rem + 0.8vw, 1.875rem);
+      line-height: 1.15;
+      color: var(--on-surface);
+      font-variant-numeric: tabular-nums;
+    }
+    .kpi-sub {
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    /* Tags */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      height: 24px;
+      padding: 0 0.625rem;
+      border-radius: var(--rounded-full);
+      font-size: 0.75rem;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    .tag-blue { background: var(--primary-container); color: var(--on-primary-container); }
+    .tag-ok { background: var(--positive-bg); color: var(--positive); }
+    .tag-warn { background: var(--warning-bg); color: var(--warning); }
+    .tag-err { background: var(--error-bg); color: var(--error); }
+    .tag-neutral { background: var(--surface-container-high); color: var(--on-surface); }
+
+    /* Main Workspace Asymmetric Split (8 / 4 -> 64% / 36%) */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    /* Left Column: CAD + 3D + Inspector */
+    .cad-panel {
+      background: var(--surface-container);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .toolbar-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container-high);
+      border-bottom: var(--rule);
+    }
+    .tool-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.25rem;
+      align-items: center;
+    }
+
+    /* Global Parameters Strip */
+    .params-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+      gap: var(--space-sm) var(--space-md);
+      padding: var(--space-md);
+      background: var(--surface-container);
+      border-bottom: var(--rule);
+      align-items: end;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+    .field label {
+      font-family: var(--font-label);
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+    }
+    .field input, .field select {
+      height: 38px;
+      padding: 0 var(--space-sm);
+      background: var(--background);
+      color: var(--on-surface);
+      border: 0;
+      border-bottom: var(--field-rule);
+      font-family: var(--font-body);
+      font-size: 0.875rem;
+      border-radius: 0;
+      width: 100%;
+    }
+    .field select {
+      padding-right: 1.5rem;
+    }
+    .field input[type="number"] {
+      font-family: var(--font-label);
+    }
+    .layer .field input, .layer .field select {
+      background: var(--background);
+    }
+
+    /* Viewport Area (2D / 3D / Split) */
+    .viewport-wrap {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1px;
+      background: var(--outline-variant);
+      position: relative;
+    }
+    .viewport-wrap.split-mode {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+    .pane-box {
+      background: var(--canvas-bg);
+      position: relative;
+      min-height: 410px;
+      display: flex;
+      flex-direction: column;
+    }
+    .pane-box.is-hidden {
+      display: none;
+    }
+    .pane-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.375rem var(--space-sm);
+      background: var(--surface-container);
+      border-bottom: var(--rule);
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      color: var(--on-surface-variant);
+    }
+    .canvas-host {
+      position: relative;
+      flex: 1;
+      min-height: 370px;
+      width: 100%;
+      overflow: hidden;
+    }
+    #canvas-2d {
+      display: block;
+      width: 100%;
+      height: 100%;
+      min-height: 370px;
+      cursor: crosshair;
+      touch-action: none;
+    }
+    #canvas-3d-host {
+      width: 100%;
+      height: 100%;
+      min-height: 370px;
+      position: relative;
+      cursor: grab;
+      touch-action: none;
+    }
+    #canvas-3d-host:active { cursor: grabbing; }
+    .canvas-hud {
+      position: absolute;
+      left: var(--space-sm);
+      bottom: var(--space-sm);
+      background: rgb(255 255 255 / 0.92);
+      border: var(--rule);
+      padding: 0.25rem 0.5rem;
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      color: var(--on-surface);
+      pointer-events: none;
+    }
+    .canvas-controls-3d {
+      position: absolute;
+      right: var(--space-sm);
+      bottom: var(--space-sm);
+      display: flex;
+      gap: 0.25rem;
+      flex-wrap: wrap;
+    }
+    .legend-3d {
+      position: absolute;
+      left: var(--space-sm);
+      top: var(--space-sm);
+      background: rgb(255 255 255 / 0.92);
+      border: var(--rule);
+      padding: 0.25rem 0.5rem;
+      font-family: var(--font-label);
+      font-size: 0.7rem;
+      display: flex;
+      gap: var(--space-sm);
+      align-items: center;
+      pointer-events: none;
+    }
+    .swatch {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+    }
+
+    /* Selected Element Inspector */
+    .inspector-box {
+      padding: var(--space-md);
+      background: var(--surface-container);
+      border-top: var(--rule);
+    }
+    .inspector-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-sm);
+      padding-bottom: var(--space-xs);
+      border-bottom: var(--rule);
+    }
+    .inspector-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: var(--space-sm) var(--space-md);
+      align-items: end;
+    }
+    .inspector-metrics {
+      margin-top: var(--space-sm);
+      padding-top: var(--space-sm);
+      border-top: var(--rule);
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      color: var(--on-surface-variant);
+    }
+    .inspector-metrics strong {
+      color: var(--on-surface);
+      font-weight: 600;
+    }
+
+    /* Right Column: Interactive Professor */
+    .prof-panel {
+      background: var(--surface-container);
+      display: flex;
+      flex-direction: column;
+    }
+    .tabs-bar {
+      display: flex;
+      border-bottom: var(--rule);
+      background: var(--surface-container);
+      overflow-x: auto;
+    }
+    .tab-btn {
+      flex: 1;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      background: transparent;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      font-family: var(--font-body);
+      font-size: 0.875rem;
+      font-weight: 400;
+      color: var(--on-surface-variant);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
+    }
+    .tab-btn:hover {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+    .tab-btn.is-active {
+      color: var(--on-surface);
+      font-weight: 600;
+      border-bottom: var(--indicator);
+      background: var(--background);
+    }
+    .prof-body {
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .prof-tab-pane { display: none; flex-direction: column; gap: var(--space-md); }
+    .prof-tab-pane.is-active { display: flex; }
+
+    /* Professor Diagnostic Cards (Carbon notification strips) */
+    .prof-card {
+      background: var(--background);
+      padding: var(--space-sm) var(--space-md);
+      border-left: 3px solid var(--primary);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .prof-card.sev-err { border-left-color: var(--error); }
+    .prof-card.sev-warn { border-left-color: var(--warning); }
+    .prof-card.sev-ok { border-left-color: var(--tertiary); }
+    .prof-card-title {
+      font-weight: 600;
+      font-size: 0.9375rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .prof-card p {
+      margin: 0;
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+    }
+    .math-inline {
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      background: var(--surface-container);
+      padding: 0.375rem 0.5rem;
+      color: var(--on-surface);
+      border-left: 2px solid var(--outline);
+      overflow-x: auto;
+    }
+
+    /* RDM Chart box */
+    .chart-box {
+      background: var(--background);
+      padding: var(--space-sm);
+      border: var(--rule);
+    }
+    .chart-container {
+      position: relative;
+      min-height: 220px;
+      width: 100%;
+    }
+
+    /* Cut List & Materials Section */
+    .section-head {
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-sm);
+      margin-bottom: var(--space-md);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-md);
+    }
+    .section-title {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 300;
+      margin: 0;
+    }
+    .section-title strong { font-weight: 600; }
+
+    .deliverables-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      background: var(--background);
+      border: var(--rule);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+    }
+    thead tr {
+      background: var(--surface-container-high);
+    }
+    th {
+      font-family: var(--font-label);
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      text-align: left;
+      padding: 0.625rem 0.75rem;
+      color: var(--on-surface);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    td {
+      padding: 0.5rem 0.75rem;
+      border-top: var(--rule);
+      vertical-align: middle;
+    }
+    tbody tr:nth-child(even) {
+      background: var(--surface-container);
+    }
+    tbody tr.is-selected {
+      background: var(--primary-container);
+    }
+    .num {
+      font-family: var(--font-label);
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    /* Cut Plan Visualizer */
+    .cutplan-box {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .cut-bar-row {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+    .cut-bar-track {
+      height: 28px;
+      background: var(--surface-container-high);
+      display: flex;
+      width: 100%;
+      border: 1px solid var(--outline);
+      overflow: hidden;
+    }
+    .cut-seg {
+      height: 100%;
+      background: var(--primary);
+      color: var(--on-primary);
+      font-family: var(--font-label);
+      font-size: 0.7rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-right: 2px solid var(--background);
+      overflow: hidden;
+      white-space: nowrap;
+      padding: 0 4px;
+    }
+    .cut-seg.alt {
+      background: var(--data-3);
+    }
+    .cut-waste {
+      height: 100%;
+      background: repeating-linear-gradient(45deg, var(--surface-container), var(--surface-container) 5px, var(--surface-container-high) 5px, var(--surface-container-high) 10px);
+      font-family: var(--font-label);
+      font-size: 0.68rem;
+      color: var(--on-surface-variant);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .sheet-svg-wrap {
+      background: var(--background);
+      border: var(--rule);
+      padding: var(--space-sm);
+    }
+
+    /* Inline status message */
+    .inline-msg {
+      padding: var(--space-xs) var(--space-sm);
+      font-size: 0.8125rem;
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+    .inline-msg.is-visible { display: flex; }
+
+    /* Sources footer */
+    .sources-footer {
+      border-top: var(--rule);
+      padding-top: var(--space-md);
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 1080px) {
+      .workspace-grid { grid-template-columns: 1fr; }
+      .deliverables-grid { grid-template-columns: 1fr; }
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 640px) {
+      .app-shell { padding: var(--space-sm); gap: var(--space-md); }
+      .kpi-grid { grid-template-columns: 1fr; }
+      .viewport-wrap.split-mode { grid-template-columns: 1fr; }
+      .pane-box { min-height: 310px; }
+      #canvas-2d, #canvas-3d-host, .canvas-host { min-height: 270px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<main class="app-shell">
+  <!-- Header -->
+  <header class="top-header">
+    <div class="title-block">
+      <p class="eyebrow">Atelier interactif · Menuiserie &amp; Résistance des Matériaux (Eurocode 5)</p>
+      <h1 class="headline"><strong>Concevez en 2D/3D</strong>, le professeur calcule et vérifie</h1>
+      <p class="subtitle">Dessinez traverses, montants, plateaux et contrefiches : l'outil analyse la géométrie, dimensionne les sections, génère le plan de débit et calcule le poids et la charge admissible.</p>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="btn btn-secondary" onclick="optimizeAllSections()">
+        <i data-lucide="wand-2" width="16" height="16" aria-hidden="true"></i>
+        Calculer les sections optimales
+      </button>
+      <button type="button" class="btn btn-primary" onclick="exportCutListCSV()">
+        <i data-lucide="download" width="16" height="16" aria-hidden="true"></i>
+        Exporter Débit &amp; RDM (CSV)
+      </button>
+      <button type="button" class="btn btn-danger-ghost" id="btn-reset-all" onclick="handleResetWorkspace(this)">
+        <i data-lucide="rotate-ccw" width="16" height="16" aria-hidden="true"></i>
+        Tout effacer
+      </button>
+    </div>
+  </header>
+
+  <!-- Presets Bar -->
+  <section class="presets-strip" aria-label="Modèles de menuiserie prédéfinis">
+    <span class="label">Projets types :</span>
+    <button type="button" class="btn btn-ghost btn-sm" id="preset-workbench" onclick="loadPreset('workbench')">Établi lourd (Hêtre)</button>
+    <button type="button" class="btn btn-ghost btn-sm" id="preset-bookshelf" onclick="loadPreset('bookshelf')">Bibliothèque multi-niveaux</button>
+    <button type="button" class="btn btn-ghost btn-sm" id="preset-table" onclick="loadPreset('table')">Table d'atelier (Chêne)</button>
+    <button type="button" class="btn btn-ghost btn-sm" id="preset-pergola" onclick="loadPreset('pergola')">Pergola avec bracons (Douglas)</button>
+    <button type="button" class="btn btn-ghost btn-sm" id="preset-floor" onclick="loadPreset('floor')">Solivage plancher 3,6 m (C24)</button>
+    <button type="button" class="btn btn-ghost btn-sm" id="preset-empty" onclick="loadPreset('empty')">Feuille blanche (Dessin libre)</button>
+  </section>
+
+  <!-- Inline Feedback Banner -->
+  <div id="inline-feedback" class="inline-msg" role="status" aria-live="polite">
+    <span id="inline-feedback-text"></span>
+    <button type="button" class="btn btn-ghost btn-sm" onclick="hideInlineMsg()">Fermer</button>
+  </div>
+
+  <!-- Top KPI Strip (Lead with the answer) -->
+  <section class="kpi-grid" aria-label="Indicateurs structurels principaux">
+    <div class="kpi-tile key-tile" id="kpi-card-load">
+      <div class="label">Charge admissible maximale</div>
+      <div class="kpi-value" id="kpi-max-load">0 kg</div>
+      <p class="kpi-sub" id="kpi-max-load-sub">En attente d'éléments porteurs</p>
+    </div>
+    <div class="kpi-tile" id="kpi-card-weight">
+      <div class="label">Poids total construction</div>
+      <div class="kpi-value" id="kpi-total-weight">0,0 kg</div>
+      <p class="kpi-sub" id="kpi-total-weight-sub">Bois massif + quincaillerie</p>
+    </div>
+    <div class="kpi-tile" id="kpi-card-materials">
+      <div class="label">Matières premières requises</div>
+      <div class="kpi-value" id="kpi-materials">0,000 m³</div>
+      <p class="kpi-sub" id="kpi-materials-sub">0 barre(s) · 0 panneau(x)</p>
+    </div>
+    <div class="kpi-tile" id="kpi-card-safety">
+      <div class="label">Verdict RDM (ELU / ELS)</div>
+      <div class="kpi-value" id="kpi-safety-rate">—</div>
+      <p class="kpi-sub" id="kpi-safety-sub">Dessinez ou chargez un projet</p>
+    </div>
+  </section>
+
+  <!-- Main Asymmetric Workspace: CAD/3D Canvas (Left) + Professor (Right) -->
+  <section class="workspace-grid">
+    <!-- Left Column: CAD + 3D + Selected Element Inspector -->
+    <div class="cad-panel">
+      <!-- Drawing Tools & View Mode -->
+      <div class="toolbar-row">
+        <div class="tool-group" role="group" aria-label="Outils de dessin">
+          <button type="button" class="btn btn-ghost btn-sm is-active" id="tool-select" onclick="setDrawTool('select')" title="Sélectionner ou déplacer une pièce">
+            <i data-lucide="mouse-pointer" width="14" height="14" aria-hidden="true"></i> Sélection
+          </button>
+          <button type="button" class="btn btn-ghost btn-sm" id="tool-beam" onclick="setDrawTool('beam')" title="Dessiner une poutre ou traverse horizontale">
+            <i data-lucide="minus" width="14" height="14" aria-hidden="true"></i> Poutre / Traverse
+          </button>
+          <button type="button" class="btn btn-ghost btn-sm" id="tool-post" onclick="setDrawTool('post')" title="Dessiner un poteau ou montant vertical">
+            <i data-lucide="arrow-up-down" width="14" height="14" aria-hidden="true"></i> Poteau / Montant
+          </button>
+          <button type="button" class="btn btn-ghost btn-sm" id="tool-panel" onclick="setDrawTool('panel')" title="Dessiner un plateau ou tablette">
+            <i data-lucide="square" width="14" height="14" aria-hidden="true"></i> Plateau / Panneau
+          </button>
+          <button type="button" class="btn btn-ghost btn-sm" id="tool-brace" onclick="setDrawTool('brace')" title="Dessiner une contrefiche ou jambe de force diagonale">
+            <i data-lucide="slash" width="14" height="14" aria-hidden="true"></i> Contrefiche
+          </button>
+          <button type="button" class="btn btn-ghost btn-sm" id="tool-erase" onclick="setDrawTool('erase')" title="Cliquer sur une pièce pour la supprimer">
+            <i data-lucide="trash-2" width="14" height="14" aria-hidden="true"></i> Supprimer
+          </button>
+        </div>
+
+        <div class="tool-group" role="group" aria-label="Mode d'affichage">
+          <button type="button" class="btn btn-ghost btn-sm" id="view-2d" onclick="setViewMode('2d')">2D Plan</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="view-3d" onclick="setViewMode('3d')">3D WebGL</button>
+          <button type="button" class="btn btn-ghost btn-sm is-active" id="view-split" onclick="setViewMode('split')">Mixte 2D+3D</button>
+        </div>
+      </div>
+
+      <!-- Global Structural Parameters -->
+      <div class="params-strip">
+        <div class="field">
+          <label for="param-depth">Profondeur Z (mm)</label>
+          <input type="number" id="param-depth" min="200" max="4000" step="50" value="650" onchange="updateGlobalParam('depth', this.value)">
+        </div>
+        <div class="field">
+          <label for="param-framing">Structure 3D</label>
+          <select id="param-framing" onchange="updateGlobalParam('framing', this.value)">
+            <option value="double">Double cadre (Avant + Arrière)</option>
+            <option value="single">Cadre simple (Plan unique)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="param-target-load">Charge souhaitée (kg)</label>
+          <input type="number" id="param-target-load" min="10" max="15000" step="10" value="250" onchange="updateGlobalParam('targetLoad', this.value)">
+        </div>
+        <div class="field">
+          <label for="param-deflection">Critère flèche ELS</label>
+          <select id="param-deflection" onchange="updateGlobalParam('deflectionLimit', this.value)">
+            <option value="200">L / 200 (Toiture / Pergola)</option>
+            <option value="300" selected>L / 300 (Plancher / Étagère)</option>
+            <option value="400">L / 400 (Établi / Meuble rigide)</option>
+            <option value="500">L / 500 (Précision / Vitrage)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="param-service">Classe service EC5</label>
+          <select id="param-service" onchange="updateGlobalParam('serviceClass', this.value)">
+            <option value="1">Classe 1 — Intérieur sec (kmod 0,80)</option>
+            <option value="2">Classe 2 — Abrité (kmod 0,70)</option>
+            <option value="3">Classe 3 — Extérieur (kmod 0,60)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="param-default-species">Essence par défaut</label>
+          <select id="param-default-species" onchange="updateGlobalParam('defaultSpecies', this.value)">
+            <option value="spruce">Épicéa / Sapin (C24)</option>
+            <option value="douglas">Pin Douglas (C24)</option>
+            <option value="oak">Chêne (D30)</option>
+            <option value="beech">Hêtre étuvé (D35)</option>
+            <option value="glulam">Lamellé-collé (GL24h)</option>
+            <option value="plywood">Contreplaqué Bouleau</option>
+            <option value="mdf">MDF Standard</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Dual Viewport (2D Blueprint + 3D Three.js) -->
+      <div class="viewport-wrap split-mode" id="viewport-wrap">
+        <!-- 2D CAD Pane -->
+        <div class="pane-box" id="pane-2d">
+          <div class="pane-header">
+            <span>ÉLÉVATION COTÉE 2D (X, Y en mm · Origine sol Y=0)</span>
+            <div style="display:flex;gap:0.5rem;align-items:center;">
+              <label style="display:inline-flex;align-items:center;gap:0.25rem;cursor:pointer;">
+                <input type="checkbox" id="chk-wall-supports" onchange="toggleWallSupports(this.checked)">
+                Appuis muraux X=0
+              </label>
+              <select id="snap-step" aria-label="Pas d'accrochage grille" style="height:24px;font-family:var(--font-label);font-size:0.7rem;border:1px solid var(--outline-variant);" onchange="setSnapStep(this.value)">
+                <option value="50" selected>Grille 50 mm</option>
+                <option value="25">Grille 25 mm</option>
+                <option value="10">Grille 10 mm</option>
+              </select>
+            </div>
+          </div>
+          <div class="canvas-host">
+            <canvas id="canvas-2d"></canvas>
+            <div class="canvas-hud" id="hud-2d">X: 0 mm · Y: 0 mm · Cliquez-glissez pour dessiner</div>
+          </div>
+        </div>
+
+        <!-- 3D Three.js Pane -->
+        <div class="pane-box" id="pane-3d">
+          <div class="pane-header">
+            <span>MODÈLE 3D INTERACTIF</span>
+            <div style="display:flex;gap:0.5rem;align-items:center;">
+              <label style="display:inline-flex;align-items:center;gap:0.25rem;cursor:pointer;">
+                <input type="checkbox" id="chk-stress-map" onchange="toggleStressMap(this.checked)">
+                Carte contraintes RDM
+              </label>
+              <label style="display:inline-flex;align-items:center;gap:0.25rem;cursor:pointer;">
+                <input type="checkbox" id="chk-cog-overlay" checked onchange="toggleCogOverlay(this.checked)">
+                Axes &amp; Centre G
+              </label>
+            </div>
+          </div>
+          <div class="canvas-host">
+            <div id="canvas-3d-host"></div>
+            <div class="legend-3d" id="legend-3d">
+              <span><span class="swatch" style="background:var(--tertiary);"></span> &lt; 70% OK</span>
+              <span><span class="swatch" style="background:var(--warning);"></span> 70–100%</span>
+              <span><span class="swatch" style="background:var(--error);"></span> &gt; 100%</span>
+            </div>
+            <div class="canvas-controls-3d">
+              <button type="button" class="btn btn-ghost btn-sm" onclick="setCameraPreset('iso')">Iso</button>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="setCameraPreset('front')">Face</button>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="setCameraPreset('top')">Dessus</button>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="zoomCamera3D(-1)">+</button>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="zoomCamera3D(1)">−</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Selected Piece Inspector -->
+      <div class="inspector-box" id="inspector-box">
+        <div class="inspector-head">
+          <div>
+            <span class="label">Inspecteur de pièce</span>
+            <strong id="insp-title" style="margin-left:0.5rem;">Aucune pièce sélectionnée</strong>
+          </div>
+          <div style="display:flex;gap:0.5rem;align-items:center;" id="insp-actions">
+            <span class="tag tag-neutral" id="insp-status-tag">Cliquez une pièce</span>
+            <button type="button" class="btn btn-danger-ghost btn-sm" id="btn-delete-selected" onclick="deleteSelectedElement()" disabled>Supprimer la pièce</button>
+          </div>
+        </div>
+
+        <div class="inspector-grid" id="inspector-fields">
+          <div class="field">
+            <label for="insp-label">Repère / Nom</label>
+            <input type="text" id="insp-label" oninput="updateSelectedProp('label', this.value)" disabled>
+          </div>
+          <div class="field">
+            <label for="insp-species">Essence de bois</label>
+            <select id="insp-species" onchange="updateSelectedProp('speciesId', this.value)" disabled>
+              <option value="spruce">Épicéa / Sapin (C24)</option>
+              <option value="douglas">Pin Douglas (C24)</option>
+              <option value="oak">Chêne (D30)</option>
+              <option value="beech">Hêtre étuvé (D35)</option>
+              <option value="glulam">Lamellé-collé (GL24h)</option>
+              <option value="plywood">Contreplaqué Bouleau</option>
+              <option value="mdf">MDF Standard</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="insp-length">Longueur L (mm)</label>
+            <input type="number" id="insp-length" min="100" max="8000" step="10" onchange="updateSelectedLength(this.value)" disabled>
+          </div>
+          <div class="field">
+            <label for="insp-b">Largeur / Ép. b (mm)</label>
+            <input type="number" id="insp-b" min="10" max="2000" step="2" onchange="updateSelectedProp('b', this.value)" disabled>
+          </div>
+          <div class="field">
+            <label for="insp-h">Hauteur section h (mm)</label>
+            <input type="number" id="insp-h" min="10" max="500" step="2" onchange="updateSelectedProp('h', this.value)" disabled>
+          </div>
+          <div class="field">
+            <label for="insp-joint">Assemblage menuiserie</label>
+            <select id="insp-joint" onchange="updateSelectedProp('jointType', this.value)" disabled>
+              <option value="tenon-mortaise">Tenon-Mortaise collé (Semi-encastré)</option>
+              <option value="tourillons">Tourillons / Dominos (Articulé)</option>
+              <option value="mi-bois">Mi-bois (Croisement rigide)</option>
+              <option value="vis-bois">Vissage / Tire-fonds (Articulé)</option>
+              <option value="equerre">Équerre / Sabot acier (Appui simple)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="insp-qty">Quantité (pièces)</label>
+            <input type="number" id="insp-qty" min="1" max="24" step="1" onchange="updateSelectedProp('customQty', this.value)" disabled>
+          </div>
+        </div>
+
+        <div class="inspector-metrics" id="insp-metrics">
+          <span>Sélectionnez une traverse, un poteau ou un plateau dans le dessin 2D (ou le tableau de débit) pour ajuster sa section et inspecter ses calculs RDM.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column: Interactive Professor (Pedagogy + RDM Math + AutoCAD) -->
+    <aside class="prof-panel" aria-label="Professeur interactif de menuiserie et RDM">
+      <div class="tabs-bar" role="tablist">
+        <button type="button" class="tab-btn is-active" role="tab" aria-selected="true" id="tab-btn-diag" onclick="setProfTab('diag')">Professeur (Diagnostic)</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" id="tab-btn-rdm" onclick="setProfTab('rdm')">Calculs RDM &amp; Courbes</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" id="tab-btn-cad" onclick="setProfTab('cad')">AutoCAD &amp; Règles d'art</button>
+      </div>
+
+      <div class="prof-body">
+        <!-- Tab 1: Live Pedagogical Diagnostics -->
+        <div class="prof-tab-pane is-active" id="prof-pane-diag">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
+            <span class="label">Analyse en temps réel de votre dessin</span>
+            <span class="tag tag-blue" id="diag-count-tag">0 observation</span>
+          </div>
+          <div id="diag-list" style="display:flex;flex-direction:column;gap:0.75rem;"></div>
+        </div>
+
+        <!-- Tab 2: Detailed RDM Equations & Bending/Shear/Deflection Charts -->
+        <div class="prof-tab-pane" id="prof-pane-rdm">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
+            <span class="label">Note RDM détaillée — <span id="rdm-focus-name">Élément critique</span></span>
+            <span class="tag tag-neutral" id="rdm-focus-type">—</span>
+          </div>
+
+          <div id="rdm-equations-box" style="display:flex;flex-direction:column;gap:0.5rem;"></div>
+
+          <div class="chart-box">
+            <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:0.25rem;">
+              <strong style="font-size:0.875rem;">Diagrammes Mf(x), V(x) et Déformée y(x)</strong>
+              <span class="label">Modèle Euler-Bernoulli</span>
+            </div>
+            <div class="chart-container">
+              <canvas id="rdm-chart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 3: AutoCAD PROPMECA + Huygens + Carpentry Rules -->
+        <div class="prof-tab-pane" id="prof-pane-cad">
+          <span class="label">Workflow AutoCAD · PROPMECA / MASSPROP</span>
+          <div class="prof-card">
+            <div class="prof-card-title">Extraction des inerties autour des axes neutres</div>
+            <p>Selon la méthode Autodesk, une section non symétrique ou composée doit avoir son centre de gravité <strong>G</strong> déplacé à l'origine <code>(0, 0)</code> avant d'exécuter <code>PROPMECA</code> (<code>MASSPROP</code>) pour lire les inerties exactes le long des axes neutres X et Y.</p>
+            <div class="math-inline" id="autocad-console">Sélectionnez une pièce pour générer le rapport PROPMECA.</div>
+          </div>
+
+          <div class="prof-card">
+            <div class="prof-card-title">Théorème de Huygens (Section composée)</div>
+            <p>En menuiserie, coller un tasseau ou une ceinture sous un plateau déplace l'axe neutre et ajoute le terme quadratique <code>A · d²</code> à l'inertie :</p>
+            <div class="math-inline" id="huygens-demo">I_Δ = I_G + A · d²</div>
+          </div>
+
+          <div class="prof-card">
+            <div class="prof-card-title">Règles d'art de menuiserie appliquées</div>
+            <p id="carpentry-rules-text">1. Orienter la hauteur <strong>h</strong> verticalement : doubler h multiplie la rigidité (b·h³/12) par <strong>8</strong>.<br>2. Tenon-mortaise : épaisseur du tenon ≈ <strong>1/3</strong> de l'épaisseur du bois.<br>3. Respecter le sens du fil du bois le long de la portée principale.</p>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </section>
+
+  <!-- Bottom Section: Cut List, Visual Plan de Débit & Bill of Materials -->
+  <section aria-label="Plan de débit et liste des matières premières">
+    <div class="section-head">
+      <div>
+        <p class="eyebrow">Fabrication &amp; Approvisionnement</p>
+        <h2 class="section-title"><strong>Plan de débit</strong>, calepinage et matières premières</h2>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:0.75rem;align-items:end;">
+        <div class="field" style="width:170px;">
+          <label for="param-stock-len">Longueur barre négoce (mm)</label>
+          <select id="param-stock-len" onchange="updateGlobalParam('stockBarLen', this.value)">
+            <option value="2400" selected>2400 mm (Standard)</option>
+            <option value="3000">3000 mm (Charpente)</option>
+            <option value="4000">4000 mm (Grande portée)</option>
+          </select>
+        </div>
+        <div class="field" style="width:130px;">
+          <label for="param-kerf">Trait de scie (mm)</label>
+          <input type="number" id="param-kerf" min="0" max="8" step="0.5" value="3" onchange="updateGlobalParam('kerf', this.value)">
+        </div>
+        <div class="field" style="width:140px;">
+          <label for="param-overcut">Surcote débit (mm)</label>
+          <input type="number" id="param-overcut" min="0" max="40" step="5" value="0" onchange="updateGlobalParam('overcut', this.value)">
+        </div>
+      </div>
+    </div>
+
+    <div class="deliverables-grid">
+      <!-- Table: Liste des pièces (Cut List) -->
+      <div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Repère</th>
+                <th>Désignation</th>
+                <th>Essence</th>
+                <th class="num">Qté</th>
+                <th class="num">L débit (mm)</th>
+                <th class="num">b × h (mm)</th>
+                <th class="num">Masse (kg)</th>
+                <th class="num">Taux RDM</th>
+              </tr>
+            </thead>
+            <tbody id="cutlist-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Visual Plan de Débit + Shopping List -->
+      <div class="cutplan-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span class="label">Calepinage optimal (Barres &amp; Panneaux)</span>
+          <span class="tag tag-blue" id="waste-tag">Chute : 0%</span>
+        </div>
+
+        <div id="cutplan-bars" style="display:flex;flex-direction:column;gap:0.625rem;"></div>
+
+        <div id="cutplan-sheets" class="sheet-svg-wrap" style="display:none;"></div>
+
+        <div style="border-top:var(--rule);padding-top:var(--space-sm);">
+          <span class="label">Matières premières &amp; Quincaillerie estimées</span>
+          <ul id="bom-list" style="margin:0.5rem 0 0 0;padding-left:1.25rem;font-size:0.875rem;display:flex;flex-direction:column;gap:0.25rem;"></ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Sources Footer -->
+  <footer class="sources-footer">
+    <span><strong>Méthodologie &amp; Sources :</strong> Théorie des poutres d'Euler-Bernoulli (ENSAM / ESFF), Eurocode 0 &amp; 1 (descente de charges ELU 1,35G+1,5Q / ELS), Eurocode 5 (bois massif C24/D30, kmod, flambement d'Euler), méthode AutoCAD PROPMECA / MASSPROP &amp; centrage (0,0) (Autodesk).</span>
+    <span><strong>Avertissement :</strong> Outil pédagogique de pré-dimensionnement ; toute structure porteuse critique doit être validée par un bureau d'études structure.</span>
+  </footer>
+</main>
+
+<api-shim></api-shim>
+
+<script>
+// ============================================================================
+// 1. WOOD SPECIES DATABASE & STANDARD SECTIONS (Eurocode 5 / Menuiserie)
+// ============================================================================
+const SPECIES_DB = {
+  spruce: {
+    id: `spruce`,
+    name: `Épicéa / Sapin (C24)`,
+    shortName: `Épicéa C24`,
+    type: `linear`,
+    density: 420,
+    E: 11000,
+    fmk: 24,
+    fvk: 4.0,
+    fc0k: 21,
+    gammaM: 1.3,
+    color2d: `#e3c391`,
+    color3d: 0xe3c391,
+    grain: `#c99e63`
+  },
+  douglas: {
+    id: `douglas`,
+    name: `Pin Douglas (C24)`,
+    shortName: `Douglas C24`,
+    type: `linear`,
+    density: 530,
+    E: 12000,
+    fmk: 24,
+    fvk: 4.0,
+    fc0k: 21,
+    gammaM: 1.3,
+    color2d: `#d69c6c`,
+    color3d: 0xd69c6c,
+    grain: `#a86a3e`
+  },
+  oak: {
+    id: `oak`,
+    name: `Chêne (D30)`,
+    shortName: `Chêne D30`,
+    type: `linear`,
+    density: 700,
+    E: 11000,
+    fmk: 30,
+    fvk: 4.0,
+    fc0k: 23,
+    gammaM: 1.3,
+    color2d: `#b98f5c`,
+    color3d: 0xb98f5c,
+    grain: `#805d35`
+  },
+  beech: {
+    id: `beech`,
+    name: `Hêtre étuvé (D35)`,
+    shortName: `Hêtre D35`,
+    type: `linear`,
+    density: 720,
+    E: 13500,
+    fmk: 35,
+    fvk: 4.0,
+    fc0k: 25,
+    gammaM: 1.3,
+    color2d: `#d29d76`,
+    color3d: 0xd29d76,
+    grain: `#a16c49`
+  },
+  glulam: {
+    id: `glulam`,
+    name: `Lamellé-collé (GL24h)`,
+    shortName: `BLC GL24h`,
+    type: `linear`,
+    density: 420,
+    E: 11500,
+    fmk: 24,
+    fvk: 3.5,
+    fc0k: 24,
+    gammaM: 1.25,
+    color2d: `#deb783`,
+    color3d: 0xdeb783,
+    grain: `#b58952`
+  },
+  plywood: {
+    id: `plywood`,
+    name: `Contreplaqué Bouleau`,
+    shortName: `CP Bouleau`,
+    type: `sheet`,
+    density: 680,
+    E: 8500,
+    fmk: 25,
+    fvk: 3.5,
+    fc0k: 20,
+    gammaM: 1.2,
+    color2d: `#e7d1a7`,
+    color3d: 0xe7d1a7,
+    grain: `#c4aa7c`
+  },
+  mdf: {
+    id: `mdf`,
+    name: `MDF Standard`,
+    shortName: `MDF`,
+    type: `sheet`,
+    density: 730,
+    E: 3200,
+    fmk: 20,
+    fvk: 2.0,
+    fc0k: 14,
+    gammaM: 1.2,
+    color2d: `#b5926b`,
+    color3d: 0xb5926b,
+    grain: `#8e6d4a`
+  }
+};
+
+const STANDARD_LINEAR_SECTIONS = [
+  { b: 22, h: 45 },
+  { b: 27, h: 45 },
+  { b: 38, h: 63 },
+  { b: 45, h: 70 },
+  { b: 45, h: 95 },
+  { b: 45, h: 120 },
+  { b: 45, h: 145 },
+  { b: 45, h: 195 },
+  { b: 63, h: 175 },
+  { b: 75, h: 225 },
+  { b: 80, h: 240 },
+  { b: 100, h: 280 }
+];
+
+const STANDARD_POST_SECTIONS = [
+  { b: 45, h: 45 },
+  { b: 55, h: 55 },
+  { b: 70, h: 70 },
+  { b: 80, h: 80 },
+  { b: 95, h: 95 },
+  { b: 120, h: 120 },
+  { b: 145, h: 145 }
+];
+
+const STANDARD_PANEL_THICKNESSES = [15, 18, 22, 27, 32, 38, 45];
+
+const JOINT_LABELS = {
+  'tenon-mortaise': `Tenon-Mortaise collé`,
+  'tourillons': `Tourillons / Dominos`,
+  'mi-bois': `Assemblage à mi-bois`,
+  'vis-bois': `Vissage / Tire-fonds`,
+  'equerre': `Équerre / Sabot acier`
+};
+
+// ============================================================================
+// 2. APPLICATION STATE
+// ============================================================================
+let appState = {
+  elements: [],
+  selectedId: null,
+  drawTool: `select`,
+  viewMode: `split`,
+  profTab: `diag`,
+  snapStep: 50,
+  stressMap: false,
+  cogOverlay: true,
+  wallSupports: false,
+  params: {
+    depth: 650,
+    framing: `double`,
+    targetLoad: 250,
+    deflectionLimit: 300,
+    serviceClass: 1,
+    defaultSpecies: `spruce`,
+    stockBarLen: 2400,
+    kerf: 3,
+    overcut: 0
+  }
+};
+
+let analysisResult = null;
+let rdmChartInstance = null;
+
+// 2D Canvas Interaction State
+let canvas2dTransform = { scale: 0.25, offsetX: 80, offsetY: 320 };
+let dragDrawState = null; // { startX, startY, currX, currY }
+let hover2dWorld = { x: 0, y: 0 };
+
+// 3D Three.js State
+let threeCtx = {
+  available: false,
+  scene: null,
+  camera: null,
+  renderer: null,
+  group: null,
+  theta: 0.65,
+  phi: 1.08,
+  radius: 2800,
+  target: { x: 800, y: 450, z: 0 },
+  dragging: false,
+  panning: false,
+  lastPointer: { x: 0, y: 0 }
+};
+
+// ============================================================================
+// 3. PRESET CARPENTRY PROJECTS
+// ============================================================================
+function getPresetData(key) {
+  if (key === `workbench`) {
+    return {
+      params: { depth: 700, framing: `double`, targetLoad: 400, deflectionLimit: 400, serviceClass: 1, defaultSpecies: `beech`, stockBarLen: 2400, kerf: 3, overcut: 0 },
+      wallSupports: false,
+      elements: [
+        { id: `el-1`, label: `PT-G`, type: `post`, x1: 150, y1: 0, x2: 150, y2: 850, b: 80, h: 80, speciesId: `beech`, jointType: `tenon-mortaise`, customQty: null },
+        { id: `el-2`, label: `PT-D`, type: `post`, x1: 1650, y1: 0, x2: 1650, y2: 850, b: 80, h: 80, speciesId: `beech`, jointType: `tenon-mortaise`, customQty: null },
+        { id: `el-3`, label: `TR-HAUT`, type: `beam`, x1: 150, y1: 820, x2: 1650, y2: 820, b: 45, h: 110, speciesId: `beech`, jointType: `tenon-mortaise`, customQty: null },
+        { id: `el-4`, label: `TR-BAS`, type: `beam`, x1: 150, y1: 200, x2: 1650, y2: 200, b: 45, h: 80, speciesId: `beech`, jointType: `tenon-mortaise`, customQty: null },
+        { id: `el-5`, label: `PLATEAU`, type: `panel`, x1: 50, y1: 870, x2: 1750, y2: 870, b: 700, h: 42, speciesId: `beech`, jointType: `vis-bois`, customQty: 1 }
+      ]
+    };
+  }
+  if (key === `bookshelf`) {
+    return {
+      params: { depth: 320, framing: `double`, targetLoad: 180, deflectionLimit: 300, serviceClass: 1, defaultSpecies: `oak`, stockBarLen: 2400, kerf: 3, overcut: 0 },
+      wallSupports: false,
+      elements: [
+        { id: `el-1`, label: `MT-G`, type: `post`, x1: 100, y1: 0, x2: 100, y2: 2000, b: 28, h: 45, speciesId: `oak`, jointType: `tourillons`, customQty: null },
+        { id: `el-2`, label: `MT-C`, type: `post`, x1: 1000, y1: 0, x2: 1000, y2: 2000, b: 28, h: 45, speciesId: `oak`, jointType: `tourillons`, customQty: null },
+        { id: `el-3`, label: `MT-D`, type: `post`, x1: 1900, y1: 0, x2: 1900, y2: 2000, b: 28, h: 45, speciesId: `oak`, jointType: `tourillons`, customQty: null },
+        { id: `el-4`, label: `TAB-1`, type: `panel`, x1: 100, y1: 150, x2: 1900, y2: 150, b: 320, h: 22, speciesId: `oak`, jointType: `tourillons`, customQty: 1 },
+        { id: `el-5`, label: `TAB-2`, type: `panel`, x1: 100, y1: 650, x2: 1900, y2: 650, b: 320, h: 22, speciesId: `oak`, jointType: `tourillons`, customQty: 1 },
+        { id: `el-6`, label: `TAB-3`, type: `panel`, x1: 100, y1: 1150, x2: 1900, y2: 1150, b: 320, h: 22, speciesId: `oak`, jointType: `tourillons`, customQty: 1 },
+        { id: `el-7`, label: `TAB-4`, type: `panel`, x1: 100, y1: 1650, x2: 1900, y2: 1650, b: 320, h: 22, speciesId: `oak`, jointType: `tourillons`, customQty: 1 },
+        { id: `el-8`, label: `COURONNE`, type: `panel`, x1: 100, y1: 1980, x2: 1900, y2: 1980, b: 320, h: 22, speciesId: `oak`, jointType: `tourillons`, customQty: 1 }
+      ]
+    };
+  }
+  if (key === `table`) {
+    return {
+      params: { depth: 900, framing: `double`, targetLoad: 150, deflectionLimit: 300, serviceClass: 1, defaultSpecies: `oak`, stockBarLen: 2400, kerf: 3, overcut: 0 },
+      wallSupports: false,
+      elements: [
+        { id: `el-1`, label: `PIED-G`, type: `post`, x1: 150, y1: 0, x2: 150, y2: 730, b: 70, h: 70, speciesId: `oak`, jointType: `tenon-mortaise`, customQty: null },
+        { id: `el-2`, label: `PIED-D`, type: `post`, x1: 1850, y1: 0, x2: 1850, y2: 730, b: 70, h: 70, speciesId: `oak`, jointType: `tenon-mortaise`, customQty: null },
+        { id: `el-3`, label: `CEINTURE`, type: `beam`, x1: 150, y1: 680, x2: 1850, y2: 680, b: 30, h: 95, speciesId: `oak`, jointType: `tenon-mortaise`, customQty: null },
+        { id: `el-4`, label: `PLATEAU`, type: `panel`, x1: 50, y1: 750, x2: 1950, y2: 750, b: 900, h: 32, speciesId: `oak`, jointType: `vis-bois`, customQty: 1 }
+      ]
+    };
+  }
+  if (key === `pergola`) {
+    return {
+      params: { depth: 2800, framing: `double`, targetLoad: 600, deflectionLimit: 200, serviceClass: 3, defaultSpecies: `douglas`, stockBarLen: 4000, kerf: 3, overcut: 0 },
+      wallSupports: false,
+      elements: [
+        { id: `el-1`, label: `POT-G`, type: `post`, x1: 200, y1: 0, x2: 200, y2: 2400, b: 120, h: 120, speciesId: `douglas`, jointType: `tenon-mortaise`, customQty: null },
+        { id: `el-2`, label: `POT-D`, type: `post`, x1: 3400, y1: 0, x2: 3400, y2: 2400, b: 120, h: 120, speciesId: `douglas`, jointType: `tenon-mortaise`, customQty: null },
+        { id: `el-3`, label: `SABLIÈRE`, type: `beam`, x1: 100, y1: 2400, x2: 3500, y2: 2400, b: 75, h: 200, speciesId: `douglas`, jointType: `mi-bois`, customQty: null },
+        { id: `el-4`, label: `BRACON-G`, type: `brace`, x1: 200, y1: 1850, x2: 750, y2: 2400, b: 70, h: 95, speciesId: `douglas`, jointType: `tenon-mortaise`, customQty: null },
+        { id: `el-5`, label: `BRACON-D`, type: `brace`, x1: 3400, y1: 1850, x2: 2850, y2: 2400, b: 70, h: 95, speciesId: `douglas`, jointType: `tenon-mortaise`, customQty: null }
+      ]
+    };
+  }
+  if (key === `floor`) {
+    return {
+      params: { depth: 2000, framing: `single`, targetLoad: 800, deflectionLimit: 300, serviceClass: 1, defaultSpecies: `spruce`, stockBarLen: 4000, kerf: 3, overcut: 0 },
+      wallSupports: true,
+      elements: [
+        { id: `el-1`, label: `MUR-G`, type: `post`, x1: 100, y1: 0, x2: 100, y2: 2500, b: 120, h: 120, speciesId: `spruce`, jointType: `equerre`, customQty: 2 },
+        { id: `el-2`, label: `MUR-D`, type: `post`, x1: 3700, y1: 0, x2: 3700, y2: 2500, b: 120, h: 120, speciesId: `spruce`, jointType: `equerre`, customQty: 2 },
+        { id: `el-3`, label: `SOLIVE-C24`, type: `beam`, x1: 100, y1: 2500, x2: 3700, y2: 2500, b: 63, h: 175, speciesId: `spruce`, jointType: `equerre`, customQty: 5 },
+        { id: `el-4`, label: `PLANCHER-OSB`, type: `panel`, x1: 100, y1: 2600, x2: 3700, y2: 2600, b: 2000, h: 22, speciesId: `plywood`, jointType: `vis-bois`, customQty: 1 }
+      ]
+    };
+  }
+  return {
+    params: { depth: 600, framing: `double`, targetLoad: 150, deflectionLimit: 300, serviceClass: 1, defaultSpecies: `spruce`, stockBarLen: 2400, kerf: 3, overcut: 0 },
+    wallSupports: false,
+    elements: []
+  };
+}
+
+// ============================================================================
+// 4. 1D EULER-BERNOULLI FINITE ELEMENT SOLVER FOR ANY BEAM SUPPORT TOPOLOGY
+// ============================================================================
+function solveEulerBernoulliBeam(lengthMm, E_MPa, I_mm4, supports, q_N_per_mm, P_mid_N) {
+  const N_ELEM = 40;
+  const nNodes = N_ELEM + 1;
+  const dof = nNodes * 2;
+  const L = Math.max(100, lengthMm);
+  const le = L / N_ELEM;
+  const EI = Math.max(1e6, E_MPa * I_mm4); // N * mm^2
+
+  // Global stiffness matrix K (dof x dof) and load vector F (dof)
+  const K = new Float64Array(dof * dof);
+  const F = new Float64Array(dof);
+
+  const c1 = 12 * EI / (le * le * le);
+  const c2 = 6 * EI / (le * le);
+  const c3 = 4 * EI / le;
+  const c4 = 2 * EI / le;
+
+  const ke = [
+    [c1,  c2, -c1,  c2],
+    [c2,  c3, -c2,  c4],
+    [-c1,-c2,  c1, -c2],
+    [c2,  c4, -c2,  c3]
+  ];
+
+  // Consistent nodal load for uniform downward load q (N/mm, positive downward -> negative y)
+  const fe0 = -q_N_per_mm * le / 2;
+  const fe1 = -q_N_per_mm * le * le / 12;
+  const fe2 = -q_N_per_mm * le / 2;
+  const fe3 =  q_N_per_mm * le * le / 12;
+
+  for (let e = 0; e < N_ELEM; e++) {
+    const idx = [2 * e, 2 * e + 1, 2 * e + 2, 2 * e + 3];
+    for (let i = 0; i < 4; i++) {
+      for (let j = 0; j < 4; j++) {
+        K[idx[i] * dof + idx[j]] += ke[i][j];
+      }
+    }
+    F[idx[0]] += fe0;
+    F[idx[1]] += fe1;
+    F[idx[2]] += fe2;
+    F[idx[3]] += fe3;
+  }
+
+  // Point load P at mid-span (or free end for cantilever)
+  if (P_mid_N > 0) {
+    let pNode = Math.floor(N_ELEM / 2);
+    if (supports.length === 1) {
+      // Cantilever: apply concentrated load at the farthest tip from the single support
+      const sNode = Math.round((supports[0].pos / L) * N_ELEM);
+      pNode = (sNode < N_ELEM / 2) ? N_ELEM : 0;
+    }
+    F[2 * pNode] -= P_mid_N;
+  }
+
+  // Apply boundary conditions via penalty method (exact within 1e-9)
+  const Korig = new Float64Array(K);
+  const Forig = new Float64Array(F);
+  const penalty = 1e14 * (EI / (le * le * le));
+  const fixedNodes = new Set();
+
+  for (let s = 0; s < supports.length; s++) {
+    const sup = supports[s];
+    const node = Math.max(0, Math.min(N_ELEM, Math.round((sup.pos / L) * N_ELEM)));
+    fixedNodes.add(node);
+    K[(2 * node) * dof + (2 * node)] += penalty;
+    if (sup.fixedRot) {
+      K[(2 * node + 1) * dof + (2 * node + 1)] += penalty * le * le;
+    }
+  }
+
+  // If 1 support and not rotationally fixed, stabilize rotation slightly so solver doesn't blow up (mechanism)
+  let unstable = false;
+  if (supports.length === 0) {
+    unstable = true;
+    return { unstable: true, x: [], v: [], V: [], M: [], maxDeflection: 9999, maxMoment: 0, maxShear: 0, reactions: [] };
+  }
+  if (supports.length === 1 && !supports[0].fixedRot) {
+    unstable = true;
+    const node = Math.max(0, Math.min(N_ELEM, Math.round((supports[0].pos / L) * N_ELEM)));
+    K[(2 * node + 1) * dof + (2 * node + 1)] += penalty * le * le;
+  }
+
+  // Solve K * u = F via Gaussian elimination with partial pivoting
+  const A = new Float64Array(K);
+  const b = new Float64Array(F);
+  for (let i = 0; i < dof; i++) {
+    let maxRow = i;
+    let maxVal = Math.abs(A[i * dof + i]);
+    for (let k = i + 1; k < dof; k++) {
+      const val = Math.abs(A[k * dof + i]);
+      if (val > maxVal) {
+        maxVal = val;
+        maxRow = k;
+      }
+    }
+    if (maxRow !== i) {
+      for (let j = i; j < dof; j++) {
+        const tmp = A[i * dof + j];
+        A[i * dof + j] = A[maxRow * dof + j];
+        A[maxRow * dof + j] = tmp;
+      }
+      const tmpB = b[i];
+      b[i] = b[maxRow];
+      b[maxRow] = tmpB;
+    }
+    const diag = A[i * dof + i];
+    if (Math.abs(diag) < 1e-18) continue;
+    for (let k = i + 1; k < dof; k++) {
+      const factor = A[k * dof + i] / diag;
+      if (factor === 0) continue;
+      for (let j = i; j < dof; j++) {
+        A[k * dof + j] -= factor * A[i * dof + j];
+      }
+      b[k] -= factor * b[i];
+    }
+  }
+
+  const u = new Float64Array(dof);
+  for (let i = dof - 1; i >= 0; i--) {
+    let sum = b[i];
+    for (let j = i + 1; j < dof; j++) {
+      sum -= A[i * dof + j] * u[j];
+    }
+    u[i] = Math.abs(A[i * dof + i]) > 1e-18 ? sum / A[i * dof + i] : 0;
+  }
+
+  // Compute nodal reactions R = Korig * u - Forig
+  const reactions = [];
+  for (let s = 0; s < supports.length; s++) {
+    const sup = supports[s];
+    const node = Math.max(0, Math.min(N_ELEM, Math.round((sup.pos / L) * N_ELEM)));
+    let ku = 0;
+    for (let j = 0; j < dof; j++) {
+      ku += Korig[(2 * node) * dof + j] * u[j];
+    }
+    const R_N = ku - Forig[2 * node];
+    reactions.push({ pos: sup.pos, node, R_N, targetId: sup.targetId || null });
+  }
+
+  // Extract displacements, moments (N*mm), shear forces (N) along nodes
+  const xArr = [];
+  const vArr = [];
+  const MArr = [];
+  const VArr = [];
+
+  for (let e = 0; e < N_ELEM; e++) {
+    const u0 = u[2 * e], t0 = u[2 * e + 1], u1 = u[2 * e + 2], t1 = u[2 * e + 3];
+    // Element local end forces f_loc = ke * u_loc - f_eq
+    const f0 = ke[0][0] * u0 + ke[0][1] * t0 + ke[0][2] * u1 + ke[0][3] * t1 - fe0;
+    const f1 = ke[1][0] * u0 + ke[1][1] * t0 + ke[1][2] * u1 + ke[1][3] * t1 - fe1;
+    const f2 = ke[2][0] * u0 + ke[2][1] * t0 + ke[2][2] * u1 + ke[2][3] * t1 - fe2;
+    const f3 = ke[3][0] * u0 + ke[3][1] * t0 + ke[3][2] * u1 + ke[3][3] * t1 - fe3;
+
+    xArr.push(Math.round(e * le));
+    vArr.push(u0); // mm (negative = downward)
+    VArr.push(f0); // N
+    MArr.push(-f1); // N*mm (positive = sagging / traction fibre inf.)
+
+    if (e === N_ELEM - 1) {
+      xArr.push(Math.round(L));
+      vArr.push(u1);
+      VArr.push(-f2);
+      MArr.push(f3);
+    }
+  }
+
+  let maxDefl = 0;
+  let maxM = 0;
+  let maxV = 0;
+  for (let i = 0; i < xArr.length; i++) {
+    if (Math.abs(vArr[i]) > maxDefl) maxDefl = Math.abs(vArr[i]);
+    if (Math.abs(MArr[i]) > maxM) maxM = Math.abs(MArr[i]);
+    if (Math.abs(VArr[i]) > maxV) maxV = Math.abs(VArr[i]);
+  }
+
+  return {
+    unstable,
+    x: xArr,
+    v: vArr,
+    V: VArr,
+    M: MArr,
+    maxDeflection: maxDefl, // mm
+    maxMoment: maxM,        // N*mm
+    maxShear: maxV,         // N
+    reactions
+  };
+}
+
+// ============================================================================
+// 5. FULL CARPENTRY & RDM STRUCTURAL ANALYZER
+// ============================================================================
+function getKmod(serviceClass) {
+  if (Number(serviceClass) === 1) return 0.80;
+  if (Number(serviceClass) === 2) return 0.70;
+  return 0.60;
+}
+
+function getElementLength(el) {
+  return Math.round(Math.hypot(el.x2 - el.x1, el.y2 - el.y1));
+}
+
+function getElementQty(el) {
+  if (el.customQty && Number(el.customQty) >= 1) return Number(el.customQty);
+  if (el.type === `panel`) return 1;
+  return appState.params.framing === `double` ? 2 : 1;
+}
+
+function detectBeamSupports(beam, allElements) {
+  const minX = Math.min(beam.x1, beam.x2);
+  const maxX = Math.max(beam.x1, beam.x2);
+  const beamY = (beam.y1 + beam.y2) / 2;
+  const L = Math.max(1, maxX - minX);
+  const tol = 65; // mm snapping tolerance for carpentry joints
+  const rawSupports = [];
+  const fixedJoint = (beam.jointType === `tenon-mortaise` || beam.jointType === `mi-bois`);
+
+  // Check posts supporting this beam
+  for (let i = 0; i < allElements.length; i++) {
+    const other = allElements[i];
+    if (other.id === beam.id) continue;
+    if (other.type === `post`) {
+      const px = (other.x1 + other.x2) / 2;
+      const pyMin = Math.min(other.y1, other.y2);
+      const pyMax = Math.max(other.y1, other.y2);
+      if (px >= minX - tol && px <= maxX + tol && beamY >= pyMin - tol && beamY <= pyMax + tol) {
+        const pos = Math.max(0, Math.min(L, px - minX));
+        const isRotFixed = fixedJoint || other.jointType === `tenon-mortaise`;
+        rawSupports.push({ pos, fixedRot: isRotFixed, targetId: other.id, kind: `post` });
+      }
+    } else if (other.type === `beam` && beam.type === `panel`) {
+      // Panels resting on top of beams directly beneath them
+      const oy = (other.y1 + other.y2) / 2;
+      const oMinX = Math.min(other.x1, other.x2);
+      const oMaxX = Math.max(other.x1, other.x2);
+      if (Math.abs(beamY - oy) <= 100 && oMaxX >= minX && oMinX <= maxX) {
+        // Panel is continuously supported along the beam if they overlap substantially!
+        if (Math.min(maxX, oMaxX) - Math.max(minX, oMinX) > L * 0.6) {
+          rawSupports.push({ pos: 0, fixedRot: true, targetId: other.id, kind: `continuous-beam` });
+          rawSupports.push({ pos: L * 0.5, fixedRot: false, targetId: other.id, kind: `continuous-beam` });
+          rawSupports.push({ pos: L, fixedRot: true, targetId: other.id, kind: `continuous-beam` });
+        }
+      }
+    } else if (other.type === `brace`) {
+      // Diagonal brace connecting to this beam provides an extra support point
+      const endpoints = [{ x: other.x1, y: other.y1 }, { x: other.x2, y: other.y2 }];
+      for (let k = 0; k < 2; k++) {
+        const pt = endpoints[k];
+        if (Math.abs(pt.y - beamY) <= tol && pt.x >= minX - tol && pt.x <= maxX + tol) {
+          const pos = Math.max(0, Math.min(L, pt.x - minX));
+          rawSupports.push({ pos, fixedRot: false, targetId: other.id, kind: `brace` });
+        }
+      }
+    }
+  }
+
+  // Optional wall supports at X=0
+  if (appState.wallSupports && minX <= tol) {
+    rawSupports.push({ pos: 0, fixedRot: true, targetId: null, kind: `wall` });
+  }
+
+  // Deduplicate supports closer than 60 mm
+  rawSupports.sort((a, b) => a.pos - b.pos);
+  const merged = [];
+  for (let i = 0; i < rawSupports.length; i++) {
+    const s = rawSupports[i];
+    if (merged.length === 0 || Math.abs(s.pos - merged[merged.length - 1].pos) > 60) {
+      merged.push(s);
+    } else if (s.fixedRot) {
+      merged[merged.length - 1].fixedRot = true;
+    }
+  }
+  return merged;
+}
+
+function analyzeStructure(loadKgOverride) {
+  const els = appState.elements;
+  const kmod = getKmod(appState.params.serviceClass);
+  const deflDenom = Number(appState.params.deflectionLimit) || 300;
+  const testLoadKg = (typeof loadKgOverride === `number`) ? loadKgOverride : Number(appState.params.targetLoad || 0);
+
+  const memberResults = {};
+  let totalWoodMassKg = 0;
+  let totalVolumeM3 = 0;
+
+  // Identify load-bearing horizontal elements (panels first, then beams that don't overlap a panel or share the load)
+  const horizontals = els.filter(e => e.type === `beam` || e.type === `panel`);
+  const topY = horizontals.reduce((m, e) => Math.max(m, (e.y1 + e.y2) / 2), 0);
+
+  // Determine how external load distributes: distribute onto top/shelf horizontal panels, or beams if no panels
+  const panels = els.filter(e => e.type === `panel`);
+  const beams = els.filter(e => e.type === `beam`);
+  const loadReceivers = panels.length > 0 ? panels : beams;
+  const totalReceiverLen = loadReceivers.reduce((s, e) => s + getElementLength(e), 0);
+
+  // Initialize post axial forces from top-down load transfer
+  const postAxialN_ELU = {};
+  const postAxialN_ELS = {};
+  for (let i = 0; i < els.length; i++) {
+    if (els[i].type === `post` || els[i].type === `brace`) {
+      postAxialN_ELU[els[i].id] = 0;
+      postAxialN_ELS[els[i].id] = 0;
+    }
+  }
+
+  // First pass: evaluate horizontal members (beams & panels)
+  for (let i = 0; i < horizontals.length; i++) {
+    const el = horizontals[i];
+    const sp = SPECIES_DB[el.speciesId] || SPECIES_DB.spruce;
+    const L = Math.max(100, getElementLength(el));
+    const qty = getElementQty(el);
+    const b = Math.max(10, Number(el.b));
+    const h = Math.max(10, Number(el.h));
+
+    const A = b * h; // mm^2
+    const Ix = (b * Math.pow(h, 3)) / 12; // mm^4 (strong axis)
+    const Iy = (h * Math.pow(b, 3)) / 12; // mm^4
+    const Wel = Ix / (h / 2); // mm^3
+
+    const volSingleM3 = (L * b * h) * 1e-9;
+    const massSingleKg = volSingleM3 * sp.density;
+    totalVolumeM3 += volSingleM3 * qty;
+    totalWoodMassKg += massSingleKg * qty;
+
+    // Self-weight linear load per piece (N/mm)
+    const g_N_mm = (massSingleKg * 9.81) / L;
+
+    // Applied external load share for this member
+    let extLoadKg = 0;
+    if (loadReceivers.some(r => r.id === el.id) && totalReceiverLen > 0) {
+      extLoadKg = testLoadKg * (L / totalReceiverLen);
+    } else if (el.type === `beam` && panels.length > 0) {
+      // Check if a panel rests directly on this beam -> transfer panel's load onto this beam
+      const beamY = (el.y1 + el.y2) / 2;
+      const bMinX = Math.min(el.x1, el.x2);
+      const bMaxX = Math.max(el.x1, el.x2);
+      for (let p = 0; p < panels.length; p++) {
+        const pan = panels[p];
+        const panY = (pan.y1 + pan.y2) / 2;
+        const pMinX = Math.min(pan.x1, pan.x2);
+        const pMaxX = Math.max(pan.x1, pan.x2);
+        const overlap = Math.max(0, Math.min(bMaxX, pMaxX) - Math.max(bMinX, pMinX));
+        if (Math.abs(panY - beamY) <= 100 && overlap > 100) {
+          const panL = Math.max(100, getElementLength(pan));
+          const panShare = totalReceiverLen > 0 ? testLoadKg * (panL / totalReceiverLen) : 0;
+          const panMass = (panL * pan.b * pan.h * 1e-9) * (SPECIES_DB[pan.speciesId]?.density || 600);
+          // Half transferred to front/back beams if double framing
+          extLoadKg += ((panShare + panMass) * (overlap / panL)) / (appState.params.framing === `double` ? 2 : 1);
+        }
+      }
+    }
+
+    // Divide external load across parallel pieces (qty)
+    const qExtPerPiece_N_mm = ((extLoadKg / qty) * 9.81) / L;
+
+    const q_ELU = 1.35 * g_N_mm + 1.5 * qExtPerPiece_N_mm;
+    const q_ELS = g_N_mm + qExtPerPiece_N_mm;
+
+    const supports = detectBeamSupports(el, els);
+
+    // Solve ELU & ELS
+    const solELU = solveEulerBernoulliBeam(L, sp.E, Ix, supports, q_ELU, 0);
+    const solELS = solveEulerBernoulliBeam(L, sp.E, Ix, supports, q_ELS, 0);
+
+    // Effective max span between supports for L/300 limit
+    let maxSpan = L;
+    if (supports.length >= 2) {
+      maxSpan = 0;
+      for (let s = 1; s < supports.length; s++) {
+        maxSpan = Math.max(maxSpan, supports[s].pos - supports[s - 1].pos);
+      }
+      maxSpan = Math.max(maxSpan, supports[0].pos * 2, (L - supports[supports.length - 1].pos) * 2);
+      if (maxSpan === 0) maxSpan = L;
+    }
+
+    const fmd = (kmod * sp.fmk) / sp.gammaM;
+    const fvd = (kmod * sp.fvk) / sp.gammaM;
+
+    const sigmaM = solELU.maxMoment / Wel; // MPa (N/mm^2)
+    const tauV = (1.5 * solELU.maxShear) / A; // MPa
+    const deflLimitMm = maxSpan / deflDenom;
+
+    const ratioFlex = sigmaM / fmd;
+    const ratioShear = tauV / fvd;
+    const ratioDefl = solELS.maxDeflection / deflLimitMm;
+    const slenderness = L / h;
+
+    // Transfer reactions down to supporting posts/braces
+    for (let r = 0; r < solELU.reactions.length; r++) {
+      const reac = solELU.reactions[r];
+      if (reac.targetId && postAxialN_ELU.hasOwnProperty(reac.targetId)) {
+        postAxialN_ELU[reac.targetId] += Math.max(0, reac.R_N);
+      }
+    }
+    for (let r = 0; r < solELS.reactions.length; r++) {
+      const reac = solELS.reactions[r];
+      if (reac.targetId && postAxialN_ELS.hasOwnProperty(reac.targetId)) {
+        postAxialN_ELS[reac.targetId] += Math.max(0, reac.R_N);
+      }
+    }
+
+    const maxRatio = solELU.unstable ? 9.99 : Math.max(ratioFlex, ratioShear, ratioDefl);
+    let governing = `Flexion ELU`;
+    if (solELU.unstable) governing = `Appuis manquants`;
+    else if (ratioDefl >= ratioFlex && ratioDefl >= ratioShear) governing = `Flèche ELS (L/${deflDenom})`;
+    else if (ratioShear >= ratioFlex) governing = `Cisaillement ELU`;
+
+    memberResults[el.id] = {
+      id: el.id,
+      type: el.type,
+      L,
+      qty,
+      b,
+      h,
+      A,
+      Ix,
+      Iy,
+      Wel,
+      massSingleKg,
+      massTotalKg: massSingleKg * qty,
+      volTotalM3: volSingleM3 * qty,
+      supports,
+      maxSpan,
+      slenderness,
+      fmd,
+      fvd,
+      sigmaM,
+      tauV,
+      maxMomentKNm: solELU.maxMoment * 1e-6,
+      maxShearKN: solELU.maxShear * 1e-3,
+      deflectionMm: solELS.maxDeflection,
+      deflLimitMm,
+      ratioFlex,
+      ratioShear,
+      ratioDefl,
+      maxRatio,
+      governing,
+      unstable: solELU.unstable,
+      diagram: solELU,
+      diagramELS: solELS
+    };
+  }
+
+  // Second pass: evaluate vertical posts & diagonal braces (compression + Euler buckling)
+  const verticals = els.filter(e => e.type === `post` || e.type === `brace`);
+  for (let i = 0; i < verticals.length; i++) {
+    const el = verticals[i];
+    const sp = SPECIES_DB[el.speciesId] || SPECIES_DB.spruce;
+    const L = Math.max(100, getElementLength(el));
+    const qty = getElementQty(el);
+    const b = Math.max(10, Number(el.b));
+    const h = Math.max(10, Number(el.h));
+
+    const A = b * h;
+    const Ix = (b * Math.pow(h, 3)) / 12;
+    const Iy = (h * Math.pow(b, 3)) / 12;
+    const Imin = Math.min(Ix, Iy);
+
+    const volSingleM3 = (L * b * h) * 1e-9;
+    const massSingleKg = volSingleM3 * sp.density;
+    totalVolumeM3 += volSingleM3 * qty;
+    totalWoodMassKg += massSingleKg * qty;
+
+    // Effective buckling length lf
+    const lfFactor = (el.jointType === `tenon-mortaise` || el.jointType === `mi-bois`) ? 0.85 : 1.0;
+    const lf = L * lfFactor;
+
+    // Euler critical load Ncr = pi^2 * E * Imin / lf^2 (N)
+    const Ncr_N = (Math.PI * Math.PI * sp.E * Imin) / (lf * lf);
+    const fc0d = (kmod * sp.fc0k) / sp.gammaM;
+
+    // EC5 buckling reduction kc (simplified Perry-Robertson for timber beta_c = 0.2)
+    const sigmaCrit = Ncr_N / A;
+    const lambdaRel = Math.sqrt(sp.fc0k / Math.max(0.01, sigmaCrit));
+    let kc = 1.0;
+    if (lambdaRel > 0.3) {
+      const k = 0.5 * (1 + 0.2 * (lambdaRel - 0.3) + lambdaRel * lambdaRel);
+      kc = Math.min(1.0, 1 / (k + Math.sqrt(Math.max(0, k * k - lambdaRel * lambdaRel))));
+    }
+
+    const N_ELU = (postAxialN_ELU[el.id] || 0) + 1.35 * (massSingleKg * 9.81);
+    const N_ELS = (postAxialN_ELS[el.id] || 0) + massSingleKg * 9.81;
+
+    const NbRd_N = kc * A * fc0d;
+    const ratioBuckling = N_ELU / Math.max(1, NbRd_N);
+    const ratioComp = (N_ELU / A) / fc0d;
+    const maxRatio = Math.max(ratioBuckling, ratioComp);
+
+    const grounded = Math.min(el.y1, el.y2) <= 40 || el.type === `brace` || appState.wallSupports;
+
+    memberResults[el.id] = {
+      id: el.id,
+      type: el.type,
+      L,
+      qty,
+      b,
+      h,
+      A,
+      Ix,
+      Iy,
+      Imin,
+      Wel: Ix / (h / 2),
+      massSingleKg,
+      massTotalKg: massSingleKg * qty,
+      volTotalM3: volSingleM3 * qty,
+      lf,
+      Ncr_N,
+      Ncr_kN: Ncr_N * 1e-3,
+      NbRd_kN: NbRd_N * 1e-3,
+      N_ELU_N: N_ELU,
+      N_ELS_N: N_ELS,
+      fc0d,
+      kc,
+      lambdaRel,
+      slenderness: L / Math.min(b, h),
+      grounded,
+      ratioComp,
+      ratioBuckling,
+      maxRatio: grounded ? maxRatio : 9.99,
+      governing: !grounded ? `Pied non posé au sol` : (ratioBuckling > ratioComp ? `Flambement Euler / EC5` : `Compression axiale`)
+    };
+  }
+
+  // Hardware & glue estimation (~2.5% of wood mass or min 0.2 kg if elements exist)
+  const hardwareMassKg = els.length > 0 ? Math.max(0.25, totalWoodMassKg * 0.025) : 0;
+  const totalWeightKg = totalWoodMassKg + hardwareMassKg;
+
+  // Overall critical member & utilization
+  let maxUtil = 0;
+  let criticalId = null;
+  let hasUnstable = false;
+  for (const id in memberResults) {
+    const r = memberResults[id];
+    if (r.unstable || r.grounded === false) hasUnstable = true;
+    if (r.maxRatio > maxUtil) {
+      maxUtil = r.maxRatio;
+      criticalId = id;
+    }
+  }
+
+  return {
+    memberResults,
+    totalWoodMassKg,
+    hardwareMassKg,
+    totalWeightKg,
+    totalVolumeM3,
+    maxUtil,
+    criticalId,
+    hasUnstable
+  };
+}
+
+function computeMaxAdmissibleLoad() {
+  if (appState.elements.length === 0) return { maxKg: 0, limitingId: null, reason: `Aucune pièce` };
+  const hasHoriz = appState.elements.some(e => e.type === `beam` || e.type === `panel`);
+  if (!hasHoriz) return { maxKg: 0, limitingId: null, reason: `Ajoutez une poutre ou un plateau` };
+
+  const baseTest = analyzeStructure(0);
+  if (baseTest.hasUnstable) {
+    return { maxKg: 0, limitingId: baseTest.criticalId, reason: `Structure instable (appuis manquants)` };
+  }
+  if (baseTest.maxUtil >= 1.0) {
+    return { maxKg: 0, limitingId: baseTest.criticalId, reason: `Surchargée sous poids propre` };
+  }
+
+  // Binary search between 0 and 30 000 kg
+  let lo = 0;
+  let hi = 30000;
+  let limitingId = baseTest.criticalId;
+  for (let iter = 0; iter < 20; iter++) {
+    const mid = (lo + hi) / 2;
+    const res = analyzeStructure(mid);
+    if (res.maxUtil <= 1.0) {
+      lo = mid;
+    } else {
+      hi = mid;
+      limitingId = res.criticalId;
+    }
+  }
+  const finalCheck = analyzeStructure(lo + 1);
+  const critRes = finalCheck.memberResults[finalCheck.criticalId] || {};
+  return {
+    maxKg: Math.floor(lo),
+    limitingId: finalCheck.criticalId,
+    reason: critRes.governing || `Flexion / Flèche`
+  };
+}
+
+// ============================================================================
+// 6. CUT PLAN & BILL OF MATERIALS (Calepinage 1D & 2D)
+// ============================================================================
+function computeCutPlanAndBOM(analysis) {
+  const barLen = Number(appState.params.stockBarLen) || 2400;
+  const kerf = Number(appState.params.kerf) || 3;
+  const overcut = Number(appState.params.overcut) || 0;
+
+  const linearGroups = {}; // key: speciesId|b|h
+  const sheetGroups = {};  // key: speciesId|h (thickness)
+
+  for (let i = 0; i < appState.elements.length; i++) {
+    const el = appState.elements[i];
+    const r = analysis.memberResults[el.id];
+    if (!r) continue;
+    const sp = SPECIES_DB[el.speciesId] || SPECIES_DB.spruce;
+    const Lcut = r.L + overcut;
+
+    if (el.type === `panel` || sp.type === `sheet`) {
+      const key = `${sp.id}|${r.h}`;
+      if (!sheetGroups[key]) sheetGroups[key] = { species: sp, thickness: r.h, pieces: [] };
+      for (let q = 0; q < r.qty; q++) {
+        sheetGroups[key].pieces.push({ label: el.label, L: Lcut, W: r.b });
+      }
+    } else {
+      // Normalize section b <= h for stocking
+      const sb = Math.min(r.b, r.h);
+      const sh = Math.max(r.b, r.h);
+      const key = `${sp.id}|${sb}|${sh}`;
+      if (!linearGroups[key]) linearGroups[key] = { species: sp, b: sb, h: sh, pieces: [] };
+      for (let q = 0; q < r.qty; q++) {
+        linearGroups[key].pieces.push({ label: el.label, L: Lcut });
+      }
+    }
+  }
+
+  // 1D First-Fit Decreasing Bin Packing for Linear Timber Bars
+  const barPlans = [];
+  let totalStockLinearLen = 0;
+  let totalUsedLinearLen = 0;
+
+  for (const key in linearGroups) {
+    const grp = linearGroups[key];
+    const sorted = grp.pieces.slice().sort((a, b) => b.L - a.L);
+    const bins = [];
+    for (let i = 0; i < sorted.length; i++) {
+      const p = sorted[i];
+      const effBarLen = Math.max(barLen, p.L);
+      let placed = false;
+      for (let bIdx = 0; bIdx < bins.length; bIdx++) {
+        const bin = bins[bIdx];
+        const needed = bin.cuts.length > 0 ? p.L + kerf : p.L;
+        if (bin.used + needed <= bin.capacity) {
+          bin.cuts.push(p);
+          bin.used += needed;
+          placed = true;
+          break;
+        }
+      }
+      if (!placed) {
+        bins.push({ capacity: effBarLen, used: p.L, cuts: [p], oversized: p.L > barLen });
+      }
+      totalUsedLinearLen += p.L;
+    }
+    for (let bIdx = 0; bIdx < bins.length; bIdx++) {
+      totalStockLinearLen += bins[bIdx].capacity;
+    }
+    barPlans.push({
+      species: grp.species,
+      b: grp.b,
+      h: grp.h,
+      bins
+    });
+  }
+
+  // 2D Shelf Bin Packing for Panels (2500 x 1250 mm standard sheet)
+  const sheetW = 2500;
+  const sheetH = 1250;
+  const sheetPlans = [];
+  let totalStockArea = 0;
+  let totalUsedArea = 0;
+
+  for (const key in sheetGroups) {
+    const grp = sheetGroups[key];
+    const sorted = grp.pieces.slice().sort((a, b) => Math.max(b.L, b.W) - Math.max(a.L, a.W));
+    const sheets = [];
+
+    for (let i = 0; i < sorted.length; i++) {
+      const p = sorted[i];
+      const pw = Math.max(p.L, p.W);
+      const ph = Math.min(p.L, p.W);
+      const effSheetW = Math.max(sheetW, pw);
+      const effSheetH = Math.max(sheetH, ph);
+
+      let placed = false;
+      for (let sIdx = 0; sIdx < sheets.length; sIdx++) {
+        const sh = sheets[sIdx];
+        // Simple shelf packing
+        for (let rIdx = 0; rIdx < sh.shelves.length; rIdx++) {
+          const shelf = sh.shelves[rIdx];
+          if (shelf.x + pw + kerf <= sh.W && ph <= shelf.h) {
+            sh.rects.push({ x: shelf.x, y: shelf.y, w: pw, h: ph, label: p.label });
+            shelf.x += pw + kerf;
+            placed = true;
+            break;
+          }
+        }
+        if (!placed && sh.nextY + ph <= sh.H) {
+          sh.shelves.push({ y: sh.nextY, h: ph, x: pw + kerf });
+          sh.rects.push({ x: 0, y: sh.nextY, w: pw, h: ph, label: p.label });
+          sh.nextY += ph + kerf;
+          placed = true;
+        }
+        if (placed) break;
+      }
+      if (!placed) {
+        const sh = {
+          W: effSheetW,
+          H: effSheetH,
+          nextY: ph + kerf,
+          shelves: [{ y: 0, h: ph, x: pw + kerf }],
+          rects: [{ x: 0, y: 0, w: pw, h: ph, label: p.label }]
+        };
+        sheets.push(sh);
+      }
+      totalUsedArea += pw * ph;
+    }
+    for (let sIdx = 0; sIdx < sheets.length; sIdx++) {
+      totalStockArea += sheets[sIdx].W * sheets[sIdx].H;
+    }
+    sheetPlans.push({
+      species: grp.species,
+      thickness: grp.thickness,
+      sheets
+    });
+  }
+
+  const totalLinearBars = barPlans.reduce((s, bp) => s + bp.bins.length, 0);
+  const totalSheets = sheetPlans.reduce((s, sp) => s + sp.sheets.length, 0);
+  const linearWastePct = totalStockLinearLen > 0 ? Math.max(0, ((totalStockLinearLen - totalUsedLinearLen) / totalStockLinearLen) * 100) : 0;
+  const sheetWastePct = totalStockArea > 0 ? Math.max(0, ((totalStockArea - totalUsedArea) / totalStockArea) * 100) : 0;
+  const combinedDenom = totalStockLinearLen + (totalStockArea / 1000);
+  const combinedWaste = combinedDenom > 0
+    ? ((totalStockLinearLen - totalUsedLinearLen) + ((totalStockArea - totalUsedArea) / 1000)) / combinedDenom * 100
+    : 0;
+
+  return {
+    barPlans,
+    sheetPlans,
+    totalLinearBars,
+    totalSheets,
+    totalUsedLinearM: totalUsedLinearLen / 1000,
+    totalUsedAreaM2: totalUsedArea / 1e6,
+    linearWastePct,
+    sheetWastePct,
+    overallWastePct: Math.max(0, Math.min(99, combinedWaste))
+  };
+}
+
+// ============================================================================
+// 7. INTERACTIVE PROFESSOR ENGINE (Pedagogy & Auto-Fixes)
+// ============================================================================
+function buildProfessorDiagnostics(analysis, maxLoadInfo) {
+  const els = appState.elements;
+  const diags = [];
+
+  if (els.length === 0) {
+    diags.push({
+      sev: `info`,
+      title: `Atelier prêt — Tracez votre premier ouvrage`,
+      body: `Choisissez un outil ci-dessus (Poteau, Poutre ou Plateau) puis cliquez-glissez sur la grille 2D, ou chargez un projet type pour analyser son comportement en RDM et menuiserie.`,
+      math: `Rappel : I_G = (b · h³) / 12 · Charge critique d'Euler N_cr = π²·E·I / l_f²`,
+      fix: null
+    });
+    return diags;
+  }
+
+  // Check each element for critical failures or pedagogical improvements
+  for (let i = 0; i < els.length; i++) {
+    const el = els[i];
+    const r = analysis.memberResults[el.id];
+    if (!r) continue;
+
+    if (r.unstable) {
+      diags.push({
+        sev: `err`,
+        title: `${el.label} : pièce sans appui stable`,
+        body: `En statique (PFS : ∑F = 0, ∑M = 0), une poutre horizontale sans au moins 2 appuis simples ou 1 encastrement rigide ne peut pas équilibrer son poids. Dessinez un poteau sous ses extrémités ou activez les appuis muraux.`,
+        math: `Appuis détectés : ${r.supports.length} · Liaison : ${JOINT_LABELS[el.jointType]}`,
+        fix: { label: `Passer en Tenon-Mortaise (Encastrement)`, action: `setJoint`, id: el.id, val: `tenon-mortaise` }
+      });
+      continue;
+    }
+
+    if (r.grounded === false) {
+      diags.push({
+        sev: `err`,
+        title: `${el.label} : montant suspendu (hors sol)`,
+        body: `Ce montant vertical s'arrête à Y = ${Math.min(el.y1, el.y2)} mm sans reposer sur le sol (Y = 0). En descente de charges, l'effort normal doit descendre jusqu'aux appuis au sol.`,
+        math: `Descente de charges : N_ELU = ${(r.N_ELU_N / 1000).toFixed(2)} kN`,
+        fix: { label: `Prolonger le montant jusqu'au sol (Y=0)`, action: `groundPost`, id: el.id }
+      });
+    }
+
+    if (el.type === `beam` || el.type === `panel`) {
+      // Deflection or Bending failure
+      if (r.maxRatio > 1.0) {
+        const nextH = suggestBetterHeight(el, r);
+        diags.push({
+          sev: `err`,
+          title: `${el.label} sous-dimensionné (${(r.maxRatio * 100).toFixed(0)}%) — ${r.governing}`,
+          body: `Pour une portée de ${r.maxSpan} mm sous ${appState.params.targetLoad} kg, la flèche atteint ${r.deflectionMm.toFixed(1)} mm (limite ${r.deflLimitMm.toFixed(1)} mm) et σ_m = ${r.sigmaM.toFixed(1)} MPa (limite ${r.fmd.toFixed(1)} MPa). Augmenter la hauteur h est bien plus efficace que la largeur b (I ∝ h³).`,
+          math: `f_ELS = ${r.deflectionMm.toFixed(2)} mm / ${r.deflLimitMm.toFixed(1)} mm · M_max = ${r.maxMomentKNm.toFixed(2)} kN·m`,
+          fix: { label: `Passer h de ${r.h} à ${nextH} mm`, action: `setHeight`, id: el.id, val: nextH }
+        });
+      } else if (r.maxRatio > 0.78) {
+        const nextH = suggestBetterHeight(el, r);
+        diags.push({
+          sev: `warn`,
+          title: `${el.label} proche de la limite (${(r.maxRatio * 100).toFixed(0)}%)`,
+          body: `Votre section ${r.b}×${r.h} mm résiste, mais la marge de sécurité face au fluage du bois et aux surcharges ponctuelles est faible. Le critère limitant est : ${r.governing}.`,
+          math: `Taux flexion ${(r.ratioFlex * 100).toFixed(0)}% · Taux flèche ${(r.ratioDefl * 100).toFixed(0)}%`,
+          fix: { label: `Sécuriser à h = ${nextH} mm`, action: `setHeight`, id: el.id, val: nextH }
+        });
+      }
+
+      // Carpentry orientation tip: flat beam (b > h)
+      if (el.type === `beam` && r.b > r.h * 1.15) {
+        diags.push({
+          sev: `warn`,
+          title: `${el.label} posée à plat (${r.b}×${r.h} mm) — inertie sous-optimale`,
+          body: `En menuiserie, une traverse posée sur chant (hauteur > largeur) exploite le cube de la hauteur dans I_x = b·h³/12. Pivoter cette pièce de 90° décuple sa raideur sans ajouter 1 gramme de bois !`,
+          math: `Inertie actuelle : ${(r.Ix / 1e4).toFixed(1)} cm⁴ → sur chant : ${((r.h * Math.pow(r.b, 3) / 12) / 1e4).toFixed(1)} cm⁴`,
+          fix: { label: `Mettre sur chant (${r.h}×${r.b} mm)`, action: `swapBH`, id: el.id }
+        });
+      }
+
+      // Euler-Bernoulli slenderness check (L >= 5 to 10 * h)
+      if (r.slenderness < 5) {
+        diags.push({
+          sev: `warn`,
+          title: `${el.label} : poutre très courte (élancement L/h = ${r.slenderness.toFixed(1)})`,
+          body: `L'hypothèse d'Euler-Bernoulli exige L ≥ 5 à 10 × h. Ici, l'effet du cisaillement transversal τ devient prépondérant sur la flexion.`,
+          math: `L / h = ${r.L} / ${r.h} = ${r.slenderness.toFixed(2)} < 5 · τ_max = ${r.tauV.toFixed(2)} MPa`,
+          fix: null
+        });
+      }
+    } else if (el.type === `post`) {
+      if (r.maxRatio > 1.0 && r.grounded) {
+        const nextDim = Math.min(200, Math.ceil((Math.max(r.b, r.h) + 20) / 5) * 5);
+        diags.push({
+          sev: `err`,
+          title: `${el.label} : risque de flambement d'Euler (${(r.maxRatio * 100).toFixed(0)}%)`,
+          body: `Sous l'effort normal descendu N_ELU = ${(r.N_ELU_N / 1000).toFixed(2)} kN et une longueur de flambement l_f = ${Math.round(r.lf)} mm, ce montant élancé risque de flamber latéralement.`,
+          math: `N_cr = π²·E·I / l_f² = ${r.Ncr_kN.toFixed(1)} kN · N_b,Rd = ${r.NbRd_kN.toFixed(1)} kN`,
+          fix: { label: `Passer en section carrée ${nextDim}×${nextDim} mm`, action: `setSquare`, id: el.id, val: nextDim }
+        });
+      }
+    }
+  }
+
+  // Positive pedagogical feedback if structure passes
+  const braces = els.filter(e => e.type === `brace`).length;
+  if (analysis.maxUtil <= 0.85 && !analysis.hasUnstable) {
+    diags.push({
+      sev: `ok`,
+      title: `Dimensionnement validé (Taux max ${(analysis.maxUtil * 100).toFixed(0)}%)`,
+      body: `Toutes les pièces respectent l'ELU (flexion, cisaillement, flambement d'Euler) et la flèche ELS L/${appState.params.deflectionLimit}. Charge admissible calculée : ${maxLoadInfo.maxKg} kg.${braces > 0 ? ` Les ${braces} contrefiche(s) assurent un excellent contreventement triangulé.` : ``}`,
+      math: `Élément directeur : ${maxLoadInfo.limitingId ? (els.find(e => e.id === maxLoadInfo.limitingId)?.label || `—`) : `—`} (${maxLoadInfo.reason})`,
+      fix: null
+    });
+  }
+
+  if (braces === 0 && els.some(e => e.type === `post`) && els.some(e => e.type === `beam`)) {
+    diags.push({
+      sev: `info`,
+      title: `Conseil contreventement : ajoutez une contrefiche ou un fond`,
+      body: `Un portique sans triangulation ou panneau arrière dépend uniquement de la rigidité de ses assemblages (tenon-mortaise ou mi-bois) face aux efforts horizontaux.`,
+      math: `Règle d'atelier : un bracon à 45° réduit la portée libre et bloque le déversement latéral.`,
+      fix: null
+    });
+  }
+
+  return diags;
+}
+
+function suggestBetterHeight(el, r) {
+  const ratio = Math.max(1.05, r.maxRatio);
+  // Since deflection scales as 1/h^3 and bending as 1/h^2:
+  const scaleFactor = Math.max(Math.pow(r.ratioDefl * 1.15, 1 / 3), Math.sqrt(r.ratioFlex * 1.15));
+  const targetH = Math.ceil((r.h * Math.max(1.12, scaleFactor)) / 2) * 2;
+  if (el.type === `panel`) {
+    for (let i = 0; i < STANDARD_PANEL_THICKNESSES.length; i++) {
+      if (STANDARD_PANEL_THICKNESSES[i] >= targetH) return STANDARD_PANEL_THICKNESSES[i];
+    }
+    return Math.min(80, targetH);
+  }
+  return Math.min(360, Math.max(r.h + 15, targetH));
+}
+
+function applyProfFix(action, id, val) {
+  const el = appState.elements.find(e => e.id === id);
+  if (!el) return;
+  if (action === `setHeight`) {
+    el.h = Number(val);
+    showInlineMsg(`Professeur : hauteur de ${el.label} ajustée à ${el.h} mm (inertie multipliée !).`);
+  } else if (action === `swapBH`) {
+    const tmp = el.b;
+    el.b = el.h;
+    el.h = tmp;
+    showInlineMsg(`Professeur : ${el.label} pivotée sur chant (${el.b}×${el.h} mm).`);
+  } else if (action === `setSquare`) {
+    el.b = Number(val);
+    el.h = Number(val);
+    showInlineMsg(`Professeur : section de ${el.label} passée à ${val}×${val} mm contre le flambement.`);
+  } else if (action === `setJoint`) {
+    el.jointType = String(val);
+    showInlineMsg(`Professeur : assemblage de ${el.label} passé en Tenon-Mortaise collé.`);
+  } else if (action === `groundPost`) {
+    if (el.y1 <= el.y2) el.y1 = 0;
+    else el.y2 = 0;
+    showInlineMsg(`Professeur : ${el.label} prolongé jusqu'au sol (Y = 0).`);
+  }
+  appState.selectedId = el.id;
+  recomputeAndRender();
+}
+
+function optimizeAllSections() {
+  if (appState.elements.length === 0) {
+    showInlineMsg(`Dessinez d'abord au moins une pièce avant d'optimiser les sections.`);
+    return;
+  }
+  let changed = 0;
+  for (let pass = 0; pass < 3; pass++) {
+    const res = analyzeStructure();
+    for (let i = 0; i < appState.elements.length; i++) {
+      const el = appState.elements[i];
+      const r = res.memberResults[el.id];
+      if (!r) continue;
+      if (el.type === `panel`) {
+        let bestH = STANDARD_PANEL_THICKNESSES[STANDARD_PANEL_THICKNESSES.length - 1];
+        for (let k = 0; k < STANDARD_PANEL_THICKNESSES.length; k++) {
+          el.h = STANDARD_PANEL_THICKNESSES[k];
+          const test = analyzeStructure();
+          if (test.memberResults[el.id] && test.memberResults[el.id].maxRatio <= 0.88) {
+            bestH = STANDARD_PANEL_THICKNESSES[k];
+            break;
+          }
+        }
+        if (el.h !== bestH) changed++;
+        el.h = bestH;
+      } else if (el.type === `beam`) {
+        let bestSec = STANDARD_LINEAR_SECTIONS[STANDARD_LINEAR_SECTIONS.length - 1];
+        for (let k = 0; k < STANDARD_LINEAR_SECTIONS.length; k++) {
+          el.b = STANDARD_LINEAR_SECTIONS[k].b;
+          el.h = STANDARD_LINEAR_SECTIONS[k].h;
+          const test = analyzeStructure();
+          if (test.memberResults[el.id] && test.memberResults[el.id].maxRatio <= 0.85) {
+            bestSec = STANDARD_LINEAR_SECTIONS[k];
+            break;
+          }
+        }
+        el.b = bestSec.b;
+        el.h = bestSec.h;
+        changed++;
+      } else if (el.type === `post`) {
+        let bestSec = STANDARD_POST_SECTIONS[STANDARD_POST_SECTIONS.length - 1];
+        for (let k = 0; k < STANDARD_POST_SECTIONS.length; k++) {
+          el.b = STANDARD_POST_SECTIONS[k].b;
+          el.h = STANDARD_POST_SECTIONS[k].h;
+          const test = analyzeStructure();
+          if (test.memberResults[el.id] && test.memberResults[el.id].maxRatio <= 0.80) {
+            bestSec = STANDARD_POST_SECTIONS[k];
+            break;
+          }
+        }
+        el.b = bestSec.b;
+        el.h = bestSec.h;
+        changed++;
+      }
+    }
+  }
+  recomputeAndRender();
+  showInlineMsg(`Sections optimisées automatiquement selon les bois standards du commerce pour ${appState.params.targetLoad} kg (ELU + ELS L/${appState.params.deflectionLimit}).`);
+}
+
+// ============================================================================
+// 8. 2D INTERACTIVE CAD CANVAS (Draw, Snap, Select, Dimension)
+// ============================================================================
+function fit2dView() {
+  const canvas = document.getElementById(`canvas-2d`);
+  if (!canvas) return;
+  const w = canvas.clientWidth || 600;
+  const h = canvas.clientHeight || 370;
+  canvas.width = w;
+  canvas.height = h;
+
+  let minX = 0, maxX = 2000, minY = 0, maxY = 1200;
+  if (appState.elements.length > 0) {
+    minX = Infinity; maxX = -Infinity; minY = 0; maxY = -Infinity;
+    for (let i = 0; i < appState.elements.length; i++) {
+      const e = appState.elements[i];
+      minX = Math.min(minX, e.x1, e.x2);
+      maxX = Math.max(maxX, e.x1, e.x2);
+      maxY = Math.max(maxY, e.y1, e.y2);
+    }
+    minX = Math.min(0, minX - 200);
+    maxX = Math.max(1500, maxX + 250);
+    maxY = Math.max(1000, maxY + 300);
+  }
+  const spanX = Math.max(1000, maxX - minX);
+  const spanY = Math.max(800, maxY - minY);
+  const scale = Math.min((w - 80) / spanX, (h - 70) / spanY);
+  canvas2dTransform.scale = Math.max(0.06, Math.min(0.45, scale));
+  canvas2dTransform.offsetX = Math.round((w - spanX * canvas2dTransform.scale) / 2 - minX * canvas2dTransform.scale);
+  canvas2dTransform.offsetY = Math.round(h - 36);
+}
+
+function worldToScreen2d(wx, wy) {
+  return {
+    x: canvas2dTransform.offsetX + wx * canvas2dTransform.scale,
+    y: canvas2dTransform.offsetY - wy * canvas2dTransform.scale
+  };
+}
+
+function screenToWorld2d(sx, sy) {
+  const step = Number(appState.snapStep) || 50;
+  const rawX = (sx - canvas2dTransform.offsetX) / canvas2dTransform.scale;
+  const rawY = (canvas2dTransform.offsetY - sy) / canvas2dTransform.scale;
+  return {
+    x: Math.round(rawX / step) * step,
+    y: Math.max(0, Math.round(rawY / step) * step)
+  };
+}
+
+function render2DCanvas() {
+  const canvas = document.getElementById(`canvas-2d`);
+  if (!canvas) return;
+  const w = canvas.clientWidth || 600;
+  const h = canvas.clientHeight || 370;
+  if (canvas.width !== w || canvas.height !== h) {
+    canvas.width = w;
+    canvas.height = h;
+  }
+  const ctx = canvas.getContext(`2d`);
+  if (!ctx) return;
+
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = `#fafafa`;
+  ctx.fillRect(0, 0, w, h);
+
+  const sc = canvas2dTransform.scale;
+
+  // Draw millimeter grid
+  const minorGrid = 100;
+  const majorGrid = 500;
+  const worldLeft = Math.floor((-canvas2dTransform.offsetX) / sc / minorGrid) * minorGrid;
+  const worldRight = Math.ceil((w - canvas2dTransform.offsetX) / sc / minorGrid) * minorGrid;
+  const worldTop = Math.ceil(canvas2dTransform.offsetY / sc / minorGrid) * minorGrid;
+
+  ctx.lineWidth = 1;
+  for (let gx = worldLeft; gx <= worldRight; gx += minorGrid) {
+    const p = worldToScreen2d(gx, 0);
+    ctx.strokeStyle = (gx % majorGrid === 0) ? `#d0d0d0` : `#ececec`;
+    ctx.beginPath();
+    ctx.moveTo(p.x, 0);
+    ctx.lineTo(p.x, h);
+    ctx.stroke();
+    if (gx % majorGrid === 0) {
+      ctx.fillStyle = `#6f6f6f`;
+      ctx.font = `10px 'IBM Plex Mono', monospace`;
+      ctx.fillText(`${gx}`, p.x + 3, canvas2dTransform.offsetY + 13);
+    }
+  }
+  for (let gy = 0; gy <= worldTop; gy += minorGrid) {
+    const p = worldToScreen2d(0, gy);
+    ctx.strokeStyle = (gy % majorGrid === 0) ? `#d0d0d0` : `#ececec`;
+    ctx.beginPath();
+    ctx.moveTo(0, p.y);
+    ctx.lineTo(w, p.y);
+    ctx.stroke();
+    if (gy > 0 && gy % majorGrid === 0) {
+      ctx.fillStyle = `#6f6f6f`;
+      ctx.font = `10px 'IBM Plex Mono', monospace`;
+      ctx.fillText(`${gy}`, 6, p.y - 3);
+    }
+  }
+
+  // Ground line Y = 0
+  const gLeft = worldToScreen2d(worldLeft, 0);
+  const gRight = worldToScreen2d(worldRight, 0);
+  ctx.strokeStyle = `#161616`;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(gLeft.x, gLeft.y);
+  ctx.lineTo(gRight.x, gRight.y);
+  ctx.stroke();
+
+  // Wall X = 0 indicator if enabled
+  if (appState.wallSupports) {
+    const wBot = worldToScreen2d(0, 0);
+    const wTop = worldToScreen2d(0, worldTop);
+    ctx.strokeStyle = `#0f62fe`;
+    ctx.setLineDash([6, 4]);
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(wBot.x, wBot.y);
+    ctx.lineTo(wTop.x, wTop.y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = `#0f62fe`;
+    ctx.font = `11px 'IBM Plex Mono', monospace`;
+    ctx.fillText(`MUR X=0`, wBot.x + 6, 20);
+  }
+
+  // Draw elements
+  for (let i = 0; i < appState.elements.length; i++) {
+    const el = appState.elements[i];
+    const r = analysisResult ? analysisResult.memberResults[el.id] : null;
+    const sp = SPECIES_DB[el.speciesId] || SPECIES_DB.spruce;
+    const p1 = worldToScreen2d(el.x1, el.y1);
+    const p2 = worldToScreen2d(el.x2, el.y2);
+
+    const dx = p2.x - p1.x;
+    const dy = p2.y - p1.y;
+    const lenPx = Math.hypot(dx, dy);
+    if (lenPx < 1) continue;
+    const angle = Math.atan2(dy, dx);
+
+    const thickPx = Math.max(8, (el.type === `post` ? el.b : el.h) * sc);
+    const isSel = el.id === appState.selectedId;
+
+    ctx.save();
+    ctx.translate(p1.x, p1.y);
+    ctx.rotate(angle);
+
+    // Fill color: wood tone or RDM stress color
+    let fillCol = sp.color2d;
+    if (appState.stressMap && r) {
+      if (r.maxRatio > 1.0) fillCol = `#da1e28`;
+      else if (r.maxRatio > 0.78) fillCol = `#f1c21b`;
+      else fillCol = `#24a148`;
+    }
+
+    ctx.fillStyle = fillCol;
+    ctx.fillRect(0, -thickPx / 2, lenPx, thickPx);
+
+    ctx.strokeStyle = isSel ? `#0f62fe` : `#161616`;
+    ctx.lineWidth = isSel ? 2.5 : 1.2;
+    ctx.strokeRect(0, -thickPx / 2, lenPx, thickPx);
+
+    // Label inside or beside element
+    ctx.fillStyle = `#161616`;
+    ctx.font = `600 11px 'IBM Plex Mono', monospace`;
+    const tagText = `${el.label} (${getElementLength(el)})`;
+    if (lenPx > 75) {
+      ctx.fillText(tagText, 6, -thickPx / 2 - 5);
+    } else {
+      ctx.fillText(el.label, 4, -thickPx / 2 - 5);
+    }
+    ctx.restore();
+
+    // Draw support triangles under beams & exaggerated elastic deflection curve (ELS)
+    if (r && r.supports && (el.type === `beam` || el.type === `panel`)) {
+      const eMinX = Math.min(el.x1, el.x2);
+      const eY = (el.y1 + el.y2) / 2;
+      for (let s = 0; s < r.supports.length; s++) {
+        const sup = r.supports[s];
+        const spScreen = worldToScreen2d(eMinX + sup.pos, eY);
+        ctx.fillStyle = sup.fixedRot ? `#0f62fe` : `#198038`;
+        ctx.beginPath();
+        ctx.moveTo(spScreen.x, spScreen.y + thickPx / 2);
+        ctx.lineTo(spScreen.x - 5, spScreen.y + thickPx / 2 + 8);
+        ctx.lineTo(spScreen.x + 5, spScreen.y + thickPx / 2 + 8);
+        ctx.closePath();
+        ctx.fill();
+      }
+      if (r.diagramELS && !r.diagramELS.unstable && r.diagramELS.x.length > 1) {
+        const maxD = Math.max(0.05, r.diagramELS.maxDeflection);
+        const exag = Math.min(26, Math.max(4, maxD * 1.4)) / maxD;
+        ctx.strokeStyle = `#0f62fe`;
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        for (let k = 0; k < r.diagramELS.x.length; k++) {
+          const sx = worldToScreen2d(eMinX + r.diagramELS.x[k], eY);
+          const dyPx = -r.diagramELS.v[k] * exag;
+          if (k === 0) ctx.moveTo(sx.x, sx.y + dyPx);
+          else ctx.lineTo(sx.x, sx.y + dyPx);
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+    }
+  }
+
+  // Draw active drag preview
+  if (dragDrawState) {
+    const p1 = worldToScreen2d(dragDrawState.startX, dragDrawState.startY);
+    const p2 = worldToScreen2d(dragDrawState.currX, dragDrawState.currY);
+    ctx.strokeStyle = `#0f62fe`;
+    ctx.lineWidth = 3;
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    ctx.moveTo(p1.x, p1.y);
+    ctx.lineTo(p2.x, p2.y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    const dLen = Math.round(Math.hypot(dragDrawState.currX - dragDrawState.startX, dragDrawState.currY - dragDrawState.startY));
+    ctx.fillStyle = `#0f62fe`;
+    ctx.font = `600 12px 'IBM Plex Mono', monospace`;
+    ctx.fillText(`L = ${dLen} mm`, (p1.x + p2.x) / 2 + 8, (p1.y + p2.y) / 2 - 8);
+  }
+
+  // Snap cursor crosshair
+  if (appState.drawTool !== `select` && appState.drawTool !== `erase`) {
+    const cp = worldToScreen2d(hover2dWorld.x, hover2dWorld.y);
+    ctx.strokeStyle = `#0f62fe`;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(cp.x, cp.y, 4, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+}
+
+function init2DCanvasEvents() {
+  const canvas = document.getElementById(`canvas-2d`);
+  if (!canvas) return;
+
+  function getLocalPos(evt) {
+    const rect = canvas.getBoundingClientRect();
+    return { x: evt.clientX - rect.left, y: evt.clientY - rect.top };
+  }
+
+  canvas.addEventListener(`pointerdown`, function(evt) {
+    const loc = getLocalPos(evt);
+    const wPt = screenToWorld2d(loc.x, loc.y);
+
+    if (appState.drawTool === `select` || appState.drawTool === `erase`) {
+      const hit = hitTest2D(loc.x, loc.y);
+      if (appState.drawTool === `erase`) {
+        if (hit) {
+          appState.elements = appState.elements.filter(e => e.id !== hit.id);
+          if (appState.selectedId === hit.id) appState.selectedId = null;
+          recomputeAndRender();
+        }
+      } else {
+        appState.selectedId = hit ? hit.id : null;
+        renderAllViews();
+      }
+      return;
+    }
+
+    canvas.setPointerCapture(evt.pointerId);
+    dragDrawState = { startX: wPt.x, startY: wPt.y, currX: wPt.x, currY: wPt.y };
+    render2DCanvas();
+  });
+
+  canvas.addEventListener(`pointermove`, function(evt) {
+    const loc = getLocalPos(evt);
+    const wPt = screenToWorld2d(loc.x, loc.y);
+    hover2dWorld = wPt;
+
+    const hud = document.getElementById(`hud-2d`);
+    if (dragDrawState) {
+      let cx = wPt.x;
+      let cy = wPt.y;
+      if (appState.drawTool === `beam` || appState.drawTool === `panel`) {
+        cy = dragDrawState.startY; // Keep beams/panels level
+      } else if (appState.drawTool === `post`) {
+        cx = dragDrawState.startX; // Keep posts plumb
+      }
+      dragDrawState.currX = cx;
+      dragDrawState.currY = cy;
+      const len = Math.round(Math.hypot(cx - dragDrawState.startX, cy - dragDrawState.startY));
+      if (hud) hud.textContent = `X: ${cx} mm · Y: ${cy} mm · Longueur tracée : ${len} mm`;
+      render2DCanvas();
+    } else {
+      if (hud) hud.textContent = `X: ${wPt.x} mm · Y: ${wPt.y} mm · Outil : ${appState.drawTool.toUpperCase()}`;
+      if (appState.drawTool !== `select` && appState.drawTool !== `erase`) render2DCanvas();
+    }
+  });
+
+  canvas.addEventListener(`pointerup`, function(evt) {
+    if (!dragDrawState) return;
+    const { startX, startY, currX, currY } = dragDrawState;
+    dragDrawState = null;
+
+    const dist = Math.round(Math.hypot(currX - startX, currY - startY));
+    if (dist < 100) {
+      showInlineMsg(`Trait trop court (${dist} mm). Glissez sur au moins 100 mm pour créer une pièce.`);
+      render2DCanvas();
+      return;
+    }
+
+    const type = appState.drawTool;
+    const count = appState.elements.filter(e => e.type === type).length + 1;
+    let prefix = `EL`;
+    let b = 45, h = 95, sp = appState.params.defaultSpecies, joint = `tenon-mortaise`;
+    if (type === `beam`) { prefix = `TR`; b = 45; h = 110; }
+    else if (type === `post`) { prefix = `MT`; b = 70; h = 70; }
+    else if (type === `panel`) { prefix = `PL`; b = Number(appState.params.depth); h = 22; joint = `tourillons`; }
+    else if (type === `brace`) { prefix = `BR`; b = 45; h = 70; }
+
+    const newEl = {
+      id: `el-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      label: `${prefix}-${count}`,
+      type,
+      x1: startX,
+      y1: startY,
+      x2: currX,
+      y2: currY,
+      b,
+      h,
+      speciesId: sp,
+      jointType: joint,
+      customQty: type === `panel` ? 1 : null
+    };
+    appState.elements.push(newEl);
+    appState.selectedId = newEl.id;
+    fit2dView();
+    recomputeAndRender();
+  });
+}
+
+function hitTest2D(sx, sy) {
+  const sc = canvas2dTransform.scale;
+  for (let i = appState.elements.length - 1; i >= 0; i--) {
+    const el = appState.elements[i];
+    const p1 = worldToScreen2d(el.x1, el.y1);
+    const p2 = worldToScreen2d(el.x2, el.y2);
+    const dx = p2.x - p1.x;
+    const dy = p2.y - p1.y;
+    const lenSq = dx * dx + dy * dy;
+    if (lenSq === 0) continue;
+    const t = Math.max(0, Math.min(1, ((sx - p1.x) * dx + (sy - p1.y) * dy) / lenSq));
+    const projX = p1.x + t * dx;
+    const projY = p1.y + t * dy;
+    const dist = Math.hypot(sx - projX, sy - projY);
+    const halfHit = Math.max(12, ((el.type === `post` ? el.b : el.h) * sc) / 2 + 6);
+    if (dist <= halfHit) return el;
+  }
+  return null;
+}
+
+// ============================================================================
+// 9. 3D INTERACTIVE VIEWPORT (Three.js WebGL + Isometric Canvas Fallback)
+// ============================================================================
+function init3DViewport() {
+  const host = document.getElementById(`canvas-3d-host`);
+  if (!host) return;
+  const w = host.clientWidth || 500;
+  const h = host.clientHeight || 370;
+
+  // Attempt Three.js WebGL initialization
+  if (typeof THREE !== `undefined`) {
+    try {
+      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setSize(w, h);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      host.innerHTML = ``;
+      host.appendChild(renderer.domElement);
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0xf4f4f4);
+
+      const camera = new THREE.PerspectiveCamera(42, w / h, 50, 25000);
+      const ambient = new THREE.AmbientLight(0xffffff, 0.72);
+      scene.add(ambient);
+      const dir1 = new THREE.DirectionalLight(0xffffff, 0.75);
+      dir1.position.set(1800, 3200, 2400);
+      scene.add(dir1);
+      const dir2 = new THREE.DirectionalLight(0xd0e2ff, 0.35);
+      dir2.position.set(-1600, 1200, -1800);
+      scene.add(dir2);
+
+      const group = new THREE.Group();
+      scene.add(group);
+
+      threeCtx.available = true;
+      threeCtx.scene = scene;
+      threeCtx.camera = camera;
+      threeCtx.renderer = renderer;
+      threeCtx.group = group;
+    } catch (err) {
+      threeCtx.available = false;
+    }
+  }
+
+  // If Three.js WebGL not available, create fallback 2D isometric canvas
+  if (!threeCtx.available) {
+    const fbCanvas = document.createElement(`canvas`);
+    fbCanvas.id = `canvas-3d-fallback`;
+    fbCanvas.style.width = `100%`;
+    fbCanvas.style.height = `100%`;
+    fbCanvas.style.display = `block`;
+    host.innerHTML = ``;
+    host.appendChild(fbCanvas);
+  }
+
+  // Orbit / Pan / Zoom pointer bindings (shared for WebGL and fallback!)
+  host.addEventListener(`pointerdown`, function(evt) {
+    threeCtx.dragging = true;
+    threeCtx.panning = evt.shiftKey || evt.button === 2;
+    threeCtx.lastPointer = { x: evt.clientX, y: evt.clientY };
+    host.setPointerCapture(evt.pointerId);
+  });
+  host.addEventListener(`contextmenu`, function(evt) { evt.preventDefault(); });
+  host.addEventListener(`pointermove`, function(evt) {
+    if (!threeCtx.dragging) return;
+    const dx = evt.clientX - threeCtx.lastPointer.x;
+    const dy = evt.clientY - threeCtx.lastPointer.y;
+    threeCtx.lastPointer = { x: evt.clientX, y: evt.clientY };
+    if (threeCtx.panning) {
+      threeCtx.target.x -= dx * 2.5;
+      threeCtx.target.y += dy * 2.5;
+    } else {
+      threeCtx.theta -= dx * 0.008;
+      threeCtx.phi = Math.max(0.15, Math.min(Math.PI / 2 + 0.35, threeCtx.phi - dy * 0.008));
+    }
+    render3DScene();
+  });
+  host.addEventListener(`pointerup`, function() { threeCtx.dragging = false; });
+  host.addEventListener(`wheel`, function(evt) {
+    evt.preventDefault();
+    threeCtx.radius = Math.max(600, Math.min(12000, threeCtx.radius * (evt.deltaY > 0 ? 1.1 : 0.9)));
+    render3DScene();
+  }, { passive: false });
+}
+
+function update3DCameraPosition() {
+  if (!threeCtx.available || !threeCtx.camera) return;
+  const { theta, phi, radius, target } = threeCtx;
+  threeCtx.camera.position.set(
+    target.x + radius * Math.sin(phi) * Math.sin(theta),
+    target.y + radius * Math.cos(phi),
+    target.z + radius * Math.sin(phi) * Math.cos(theta)
+  );
+  threeCtx.camera.lookAt(target.x, target.y, target.z);
+}
+
+function render3DScene() {
+  const host = document.getElementById(`canvas-3d-host`);
+  if (!host) return;
+  const w = host.clientWidth || 500;
+  const h = host.clientHeight || 370;
+
+  // Compute bounding center
+  let minX = 0, maxX = 1600, maxY = 900;
+  if (appState.elements.length > 0) {
+    minX = Infinity; maxX = -Infinity; maxY = 0;
+    for (let i = 0; i < appState.elements.length; i++) {
+      const e = appState.elements[i];
+      minX = Math.min(minX, e.x1, e.x2);
+      maxX = Math.max(maxX, e.x1, e.x2);
+      maxY = Math.max(maxY, e.y1, e.y2);
+    }
+  }
+  const cx = (minX + maxX) / 2;
+  const cy = maxY / 2;
+  if (!threeCtx.dragging) {
+    threeCtx.target.x = cx;
+    threeCtx.target.y = cy;
+    threeCtx.target.z = 0;
+  }
+
+  const depth = Number(appState.params.depth) || 650;
+  const isDouble = appState.params.framing === `double`;
+
+  if (!threeCtx.available) {
+    render3DFallbackIsometric(w, h, depth, isDouble);
+    return;
+  }
+
+  const { renderer, scene, camera, group } = threeCtx;
+  renderer.setSize(w, h);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+
+  // Clear previous meshes
+  while (group.children.length > 0) {
+    const obj = group.children[0];
+    group.remove(obj);
+    if (obj.geometry) obj.geometry.dispose();
+    if (obj.material) obj.material.dispose();
+  }
+
+  // Floor GridHelper
+  const grid = new THREE.GridHelper(6000, 24, 0x8d8d8d, 0xe0e0e0);
+  grid.position.set(cx, 0, 0);
+  group.add(grid);
+
+  let cogNumX = 0, cogNumY = 0, cogNumZ = 0, cogMass = 0;
+
+  for (let i = 0; i < appState.elements.length; i++) {
+    const el = appState.elements[i];
+    const r = analysisResult ? analysisResult.memberResults[el.id] : null;
+    const sp = SPECIES_DB[el.speciesId] || SPECIES_DB.spruce;
+    const L = Math.max(10, Math.hypot(el.x2 - el.x1, el.y2 - el.y1));
+    const isSel = el.id === appState.selectedId;
+
+    let colorHex = sp.color3d;
+    if (appState.stressMap && r) {
+      if (r.maxRatio > 1.0) colorHex = 0xda1e28;
+      else if (r.maxRatio > 0.78) colorHex = 0xf1c21b;
+      else colorHex = 0x24a148;
+    }
+
+    const mat = new THREE.MeshLambertMaterial({
+      color: colorHex,
+      emissive: isSel ? 0x0f62fe : 0x000000,
+      emissiveIntensity: isSel ? 0.25 : 0
+    });
+    const edgeMat = new THREE.LineBasicMaterial({ color: isSel ? 0x0f62fe : 0x262626 });
+
+    const qty = getElementQty(el);
+    let zPositions = [0];
+    if (el.type === `panel`) {
+      zPositions = [0];
+    } else if (qty === 2) {
+      zPositions = [-depth / 2 + el.b / 2, depth / 2 - el.b / 2];
+    } else if (qty > 2) {
+      zPositions = [];
+      for (let q = 0; q < qty; q++) {
+        zPositions.push(-depth / 2 + (depth * q) / Math.max(1, qty - 1));
+      }
+    }
+
+    const secH = (el.type === `post`) ? el.b : el.h;
+    const secB = (el.type === `panel`) ? el.b : (el.type === `post` ? el.h : el.b);
+
+    const mx = (el.x1 + el.x2) / 2;
+    const my = (el.y1 + el.y2) / 2;
+    const angle = Math.atan2(el.y2 - el.y1, el.x2 - el.x1);
+
+    for (let zIdx = 0; zIdx < zPositions.length; zIdx++) {
+      const pz = zPositions[zIdx];
+      const geom = new THREE.BoxGeometry(L, secH, secB);
+      const mesh = new THREE.Mesh(geom, mat);
+      mesh.position.set(mx, my, pz);
+      mesh.rotation.z = angle;
+      group.add(mesh);
+
+      const edges = new THREE.EdgesGeometry(geom);
+      const line = new THREE.LineSegments(edges, edgeMat);
+      line.position.copy(mesh.position);
+      line.rotation.copy(mesh.rotation);
+      group.add(line);
+
+      const mPart = r ? r.massSingleKg : 1;
+      cogNumX += mx * mPart;
+      cogNumY += my * mPart;
+      cogNumZ += pz * mPart;
+      cogMass += mPart;
+    }
+
+    // Add depth crossbars (entretoises) in double framing mode for corner posts
+    if (isDouble && el.type === `post` && qty === 2) {
+      const topY = Math.max(el.y1, el.y2) - 40;
+      const crossGeom = new THREE.BoxGeometry(el.b, 70, Math.max(40, depth - 2 * el.b));
+      const crossMesh = new THREE.Mesh(crossGeom, mat);
+      crossMesh.position.set(el.x1, topY, 0);
+      group.add(crossMesh);
+      const cEdges = new THREE.EdgesGeometry(crossGeom);
+      const cLine = new THREE.LineSegments(cEdges, edgeMat);
+      cLine.position.copy(crossMesh.position);
+      group.add(cLine);
+    }
+  }
+
+  // Center of gravity G & neutral axes overlay
+  if (appState.cogOverlay && cogMass > 0) {
+    const gx = cogNumX / cogMass;
+    const gy = cogNumY / cogMass;
+    const gz = cogNumZ / cogMass;
+    const sphere = new THREE.Mesh(
+      new THREE.SphereGeometry(28, 16, 16),
+      new THREE.MeshBasicMaterial({ color: 0x0f62fe })
+    );
+    sphere.position.set(gx, gy, gz);
+    group.add(sphere);
+
+    const axMat = new THREE.LineBasicMaterial({ color: 0x0f62fe });
+    const axGeom = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(gx - 250, gy, gz), new THREE.Vector3(gx + 250, gy, gz),
+      new THREE.Vector3(gx, gy - 250, gz), new THREE.Vector3(gx, gy + 250, gz),
+      new THREE.Vector3(gx, gy, gz - 250), new THREE.Vector3(gx, gy, gz + 250)
+    ]);
+    const axLines = new THREE.LineSegments(axGeom, axMat);
+    group.add(axLines);
+  }
+
+  update3DCameraPosition();
+  renderer.render(scene, camera);
+}
+
+function render3DFallbackIsometric(w, h, depth, isDouble) {
+  const fb = document.getElementById(`canvas-3d-fallback`);
+  if (!fb) return;
+  fb.width = w;
+  fb.height = h;
+  const ctx = fb.getContext(`2d`);
+  if (!ctx) return;
+
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = `#f4f4f4`;
+  ctx.fillRect(0, 0, w, h);
+
+  const cosT = Math.cos(threeCtx.theta), sinT = Math.sin(threeCtx.theta);
+  const cosP = Math.cos(threeCtx.phi), sinP = Math.sin(threeCtx.phi);
+  const scale = 650 / Math.max(800, threeCtx.radius);
+
+  function proj(x, y, z) {
+    const rx = (x - threeCtx.target.x) * cosT - (z - threeCtx.target.z) * sinT;
+    const rz = (x - threeCtx.target.x) * sinT + (z - threeCtx.target.z) * cosT;
+    const ry = (y - threeCtx.target.y) * sinP - rz * cosP;
+    return { x: w / 2 + rx * scale, y: h / 2 - ry * scale, depth: rz };
+  }
+
+  const boxes = [];
+  for (let i = 0; i < appState.elements.length; i++) {
+    const el = appState.elements[i];
+    const r = analysisResult ? analysisResult.memberResults[el.id] : null;
+    const sp = SPECIES_DB[el.speciesId] || SPECIES_DB.spruce;
+    const qty = getElementQty(el);
+    let zPos = [0];
+    if (el.type !== `panel` && qty >= 2) {
+      zPos = [-depth / 2 + el.b / 2, depth / 2 - el.b / 2];
+    }
+    const secB = el.type === `panel` ? el.b : el.b;
+    for (let z = 0; z < zPos.length; z++) {
+      const pCenter = proj((el.x1 + el.x2) / 2, (el.y1 + el.y2) / 2, zPos[z]);
+      let col = sp.color2d;
+      if (appState.stressMap && r) {
+        col = r.maxRatio > 1.0 ? `#da1e28` : (r.maxRatio > 0.78 ? `#f1c21b` : `#24a148`);
+      }
+      boxes.push({ el, z: zPos[z], secB, depthSort: pCenter.depth, col });
+    }
+  }
+  boxes.sort((a, b) => a.depthSort - b.depthSort);
+
+  for (let i = 0; i < boxes.length; i++) {
+    const bx = boxes[i];
+    const p1 = proj(bx.el.x1, bx.el.y1, bx.z);
+    const p2 = proj(bx.el.x2, bx.el.y2, bx.z);
+    const lw = Math.max(4, (bx.el.h * scale));
+    ctx.strokeStyle = bx.el.id === appState.selectedId ? `#0f62fe` : `#161616`;
+    ctx.lineWidth = lw + 2;
+    ctx.beginPath();
+    ctx.moveTo(p1.x, p1.y);
+    ctx.lineTo(p2.x, p2.y);
+    ctx.stroke();
+    ctx.strokeStyle = bx.col;
+    ctx.lineWidth = lw;
+    ctx.beginPath();
+    ctx.moveTo(p1.x, p1.y);
+    ctx.lineTo(p2.x, p2.y);
+    ctx.stroke();
+  }
+}
+
+function setCameraPreset(preset) {
+  if (preset === `iso`) { threeCtx.theta = 0.65; threeCtx.phi = 1.08; }
+  else if (preset === `front`) { threeCtx.theta = 0; threeCtx.phi = Math.PI / 2; }
+  else if (preset === `top`) { threeCtx.theta = 0; threeCtx.phi = 0.16; }
+  render3DScene();
+}
+
+function zoomCamera3D(dir) {
+  threeCtx.radius = Math.max(600, Math.min(12000, threeCtx.radius * (dir > 0 ? 1.15 : 0.85)));
+  render3DScene();
+}
+
+// ============================================================================
+// 10. UI RENDERING (KPIs, Inspector, Professor Tabs, Chart, Cut List, BOM)
+// ============================================================================
+function renderKPIs(analysis, maxLoadInfo, cutPlan) {
+  const kpiLoad = document.getElementById(`kpi-max-load`);
+  const kpiLoadSub = document.getElementById(`kpi-max-load-sub`);
+  const kpiWeight = document.getElementById(`kpi-total-weight`);
+  const kpiWeightSub = document.getElementById(`kpi-total-weight-sub`);
+  const kpiMat = document.getElementById(`kpi-materials`);
+  const kpiMatSub = document.getElementById(`kpi-materials-sub`);
+  const kpiSafe = document.getElementById(`kpi-safety-rate`);
+  const kpiSafeSub = document.getElementById(`kpi-safety-sub`);
+  const cardSafe = document.getElementById(`kpi-card-safety`);
+
+  if (kpiLoad) kpiLoad.textContent = `${maxLoadInfo.maxKg.toLocaleString('fr-FR')} kg`;
+  if (kpiLoadSub) {
+    const critEl = maxLoadInfo.limitingId ? appState.elements.find(e => e.id === maxLoadInfo.limitingId) : null;
+    kpiLoadSub.textContent = critEl
+      ? `${(maxLoadInfo.maxKg * 0.00981).toFixed(2)} kN · Limité par ${critEl.label} (${maxLoadInfo.reason})`
+      : maxLoadInfo.reason;
+  }
+
+  if (kpiWeight) kpiWeight.textContent = `${analysis.totalWeightKg.toFixed(1)} kg`;
+  if (kpiWeightSub) {
+    kpiWeightSub.textContent = `Bois ${analysis.totalWoodMassKg.toFixed(1)} kg + Quincaillerie ${analysis.hardwareMassKg.toFixed(1)} kg`;
+  }
+
+  if (kpiMat) kpiMat.textContent = `${analysis.totalVolumeM3.toFixed(3)} m³`;
+  if (kpiMatSub) {
+    kpiMatSub.textContent = `${cutPlan.totalLinearBars} barre(s) (${cutPlan.totalUsedLinearM.toFixed(1)} m) · ${cutPlan.totalSheets} panneau(x)`;
+  }
+
+  if (cardSafe) {
+    cardSafe.classList.remove(`status-ok`, `status-warn`, `status-err`);
+    if (appState.elements.length === 0) {
+      if (kpiSafe) kpiSafe.textContent = `—`;
+      if (kpiSafeSub) kpiSafeSub.textContent = `Dessinez ou chargez un projet`;
+    } else if (analysis.hasUnstable || analysis.maxUtil > 1.0) {
+      cardSafe.classList.add(`status-err`);
+      if (kpiSafe) kpiSafe.textContent = analysis.hasUnstable ? `Instable` : `${(analysis.maxUtil * 100).toFixed(0)}% (Critique)`;
+      if (kpiSafeSub) kpiSafeSub.textContent = `Dépassement sous ${appState.params.targetLoad} kg`;
+    } else if (analysis.maxUtil > 0.78) {
+      cardSafe.classList.add(`status-warn`);
+      if (kpiSafe) kpiSafe.textContent = `${(analysis.maxUtil * 100).toFixed(0)}% (Vigilance)`;
+      if (kpiSafeSub) kpiSafeSub.textContent = `Valide sous ${appState.params.targetLoad} kg (marge < 22%)`;
+    } else {
+      cardSafe.classList.add(`status-ok`);
+      if (kpiSafe) kpiSafe.textContent = `${(analysis.maxUtil * 100).toFixed(0)}% (Conforme)`;
+      if (kpiSafeSub) kpiSafeSub.textContent = `ELU & ELS L/${appState.params.deflectionLimit} vérifiés`;
+    }
+  }
+}
+
+function renderInspector(analysis) {
+  const el = appState.elements.find(e => e.id === appState.selectedId);
+  const titleEl = document.getElementById(`insp-title`);
+  const tagEl = document.getElementById(`insp-status-tag`);
+  const delBtn = document.getElementById(`btn-delete-selected`);
+  const metricsEl = document.getElementById(`insp-metrics`);
+
+  const ids = [`insp-label`, `insp-species`, `insp-length`, `insp-b`, `insp-h`, `insp-joint`, `insp-qty`];
+
+  if (!el) {
+    if (titleEl) titleEl.textContent = `Aucune pièce sélectionnée`;
+    if (tagEl) { tagEl.textContent = `Cliquez une pièce`; tagEl.className = `tag tag-neutral`; }
+    if (delBtn) delBtn.disabled = true;
+    for (let i = 0; i < ids.length; i++) {
+      const inp = document.getElementById(ids[i]);
+      if (inp) { inp.disabled = true; if (inp.tagName === `INPUT`) inp.value = ``; }
+    }
+    if (metricsEl) metricsEl.innerHTML = `<span>Cliquez sur une pièce dans le dessin 2D ou dans le tableau de débit pour inspecter et modifier sa section.</span>`;
+    return;
+  }
+
+  const r = analysis.memberResults[el.id];
+  if (titleEl) titleEl.textContent = `${el.label} (${el.type.toUpperCase()})`;
+  if (delBtn) delBtn.disabled = false;
+
+  if (tagEl && r) {
+    if (r.maxRatio > 1.0 || r.unstable || r.grounded === false) {
+      tagEl.textContent = `Non conforme (${(r.maxRatio * 100).toFixed(0)}%)`;
+      tagEl.className = `tag tag-err`;
+    } else if (r.maxRatio > 0.78) {
+      tagEl.textContent = `Vigilance (${(r.maxRatio * 100).toFixed(0)}%)`;
+      tagEl.className = `tag tag-warn`;
+    } else {
+      tagEl.textContent = `Conforme (${(r.maxRatio * 100).toFixed(0)}%)`;
+      tagEl.className = `tag tag-ok`;
+    }
+  }
+
+  const setVal = (id, v) => {
+    const inp = document.getElementById(id);
+    if (inp) { inp.disabled = false; inp.value = v; }
+  };
+  setVal(`insp-label`, el.label);
+  setVal(`insp-species`, el.speciesId);
+  setVal(`insp-length`, getElementLength(el));
+  setVal(`insp-b`, el.b);
+  setVal(`insp-h`, el.h);
+  setVal(`insp-joint`, el.jointType);
+  setVal(`insp-qty`, getElementQty(el));
+
+  if (metricsEl && r) {
+    if (el.type === `beam` || el.type === `panel`) {
+      metricsEl.innerHTML = `
+        <span>Aire A : <strong>${r.A} mm²</strong></span>
+        <span>Inertie Ix : <strong>${(r.Ix / 1e4).toFixed(1)} cm⁴</strong></span>
+        <span>Module Wel : <strong>${(r.Wel / 1e3).toFixed(1)} cm³</strong></span>
+        <span>Flèche ELS : <strong>${r.deflectionMm.toFixed(2)} mm</strong> (max ${r.deflLimitMm.toFixed(1)} mm)</span>
+        <span>Contrainte σ_m : <strong>${r.sigmaM.toFixed(2)} MPa</strong> (f_m,d = ${r.fmd.toFixed(1)})</span>
+      `;
+    } else {
+      metricsEl.innerHTML = `
+        <span>Aire A : <strong>${r.A} mm²</strong></span>
+        <span>I_min : <strong>${(r.Imin / 1e4).toFixed(1)} cm⁴</strong></span>
+        <span>Charge Euler N_cr : <strong>${r.Ncr_kN.toFixed(1)} kN</strong></span>
+        <span>Effort N_ELU : <strong>${(r.N_ELU_N / 1000).toFixed(2)} kN</strong></span>
+        <span>Résistance flambement N_b,Rd : <strong>${r.NbRd_kN.toFixed(1)} kN</strong></span>
+      `;
+    }
+  }
+}
+
+function renderProfessorPanel(analysis, maxLoadInfo) {
+  // Tab 1: Diagnostics
+  const diags = buildProfessorDiagnostics(analysis, maxLoadInfo);
+  const countTag = document.getElementById(`diag-count-tag`);
+  const listEl = document.getElementById(`diag-list`);
+  if (countTag) countTag.textContent = `${diags.length} observation(s)`;
+
+  if (listEl) {
+    let html = ``;
+    for (let i = 0; i < diags.length; i++) {
+      const d = diags[i];
+      const sevClass = d.sev === `err` ? `sev-err` : (d.sev === `warn` ? `sev-warn` : (d.sev === `ok` ? `sev-ok` : ``));
+      html += `<div class="prof-card ${sevClass}">
+        <div class="prof-card-title"><span>${d.title}</span></div>
+        <p>${d.body}</p>
+        ${d.math ? `<div class="math-inline">${d.math}</div>` : ``}
+        ${d.fix ? `<div style="margin-top:0.25rem;"><button type="button" class="btn btn-secondary btn-sm" onclick="applyProfFix('${d.fix.action}', '${d.fix.id}', '${d.fix.val || ``}')">${d.fix.label}</button></div>` : ``}
+      </div>`;
+    }
+    listEl.innerHTML = html;
+  }
+
+  // Tab 2 & 3: Focus element (selected or critical)
+  const focusId = appState.selectedId || analysis.criticalId || (appState.elements[0] ? appState.elements[0].id : null);
+  const focusEl = focusId ? appState.elements.find(e => e.id === focusId) : null;
+  const focusRes = focusId ? analysis.memberResults[focusId] : null;
+
+  const focusName = document.getElementById(`rdm-focus-name`);
+  const focusType = document.getElementById(`rdm-focus-type`);
+  const eqBox = document.getElementById(`rdm-equations-box`);
+
+  if (focusName) focusName.textContent = focusEl ? focusEl.label : `Aucune pièce`;
+  if (focusType) focusType.textContent = focusEl ? `${focusEl.b}×${focusEl.h} mm` : `—`;
+
+  if (eqBox) {
+    if (!focusEl || !focusRes) {
+      eqBox.innerHTML = `<div class="prof-card"><p>Sélectionnez une pièce pour afficher ses équations RDM complètes.</p></div>`;
+    } else if (focusEl.type === `beam` || focusEl.type === `panel`) {
+      eqBox.innerHTML = `
+        <div class="prof-card">
+          <div class="prof-card-title">1. Géométrie &amp; Élancement (Euler-Bernoulli)</div>
+          <div class="math-inline">I_x = (b · h³) / 12 = (${focusRes.b} × ${focusRes.h}³) / 12 = ${(focusRes.Ix / 1e4).toFixed(2)} cm⁴<br>W_el = I_x / (h/2) = ${(focusRes.Wel / 1e3).toFixed(2)} cm³ · Élancement L/h = ${focusRes.slenderness.toFixed(1)}</div>
+        </div>
+        <div class="prof-card">
+          <div class="prof-card-title">2. Sollicitations ELU (1,35G + 1,5Q)</div>
+          <div class="math-inline">M_max = ${focusRes.maxMomentKNm.toFixed(3)} kN·m · V_max = ${focusRes.maxShearKN.toFixed(2)} kN<br>σ_m,d = M_max / W_el = ${focusRes.sigmaM.toFixed(2)} MPa ≤ f_m,d (${focusRes.fmd.toFixed(1)} MPa) → ${(focusRes.ratioFlex * 100).toFixed(0)}%</div>
+        </div>
+        <div class="prof-card">
+          <div class="prof-card-title">3. Déformée ELS (E·I·y'' = -M_f(x))</div>
+          <div class="math-inline">f_max = ${focusRes.deflectionMm.toFixed(2)} mm ≤ L/${appState.params.deflectionLimit} (${focusRes.deflLimitMm.toFixed(1)} mm) → ${(focusRes.ratioDefl * 100).toFixed(0)}%</div>
+        </div>
+      `;
+    } else {
+      eqBox.innerHTML = `
+        <div class="prof-card">
+          <div class="prof-card-title">1. Compression &amp; Flambement d'Euler</div>
+          <div class="math-inline">I_min = ${(focusRes.Imin / 1e4).toFixed(2)} cm⁴ · l_f = ${Math.round(focusRes.lf)} mm<br>N_cr = π²·E·I / l_f² = ${focusRes.Ncr_kN.toFixed(2)} kN</div>
+        </div>
+        <div class="prof-card">
+          <div class="prof-card-title">2. Descente de charges &amp; Critère EC5</div>
+          <div class="math-inline">N_Ed (ELU) = ${(focusRes.N_ELU_N / 1000).toFixed(2)} kN · k_c = ${focusRes.kc.toFixed(2)}<br>N_b,Rd = ${focusRes.NbRd_kN.toFixed(2)} kN → Taux ${(focusRes.ratioBuckling * 100).toFixed(0)}%</div>
+        </div>
+      `;
+    }
+  }
+
+  // Render Chart.js Mf(x), V(x), y(x) for horizontal beam
+  renderRDMChart(focusEl, focusRes);
+
+  // Tab 3: AutoCAD PROPMECA & Huygens
+  const cadConsole = document.getElementById(`autocad-console`);
+  const huygensBox = document.getElementById(`huygens-demo`);
+  if (cadConsole && focusEl && focusRes) {
+    cadConsole.innerHTML =
+      `Commande: PROPMECA / MASSPROP [Objet: ${focusEl.label}]<br>` +
+      `---------------- RÉGION CENTRÉE EN (0,0) ----------------<br>` +
+      `Aire:                ${focusRes.A.toFixed(1)} mm²<br>` +
+      `Centre de gravité:   X = 0.00 mm, Y = 0.00 mm<br>` +
+      `Moments d'inertie:   Ix = ${Math.round(focusRes.Ix).toLocaleString('fr-FR')} mm⁴ | Iy = ${Math.round(focusRes.Iy).toLocaleString('fr-FR')} mm⁴<br>` +
+      `Rayons de giration:  rx = ${(Math.sqrt(focusRes.Ix / focusRes.A)).toFixed(2)} mm | ry = ${(Math.sqrt(focusRes.Iy / focusRes.A)).toFixed(2)} mm`;
+  }
+  if (huygensBox && focusEl && focusRes) {
+    // Demonstrate Huygens with a 45x70 mm stiffening batten glued underneath
+    const hb = 45, hh = 70;
+    const A1 = focusRes.A, h1 = focusRes.h, I1 = focusRes.Ix;
+    const A2 = hb * hh, I2 = (hb * Math.pow(hh, 3)) / 12;
+    const yg = (A1 * (hh + h1 / 2) + A2 * (hh / 2)) / (A1 + A2);
+    const d1 = (hh + h1 / 2) - yg;
+    const d2 = yg - (hh / 2);
+    const Icomp = (I1 + A1 * d1 * d1) + (I2 + A2 * d2 * d2);
+    const mult = Icomp / Math.max(1, I1);
+    huygensBox.innerHTML =
+      `Section seule (${focusRes.b}×${focusRes.h}) : I_G = ${(I1 / 1e4).toFixed(1)} cm⁴<br>` +
+      `+ Tasseau ${hb}×${hh} mm collé dessous → I_Δ = ${(Icomp / 1e4).toFixed(1)} cm⁴ (×${mult.toFixed(1)} !)`;
+  }
+}
+
+function renderRDMChart(el, r) {
+  const canvas = document.getElementById(`rdm-chart`);
+  if (!canvas || typeof Chart === `undefined`) return;
+
+  if (rdmChartInstance) {
+    rdmChartInstance.destroy();
+    rdmChartInstance = null;
+  }
+
+  if (!el || !r || !r.diagram || r.diagram.x.length === 0) {
+    return;
+  }
+
+  const labels = r.diagram.x.map(v => `${v}`);
+  const mData = r.diagram.M.map(v => Number((v * 1e-6).toFixed(3))); // kN.m
+  const vData = r.diagram.V.map(v => Number((v * 1e-3).toFixed(2))); // kN
+  const yData = r.diagramELS.v.map(v => Number(v.toFixed(2)));       // mm
+
+  rdmChartInstance = new Chart(canvas, {
+    type: `line`,
+    data: {
+      labels,
+      datasets: [
+        {
+          label: `Moment Mf (kN·m)`,
+          data: mData,
+          borderColor: `#0f62fe`,
+          borderWidth: 2,
+          pointRadius: 0,
+          tension: 0.2
+        },
+        {
+          label: `Effort tranchant V (kN)`,
+          data: vData,
+          borderColor: `#6929c4`,
+          borderWidth: 1.5,
+          pointRadius: 0,
+          borderDash: [4, 3],
+          tension: 0
+        },
+        {
+          label: `Déformée ELS (mm)`,
+          data: yData,
+          borderColor: `#005d5d`,
+          borderWidth: 2,
+          pointRadius: 0,
+          tension: 0.2
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: `index`, intersect: false },
+      plugins: {
+        legend: {
+          position: `top`,
+          labels: { boxWidth: 12, font: { family: `'IBM Plex Mono', monospace`, size: 11 } }
+        }
+      },
+      scales: {
+        x: {
+          title: { display: true, text: `Position x (mm)`, font: { family: `'IBM Plex Mono', monospace`, size: 10 } },
+          ticks: { maxTicksLimit: 6, font: { family: `'IBM Plex Mono', monospace`, size: 10 } },
+          grid: { color: `#e0e0e0` }
+        },
+        y: {
+          ticks: { font: { family: `'IBM Plex Mono', monospace`, size: 10 } },
+          grid: { color: `#e0e0e0` }
+        }
+      }
+    }
+  });
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, `&amp;`)
+    .replace(/</g, `&lt;`)
+    .replace(/>/g, `&gt;`)
+    .replace(/"/g, `&quot;`);
+}
+
+function renderCutListAndBOM(analysis, cutPlan) {
+  const tbody = document.getElementById(`cutlist-tbody`);
+  const overcut = Number(appState.params.overcut) || 0;
+
+  if (tbody) {
+    if (appState.elements.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;color:var(--on-surface-variant);padding:1.5rem;">Aucune pièce dans le dessin. Utilisez la barre d'outils ou chargez un projet type.</td></tr>`;
+    } else {
+      let rows = ``;
+      for (let i = 0; i < appState.elements.length; i++) {
+        const el = appState.elements[i];
+        const r = analysis.memberResults[el.id];
+        if (!r) continue;
+        const sp = SPECIES_DB[el.speciesId] || SPECIES_DB.spruce;
+        const isSel = el.id === appState.selectedId;
+        const pct = r.unstable || r.grounded === false ? `Instable` : `${(r.maxRatio * 100).toFixed(0)}%`;
+        const tagCls = (r.maxRatio > 1.0 || r.unstable || r.grounded === false) ? `tag-err` : (r.maxRatio > 0.78 ? `tag-warn` : `tag-ok`);
+        const typeLabel = el.type === `beam` ? `Traverse` : (el.type === `post` ? `Montant` : (el.type === `panel` ? `Plateau` : `Contrefiche`));
+        rows += `<tr class="${isSel ? `is-selected` : ``}" style="cursor:pointer;" onclick="selectElementById('${el.id}')">
+          <td><strong style="font-family:var(--font-label);">${escapeHtml(el.label)}</strong></td>
+          <td>${typeLabel} · <span style="color:var(--on-surface-variant);font-size:0.75rem;">${JOINT_LABELS[el.jointType] || ``}</span></td>
+          <td>${sp.shortName}</td>
+          <td class="num">${r.qty}</td>
+          <td class="num">${r.L + overcut}</td>
+          <td class="num">${r.b} × ${r.h}</td>
+          <td class="num">${r.massTotalKg.toFixed(1)}</td>
+          <td class="num"><span class="tag ${tagCls}">${pct}</span></td>
+        </tr>`;
+      }
+      tbody.innerHTML = rows;
+    }
+  }
+
+  // Waste tag
+  const wasteTag = document.getElementById(`waste-tag`);
+  if (wasteTag) wasteTag.textContent = `Chute globale : ${cutPlan.overallWastePct.toFixed(1)}%`;
+
+  // 1D Linear Bars Visualization
+  const barsHost = document.getElementById(`cutplan-bars`);
+  if (barsHost) {
+    let bHtml = ``;
+    if (cutPlan.barPlans.length === 0) {
+      bHtml = `<p style="margin:0;font-size:0.875rem;color:var(--on-surface-variant);">Aucune barre linéaire à débiter.</p>`;
+    } else {
+      for (let g = 0; g < cutPlan.barPlans.length; g++) {
+        const bp = cutPlan.barPlans[g];
+        bHtml += `<div class="cut-bar-row">
+          <div style="display:flex;justify-content:space-between;font-size:0.8125rem;">
+            <strong>${bp.species.shortName} — Section ${bp.b}×${bp.h} mm</strong>
+            <span class="label">${bp.bins.length} barre(s)</span>
+          </div>`;
+        for (let b = 0; b < bp.bins.length; b++) {
+          const bin = bp.bins[b];
+          const waste = Math.max(0, bin.capacity - bin.used);
+          bHtml += `<div class="cut-bar-track" title="Barre ${b + 1} (${bin.capacity} mm) — Chute ${waste} mm">`;
+          for (let c = 0; c < bin.cuts.length; c++) {
+            const cut = bin.cuts[c];
+            const wPct = (cut.L / bin.capacity) * 100;
+            bHtml += `<div class="cut-seg ${c % 2 === 1 ? `alt` : ``}" style="width:${wPct.toFixed(2)}%;">${escapeHtml(cut.label)} (${cut.L})</div>`;
+          }
+          if (waste > 0) {
+            bHtml += `<div class="cut-waste">${waste > 120 ? `Chute ${waste}` : ``}</div>`;
+          }
+          bHtml += `</div>`;
+        }
+        bHtml += `</div>`;
+      }
+    }
+    barsHost.innerHTML = bHtml;
+  }
+
+  // 2D Panel Sheet Visualization (SVG)
+  const sheetsHost = document.getElementById(`cutplan-sheets`);
+  if (sheetsHost) {
+    if (cutPlan.sheetPlans.length === 0) {
+      sheetsHost.style.display = `none`;
+      sheetsHost.innerHTML = ``;
+    } else {
+      sheetsHost.style.display = `block`;
+      let sHtml = ``;
+      for (let g = 0; g < cutPlan.sheetPlans.length; g++) {
+        const sp = cutPlan.sheetPlans[g];
+        for (let s = 0; s < sp.sheets.length; s++) {
+          const sh = sp.sheets[s];
+          sHtml += `<div style="margin-bottom:0.5rem;">
+            <div style="display:flex;justify-content:space-between;font-size:0.75rem;margin-bottom:0.25rem;">
+              <strong>Panneau ${s + 1} · ${sp.species.shortName} ép. ${sp.thickness} mm</strong>
+              <span class="label">${sh.W} × ${sh.H} mm</span>
+            </div>
+            <svg viewBox="0 0 ${sh.W} ${sh.H}" style="width:100%;height:auto;max-height:130px;background:var(--surface-container);border:1px solid var(--outline);" aria-label="Plan de découpe panneau">`;
+          for (let r = 0; r < sh.rects.length; r++) {
+            const rect = sh.rects[r];
+            sHtml += `<rect x="${rect.x}" y="${rect.y}" width="${rect.w}" height="${rect.h}" fill="var(--primary-container)" stroke="var(--primary)" stroke-width="6"></rect>
+              <text x="${rect.x + 30}" y="${rect.y + Math.min(rect.h / 2 + 25, 160)}" font-family="IBM Plex Mono, monospace" font-size="85" fill="var(--on-surface)">${escapeHtml(rect.label)} (${rect.w}×${rect.h})</text>`;
+          }
+          sHtml += `</svg></div>`;
+        }
+      }
+      sheetsHost.innerHTML = sHtml;
+    }
+  }
+
+  // BOM Hardware & Consumables
+  const bomList = document.getElementById(`bom-list`);
+  if (bomList) {
+    const jointsCount = appState.elements.length * (appState.params.framing === `double` ? 2 : 1);
+    const screwsOrDowels = Math.max(4, jointsCount * 4);
+    const glueMl = Math.round(50 + analysis.totalVolumeM3 * 1200);
+    const finishMl = Math.round(100 + analysis.totalVolumeM3 * 4500);
+    const lines = [];
+
+    for (let g = 0; g < cutPlan.barPlans.length; g++) {
+      const bp = cutPlan.barPlans[g];
+      lines.push(`<li><strong>${bp.bins.length} barre(s)</strong> de ${bp.species.name} — section <code>${bp.b}×${bp.h} mm</code> (longueur ${bp.bins[0].capacity} mm)</li>`);
+    }
+    for (let g = 0; g < cutPlan.sheetPlans.length; g++) {
+      const sp = cutPlan.sheetPlans[g];
+      lines.push(`<li><strong>${sp.sheets.length} panneau(x)</strong> de ${sp.species.name} — ép. <code>${sp.thickness} mm</code> (format ${sp.sheets[0].W}×${sp.sheets[0].H} mm)</li>`);
+    }
+    if (appState.elements.length > 0) {
+      lines.push(`<li>Quincaillerie / liaisons : <strong>~${screwsOrDowels} tourillons Ø10 mm ou vis structurelles</strong> (${jointsCount} nœuds d'assemblage)</li>`);
+      lines.push(`<li>Consommables : <strong>${glueMl} ml</strong> de colle à bois (D3/D4) · <strong>${finishMl} ml</strong> d'huile ou vernis protecteur</li>`);
+    } else {
+      lines.push(`<li>La liste d'achat apparaîtra automatiquement dès le premier trait.</li>`);
+    }
+    bomList.innerHTML = lines.join(``);
+  }
+}
+
+// ============================================================================
+// 11. EVENT HANDLERS & CONTROLS (Hoisted functions for inline HTML handlers)
+// ============================================================================
+function recomputeAndRender() {
+  analysisResult = analyzeStructure();
+  const maxLoadInfo = computeMaxAdmissibleLoad();
+  const cutPlan = computeCutPlanAndBOM(analysisResult);
+
+  renderKPIs(analysisResult, maxLoadInfo, cutPlan);
+  renderInspector(analysisResult);
+  renderProfessorPanel(analysisResult, maxLoadInfo);
+  renderCutListAndBOM(analysisResult, cutPlan);
+  renderAllViews();
+  saveAppStateDebounced();
+}
+
+function renderAllViews() {
+  render2DCanvas();
+  render3DScene();
+  if (window.lucide) lucide.createIcons();
+}
+
+function loadPreset(key) {
+  const data = getPresetData(key);
+  appState.elements = JSON.parse(JSON.stringify(data.elements));
+  appState.params = Object.assign({}, appState.params, data.params);
+  appState.wallSupports = data.wallSupports;
+  appState.selectedId = appState.elements.length > 0 ? appState.elements[Math.min(2, appState.elements.length - 1)].id : null;
+
+  const presetKeys = [`workbench`, `bookshelf`, `table`, `pergola`, `floor`, `empty`];
+  for (let i = 0; i < presetKeys.length; i++) {
+    const pBtn = document.getElementById(`preset-${presetKeys[i]}`);
+    if (pBtn) pBtn.classList.toggle(`is-active`, presetKeys[i] === key);
+  }
+
+  syncGlobalInputsToState();
+  fit2dView();
+  recomputeAndRender();
+  if (key === `empty`) {
+    showInlineMsg(`Feuille blanche prête : sélectionnez un outil (Poteau, Poutre, Plateau ou Contrefiche) et glissez sur la grille 2D.`);
+  } else {
+    hideInlineMsg();
+  }
+}
+
+function syncGlobalInputsToState() {
+  const setV = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+  setV(`param-depth`, appState.params.depth);
+  setV(`param-framing`, appState.params.framing);
+  setV(`param-target-load`, appState.params.targetLoad);
+  setV(`param-deflection`, appState.params.deflectionLimit);
+  setV(`param-service`, appState.params.serviceClass);
+  setV(`param-default-species`, appState.params.defaultSpecies);
+  setV(`param-stock-len`, appState.params.stockBarLen);
+  setV(`param-kerf`, appState.params.kerf);
+  setV(`param-overcut`, appState.params.overcut);
+  const chkW = document.getElementById(`chk-wall-supports`);
+  if (chkW) chkW.checked = !!appState.wallSupports;
+  const chkS = document.getElementById(`chk-stress-map`);
+  if (chkS) chkS.checked = !!appState.stressMap;
+  const chkC = document.getElementById(`chk-cog-overlay`);
+  if (chkC) chkC.checked = !!appState.cogOverlay;
+}
+
+function setDrawTool(tool) {
+  appState.drawTool = tool;
+  const tools = [`select`, `beam`, `post`, `panel`, `brace`, `erase`];
+  for (let i = 0; i < tools.length; i++) {
+    const btn = document.getElementById(`tool-${tools[i]}`);
+    if (btn) btn.classList.toggle(`is-active`, tools[i] === tool);
+  }
+  const c2d = document.getElementById(`canvas-2d`);
+  if (c2d) {
+    c2d.style.cursor = (tool === `select` || tool === `erase`) ? `pointer` : `crosshair`;
+  }
+  render2DCanvas();
+}
+
+function setViewMode(mode) {
+  appState.viewMode = mode;
+  const modes = [`2d`, `3d`, `split`];
+  for (let i = 0; i < modes.length; i++) {
+    const btn = document.getElementById(`view-${modes[i]}`);
+    if (btn) btn.classList.toggle(`is-active`, modes[i] === mode);
+  }
+  const wrap = document.getElementById(`viewport-wrap`);
+  const p2 = document.getElementById(`pane-2d`);
+  const p3 = document.getElementById(`pane-3d`);
+  if (wrap) wrap.classList.toggle(`split-mode`, mode === `split`);
+  if (p2) p2.classList.toggle(`is-hidden`, mode === `3d`);
+  if (p3) p3.classList.toggle(`is-hidden`, mode === `2d`);
+
+  fit2dView();
+  renderAllViews();
+}
+
+function setProfTab(tab) {
+  appState.profTab = tab;
+  const tabs = [`diag`, `rdm`, `cad`];
+  for (let i = 0; i < tabs.length; i++) {
+    const btn = document.getElementById(`tab-btn-${tabs[i]}`);
+    const pane = document.getElementById(`prof-pane-${tabs[i]}`);
+    const active = tabs[i] === tab;
+    if (btn) {
+      btn.classList.toggle(`is-active`, active);
+      btn.setAttribute(`aria-selected`, active ? `true` : `false`);
+    }
+    if (pane) pane.classList.toggle(`is-active`, active);
+  }
+  if (tab === `rdm` && analysisResult) {
+    const focusId = appState.selectedId || analysisResult.criticalId || (appState.elements[0] ? appState.elements[0].id : null);
+    const focusEl = focusId ? appState.elements.find(e => e.id === focusId) : null;
+    const focusRes = focusId ? analysisResult.memberResults[focusId] : null;
+    renderRDMChart(focusEl, focusRes);
+  }
+}
+
+function updateGlobalParam(key, val) {
+  if (key === `framing` || key === `defaultSpecies`) {
+    appState.params[key] = String(val);
+  } else {
+    appState.params[key] = Number(val);
+  }
+  recomputeAndRender();
+}
+
+function toggleWallSupports(checked) {
+  appState.wallSupports = !!checked;
+  recomputeAndRender();
+}
+
+function toggleStressMap(checked) {
+  appState.stressMap = !!checked;
+  renderAllViews();
+}
+
+function toggleCogOverlay(checked) {
+  appState.cogOverlay = !!checked;
+  render3DScene();
+}
+
+function setSnapStep(val) {
+  appState.snapStep = Number(val) || 50;
+}
+
+function selectElementById(id) {
+  appState.selectedId = id;
+  if (analysisResult) {
+    renderInspector(analysisResult);
+    const maxLoadInfo = computeMaxAdmissibleLoad();
+    renderProfessorPanel(analysisResult, maxLoadInfo);
+    const cutPlan = computeCutPlanAndBOM(analysisResult);
+    renderCutListAndBOM(analysisResult, cutPlan);
+  }
+  renderAllViews();
+}
+
+function updateSelectedProp(prop, val) {
+  const el = appState.elements.find(e => e.id === appState.selectedId);
+  if (!el) return;
+  if (prop === `b` || prop === `h`) {
+    el[prop] = Math.max(8, Number(val) || 20);
+  } else if (prop === `customQty`) {
+    el.customQty = Math.max(1, Number(val) || 1);
+  } else {
+    el[prop] = String(val);
+  }
+  recomputeAndRender();
+}
+
+function updateSelectedLength(newLenVal) {
+  const el = appState.elements.find(e => e.id === appState.selectedId);
+  if (!el) return;
+  const newLen = Math.max(100, Number(newLenVal) || 100);
+  const oldLen = Math.max(1, getElementLength(el));
+  const ux = (el.x2 - el.x1) / oldLen;
+  const uy = (el.y2 - el.y1) / oldLen;
+  el.x2 = Math.round(el.x1 + ux * newLen);
+  el.y2 = Math.max(0, Math.round(el.y1 + uy * newLen));
+  fit2dView();
+  recomputeAndRender();
+}
+
+function deleteSelectedElement() {
+  if (!appState.selectedId) return;
+  appState.elements = appState.elements.filter(e => e.id !== appState.selectedId);
+  appState.selectedId = null;
+  recomputeAndRender();
+}
+
+function handleResetWorkspace(btn) {
+  if (btn.dataset.armed !== `true`) {
+    btn.dataset.armed = `true`;
+    btn.textContent = `Confirmer l'effacement ?`;
+    setTimeout(function() {
+      if (btn.dataset.armed === `true`) {
+        btn.dataset.armed = `false`;
+        btn.innerHTML = `<i data-lucide="rotate-ccw" width="16" height="16" aria-hidden="true"></i> Tout effacer`;
+        if (window.lucide) lucide.createIcons();
+      }
+    }, 3500);
+    return;
+  }
+  btn.dataset.armed = `false`;
+  btn.innerHTML = `<i data-lucide="rotate-ccw" width="16" height="16" aria-hidden="true"></i> Tout effacer`;
+  if (window.lucide) lucide.createIcons();
+  loadPreset(`empty`);
+}
+
+function showInlineMsg(text) {
+  const box = document.getElementById(`inline-feedback`);
+  const txt = document.getElementById(`inline-feedback-text`);
+  if (txt) txt.textContent = text;
+  if (box) box.classList.add(`is-visible`);
+}
+
+function hideInlineMsg() {
+  const box = document.getElementById(`inline-feedback`);
+  if (box) box.classList.remove(`is-visible`);
+}
+
+function exportCutListCSV() {
+  if (!analysisResult || appState.elements.length === 0) {
+    showInlineMsg(`Rien à exporter : dessinez ou chargez d'abord un projet.`);
+    return;
+  }
+  const overcut = Number(appState.params.overcut) || 0;
+  const lines = [`Repere;Type;Essence;Qte;Longueur_Debit_mm;Largeur_b_mm;Hauteur_h_mm;Masse_Totale_kg;Taux_RDM_pct;Critere`];
+  for (let i = 0; i < appState.elements.length; i++) {
+    const el = appState.elements[i];
+    const r = analysisResult.memberResults[el.id];
+    if (!r) continue;
+    const sp = SPECIES_DB[el.speciesId] || SPECIES_DB.spruce;
+    lines.push(`${el.label};${el.type};${sp.name};${r.qty};${r.L + overcut};${r.b};${r.h};${r.massTotalKg.toFixed(2)};${(r.maxRatio * 100).toFixed(0)};${r.governing}`);
+  }
+  const csvContent = lines.join(`\n`);
+  if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === `function`) {
+    window.notebookAppApi.triggerFileDownload({
+      content: csvContent,
+      contentType: `text/csv`,
+      encoding: `UTF-8`,
+      filename: `plan_debit_rdm.csv`
+    });
+    showInlineMsg(`Export CSV généré : plan_debit_rdm.csv.`);
+  } else {
+    showInlineMsg(`Export prêt (${appState.elements.length} lignes).`);
+  }
+}
+
+// ============================================================================
+// 12. STATE PERSISTENCE (Gemini Notebook Shim API) & STARTUP
+// ============================================================================
+let saveTimer = null;
+function saveAppStateDebounced() {
+  if (!window.notebookAppApi || typeof window.notebookAppApi.setAppState !== `function`) return;
+  if (saveTimer) clearTimeout(saveTimer);
+  saveTimer = setTimeout(async function() {
+    try {
+      await window.notebookAppApi.setAppState({
+        elements: appState.elements,
+        selectedId: appState.selectedId,
+        viewMode: appState.viewMode,
+        profTab: appState.profTab,
+        wallSupports: appState.wallSupports,
+        stressMap: appState.stressMap,
+        cogOverlay: appState.cogOverlay,
+        params: appState.params
+      });
+    } catch (e) {
+      // ignore persistence errors silently
+    }
+  }, 250);
+}
+
+async function initApp() {
+  init2DCanvasEvents();
+  init3DViewport();
+
+  let restored = false;
+  if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+    try {
+      const saved = await window.notebookAppApi.getAppState();
+      if (saved && Array.isArray(saved.elements)) {
+        appState.elements = saved.elements;
+        appState.selectedId = saved.selectedId || null;
+        appState.wallSupports = !!saved.wallSupports;
+        appState.stressMap = !!saved.stressMap;
+        appState.cogOverlay = saved.cogOverlay !== undefined ? !!saved.cogOverlay : true;
+        if (saved.params) appState.params = Object.assign({}, appState.params, saved.params);
+        if (saved.viewMode) setViewMode(saved.viewMode);
+        if (saved.profTab) setProfTab(saved.profTab);
+        syncGlobalInputsToState();
+        fit2dView();
+        recomputeAndRender();
+        restored = true;
+      }
+    } catch (e) {
+      restored = false;
+    }
+  }
+
+  if (!restored) {
+    loadPreset(`workbench`);
+  }
+
+  window.addEventListener(`resize`, function() {
+    fit2dView();
+    renderAllViews();
+  });
+
+  if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+    window.notebookAppApi.notifyAppReady();
+  }
+}
+
+document.addEventListener(`DOMContentLoaded`, initApp);
+</script>
+</body>
+</html>
