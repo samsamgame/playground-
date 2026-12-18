@@ -809,21 +809,6 @@
       return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
     }
 
-    function coverCandidates(game) {
-      const slug = game.name.replace(/\.html?$/i, "").toLowerCase();
-      const slugs = [...new Set([
-        slug,
-        slug.replace(/-/g, "_"),
-        slug.replace(/_/g, "-"),
-        slug.replace(/-([a-z])-/g, "_$1")
-      ])];
-      return [
-        ...slugs.map((candidate) => `img/webp/${encodeURIComponent(candidate)}.webp`),
-        ...slugs.map((candidate) => `img/jpg/${encodeURIComponent(candidate)}_vignette.jpg`),
-        ...slugs.map((candidate) => `img/jpg/${encodeURIComponent(candidate)}.jpg`)
-      ];
-    }
-
     // Single-request Git Trees fetch with automatic fallback to Contents API
     async function fetchHtmlFiles(owner, repo, folder, forceRefresh = false) {
       const rootPath = folder.split("/").filter(Boolean).join("/");
@@ -1036,17 +1021,7 @@
         image.className = "cover";
         image.alt = `Illustration de ${game.title}`;
         image.loading = "lazy";
-        const coverSources = coverCandidates(game);
-        let coverSourceIndex = 0;
-        image.src = coverSources[coverSourceIndex++];
-        image.onerror = () => {
-          if (coverSourceIndex < coverSources.length) {
-            image.src = coverSources[coverSourceIndex++];
-            return;
-          }
-          image.onerror = null;
-          image.src = fallbackCover(game);
-        };
+        image.src = fallbackCover(game);
         coverWrap.appendChild(image);
 
         if (recentPaths[0] === game.relativePath) {
