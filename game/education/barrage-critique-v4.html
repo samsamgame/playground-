@@ -1,0 +1,3488 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Barrage Critique v4 — Simulation Hydro-Mécanique</title>
+<style>
+  :root {
+    --bg: #07101a;
+    --panel: rgba(9, 19, 33, 0.84);
+    --panel-strong: rgba(8, 17, 30, 0.94);
+    --border: rgba(148, 163, 184, 0.24);
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --amber: #f59e0b;
+    --cyan: #22d3ee;
+    --red: #ef4444;
+    --green: #10b981;
+    --violet: #a78bfa;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+  }
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100vw;
+    height: 100dvh;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    overscroll-behavior: none;
+  }
+  #gameCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: none;
+  }
+
+  /* Top HUD */
+  .hud-top {
+    position: fixed;
+    top: max(6px, var(--safe-top));
+    left: max(8px, var(--safe-left));
+    right: max(8px, var(--safe-right));
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    pointer-events: none;
+    z-index: 20;
+  }
+  .hud-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 6px;
+    width: 100%;
+  }
+  .hud-group {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .pill {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border-radius: 10px;
+    padding: 4px 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-variant-numeric: tabular-nums;
+    font-size: 11px;
+    line-height: 1.1;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  }
+  .pill .lbl {
+    color: var(--muted);
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    white-space: nowrap;
+  }
+  .pill .val {
+    font-weight: 800;
+    font-size: 12.5px;
+    white-space: nowrap;
+  }
+  .val.ok { color: var(--green); }
+  .val.warn { color: var(--amber); }
+  .val.crit { color: var(--red); animation: pulseText 0.42s ease-in-out infinite alternate; }
+  .val.cyan { color: var(--cyan); }
+  @keyframes pulseText {
+    from { opacity: 1; }
+    to { opacity: 0.42; }
+  }
+
+  .hud-btn {
+    pointer-events: auto;
+    cursor: pointer;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color: var(--text);
+    border-radius: 10px;
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 800;
+    transition: transform 0.1s ease, border-color 0.15s ease;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  }
+  .hud-btn:active { transform: scale(0.9); border-color: var(--cyan); }
+
+  /* Grid demand mini-bar */
+  .mw-meter {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 3px;
+    min-width: 132px;
+    padding: 4px 9px;
+  }
+  .mw-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    font-size: 10px;
+  }
+  .mw-track {
+    position: relative;
+    height: 6px;
+    background: rgba(148,163,184,0.2);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .mw-fill {
+    height: 100%;
+    width: 50%;
+    background: var(--cyan);
+    border-radius: 99px;
+    transition: width 0.08s linear, background-color 0.2s;
+  }
+  .mw-target-mark {
+    position: absolute;
+    top: -1px;
+    bottom: -1px;
+    width: 3px;
+    background: #fff;
+    box-shadow: 0 0 6px #fff;
+    border-radius: 2px;
+  }
+  .mw-target-band {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    background: rgba(16, 185, 129, 0.35);
+    border-radius: 2px;
+  }
+
+  /* Secondary compact HUD strip: Forecast + 3 Vital Bars + 3 Star Goals */
+  .hud-sub {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    width: 100%;
+  }
+  .vitals-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(8, 17, 30, 0.72);
+    border: 1px solid rgba(148, 163, 184, 0.20);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    border-radius: 9px;
+    padding: 3px 7px;
+  }
+  .v-item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    width: 48px;
+  }
+  .v-lbl {
+    display: flex;
+    justify-content: space-between;
+    font-size: 8px;
+    color: var(--muted);
+    letter-spacing: 0.04em;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .v-track {
+    height: 4px;
+    background: rgba(148, 163, 184, 0.18);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .v-fill {
+    height: 100%;
+    border-radius: 99px;
+    transition: width 0.12s linear, background-color 0.2s;
+  }
+
+  .forecast-wrap {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(8, 17, 30, 0.74);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    border-radius: 9px;
+    padding: 2px 6px;
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
+  #forecastCanvas {
+    display: block;
+    width: 126px;
+    height: 28px;
+  }
+  .fc-legend {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    font-size: 8px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    line-height: 1.05;
+  }
+
+  .goals-strip {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .goal-chip {
+    background: rgba(8, 17, 30, 0.76);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    border-radius: 8px;
+    padding: 2px 6px;
+    font-size: 9px;
+    font-weight: 700;
+    color: var(--text);
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    transition: border-color 0.2s, background 0.2s, color 0.2s;
+  }
+  .goal-chip.done {
+    border-color: rgba(16, 185, 129, 0.65);
+    background: rgba(16, 185, 129, 0.16);
+    color: #a7f3d0;
+  }
+  .goal-chip.failed {
+    border-color: rgba(239, 68, 68, 0.45);
+    background: rgba(239, 68, 68, 0.10);
+    color: #fca5a5;
+    text-decoration: line-through;
+    opacity: 0.75;
+  }
+
+  /* Alert banner (floating non-blocking near top center) */
+  .alert-banner {
+    align-self: center;
+    background: rgba(239, 68, 68, 0.22);
+    border: 1px solid rgba(239, 68, 68, 0.6);
+    color: #fee2e2;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    padding: 3px 10px;
+    border-radius: 99px;
+    display: none;
+    text-transform: uppercase;
+    box-shadow: 0 0 16px rgba(239, 68, 68, 0.35);
+    animation: pulseText 0.55s ease-in-out infinite alternate;
+  }
+  .alert-banner.show { display: inline-flex; align-items: center; gap: 5px; }
+  .alert-banner.amber {
+    background: rgba(245, 158, 11, 0.22);
+    border-color: rgba(245, 158, 11, 0.65);
+    color: #fef3c7;
+    box-shadow: 0 0 14px rgba(245, 158, 11, 0.3);
+  }
+  .alert-banner.cyan {
+    background: rgba(34, 211, 238, 0.2);
+    border-color: rgba(34, 211, 238, 0.65);
+    color: #cffafe;
+    animation: none;
+  }
+
+  /* Bottom controls */
+  .controls-bottom {
+    position: fixed;
+    left: max(10px, var(--safe-left));
+    right: max(10px, var(--safe-right));
+    bottom: max(8px, var(--safe-bottom));
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 8px;
+    pointer-events: none;
+    z-index: 25;
+  }
+  .fader-box {
+    pointer-events: auto;
+    width: 68px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    background: rgba(8, 17, 27, 0.84);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 6px 6px 7px;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+    touch-action: none;
+  }
+  .fader-box.spill { border-color: rgba(245, 158, 11, 0.48); }
+  .fader-box.turb { border-color: rgba(34, 211, 238, 0.48); }
+  .fader-title {
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+  }
+  .fader-box.spill .fader-title { color: var(--amber); }
+  .fader-box.turb .fader-title { color: var(--cyan); }
+  .fader-track {
+    position: relative;
+    width: 44px;
+    height: clamp(90px, 28dvh, 146px);
+    border-radius: 10px;
+    background: rgba(15, 23, 42, 0.92);
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    overflow: hidden;
+    touch-action: none;
+  }
+  .fader-ticks {
+    position: absolute;
+    inset: 4px 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    pointer-events: none;
+    padding: 0 4px;
+  }
+  .fader-ticks span {
+    height: 1px;
+    background: rgba(148, 163, 184, 0.22);
+    width: 100%;
+  }
+  .fader-fill {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 20%;
+    pointer-events: none;
+  }
+  .fader-box.spill .fader-fill {
+    background: linear-gradient(to top, rgba(217, 119, 6, 0.88), rgba(251, 191, 36, 0.92));
+    box-shadow: 0 0 14px rgba(245, 158, 11, 0.4);
+  }
+  .fader-box.turb .fader-fill {
+    background: linear-gradient(to top, rgba(8, 145, 178, 0.88), rgba(34, 211, 238, 0.95));
+    box-shadow: 0 0 14px rgba(34, 211, 238, 0.4);
+  }
+  /* Smart target guide markers inside fader tracks */
+  .fader-guide-line {
+    position: absolute;
+    left: -1px;
+    right: -1px;
+    height: 3px;
+    background: #ffffff;
+    box-shadow: 0 0 8px rgba(255,255,255,0.9);
+    border-radius: 2px;
+    pointer-events: none;
+    transform: translateY(50%);
+    z-index: 3;
+    transition: bottom 0.12s linear;
+  }
+  .fader-guide-band {
+    position: absolute;
+    left: 0;
+    right: 0;
+    background: rgba(16, 185, 129, 0.26);
+    border-top: 1px solid rgba(16, 185, 129, 0.85);
+    border-bottom: 1px solid rgba(16, 185, 129, 0.85);
+    pointer-events: none;
+    z-index: 2;
+  }
+  .fader-handle {
+    position: absolute;
+    left: 2px;
+    right: 2px;
+    height: 11px;
+    border-radius: 5px;
+    background: #f8fafc;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
+    transform: translateY(50%);
+    pointer-events: none;
+    z-index: 4;
+  }
+  .fader-readout {
+    font-size: 11px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    line-height: 1.1;
+  }
+  .fader-sub {
+    font-size: 9px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  /* Bottom center telemetry */
+  .bottom-center {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    flex: 1;
+    min-width: 0;
+  }
+  .telemetry-strip {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    padding: 4px 8px;
+    background: rgba(8, 17, 27, 0.76);
+    border: 1px solid rgba(148, 163, 184, 0.20);
+    border-radius: 10px;
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    font-size: 10px;
+    font-variant-numeric: tabular-nums;
+    max-width: 100%;
+  }
+  .tele-item {
+    display: flex;
+    gap: 3px;
+    align-items: baseline;
+    white-space: nowrap;
+  }
+  .tele-item span:first-child { color: var(--muted); }
+  .tele-item strong { color: var(--text); font-weight: 800; }
+
+  .synchro-badge {
+    display: none;
+    background: linear-gradient(90deg, rgba(34,211,238,0.28), rgba(245,158,11,0.28));
+    border: 1px solid var(--cyan);
+    color: #ecfeff;
+    font-weight: 800;
+    padding: 3px 8px;
+    border-radius: 99px;
+    font-size: 10px;
+    letter-spacing: 0.05em;
+    box-shadow: 0 0 12px rgba(34, 211, 238, 0.4);
+  }
+  .synchro-badge.active { display: inline-flex; }
+
+  .purge-btn {
+    pointer-events: auto;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: rgba(245, 158, 11, 0.16);
+    border: 1px solid rgba(245, 158, 11, 0.55);
+    color: #fde68a;
+    border-radius: 99px;
+    padding: 4px 11px;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    transition: transform 0.1s, opacity 0.2s, border-color 0.2s;
+  }
+  .purge-btn:active { transform: scale(0.92); }
+  .purge-btn.urgent {
+    background: rgba(239, 68, 68, 0.28);
+    border-color: #ef4444;
+    color: #fee2e2;
+    animation: pulseText 0.5s ease-in-out infinite alternate;
+  }
+  .purge-btn.active-purge {
+    background: rgba(16, 185, 129, 0.24);
+    border-color: var(--green);
+    color: #a7f3d0;
+  }
+  .purge-btn.cooldown {
+    opacity: 0.55;
+    border-color: var(--border);
+    color: var(--muted);
+    background: rgba(15, 23, 42, 0.72);
+  }
+
+  /* Responsive tweaks for portrait mobile */
+  @media (max-width: 640px) {
+    .mw-meter { min-width: 104px; padding: 3px 6px; }
+    .pill { padding: 3px 6px; }
+    .pill .val { font-size: 11px; }
+    .hud-btn { width: 29px; height: 29px; font-size: 12px; }
+    #forecastCanvas { width: 92px; height: 24px; }
+    .fc-legend { display: none; }
+    .v-item { width: 38px; }
+    .goal-chip { font-size: 8px; padding: 2px 5px; }
+    .fader-box { width: 60px; padding: 5px 4px 6px; }
+    .fader-track { width: 40px; height: clamp(82px, 24dvh, 126px); }
+    .telemetry-strip { font-size: 9px; gap: 4px; padding: 3px 5px; }
+  }
+  @media (max-width: 440px) {
+    .hud-sub { flex-wrap: wrap; }
+    .goals-strip { width: 100%; justify-content: center; }
+  }
+
+  /* Overlays */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(5, 11, 20, 0.72);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    z-index: 40;
+    padding: 12px;
+  }
+  .overlay.hidden { display: none; }
+  .card {
+    background: linear-gradient(160deg, rgba(14, 28, 45, 0.96), rgba(7, 16, 28, 0.97));
+    border: 1px solid rgba(148, 163, 184, 0.30);
+    border-radius: 18px;
+    padding: 16px 18px;
+    width: min(640px, 100%);
+    max-height: calc(100dvh - 22px);
+    overflow-y: auto;
+    box-shadow: 0 22px 60px rgba(0, 0, 0, 0.68);
+    text-align: center;
+  }
+  .card::-webkit-scrollbar { width: 4px; }
+  .card::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.35); border-radius: 99px; }
+
+  .game-title {
+    margin: 0;
+    font-size: clamp(22px, 5vw, 32px);
+    letter-spacing: 0.08em;
+    font-weight: 900;
+    background: linear-gradient(90deg, #e2e8f0, #22d3ee 55%, #f59e0b);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .subtitle {
+    margin: 3px 0 8px;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.03em;
+  }
+  .rank-bar {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(15, 23, 42, 0.8);
+    border: 1px solid rgba(245, 158, 11, 0.35);
+    border-radius: 99px;
+    padding: 3px 12px;
+    font-size: 10.5px;
+    font-weight: 700;
+    margin-bottom: 10px;
+    color: #fde68a;
+  }
+  .gesture-hint {
+    display: block;
+    width: fit-content;
+    margin: 0 auto 11px;
+    background: rgba(34, 211, 238, 0.11);
+    border: 1px solid rgba(34, 211, 238, 0.32);
+    color: #cffafe;
+    border-radius: 99px;
+    padding: 4px 12px;
+    font-size: 10.5px;
+    font-weight: 600;
+  }
+  .missions-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 7px;
+    margin-bottom: 10px;
+  }
+  @media (max-width: 520px) {
+    .missions-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  .mission-chip {
+    pointer-events: auto;
+    cursor: pointer;
+    background: rgba(24, 36, 54, 0.78);
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    border-radius: 12px;
+    padding: 7px 6px;
+    color: var(--text);
+    transition: transform 0.1s, border-color 0.15s, background 0.15s;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    position: relative;
+  }
+  .mission-chip:active { transform: scale(0.96); }
+  .mission-chip.active {
+    background: rgba(34, 211, 238, 0.16);
+    border-color: var(--cyan);
+    box-shadow: 0 0 14px rgba(34, 211, 238, 0.24);
+  }
+  .mission-chip.endless {
+    border-color: rgba(167, 139, 250, 0.42);
+  }
+  .mission-chip.endless.active {
+    background: rgba(167, 139, 250, 0.18);
+    border-color: var(--violet);
+    box-shadow: 0 0 14px rgba(167, 139, 250, 0.28);
+  }
+  .mission-chip .m-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 9px;
+    color: var(--muted);
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    padding: 0 2px;
+  }
+  .mission-chip .m-name { font-size: 11.5px; font-weight: 800; }
+  .mission-chip .m-tag { font-size: 9px; color: #cbd5e1; opacity: 0.85; }
+  .mission-chip .m-stars { font-size: 11.5px; color: var(--amber); letter-spacing: 2px; }
+  .mission-chip .m-best { font-size: 9px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  .briefing-strip {
+    background: rgba(15, 23, 42, 0.78);
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    border-radius: 10px;
+    padding: 7px 10px;
+    margin-bottom: 10px;
+    text-align: left;
+    font-size: 11px;
+  }
+  .brief-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: 800;
+    margin-bottom: 4px;
+    color: var(--cyan);
+  }
+  .brief-objs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .brief-obj {
+    font-size: 10px;
+    background: rgba(30, 41, 59, 0.85);
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    border-radius: 99px;
+    padding: 2px 8px;
+    color: var(--text);
+  }
+
+  .theme-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+  .theme-pill {
+    pointer-events: auto;
+    cursor: pointer;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 99px;
+    border: 1px solid var(--border);
+    background: rgba(15, 23, 42, 0.75);
+    color: var(--text);
+  }
+  .theme-pill.active {
+    border-color: var(--cyan);
+    background: rgba(34, 211, 238, 0.2);
+    color: #ecfeff;
+  }
+  .theme-pill.locked {
+    opacity: 0.48;
+    cursor: not-allowed;
+  }
+
+  .primary-btn {
+    pointer-events: auto;
+    cursor: pointer;
+    border: none;
+    border-radius: 12px;
+    padding: 11px 24px;
+    font-size: 13.5px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #061019;
+    background: linear-gradient(90deg, #22d3ee, #38bdf8 55%, #f59e0b);
+    box-shadow: 0 8px 24px rgba(34, 211, 238, 0.32);
+    transition: transform 0.1s ease;
+  }
+  .primary-btn:active { transform: scale(0.95); }
+  .secondary-btn {
+    pointer-events: auto;
+    cursor: pointer;
+    background: rgba(30, 41, 59, 0.88);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 12px;
+    padding: 10px 16px;
+    font-size: 12.5px;
+    font-weight: 700;
+  }
+  .secondary-btn:active { transform: scale(0.95); }
+
+  /* Formulas modal */
+  .eq-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+    gap: 8px;
+    text-align: left;
+    margin: 10px 0 12px;
+  }
+  .eq-card {
+    background: rgba(15, 23, 42, 0.86);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    border-radius: 10px;
+    padding: 8px 10px;
+    font-size: 11px;
+  }
+  .eq-card .eq-title { color: var(--cyan); font-weight: 700; margin-bottom: 2px; }
+  .eq-card .eq-formula { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: #f8fafc; font-size: 11.5px; }
+  .eq-card .eq-live { color: var(--amber); font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .eq-card .eq-note { color: var(--muted); font-size: 10px; margin-top: 2px; }
+
+  .end-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 7px;
+    margin: 10px 0;
+  }
+  .stat-box {
+    background: rgba(15, 23, 42, 0.78);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 7px 6px;
+  }
+  .stat-box .s-lbl { font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  .stat-box .s-val { font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; margin-top: 2px; }
+  .end-objs {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    text-align: left;
+    margin: 8px 0 12px;
+  }
+  .end-obj-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+    padding: 5px 10px;
+    border-radius: 8px;
+    background: rgba(15, 23, 42, 0.75);
+    border: 1px solid rgba(148, 163, 184, 0.2);
+  }
+  .end-obj-row.ok { border-color: rgba(16, 185, 129, 0.55); color: #a7f3d0; }
+  .end-obj-row.no { color: #fca5a5; border-color: rgba(239, 68, 68, 0.35); }
+  .diag-banner {
+    background: rgba(239, 68, 68, 0.16);
+    border: 1px solid rgba(239, 68, 68, 0.45);
+    color: #fecaca;
+    border-radius: 10px;
+    padding: 7px 10px;
+    font-size: 11.5px;
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+  .diag-banner.win {
+    background: rgba(16, 185, 129, 0.16);
+    border-color: rgba(16, 185, 129, 0.45);
+    color: #a7f3d0;
+  }
+  .unlock-toast {
+    font-size: 11px;
+    color: #fde68a;
+    background: rgba(245, 158, 11, 0.15);
+    border: 1px solid rgba(245, 158, 11, 0.4);
+    border-radius: 9px;
+    padding: 5px 10px;
+    margin-bottom: 10px;
+    display: none;
+  }
+  .unlock-toast.show { display: block; }
+  .btn-row {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+</style>
+</head>
+<body>
+
+<canvas id="gameCanvas"></canvas>
+
+<!-- Top HUD -->
+<div class="hud-top" id="hudTop">
+  <div class="hud-row">
+    <div class="hud-group">
+      <div class="pill">
+        <div>
+          <div class="lbl" id="hudMissionLbl">M1 • CRUE</div>
+          <div class="val" id="hudTimer">02:00</div>
+        </div>
+      </div>
+      <div class="pill">
+        <div>
+          <div class="lbl">Q IN / OUT</div>
+          <div class="val" id="hudFlows">0 / 0</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud-group">
+      <div class="pill mw-meter">
+        <div class="mw-row">
+          <span class="lbl" id="hudGridLbl">RÉSEAU</span>
+          <span id="hudMwVal" style="font-weight:800;color:#22d3ee">0 / 44 MW</span>
+        </div>
+        <div class="mw-track">
+          <div class="mw-target-band" id="mwTargetBand"></div>
+          <div class="mw-fill" id="mwFill"></div>
+          <div class="mw-target-mark" id="mwTargetMark" style="left:50%"></div>
+        </div>
+      </div>
+      <div class="pill">
+        <div>
+          <div class="lbl">FS GLISS</div>
+          <div class="val ok" id="hudFSs">2.00</div>
+        </div>
+      </div>
+      <div class="pill">
+        <div>
+          <div class="lbl">FS RENV</div>
+          <div class="val ok" id="hudFSo">2.82</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud-group">
+      <div class="pill">
+        <div>
+          <div class="lbl">SCORE</div>
+          <div class="val cyan" id="hudScore">0</div>
+        </div>
+      </div>
+      <button class="hud-btn" id="btnEq" title="Lois & Paramètres">Σ</button>
+      <button class="hud-btn" id="btnMute" title="Audio">🔊</button>
+      <button class="hud-btn" id="btnPause" title="Pause">❚❚</button>
+    </div>
+  </div>
+
+  <!-- Sub row: Vital gauges + Forecast hydrograph + 3 Star objectives -->
+  <div class="hud-sub" id="hudSub">
+    <div class="vitals-bar">
+      <div class="v-item">
+        <div class="v-lbl"><span>BÉT</span><span id="vIntPct">100%</span></div>
+        <div class="v-track"><div class="v-fill" id="vIntFill" style="width:100%;background:#10b981"></div></div>
+      </div>
+      <div class="v-item">
+        <div class="v-lbl"><span id="vValLbl">VAL</span><span id="vFloodPct">0%</span></div>
+        <div class="v-track"><div class="v-fill" id="vFloodFill" style="width:0%;background:#10b981"></div></div>
+      </div>
+      <div class="v-item">
+        <div class="v-lbl"><span>RÉS</span><span id="vGridPct">100%</span></div>
+        <div class="v-track"><div class="v-fill" id="vGridFill" style="width:100%;background:#22d3ee"></div></div>
+      </div>
+    </div>
+
+    <div class="forecast-wrap" title="Prévision +25 s : Q_in (bleu) & Demande MW (cyan)">
+      <canvas id="forecastCanvas" width="252" height="56"></canvas>
+      <div class="fc-legend">
+        <span style="color:#38bdf8">+25s Q<sub>in</sub></span>
+        <span style="color:#22d3ee">MW cible</span>
+        <span id="fcRefLbl" style="color:#f87171">Q<sub>max</sub></span>
+      </div>
+    </div>
+
+    <div class="goals-strip" id="goalsStrip"></div>
+  </div>
+
+  <div class="alert-banner" id="alertBanner"></div>
+</div>
+
+<!-- Bottom controls & telemetry -->
+<div class="controls-bottom" id="controlsBottom">
+  <div class="fader-box spill" id="spillBox">
+    <div class="fader-title">CRUE</div>
+    <div class="fader-track" id="spillTrack">
+      <div class="fader-ticks"><span></span><span></span><span></span><span></span><span></span></div>
+      <div class="fader-guide-line" id="spillGuide" style="bottom:20%;background:#fbbf24" title="Équilibre Q_in ≈ Q_out"></div>
+      <div class="fader-fill" id="spillFill"></div>
+      <div class="fader-handle" id="spillHandle"></div>
+    </div>
+    <div class="fader-readout" id="spillPct">12%</div>
+    <div class="fader-sub" id="spillFlow">45 m³/s</div>
+  </div>
+
+  <div class="bottom-center">
+    <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center">
+      <span class="synchro-badge" id="synchroBadge">SYNCHRO x1</span>
+      <button class="purge-btn" id="btnPurge">⏷ PURGER DRAINS</button>
+    </div>
+    <div class="telemetry-strip" id="telemetryStrip">
+      <div class="tele-item"><span>h</span><strong id="tH">29.0m</strong></div>
+      <div class="tele-item"><span>P</span><strong id="tP">284kPa</strong></div>
+      <div class="tele-item"><span>F<sub>H</sub></span><strong id="tFH">4125kN</strong></div>
+      <div class="tele-item"><span>U</span><strong id="tU">2663kN</strong></div>
+      <div class="tele-item"><span>k<sub>u</sub></span><strong id="tKu">0.72</strong></div>
+      <div class="tele-item"><span>e</span><strong id="tE">-0.6m</strong></div>
+      <div class="tele-item"><span>GRILLE</span><strong id="tClog">0%</strong></div>
+    </div>
+  </div>
+
+  <div class="fader-box turb" id="turbBox">
+    <div class="fader-title">TURBINE</div>
+    <div class="fader-track" id="turbTrack">
+      <div class="fader-ticks"><span></span><span></span><span></span><span></span><span></span></div>
+      <div class="fader-guide-band" id="turbBand" style="bottom:50%;height:16%"></div>
+      <div class="fader-fill" id="turbFill"></div>
+      <div class="fader-handle" id="turbHandle"></div>
+    </div>
+    <div class="fader-readout" id="turbPct">72%</div>
+    <div class="fader-sub" id="turbMw">45 MW</div>
+  </div>
+</div>
+
+<!-- Title Overlay -->
+<div class="overlay" id="titleOverlay">
+  <div class="card">
+    <h1 class="game-title">BARRAGE CRITIQUE</h1>
+    <div class="subtitle">Barrage-poids en béton (H = 40 m • B = 26 m • b = 4 m) — Hydro-Mécanique Temps Réel</div>
+    <div class="rank-bar" id="rankBar">★ 0/15 • Grade : Stagiaire</div>
+    <div class="gesture-hint">Pouce G : Crue • Pouce D : Turbine • Tap : Débris, Bouées &amp; Vanne de Purge</div>
+
+    <div class="missions-grid" id="missionsGrid"></div>
+
+    <div class="briefing-strip" id="briefingStrip"></div>
+
+    <div class="theme-row" id="themeRow"></div>
+
+    <div class="btn-row">
+      <button class="primary-btn" id="btnStart">LANCER LA MISSION</button>
+      <button class="secondary-btn" id="btnTitleEq">Σ LOIS</button>
+    </div>
+  </div>
+</div>
+
+<!-- Equations Overlay -->
+<div class="overlay hidden" id="eqOverlay">
+  <div class="card">
+    <h2 style="margin:0 0 4px;font-size:17px;letter-spacing:.05em">PARAMÈTRES &amp; LOIS OFFICIELLES</h2>
+    <div style="font-size:10.5px;color:var(--muted);margin-bottom:8px">Coupe unitaire (1 m) • ρ<sub>eau</sub> = 1000 kg/m³ • ρ<sub>béton</sub> = 2400 kg/m³ • μ = 0,72 • η = 0,88 • W = 14 126 kN/m</div>
+    <div class="eq-grid" id="eqGrid"></div>
+    <div class="btn-row">
+      <button class="primary-btn" id="btnCloseEq">REPRENDRE</button>
+      <button class="secondary-btn" id="btnEqRestart">RECOMMENCER</button>
+      <button class="secondary-btn" id="btnEqMenu">MENU</button>
+    </div>
+  </div>
+</div>
+
+<!-- Pause Overlay -->
+<div class="overlay hidden" id="pauseOverlay">
+  <div class="card" style="max-width:380px">
+    <h2 style="margin:0 0 8px;letter-spacing:.08em">PAUSE</h2>
+    <p style="font-size:11.5px;color:var(--muted);margin:0 0 14px">
+      Utilisez l’<strong>hydrogramme +25 s</strong> pour anticiper les pics, les repères sur les faders pour stabiliser, et la <strong>Purge des drains</strong> sous la fondation avant la rupture !
+    </p>
+    <div class="btn-row">
+      <button class="primary-btn" id="btnResume">REPRENDRE</button>
+      <button class="secondary-btn" id="btnPauseRestart">REJOUER</button>
+      <button class="secondary-btn" id="btnPauseMenu">MENU</button>
+    </div>
+  </div>
+</div>
+
+<!-- End Overlay -->
+<div class="overlay hidden" id="endOverlay">
+  <div class="card">
+    <div id="endStars" style="font-size:28px;color:var(--amber);letter-spacing:6px;margin-bottom:2px"></div>
+    <h2 id="endTitle" style="margin:0 0 6px;font-size:22px;letter-spacing:.06em">MISSION RÉUSSIE</h2>
+    <div class="diag-banner" id="endDiag"></div>
+    <div class="unlock-toast" id="unlockToast"></div>
+    <div class="end-stats">
+      <div class="stat-box"><div class="s-lbl">Score</div><div class="s-val cyan" id="endScore">0</div></div>
+      <div class="stat-box"><div class="s-lbl">Record</div><div class="s-val" id="endBest">0</div></div>
+      <div class="stat-box"><div class="s-lbl" id="endThirdLbl">FS Min</div><div class="s-val" id="endFsMin">1.50</div></div>
+      <div class="stat-box"><div class="s-lbl">Énergie</div><div class="s-val" id="endMwh">0 MWh</div></div>
+      <div class="stat-box"><div class="s-lbl">Synchro</div><div class="s-val" id="endSynchro">0%</div></div>
+      <div class="stat-box"><div class="s-lbl">Débris / Purge</div><div class="s-val" id="endLogs">0 / 0</div></div>
+    </div>
+    <div class="end-objs" id="endObjs"></div>
+    <div class="btn-row">
+      <button class="primary-btn" id="btnRetry">REJOUER</button>
+      <button class="secondary-btn" id="btnNextMission">SUIVANTE</button>
+      <button class="secondary-btn" id="btnEndMenu">MENU</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // --- OFFICIAL GRAVITY DAM CONSTANTS (per 1 m slice) ---
+  const DAM = {
+    H: 40.0,            // Dam height (m)
+    B: 26.0,            // Base width (m)
+    b: 4.0,             // Crest width (m)
+    rho_c: 2400.0,      // Concrete density (kg/m³)
+    rho_w: 1000.0,      // Water density (kg/m³)
+    g: 9.81,            // Gravity (m/s²)
+    mu: 0.72,           // Friction coeff concrete/rock
+    k_u_base: 0.72,     // Normal drainage uplift coefficient
+    k_u_cracked: 0.90,  // Uplift if upstream heel cracks
+    k_u_purged: 0.45,   // Uplift during active foundation drain purge
+    eta: 0.88,          // Turbine efficiency
+    spillCrest: 14.0,   // Gated spillway sill height (m)
+    Cd_spill: 22.0,     // Effective Cd * A_spill (m²)
+    Cd_turb: 10.5       // Effective Cd * A_turb (m²)
+  };
+  const A_rect = DAM.b * DAM.H;
+  const A_tri = 0.5 * (DAM.B - DAM.b) * DAM.H;
+  DAM.A = A_rect + A_tri; // 600 m²
+  DAM.x_G = (A_rect * (DAM.b / 2) + A_tri * (DAM.b + (DAM.B - DAM.b) / 3)) / DAM.A; // 8.844 m
+  DAM.d_W = DAM.B - DAM.x_G; // 17.156 m
+  DAM.W = DAM.rho_c * DAM.g * DAM.A / 1000.0; // 14126.4 kN/m
+  DAM.midThirdLimit = DAM.B / 6.0; // 4.333 m
+
+  const PURGE_DURATION = 9.0;
+  const PURGE_COOLDOWN = 14.0;
+
+  // --- VISUAL PALETTES ---
+  const THEME_DEFS = [
+    { id: 'auto', name: 'Adaptatif', starsReq: 0 },
+    { id: 'polar', name: 'Aube Polaire', starsReq: 5 },
+    { id: 'blueprint', name: 'CAD Blueprint', starsReq: 10 }
+  ];
+
+  const MISSION_SKIES = {
+    autumn:  { s0: '#040b15', s1: '#0c1f35', s2: '#1a354d', m1: '#0e1f33', m2: '#142940', w0: '#0ea5e9', w1: '#0284c7', w2: '#073b5c', w3: '#041d31', d0: '#4b5c71', d1: '#334155', d2: '#1c2939', bank: '#0f251f', grid: false },
+    glacier: { s0: '#0a1628', s1: '#15314f', s2: '#295070', m1: '#1c354f', m2: '#274666', w0: '#38bdf8', w1: '#0284c7', w2: '#0b4a6e', w3: '#072a42', d0: '#64748b', d1: '#475569', d2: '#263449', bank: '#153038', grid: false },
+    storm:   { s0: '#030710', s1: '#0a1426', s2: '#15243b', m1: '#0a1422', m2: '#111f33', w0: '#0284c7', w1: '#0369a1', w2: '#062f4b', w3: '#031829', d0: '#3f4f63', d1: '#283447', d2: '#16202e', bank: '#0b1e1a', grid: false },
+    drought: { s0: '#1f1018', s1: '#432028', s2: '#7a3c29', m1: '#2e1a20', m2: '#422625', w0: '#0891b2', w1: '#0e7490', w2: '#0c4a6e', w3: '#06253b', d0: '#645c58', d1: '#4a4340', d2: '#2c2826', bank: '#2e2618', grid: false },
+    crisis:  { s0: '#16070d', s1: '#2e0e18', s2: '#4a1b26', m1: '#200f18', m2: '#2f1622', w0: '#0284c7', w1: '#075985', w2: '#082f49', w3: '#04192a', d0: '#4b5563', d1: '#374151', d2: '#1f2937', bank: '#1f1c18', grid: false },
+    endless: { s0: '#080c1f', s1: '#15193b', s2: '#232856', m1: '#111630', m2: '#1b2144', w0: '#38bdf8', w1: '#0284c7', w2: '#0c3a62', w3: '#051e36', d0: '#475569', d1: '#334155', d2: '#1e293b', bank: '#122228', grid: false },
+    polar:   { s0: '#0c233a', s1: '#1a4263', s2: '#3d7499', m1: '#244b6d', m2: '#346387', w0: '#67e8f9', w1: '#06b6d4', w2: '#0e7490', w3: '#083344', d0: '#94a3b8', d1: '#64748b', d2: '#334155', bank: '#1e3a4c', grid: false },
+    blueprint:{ s0: '#061529', s1: '#0a2240', s2: '#0d2c52', m1: '#0c2544', m2: '#113057', w0: '#22d3ee', w1: '#0284c7', w2: '#073c68', w3: '#042240', d0: '#1e4976', d1: '#163b61', d2: '#0e2845', bank: '#0c2a4a', grid: true }
+  };
+
+  // --- 5 HANDCRAFTED MISSIONS + INFINITE SURVIVAL ---
+  const MISSIONS = [
+    {
+      id: 0, code: 'M1', name: "Crue d'Automne", skyKey: 'autumn',
+      tag: 'Équilibre Fₕ ∝ h²', duration: 120, initH: 29.0, initSpill: 0.12, initTurb: 0.72,
+      lakeArea: 290, qMaxValley: 460, qEco: 0, hMin: 0,
+      logRate: 0.16, heavyChance: 0.0, iceRate: 0.0, buoyRate: 0.05,
+      seismic: false, lightningSurge: false, drainFault: false, drought: false, endless: false,
+      summary: 'Vague automnale progressive : anticipez la poussée quadratique Fₕ = ½ρgh².',
+      inflow(t) {
+        if (t < 20) return 220 + t * 5.5;
+        if (t < 58) return 330 + Math.sin((t - 20) / 38 * Math.PI) * 180;
+        if (t < 90) return 315 - (t - 58) * 3.8;
+        return 190 + Math.sin(t * 0.22) * 20;
+      },
+      demand(t) {
+        if (t < 40) return 44;
+        if (t < 85) return 54;
+        return 42;
+      },
+      goals: [
+        { short: 'Survivre 2m', label: 'Tenir 02:00 sans rupture', check: s => s.win },
+        { short: 'Synch ≥40%', label: 'Maintenir SYNCHRO ≥ 40 %', check: s => s.synchroPct >= 40, failIfDone: false, progress: s => `${Math.round(s.synchroPct)}%` },
+        { short: 'FS ≥1.28', label: 'Garder FS min ≥ 1,28', check: s => s.fsMin >= 1.28, hardFail: s => s.fsMin < 1.28, progress: s => s.fsMin < 9 ? s.fsMin.toFixed(2) : '—' }
+      ]
+    },
+    {
+      id: 1, code: 'M2', name: 'Fonte des Neiges', skyKey: 'glacier',
+      tag: 'Embâcles & Glace', duration: 120, initH: 30.5, initSpill: 0.14, initTurb: 0.68,
+      lakeArea: 290, qMaxValley: 435, qEco: 0, hMin: 0,
+      logRate: 0.22, heavyChance: 0.34, iceRate: 0.16, buoyRate: 0.06,
+      seismic: false, lightningSurge: false, drainFault: false, drought: false, endless: false,
+      summary: 'Double onde thermique : troncs massifs (2 taps) et blocs de glace rapides !',
+      inflow(t) {
+        const w1 = Math.exp(-Math.pow((t - 32) / 14, 2)) * 245;
+        const w2 = Math.exp(-Math.pow((t - 82) / 15, 2)) * 255;
+        return 235 + w1 + w2 + Math.sin(t * 0.45) * 18;
+      },
+      demand(t) {
+        if (t < 30) return 46;
+        if (t < 65) return 66;
+        if (t < 92) return 38;
+        return 60;
+      },
+      goals: [
+        { short: 'Survivre 2m', label: 'Tenir 02:00 sans rupture', check: s => s.win },
+        { short: 'Débris ≥8', label: 'Dégager au moins 8 débris / glaces', check: s => s.logsCleared >= 8, progress: s => `${s.logsCleared}/8` },
+        { short: 'Bét≥85 FS≥1.2', label: 'Béton ≥ 85 % et FS min ≥ 1,22', check: s => s.integrity >= 85 && s.fsMin >= 1.22, hardFail: s => s.integrity < 85 || s.fsMin < 1.22, progress: s => `${Math.round(s.integrity)}%` }
+      ]
+    },
+    {
+      id: 2, code: 'M3', name: 'Orage Cévenol', skyKey: 'storm',
+      tag: 'Séismes & Foudre', duration: 120, initH: 31.0, initSpill: 0.18, initTurb: 0.72,
+      lakeArea: 290, qMaxValley: 430, qEco: 0, hMin: 0,
+      logRate: 0.25, heavyChance: 0.36, iceRate: 0.0, buoyRate: 0.06,
+      seismic: true, lightningSurge: true, drainFault: false, drought: false, endless: false,
+      summary: 'Chocs sismiques annoncés 2,5 s avant + surtensions réseau dues aux éclairs.',
+      inflow(t) {
+        const surge = Math.exp(-Math.pow((t - 45) / 18, 2)) * 265;
+        const tail = Math.exp(-Math.pow((t - 92) / 11, 2)) * 210;
+        return 250 + surge + tail + Math.sin(t * 0.7) * 20;
+      },
+      demand(t) {
+        return 52 + Math.sin(t * 0.14) * 16;
+      },
+      goals: [
+        { short: 'Survivre 2m', label: 'Tenir 02:00 sans rupture', check: s => s.win },
+        { short: 'Purges ≥2', label: 'Purger les drains ≥ 2 fois', check: s => s.purgesUsed >= 2, progress: s => `${s.purgesUsed}/2` },
+        { short: 'Synch ≥35%', label: 'Maintenir SYNCHRO ≥ 35 %', check: s => s.synchroPct >= 35, progress: s => `${Math.round(s.synchroPct)}%` }
+      ]
+    },
+    {
+      id: 3, code: 'M4', name: 'Canicule & Étiage', skyKey: 'drought',
+      tag: 'Hauteur & Q_eco', duration: 120, initH: 34.0, initSpill: 0.0, initTurb: 0.56,
+      lakeArea: 380, qMaxValley: 450, qEco: 40, hMin: 20.0,
+      logRate: 0.07, heavyChance: 0.0, iceRate: 0.0, buoyRate: 0.11,
+      seismic: false, lightningSurge: false, drainFault: false, drought: true, endless: false,
+      summary: 'Eau rare ! Gardez h haut (rendement P ∝ Q·h) et assurez Q_out ≥ 40 m³/s (écologie).',
+      inflow(t) {
+        return 120 + Math.exp(-Math.pow((t - 64) / 16, 2)) * 145 + Math.sin(t * 0.2) * 10;
+      },
+      demand(t) {
+        if (t < 24) return 38;
+        if (t < 55) return 50;
+        if (t < 85) return 32;
+        return 46;
+      },
+      goals: [
+        { short: 'Survivre 2m', label: 'Éviter blackout, assec & cavitation', check: s => s.win },
+        { short: 'h ≥25m', label: 'Conserver le niveau h ≥ 25,0 m', check: s => s.hMinSeen >= 25.0, hardFail: s => s.hMinSeen < 25.0, progress: s => `${s.hMinSeen.toFixed(1)}m` },
+        { short: 'Synch ≥45%', label: 'Maintenir SYNCHRO ≥ 45 %', check: s => s.synchroPct >= 45, progress: s => `${Math.round(s.synchroPct)}%` }
+      ]
+    },
+    {
+      id: 4, code: 'M5', name: 'Crise Totale', skyKey: 'crisis',
+      tag: 'Drains colmatés', duration: 135, initH: 32.0, initSpill: 0.22, initTurb: 0.72,
+      lakeArea: 290, qMaxValley: 455, qEco: 0, hMin: 0,
+      logRate: 0.29, heavyChance: 0.48, iceRate: 0.08, buoyRate: 0.08,
+      seismic: true, lightningSurge: true, drainFault: true, drought: false, endless: false,
+      summary: 'Tous les aléas cumulés + colmatage progressif des drains : purgez souvent !',
+      inflow(t) {
+        const w1 = Math.exp(-Math.pow((t - 38) / 16, 2)) * 260;
+        const w2 = Math.exp(-Math.pow((t - 95) / 18, 2)) * 275;
+        return 255 + w1 + w2 + Math.sin(t * 0.55) * 22;
+      },
+      demand(t) {
+        return 54 + Math.sin(t * 0.18) * 18;
+      },
+      goals: [
+        { short: 'Survivre 2m15', label: 'Tenir 02:15 face à la crise', check: s => s.win },
+        { short: 'Purges ≥3', label: 'Purger les drains ≥ 3 fois', check: s => s.purgesUsed >= 3, progress: s => `${s.purgesUsed}/3` },
+        { short: 'Bét≥75 FS≥1.12', label: 'Béton ≥ 75 % et FS min ≥ 1,12', check: s => s.integrity >= 75 && s.fsMin >= 1.12, hardFail: s => s.integrity < 75 || s.fsMin < 1.12, progress: s => `${Math.round(s.integrity)}%` }
+      ]
+    },
+    {
+      id: 5, code: '∞', name: 'Alerte Infinie', skyKey: 'endless',
+      tag: 'Survie évolutive', duration: 99999, initH: 30.0, initSpill: 0.14, initTurb: 0.70,
+      lakeArea: 300, qMaxValley: 455, qEco: 0, hMin: 0,
+      logRate: 0.22, heavyChance: 0.35, iceRate: 0.10, buoyRate: 0.08,
+      seismic: true, lightningSurge: true, drainFault: true, drought: false, endless: true,
+      summary: 'Vagues procédurales de 35 s à difficulté croissante. Tenez le plus longtemps possible !',
+      inflow(t) {
+        const diff = Math.min(1.35, 1 + t / 320);
+        const w = Math.sin(t * 0.11) * 120 + Math.sin(t * 0.29 + 1.2) * 85 + Math.cos(t * 0.07) * 65;
+        return Math.max(125, (275 + w) * diff);
+      },
+      demand(t) {
+        const diff = Math.min(1.18, 1 + t / 420);
+        return Math.max(36, Math.min(78, (50 + Math.sin(t * 0.13) * 16 + Math.cos(t * 0.24) * 8) * diff));
+      },
+      goals: [
+        { short: 'Tenir 60s', label: 'Survivre 60 s', check: s => s.t >= 60, progress: s => `${Math.min(60, Math.floor(s.t))}s` },
+        { short: 'Tenir 120s', label: 'Survivre 120 s', check: s => s.t >= 120, progress: s => `${Math.min(120, Math.floor(s.t))}s` },
+        { short: 'Tenir 180s', label: 'Survivre 180 s', check: s => s.t >= 180, progress: s => `${Math.min(180, Math.floor(s.t))}s` }
+      ]
+    }
+  ];
+
+  // --- LOCAL STORAGE & v1 -> v2 MIGRATION ---
+  const STORAGE_KEY_V2 = 'barrage_critique_save_v2';
+  const STORAGE_KEY_V1 = 'barrage_critique_save_v1';
+  let saveData = {
+    theme: 'auto',
+    missions: MISSIONS.map(() => ({ best: 0, stars: 0, bestTime: 0 }))
+  };
+  try {
+    const rawV2 = localStorage.getItem(STORAGE_KEY_V2);
+    if (rawV2) {
+      const parsed = JSON.parse(rawV2);
+      if (parsed && Array.isArray(parsed.missions)) {
+        saveData.theme = parsed.theme || 'auto';
+        MISSIONS.forEach((_, i) => {
+          if (parsed.missions[i]) {
+            saveData.missions[i] = {
+              best: parsed.missions[i].best || 0,
+              stars: parsed.missions[i].stars || 0,
+              bestTime: parsed.missions[i].bestTime || 0
+            };
+          }
+        });
+      }
+    } else {
+      const rawV1 = localStorage.getItem(STORAGE_KEY_V1);
+      if (rawV1) {
+        const old = JSON.parse(rawV1);
+        if (old && Array.isArray(old.missions)) {
+          old.missions.forEach((m, i) => {
+            if (i < 3 && m) {
+              saveData.missions[i].best = m.best || 0;
+              saveData.missions[i].stars = m.stars || 0;
+            }
+          });
+        }
+      }
+    }
+  } catch (e) {}
+  function persistSave() {
+    try { localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(saveData)); } catch (e) {}
+  }
+  function getCampaignStars() {
+    return saveData.missions.slice(0, 5).reduce((sum, m) => sum + (m.stars || 0), 0);
+  }
+  function getRank(stars) {
+    if (stars >= 14) return 'Légende Alpine';
+    if (stars >= 10) return 'Ingénieur en Chef';
+    if (stars >= 6)  return 'Chef de Quart';
+    if (stars >= 3)  return 'Hydrologue';
+    return 'Stagiaire';
+  }
+  function activePalette() {
+    if (saveData.theme === 'polar' && getCampaignStars() >= 5) return MISSION_SKIES.polar;
+    if (saveData.theme === 'blueprint' && getCampaignStars() >= 10) return MISSION_SKIES.blueprint;
+    return MISSION_SKIES[MISSIONS[selectedMission].skyKey] || MISSION_SKIES.autumn;
+  }
+
+  // --- CANVAS & DPI ---
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  const fcCanvas = document.getElementById('forecastCanvas');
+  const fctx = fcCanvas.getContext('2d');
+  let W = 800, H = 400, DPR = 1;
+  let L = {};
+
+  function computeLayout() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth;
+    H = window.innerHeight;
+    canvas.width = Math.round(W * DPR);
+    canvas.height = Math.round(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+    const isNarrow = W < 560;
+    const isShort = H < 430;
+    const groundY = isNarrow ? H * 0.67 : (isShort ? H * 0.78 : H * 0.75);
+    const crestY = isNarrow ? H * 0.27 : (isShort ? H * 0.26 : H * 0.25);
+    const damH_px = Math.max(96, groundY - crestY);
+    const scale = damH_px / DAM.H;
+    const damB_px = DAM.B * scale;
+    const damb_px = DAM.b * scale;
+    const damLeftX = isNarrow ? W * 0.44 - damB_px * 0.2 : W * 0.43;
+    const damRightX = damLeftX + damB_px;
+    const valveX = damLeftX + damB_px * 0.26;
+    const valveY = groundY + Math.min(28, Math.max(18, (H - groundY) * 0.22));
+    L = {
+      groundY, crestY, damH_px, scale,
+      damLeftX, damRightX, damB_px, damb_px,
+      isNarrow, lakeRightX: damLeftX,
+      intakeY: groundY - 6.5 * scale,
+      intakeX: damLeftX - 4,
+      villageStartX: Math.min(W - 44, damRightX + damH_px * 0.36),
+      valveX, valveY, valveR: isNarrow ? 15 : 17
+    };
+  }
+  window.addEventListener('resize', computeLayout);
+  computeLayout();
+
+  // --- WEB AUDIO ENGINE (100% procedural) ---
+  class AudioEngine {
+    constructor() {
+      this.ctx = null;
+      this.muted = false;
+      this.started = false;
+      this.noiseBuf = null;
+      this.waterGain = null; this.waterFilter = null;
+      this.rainGain = null;
+      this.turbOsc = null; this.turbGain = null;
+      this.rumbleOsc = null; this.rumbleGain = null;
+      this.lastDetentS = -1; this.lastDetentT = -1;
+    }
+    unlock() {
+      if (this.started) {
+        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+        return;
+      }
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        this.ctx = new AC();
+        this.master = this.ctx.createGain();
+        this.master.gain.value = this.muted ? 0 : 0.42;
+        this.master.connect(this.ctx.destination);
+
+        // Pink-ish noise buffer (2s)
+        const bufSize = this.ctx.sampleRate * 2;
+        this.noiseBuf = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
+        const data = this.noiseBuf.getChannelData(0);
+        let b0 = 0, b1 = 0, b2 = 0;
+        for (let i = 0; i < bufSize; i++) {
+          const w = Math.random() * 2 - 1;
+          b0 = 0.997 * b0 + w * 0.029;
+          b1 = 0.985 * b1 + w * 0.032;
+          b2 = 0.950 * b2 + w * 0.048;
+          data[i] = (b0 + b1 + b2 + w * 0.05) * 2.2;
+        }
+
+        // Spillway water rush
+        const wSrc = this.ctx.createBufferSource();
+        wSrc.buffer = this.noiseBuf; wSrc.loop = true;
+        this.waterFilter = this.ctx.createBiquadFilter();
+        this.waterFilter.type = 'bandpass'; this.waterFilter.frequency.value = 380; this.waterFilter.Q.value = 0.7;
+        this.waterGain = this.ctx.createGain(); this.waterGain.gain.value = 0;
+        wSrc.connect(this.waterFilter).connect(this.waterGain).connect(this.master);
+        wSrc.start();
+
+        // Rain hiss
+        const rSrc = this.ctx.createBufferSource();
+        rSrc.buffer = this.noiseBuf; rSrc.loop = true;
+        const rFilt = this.ctx.createBiquadFilter();
+        rFilt.type = 'highpass'; rFilt.frequency.value = 2400;
+        this.rainGain = this.ctx.createGain(); this.rainGain.gain.value = 0;
+        rSrc.connect(rFilt).connect(this.rainGain).connect(this.master);
+        rSrc.start();
+
+        // Turbine hum
+        this.turbOsc = this.ctx.createOscillator();
+        this.turbOsc.type = 'triangle'; this.turbOsc.frequency.value = 60;
+        this.turbGain = this.ctx.createGain(); this.turbGain.gain.value = 0;
+        this.turbOsc.connect(this.turbGain).connect(this.master);
+        this.turbOsc.start();
+
+        // Seismic rumble
+        this.rumbleOsc = this.ctx.createOscillator();
+        this.rumbleOsc.type = 'sawtooth'; this.rumbleOsc.frequency.value = 36;
+        const rbFilt = this.ctx.createBiquadFilter();
+        rbFilt.type = 'lowpass'; rbFilt.frequency.value = 90;
+        this.rumbleGain = this.ctx.createGain(); this.rumbleGain.gain.value = 0;
+        this.rumbleOsc.connect(rbFilt).connect(this.rumbleGain).connect(this.master);
+        this.rumbleOsc.start();
+
+        this.started = true;
+      } catch (e) {}
+    }
+    setMuted(m) {
+      this.muted = m;
+      if (this.master && this.ctx) this.master.gain.setTargetAtTime(m ? 0 : 0.42, this.ctx.currentTime, 0.04);
+    }
+    updateContinuous(active, spillRatio, rainRatio, mwRatio, rumbleRatio) {
+      if (!this.started || !this.ctx) return;
+      const t = this.ctx.currentTime;
+      if (!active) {
+        this.waterGain.gain.setTargetAtTime(0, t, 0.12);
+        this.rainGain.gain.setTargetAtTime(rainRatio * 0.03, t, 0.2);
+        this.turbGain.gain.setTargetAtTime(0, t, 0.12);
+        this.rumbleGain.gain.setTargetAtTime(0, t, 0.1);
+        return;
+      }
+      this.waterGain.gain.setTargetAtTime(Math.min(0.42, 0.02 + spillRatio * 0.34), t, 0.08);
+      this.waterFilter.frequency.setTargetAtTime(260 + spillRatio * 740, t, 0.08);
+      this.rainGain.gain.setTargetAtTime(rainRatio * 0.12, t, 0.12);
+      this.turbGain.gain.setTargetAtTime(0.008 + mwRatio * 0.075, t, 0.1);
+      this.turbOsc.frequency.setTargetAtTime(52 + mwRatio * 70, t, 0.1);
+      this.rumbleGain.gain.setTargetAtTime(Math.min(0.28, rumbleRatio * 0.24), t, 0.08);
+    }
+    click(pitch = 620) {
+      if (!this.started || this.muted || !this.ctx) return;
+      const t = this.ctx.currentTime;
+      const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(pitch, t);
+      o.frequency.exponentialRampToValueAtTime(pitch * 0.45, t + 0.032);
+      g.gain.setValueAtTime(0.09, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.038);
+      o.connect(g).connect(this.master); o.start(t); o.stop(t + 0.042);
+    }
+    logClear(combo = 1, kind = 'wood') {
+      if (!this.started || this.muted || !this.ctx) return;
+      const t = this.ctx.currentTime;
+      const notes = [523.25, 659.25, 783.99, 987.77, 1174.66];
+      const f = notes[Math.min(notes.length - 1, combo % notes.length)];
+      const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+      o.type = kind === 'ice' ? 'sine' : (kind === 'buoy' ? 'triangle' : 'triangle');
+      if (kind === 'buoy') {
+        o.frequency.setValueAtTime(587.33, t);
+        o.frequency.setValueAtTime(880, t + 0.07);
+        o.frequency.setValueAtTime(1174.66, t + 0.14);
+        g.gain.setValueAtTime(0.24, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.34);
+        o.connect(g).connect(this.master); o.start(t); o.stop(t + 0.36);
+      } else if (kind === 'ice') {
+        o.frequency.setValueAtTime(f * 1.9, t);
+        o.frequency.exponentialRampToValueAtTime(f * 1.35, t + 0.14);
+        g.gain.setValueAtTime(0.20, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+        o.connect(g).connect(this.master); o.start(t); o.stop(t + 0.2);
+      } else {
+        o.frequency.setValueAtTime(f * 0.65, t);
+        o.frequency.exponentialRampToValueAtTime(f, t + 0.045);
+        g.gain.setValueAtTime(0.22, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+        o.connect(g).connect(this.master); o.start(t); o.stop(t + 0.22);
+      }
+    }
+    purge() {
+      if (!this.started || this.muted || !this.ctx || !this.noiseBuf) return;
+      const t = this.ctx.currentTime;
+      const src = this.ctx.createBufferSource(); src.buffer = this.noiseBuf;
+      const filt = this.ctx.createBiquadFilter(); filt.type = 'bandpass';
+      filt.frequency.setValueAtTime(1600, t);
+      filt.frequency.exponentialRampToValueAtTime(240, t + 0.72);
+      filt.Q.value = 1.1;
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.38, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.78);
+      src.connect(filt).connect(g).connect(this.master);
+      src.start(t); src.stop(t + 0.8);
+      this.goalDone();
+    }
+    thunder() {
+      if (!this.started || this.muted || !this.ctx || !this.noiseBuf) return;
+      const t = this.ctx.currentTime;
+      const src = this.ctx.createBufferSource(); src.buffer = this.noiseBuf;
+      const filt = this.ctx.createBiquadFilter(); filt.type = 'lowpass';
+      filt.frequency.setValueAtTime(420, t); filt.frequency.exponentialRampToValueAtTime(70, t + 1.0);
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.45, t); g.gain.exponentialRampToValueAtTime(0.001, t + 1.15);
+      src.connect(filt).connect(g).connect(this.master);
+      src.start(t); src.stop(t + 1.2);
+    }
+    alarm(urgent = false) {
+      if (!this.started || this.muted || !this.ctx) return;
+      const t = this.ctx.currentTime;
+      const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+      o.type = urgent ? 'sawtooth' : 'square';
+      o.frequency.setValueAtTime(urgent ? 225 : 148, t);
+      o.frequency.linearRampToValueAtTime(urgent ? 185 : 108, t + 0.13);
+      g.gain.setValueAtTime(urgent ? 0.08 : 0.045, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+      o.connect(g).connect(this.master); o.start(t); o.stop(t + 0.17);
+    }
+    goalDone() {
+      if (!this.started || this.muted || !this.ctx) return;
+      const t = this.ctx.currentTime;
+      [523.25, 659.25, 783.99].forEach((f, i) => {
+        const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+        o.type = 'sine'; o.frequency.value = f;
+        g.gain.setValueAtTime(0.11, t + i * 0.07);
+        g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.07 + 0.25);
+        o.connect(g).connect(this.master); o.start(t + i * 0.07); o.stop(t + i * 0.07 + 0.28);
+      });
+    }
+    synchroPing(level) {
+      if (!this.started || this.muted || !this.ctx) return;
+      const t = this.ctx.currentTime;
+      const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+      o.type = 'sine'; o.frequency.value = 440 * Math.pow(1.12, Math.min(8, level));
+      g.gain.setValueAtTime(0.12, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
+      o.connect(g).connect(this.master); o.start(t); o.stop(t + 0.26);
+    }
+    breach() {
+      if (!this.started || this.muted || !this.ctx) return;
+      const t = this.ctx.currentTime;
+      const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+      o.type = 'sawtooth'; o.frequency.setValueAtTime(115, t);
+      o.frequency.exponentialRampToValueAtTime(22, t + 1.15);
+      g.gain.setValueAtTime(0.45, t); g.gain.exponentialRampToValueAtTime(0.001, t + 1.25);
+      o.connect(g).connect(this.master); o.start(t); o.stop(t + 1.3);
+    }
+    victory() {
+      if (!this.started || this.muted || !this.ctx) return;
+      const t = this.ctx.currentTime;
+      [392, 493.88, 587.33, 783.99, 1046.5].forEach((f, i) => {
+        const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+        o.type = 'triangle'; o.frequency.value = f;
+        g.gain.setValueAtTime(0.17, t + i * 0.1);
+        g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.1 + 0.55);
+        o.connect(g).connect(this.master); o.start(t + i * 0.1); o.stop(t + i * 0.1 + 0.58);
+      });
+    }
+  }
+  const audio = new AudioEngine();
+
+  // --- GAME STATE ---
+  let state = 'title'; // 'title' | 'playing' | 'paused' | 'eq' | 'ended'
+  let prevPlayState = 'title';
+  let selectedMission = 0;
+  let sim = {};
+  let particles = [];
+  let raindrops = [];
+  let popups = [];
+  let debris = [];
+  let starsBg = [];
+  let cracks = [];
+  let lightningBolts = [];
+  let shake = 0;
+  let hitStop = 0;
+  let lightningFlash = 0;
+  let turbAngle = 0;
+  let waveTime = 0;
+  let alarmTimer = 0;
+  let eqRefreshTimer = 0;
+  let goalAlertFlags = [false, false, false];
+  let truckX = 0;
+  let truckDir = 1;
+
+  for (let i = 0; i < 68; i++) {
+    starsBg.push({ x: Math.random(), y: Math.random() * 0.55, r: 0.6 + Math.random() * 1.4, a: 0.25 + Math.random() * 0.65 });
+  }
+  for (let i = 0; i < 120; i++) {
+    raindrops.push({ x: Math.random(), y: Math.random(), l: 10 + Math.random() * 14, sp: 1.0 + Math.random() * 0.9 });
+  }
+
+  function initSim(missionIdx) {
+    const m = MISSIONS[missionIdx];
+    selectedMission = missionIdx;
+    sim = {
+      t: 0,
+      duration: m.duration,
+      h: m.initH,
+      hMinSeen: m.initH,
+      hMaxSeen: m.initH,
+      gateSpill: m.initSpill,
+      gateTurb: m.initTurb,
+      visSpill: m.initSpill,
+      qIn: m.inflow(0),
+      qSpill: 0,
+      qTurb: 0,
+      qOut: 0,
+      mw: 0,
+      demandBase: m.demand(0),
+      demand: m.demand(0),
+      surgeMw: 0,
+      surgeTimer: 18,
+      P_base: 0,
+      F_H: 0,
+      F_H_max: 0,
+      U: 0,
+      k_u: DAM.k_u_base,
+      kuDrift: 0,
+      ecc: 0,
+      x_R: DAM.x_G,
+      FS_s: 2.0,
+      FS_o: 2.8,
+      seismicAccel: 0,
+      seismicWarn: 0, // counts down from 2.5 to 0 before quake
+      seismicTimer: m.endless ? 24 : 17,
+      purgeActive: 0,
+      purgeCd: 0,
+      purgesUsed: 0,
+      integrity: 100,
+      flood: 0,
+      gridHealth: 100,
+      clog: 0,
+      logsCleared: 0,
+      clearCombo: 0,
+      clearComboTimer: 0,
+      score: 0,
+      mwh: 0,
+      synchroTime: 0,
+      synchroPct: 100,
+      synchroStreak: 0,
+      synchroMult: 1,
+      fsMin: 9.9,
+      overtopActive: false,
+      heelCracked: false,
+      cavActive: false,
+      ecoFail: false,
+      logSpawnAccum: 0,
+      iceSpawnAccum: 0,
+      buoySpawnAccum: 0,
+      breachProgress: 0,
+      win: false,
+      failReason: '',
+      endlessPhase: 0,
+      guideSpill: m.initSpill,
+      guideTurb: m.initTurb,
+      guideTurbBandH: 0.14
+    };
+    particles = [];
+    popups = [];
+    debris = [];
+    lightningBolts = [];
+    cracks = generateCracks();
+    shake = 0;
+    hitStop = 0;
+    lightningFlash = 0;
+    alarmTimer = 0;
+    goalAlertFlags = [false, false, false];
+    updatePhysics(0.016, true);
+    updateFaderUI();
+    updateHUD();
+    drawForecast();
+  }
+
+  function generateCracks() {
+    const arr = [];
+    for (let i = 0; i < 9; i++) {
+      arr.push({
+        u: 0.08 + Math.random() * 0.62,
+        v: 0.18 + Math.random() * 0.72,
+        pts: [
+          { dx: 0, dy: 0 },
+          { dx: (0.04 + Math.random() * 0.08) * (Math.random() > 0.5 ? 1 : -1), dy: 0.04 + Math.random() * 0.05 },
+          { dx: (0.07 + Math.random() * 0.12), dy: 0.09 + Math.random() * 0.08 },
+          { dx: (0.10 + Math.random() * 0.16), dy: 0.15 + Math.random() * 0.08 }
+        ],
+        threshold: i / 9
+      });
+    }
+    return arr;
+  }
+
+  function triggerPurge() {
+    if (state !== 'playing') return;
+    if (sim.purgeCd > 0 || sim.purgeActive > 0) {
+      audio.click(190);
+      return;
+    }
+    sim.purgeActive = PURGE_DURATION;
+    sim.purgeCd = PURGE_COOLDOWN;
+    sim.purgesUsed++;
+    sim.kuDrift = 0;
+    sim.score += 100 * sim.synchroMult;
+    shake = Math.max(shake, 5.5);
+    audio.purge();
+    try { navigator.vibrate?.([18, 20, 30]); } catch (e) {}
+    spawnSpray(L.valveX + 8, L.valveY, 85, -35, 20, '#38bdf8');
+    spawnSpray(L.damRightX + 4, L.groundY - 4, 110, -25, 16, '#bae6fd');
+    spawnPopup(L.valveX, L.valveY - 18, `PURGE DRAINS ! kᵤ→0.45`, '#38bdf8');
+  }
+
+  function spawnLightningBolt() {
+    const startX = W * (0.15 + Math.random() * 0.7);
+    const pts = [{ x: startX, y: 0 }];
+    let cx = startX, cy = 0;
+    const endY = L.crestY + Math.random() * 60;
+    while (cy < endY) {
+      cx += (Math.random() - 0.5) * 44;
+      cy += 18 + Math.random() * 24;
+      pts.push({ x: cx, y: Math.min(endY, cy) });
+    }
+    lightningBolts.push({ pts, life: 0.28, maxLife: 0.28 });
+    lightningFlash = 0.9;
+    audio.thunder();
+  }
+
+  // --- PHYSICS STEP ---
+  function updatePhysics(dt, previewOnly = false) {
+    const m = MISSIONS[selectedMission];
+    if (!previewOnly) {
+      sim.t += dt;
+      sim.qIn = m.inflow(sim.t);
+      sim.demandBase = m.demand(sim.t);
+
+      // Endless rotating intensity labels
+      if (m.endless) {
+        const phase = Math.floor(sim.t / 35);
+        if (phase > sim.endlessPhase) {
+          sim.endlessPhase = phase;
+          const names = ['CRUE ÉCLAIR', 'PIC ÉLECTRIQUE', 'EMBÂCLES MASSIFS', 'ALERTE SISMIQUE'];
+          spawnPopup(W * 0.5, L.crestY - 8, `PHASE ${phase + 1} : ${names[phase % names.length]}`, '#a78bfa');
+          audio.goalDone();
+        }
+      }
+
+      // Smooth gate visual lift
+      sim.visSpill += (sim.gateSpill - sim.visSpill) * Math.min(1, dt * 10);
+
+      // Drain purge timers & M5 fouling
+      if (sim.purgeActive > 0) sim.purgeActive = Math.max(0, sim.purgeActive - dt);
+      if (sim.purgeCd > 0) sim.purgeCd = Math.max(0, sim.purgeCd - dt);
+      if (m.drainFault && sim.purgeActive <= 0) {
+        sim.kuDrift = Math.min(0.16, sim.kuDrift + dt * 0.0082);
+      }
+
+      // Clear combo decay
+      if (sim.clearComboTimer > 0) {
+        sim.clearComboTimer -= dt;
+        if (sim.clearComboTimer <= 0) sim.clearCombo = 0;
+      }
+
+      // Seismic anticipation + pseudo-static shock (M3, M5, Endless)
+      if (m.seismic) {
+        if (sim.seismicWarn > 0) {
+          sim.seismicWarn -= dt;
+          if (sim.seismicWarn <= 0) {
+            sim.seismicAccel = 0.095 + Math.random() * 0.045;
+            shake = Math.max(shake, 13);
+            hitStop = 0.032;
+            spawnLightningBolt();
+            spawnPopup(L.damLeftX + L.damB_px * 0.45, L.crestY - 14, `SÉISME Kₕ=${sim.seismicAccel.toFixed(2)} !`, '#f59e0b');
+            audio.alarm(true);
+            try { navigator.vibrate?.([40, 30, 50]); } catch (e) {}
+            sim.seismicTimer = m.endless ? 21 + Math.random() * 14 : 23 + Math.random() * 13;
+          }
+        } else {
+          sim.seismicTimer -= dt;
+          if (sim.seismicTimer <= 0) {
+            sim.seismicWarn = 2.6;
+            spawnPopup(L.damLeftX + L.damB_px * 0.4, L.groundY + 14, '⚠ ONDE DANS 2.5s', '#fbbf24');
+          }
+        }
+        sim.seismicAccel = Math.max(0, sim.seismicAccel - dt * 0.030);
+      } else {
+        sim.seismicAccel = 0;
+        sim.seismicWarn = 0;
+      }
+
+      // Lightning power grid surge (M3, M5, Endless)
+      if (m.lightningSurge) {
+        sim.surgeTimer -= dt;
+        if (sim.surgeTimer <= 0) {
+          sim.surgeTimer = 17 + Math.random() * 10;
+          sim.surgeMw = (Math.random() > 0.45 ? 1 : -1) * (9 + Math.random() * 5);
+          spawnLightningBolt();
+          spawnPopup(W * 0.56, L.crestY + 8, sim.surgeMw > 0 ? `SURTENSION +${Math.round(sim.surgeMw)} MW` : `CHUTE RÉSEAU ${Math.round(sim.surgeMw)} MW`, '#38bdf8');
+        }
+        sim.surgeMw *= Math.pow(0.55, dt);
+      } else {
+        sim.surgeMw = 0;
+      }
+      sim.demand = Math.max(24, Math.min(88, sim.demandBase + sim.surgeMw));
+
+      // Debris spawning: Logs, Heavy 2-tap Logs, Ice Blocks, Bonus Buoys
+      sim.logSpawnAccum += m.logRate * (Math.max(140, sim.qIn) / 260) * dt;
+      if (sim.logSpawnAccum >= 1 && debris.length < 8) {
+        sim.logSpawnAccum = 0;
+        const isHeavy = Math.random() < m.heavyChance;
+        debris.push({
+          kind: isHeavy ? 'heavy' : 'wood',
+          hp: isHeavy ? 2 : 1,
+          maxHp: isHeavy ? 2 : 1,
+          xNorm: 0.04 + Math.random() * 0.07,
+          stuck: false,
+          bob: Math.random() * Math.PI * 2,
+          len: isHeavy ? 32 : 20 + Math.random() * 10,
+          speed: isHeavy ? 0.055 : 0.075 + Math.random() * 0.045,
+          pulse: 0
+        });
+      }
+      if (m.iceRate > 0) {
+        sim.iceSpawnAccum += m.iceRate * dt;
+        if (sim.iceSpawnAccum >= 1 && debris.length < 8) {
+          sim.iceSpawnAccum = 0;
+          debris.push({
+            kind: 'ice', hp: 1, maxHp: 1,
+            xNorm: 0.03 + Math.random() * 0.05, stuck: false,
+            bob: Math.random() * Math.PI * 2, len: 22,
+            speed: 0.105 + Math.random() * 0.045, pulse: 0
+          });
+        }
+      }
+      if (m.buoyRate > 0) {
+        sim.buoySpawnAccum += m.buoyRate * dt;
+        if (sim.buoySpawnAccum >= 1 && debris.length < 9) {
+          sim.buoySpawnAccum = 0;
+          debris.push({
+            kind: 'buoy', hp: 1, maxHp: 1,
+            xNorm: 0.04, stuck: false,
+            bob: 0, len: 18, speed: 0.068, pulse: 0
+          });
+        }
+      }
+
+      // Move debris & compute trash-rack blockage
+      let clogSum = 0;
+      for (let i = debris.length - 1; i >= 0; i--) {
+        const lg = debris[i];
+        lg.bob += dt * (lg.kind === 'ice' ? 3.8 : 3.0);
+        if (!lg.stuck) {
+          lg.xNorm += lg.speed * (0.55 + sim.gateTurb * 0.95) * dt;
+          if (lg.xNorm >= 0.89) {
+            if (lg.kind === 'buoy') {
+              // Missed bonus buoy drifts off
+              debris.splice(i, 1);
+              continue;
+            }
+            lg.xNorm = 0.89 - Math.random() * 0.08;
+            lg.stuck = true;
+            audio.click(lg.kind === 'ice' ? 880 : 210);
+          }
+        } else {
+          lg.pulse += dt * 5.2;
+          clogSum += lg.kind === 'heavy' ? 0.25 : (lg.kind === 'ice' ? 0.12 : 0.16);
+        }
+      }
+      sim.clog = Math.min(0.86, clogSum);
+    } else {
+      sim.qIn = 235 + Math.sin(waveTime * 0.8) * 35;
+      sim.demand = m.demand(0);
+      sim.clog = 0;
+    }
+
+    // 1. Torricelli Discharge Equations
+    const hEffSpill = Math.max(0, sim.h - DAM.spillCrest);
+    const qSpillMax = DAM.Cd_spill * Math.sqrt(2 * DAM.g * hEffSpill);
+    sim.qSpill = sim.gateSpill * qSpillMax;
+
+    const clogFactor = 1.0 - sim.clog;
+    const qTurbBaseMax = DAM.Cd_turb * Math.sqrt(2 * DAM.g * Math.max(0, sim.h));
+    sim.qTurb = sim.gateTurb * clogFactor * qTurbBaseMax;
+
+    // Overtopping weir discharge if h > H
+    const overH = Math.max(0, sim.h - DAM.H);
+    sim.overtopActive = overH > 0.02;
+    const qOver = sim.overtopActive ? 95 * Math.pow(overH, 1.5) : 0;
+    sim.qOut = sim.qSpill + sim.qTurb + qOver;
+
+    // Smart fader guidance markers
+    const neededSpill = Math.max(0, sim.qIn - sim.qTurb - qOver);
+    sim.guideSpill = qSpillMax > 1 ? Math.max(0, Math.min(1, neededSpill / qSpillMax)) : 0;
+    const hClampedTmp = Math.max(1, sim.h);
+    const cavFactor = (m.hMin > 0 && sim.h < m.hMin) ? Math.max(0.15, 1.0 - (m.hMin - sim.h) * 0.28) : 1.0;
+    sim.cavActive = m.hMin > 0 && sim.h < m.hMin;
+    const mwMaxAtGate1 = (DAM.eta * DAM.rho_w * DAM.g * (clogFactor * qTurbBaseMax) * hClampedTmp * cavFactor) / 1e6;
+    const idealGateTurb = mwMaxAtGate1 > 0.5 ? Math.max(0, Math.min(1, sim.demand / mwMaxAtGate1)) : 1;
+    sim.guideTurb = idealGateTurb;
+    sim.guideTurbBandH = Math.min(0.4, (sim.demand * 0.24) / Math.max(1, mwMaxAtGate1));
+
+    // 2. Reservoir Mass Balance
+    if (!previewOnly) {
+      const dh = ((sim.qIn - sim.qOut) / m.lakeArea) * dt;
+      sim.h = Math.max(12.0, Math.min(43.0, sim.h + dh));
+      sim.hMinSeen = Math.min(sim.hMinSeen, sim.h);
+      sim.hMaxSeen = Math.max(sim.hMaxSeen, sim.h);
+    }
+
+    // 3. Hydrostatic Pressure & Forces
+    const hClamped = Math.max(0, sim.h);
+    sim.P_base = DAM.rho_w * DAM.g * hClamped / 1000.0;
+    sim.F_H = 0.5 * DAM.rho_w * DAM.g * hClamped * hClamped / 1000.0;
+    sim.F_H_max = Math.max(sim.F_H_max, sim.F_H);
+    const F_seis = sim.seismicAccel * DAM.W;
+    const F_lat = sim.F_H + F_seis;
+
+    // Eccentricity check (Middle Third Rule)
+    sim.U = 0.5 * sim.k_u * DAM.rho_w * DAM.g * hClamped * DAM.B / 1000.0;
+    const V_net = Math.max(100, DAM.W - sim.U);
+    const M_heel = DAM.W * DAM.x_G + sim.F_H * (hClamped / 3.0) + F_seis * (DAM.H * 0.42) - sim.U * (DAM.B / 3.0);
+    sim.x_R = M_heel / V_net;
+    sim.ecc = sim.x_R - DAM.B / 2.0;
+
+    sim.heelCracked = sim.ecc > DAM.midThirdLimit;
+    const targetKu = sim.purgeActive > 0
+      ? DAM.k_u_purged
+      : (sim.heelCracked ? DAM.k_u_cracked : Math.min(0.88, DAM.k_u_base + sim.kuDrift));
+    sim.k_u += (targetKu - sim.k_u) * Math.min(1, dt * (sim.purgeActive > 0 ? 4.5 : 1.6));
+
+    // Recompute U & Safety Factors with updated k_u
+    sim.U = 0.5 * sim.k_u * DAM.rho_w * DAM.g * hClamped * DAM.B / 1000.0;
+    sim.FS_s = (DAM.mu * Math.max(0, DAM.W - sim.U)) / Math.max(1, F_lat);
+    const M_stab = DAM.W * DAM.d_W;
+    const M_over = sim.F_H * (hClamped / 3.0) + F_seis * (DAM.H * 0.42) + sim.U * (2.0 * DAM.B / 3.0);
+    sim.FS_o = M_stab / Math.max(1, M_over);
+
+    // 4. Hydroelectric Power Output (with cavitation drop in M4 drought if h < hMin)
+    sim.mw = (DAM.eta * DAM.rho_w * DAM.g * sim.qTurb * hClamped * cavFactor) / 1e6;
+
+    if (previewOnly) return;
+
+    sim.fsMin = Math.min(sim.fsMin, sim.FS_s, sim.FS_o);
+
+    // 5. Structural integrity / Flood (or Eco Stress) / Grid Health
+    if (sim.FS_s < 1.25 || sim.FS_o < 1.25 || sim.overtopActive) {
+      let dmg = 0;
+      if (sim.FS_s < 1.25) dmg += (1.25 - sim.FS_s) * 28;
+      if (sim.FS_o < 1.25) dmg += (1.25 - sim.FS_o) * 24;
+      if (sim.overtopActive) dmg += 18 + overH * 14;
+      if (sim.FS_s <= 1.00 || sim.FS_o <= 1.00) dmg += 35;
+      sim.integrity = Math.max(0, sim.integrity - dmg * dt);
+      shake = Math.max(shake, Math.min(7.5, dmg * 0.14));
+    } else if (sim.FS_s > 1.55 && sim.integrity < 100) {
+      sim.integrity = Math.min(100, sim.integrity + 0.55 * dt);
+    }
+
+    // Flood OR Ecological Low-Flow Stress (M4)
+    const floodExcess = sim.qOut - m.qMaxValley;
+    sim.ecoFail = m.qEco > 0 && sim.qOut < m.qEco;
+    if (floodExcess > 0) {
+      sim.flood = Math.min(100, sim.flood + (8 + floodExcess * 0.15) * dt);
+    } else if (sim.ecoFail) {
+      sim.flood = Math.min(100, sim.flood + (9 + (m.qEco - sim.qOut) * 0.25) * dt);
+    } else {
+      sim.flood = Math.max(0, sim.flood - 9.0 * dt);
+    }
+
+    // Grid demand matching
+    const diffRatio = Math.abs(sim.mw - sim.demand) / Math.max(1, sim.demand);
+    const deficit = sim.demand - sim.mw;
+    if (diffRatio <= 0.12) {
+      const prevMult = sim.synchroMult;
+      sim.synchroStreak += dt;
+      sim.synchroTime += dt;
+      sim.synchroMult = Math.min(4, 1 + Math.floor(sim.synchroStreak / 5));
+      if (sim.synchroMult > prevMult) {
+        audio.synchroPing(sim.synchroMult);
+        spawnPopup(W * 0.5, L.crestY + 18, `SYNCHRO x${sim.synchroMult} !`, '#22d3ee');
+      }
+      sim.gridHealth = Math.min(100, sim.gridHealth + 10 * dt);
+      sim.score += (42 * sim.synchroMult) * dt;
+    } else {
+      sim.synchroStreak = Math.max(0, sim.synchroStreak - dt * 1.45);
+      sim.synchroMult = Math.max(1, 1 + Math.floor(sim.synchroStreak / 5));
+      if (deficit > sim.demand * 0.22) {
+        sim.gridHealth = Math.max(0, sim.gridHealth - (4.5 + (deficit / sim.demand) * 14) * dt);
+      } else {
+        sim.gridHealth = Math.min(100, sim.gridHealth + 3.2 * dt);
+        sim.score += 12 * dt;
+      }
+    }
+    sim.synchroPct = (sim.synchroTime / Math.max(0.5, sim.t)) * 100;
+    sim.mwh += sim.mw * (dt / 3.6);
+
+    // Live goal chime when a non-survive goal switches to achieved
+    m.goals.forEach((g, idx) => {
+      if (idx === 0 && !m.endless) return;
+      const done = g.check(sim);
+      if (done && !goalAlertFlags[idx] && !g.hardFail) {
+        goalAlertFlags[idx] = true;
+        audio.goalDone();
+        spawnPopup(W * 0.5, L.crestY + 40, `★ ${g.short} VALIDÉ !`, '#10b981');
+      }
+    });
+
+    // Warning audio pulses
+    alarmTimer -= dt;
+    const isDanger = sim.FS_s < 1.2 || sim.flood > 55 || sim.gridHealth < 35 || sim.overtopActive || sim.cavActive;
+    if (isDanger && alarmTimer <= 0) {
+      audio.alarm(sim.FS_s < 1.08 || sim.flood > 80 || sim.gridHealth < 18);
+      alarmTimer = sim.FS_s < 1.08 ? 0.5 : 1.05;
+    }
+
+    // End checks
+    if (sim.integrity <= 0) {
+      triggerEnd(false, sim.FS_s <= 1.02
+        ? `Rupture par glissement (FS_s = ${sim.FS_s.toFixed(2)} < 1,00) — Fₕ max : ${Math.round(sim.F_H_max)} kN/m.`
+        : sim.overtopActive
+          ? `Submersion de la crête (h = ${sim.h.toFixed(1)} m > 40 m).`
+          : `Rupture mécanique du barrage (FS_o = ${sim.FS_o.toFixed(2)}).`);
+    } else if (sim.flood >= 100) {
+      triggerEnd(false, m.qEco > 0 && sim.ecoFail
+        ? `Assec écologique critique (Q_out = ${Math.round(sim.qOut)} m³/s < ${m.qEco} m³/s).`
+        : `Inondation de la vallée (Q_out = ${Math.round(sim.qOut)} m³/s > ${m.qMaxValley} m³/s).`);
+    } else if (sim.gridHealth <= 0) {
+      triggerEnd(false, sim.cavActive
+        ? `Blackout par cavitation turbine (h = ${sim.h.toFixed(1)} m < ${m.hMin} m).`
+        : `Blackout réseau (${sim.mw.toFixed(0)} MW produits / ${Math.round(sim.demand)} MW demandés).`);
+    } else if (!m.endless && sim.t >= sim.duration) {
+      triggerEnd(true, `Crue maîtrisée ! Fₕ max : ${Math.round(sim.F_H_max)} kN/m • h ∈ [${sim.hMinSeen.toFixed(1)}, ${sim.hMaxSeen.toFixed(1)}] m.`);
+    }
+  }
+
+  function triggerEnd(win, reason) {
+    state = 'ended';
+    sim.win = win;
+    const m = MISSIONS[selectedMission];
+    sim.synchroPct = (sim.synchroTime / Math.max(1, Math.min(sim.t, m.endless ? sim.t : m.duration))) * 100;
+    const prevStars = getCampaignStars();
+
+    if (win) {
+      const safetyBonus = Math.max(0, Math.round((sim.fsMin - 1.0) * 650));
+      sim.score = Math.round(sim.score + sim.integrity * 12 + safetyBonus + sim.logsCleared * 120 + sim.purgesUsed * 150);
+      audio.victory();
+      try { navigator.vibrate?.([30, 40, 85]); } catch (e) {}
+    } else {
+      sim.score = Math.round(sim.score);
+      if (!m.endless) sim.breachProgress = 0.01;
+      shake = 18;
+      hitStop = 0.055;
+      audio.breach();
+      try { navigator.vibrate?.([120, 40, 120]); } catch (e) {}
+    }
+
+    const goalStates = m.goals.map(g => g.check(sim));
+    const stars = goalStates.filter(Boolean).length;
+
+    const sd = saveData.missions[selectedMission];
+    if (sim.score > sd.best) sd.best = sim.score;
+    if (stars > sd.stars) sd.stars = stars;
+    if (m.endless && sim.t > sd.bestTime) sd.bestTime = Math.floor(sim.t);
+    persistSave();
+
+    const newStars = getCampaignStars();
+    const unlockMsg = [];
+    if (prevStars < 5 && newStars >= 5) unlockMsg.push('Thème « Aube Polaire » débloqué !');
+    if (prevStars < 10 && newStars >= 10) unlockMsg.push('Thème « CAD Blueprint » débloqué !');
+    if (getRank(prevStars) !== getRank(newStars)) unlockMsg.push(`Nouveau grade : ${getRank(newStars)} !`);
+
+    document.getElementById('endStars').textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars);
+    document.getElementById('endTitle').textContent = m.endless
+      ? `SURVIE : ${formatTime(sim.t)}`
+      : (win ? 'MISSION RÉUSSIE' : 'RUPTURE CRITIQUE');
+    const diagEl = document.getElementById('endDiag');
+    diagEl.textContent = reason;
+    diagEl.className = (win || (m.endless && sim.t >= 60)) ? 'diag-banner win' : 'diag-banner';
+
+    const ut = document.getElementById('unlockToast');
+    if (unlockMsg.length > 0) {
+      ut.textContent = '🎉 ' + unlockMsg.join(' • ');
+      ut.classList.add('show');
+    } else {
+      ut.classList.remove('show');
+    }
+
+    document.getElementById('endScore').textContent = sim.score;
+    document.getElementById('endBest').textContent = m.endless ? `${formatTime(sd.bestTime)}` : sd.best;
+    document.getElementById('endThirdLbl').textContent = m.drought ? 'h Min' : 'FS Min';
+    document.getElementById('endFsMin').textContent = m.drought ? `${sim.hMinSeen.toFixed(1)} m` : (sim.fsMin < 9 ? sim.fsMin.toFixed(2) : '—');
+    document.getElementById('endMwh').textContent = `${sim.mwh.toFixed(1)} MWh`;
+    document.getElementById('endSynchro').textContent = `${Math.round(sim.synchroPct)}%`;
+    document.getElementById('endLogs').textContent = `${sim.logsCleared} / ${sim.purgesUsed}`;
+
+    document.getElementById('endObjs').innerHTML = m.goals.map((g, i) => `
+      <div class="end-obj-row ${goalStates[i] ? 'ok' : 'no'}">
+        <span>${goalStates[i] ? '★' : '☆'} ${g.label}</span>
+        <strong>${goalStates[i] ? 'OK' : '—'}</strong>
+      </div>
+    `).join('');
+
+    document.getElementById('btnNextMission').style.display = (win && selectedMission < MISSIONS.length - 1) ? 'inline-block' : 'none';
+    document.getElementById('endOverlay').classList.remove('hidden');
+    audio.updateContinuous(false, 0, 0, 0, 0);
+  }
+
+  // --- PARTICLES & POPUPS ---
+  function spawnSpray(x, y, vx, vy, count, color, spread = 58) {
+    for (let i = 0; i < count; i++) {
+      if (particles.length > 240) break;
+      particles.push({
+        x: x + (Math.random() - 0.5) * 6,
+        y: y + (Math.random() - 0.5) * 6,
+        vx: vx + (Math.random() - 0.5) * spread,
+        vy: vy + (Math.random() - 0.5) * 45,
+        life: 0.35 + Math.random() * 0.45,
+        maxLife: 0.8,
+        r: 1.4 + Math.random() * 2.8,
+        color
+      });
+    }
+  }
+  function spawnPopup(x, y, text, color) {
+    popups.push({ x, y, text, color, life: 1.25, maxLife: 1.25 });
+  }
+
+  // --- FORECAST HYDROGRAPH (+25s ahead) ---
+  function drawForecast() {
+    const fw = fcCanvas.width, fh = fcCanvas.height;
+    fctx.clearRect(0, 0, fw, fh);
+    const m = MISSIONS[selectedMission];
+    const horizon = 25;
+    const samples = 26;
+
+    // Background grid
+    fctx.strokeStyle = 'rgba(148,163,184,0.14)';
+    fctx.lineWidth = 1;
+    fctx.beginPath();
+    fctx.moveTo(0, fh * 0.5); fctx.lineTo(fw, fh * 0.5);
+    fctx.moveTo(fw * 0.5, 0); fctx.lineTo(fw * 0.5, fh);
+    fctx.stroke();
+
+    // Q_max (or Q_eco) reference line
+    const qMaxScale = 640;
+    const refQ = m.qEco > 0 ? m.qEco : m.qMaxValley;
+    const refY = fh - Math.min(1, refQ / qMaxScale) * (fh - 6) - 3;
+    fctx.strokeStyle = m.qEco > 0 ? 'rgba(16, 185, 129, 0.7)' : 'rgba(248, 113, 113, 0.7)';
+    fctx.setLineDash([4, 3]);
+    fctx.beginPath(); fctx.moveTo(0, refY); fctx.lineTo(fw, refY); fctx.stroke();
+    fctx.setLineDash([]);
+
+    // Q_in curve (blue)
+    fctx.strokeStyle = '#38bdf8';
+    fctx.lineWidth = 2.2;
+    fctx.beginPath();
+    for (let i = 0; i <= samples; i++) {
+      const ft = sim.t + (i / samples) * horizon;
+      const q = m.inflow(ft);
+      const x = (i / samples) * fw;
+      const y = fh - Math.min(1, q / qMaxScale) * (fh - 6) - 3;
+      if (i === 0) fctx.moveTo(x, y); else fctx.lineTo(x, y);
+    }
+    fctx.stroke();
+
+    // MW demand curve (cyan dashed/bright)
+    const mwScale = 95;
+    fctx.strokeStyle = '#22d3ee';
+    fctx.lineWidth = 1.8;
+    fctx.beginPath();
+    for (let i = 0; i <= samples; i++) {
+      const ft = sim.t + (i / samples) * horizon;
+      const d = m.demand(ft) + (i === 0 ? sim.surgeMw : 0);
+      const x = (i / samples) * fw;
+      const y = fh - Math.min(1, d / mwScale) * (fh - 8) - 4;
+      if (i === 0) fctx.moveTo(x, y); else fctx.lineTo(x, y);
+    }
+    fctx.stroke();
+
+    // Current dots at x = 2
+    const qNowY = fh - Math.min(1, sim.qIn / qMaxScale) * (fh - 6) - 3;
+    fctx.fillStyle = '#38bdf8';
+    fctx.beginPath(); fctx.arc(3, qNowY, 3.2, 0, Math.PI * 2); fctx.fill();
+
+    const mwNowY = fh - Math.min(1, sim.mw / mwScale) * (fh - 8) - 4;
+    fctx.fillStyle = '#ffffff';
+    fctx.beginPath(); fctx.arc(3, mwNowY, 3.2, 0, Math.PI * 2); fctx.fill();
+  }
+
+  // --- MAIN CANVAS RENDERING ---
+  function draw() {
+    const pal = activePalette();
+    const m = MISSIONS[selectedMission];
+    ctx.save();
+    if (shake > 0.2) {
+      ctx.translate((Math.random() - 0.5) * shake * 2, (Math.random() - 0.5) * shake * 2);
+    }
+
+    // 1. Sky Gradient
+    const sky = ctx.createLinearGradient(0, 0, 0, L.groundY);
+    sky.addColorStop(0, pal.s0);
+    sky.addColorStop(0.55, pal.s1);
+    sky.addColorStop(1, pal.s2);
+    ctx.fillStyle = sky;
+    ctx.fillRect(-20, -20, W + 40, H + 40);
+
+    // Optional CAD Blueprint drafting grid
+    if (pal.grid) {
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.09)';
+      ctx.lineWidth = 1;
+      for (let x = 0; x < W; x += 28) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+      for (let y = 0; y < H; y += 28) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+    }
+
+    // Sun (drought) or Moon
+    const mx = W * 0.19, my = L.crestY * 0.62;
+    if (m.drought && !pal.grid) {
+      const sGrad = ctx.createRadialGradient(mx, my, 8, mx, my, 76);
+      sGrad.addColorStop(0, 'rgba(251, 191, 36, 0.72)');
+      sGrad.addColorStop(0.35, 'rgba(245, 158, 11, 0.25)');
+      sGrad.addColorStop(1, 'rgba(245, 158, 11, 0)');
+      ctx.fillStyle = sGrad;
+      ctx.beginPath(); ctx.arc(mx, my, 76, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fde68a';
+      ctx.beginPath(); ctx.arc(mx, my, 15, 0, Math.PI * 2); ctx.fill();
+    } else if (!pal.grid) {
+      for (const s of starsBg) {
+        const tw = 0.7 + Math.sin(waveTime * 1.4 + s.x * 20) * 0.3;
+        ctx.fillStyle = `rgba(226, 232, 240, ${s.a * tw * 0.65})`;
+        ctx.beginPath(); ctx.arc(s.x * W, s.y * L.groundY, s.r, 0, Math.PI * 2); ctx.fill();
+      }
+      const mGrad = ctx.createRadialGradient(mx, my, 4, mx, my, 50);
+      mGrad.addColorStop(0, 'rgba(226,232,240,0.42)');
+      mGrad.addColorStop(1, 'rgba(226,232,240,0)');
+      ctx.fillStyle = mGrad;
+      ctx.beginPath(); ctx.arc(mx, my, 50, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#e2e8f0';
+      ctx.beginPath(); ctx.arc(mx, my, 11, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Lightning flash
+    if (lightningFlash > 0.01) {
+      ctx.fillStyle = `rgba(186, 230, 253, ${lightningFlash * 0.26})`;
+      ctx.fillRect(0, 0, W, L.groundY);
+    }
+
+    // 2. Parallax Alpine Mountains
+    drawMountainLayer(0.56, 0.34, pal.m1, 1.1);
+    drawMountainLayer(0.68, 0.24, pal.m2, 2.4);
+
+    // Storm clouds & bolts
+    const stormRatio = m.drought ? 0.05 : Math.min(1, Math.max(0, (sim.qIn - 180) / 380));
+    drawClouds(stormRatio, pal.grid);
+    for (const b of lightningBolts) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, b.life / b.maxLife);
+      ctx.strokeStyle = '#e0f2fe';
+      ctx.lineWidth = 3;
+      ctx.shadowColor = '#38bdf8';
+      ctx.shadowBlur = 14;
+      ctx.beginPath();
+      b.pts.forEach((p, i) => { if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y); });
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 3. Reservoir Water (Left)
+    const waterTopY = L.groundY - Math.min(DAM.H + 3, sim.h) * L.scale;
+    const waterDepthPx = L.groundY - waterTopY;
+
+    const wGrad = ctx.createLinearGradient(0, waterTopY, 0, L.groundY);
+    wGrad.addColorStop(0, pal.w0);
+    wGrad.addColorStop(0.22, pal.w1);
+    wGrad.addColorStop(0.65, pal.w2);
+    wGrad.addColorStop(1, pal.w3);
+    ctx.fillStyle = wGrad;
+    ctx.beginPath();
+    ctx.moveTo(0, L.groundY);
+    ctx.lineTo(0, waterTopY);
+    for (let x = 0; x <= L.lakeRightX + 4; x += 14) {
+      const wave = Math.sin(x * 0.045 + waveTime * (2.6 + stormRatio * 2.4)) * (2.0 + stormRatio * 3.0)
+                 + Math.sin(x * 0.09 - waveTime * 1.9) * 1.1;
+      ctx.lineTo(x, waterTopY + wave);
+    }
+    ctx.lineTo(L.lakeRightX + 4, L.groundY);
+    ctx.closePath();
+    ctx.fill();
+
+    // Animated intake streamlines converging into penstock
+    if (sim.qTurb > 15) {
+      ctx.save();
+      ctx.strokeStyle = `rgba(186, 230, 253, ${Math.min(0.45, sim.qTurb / 480)})`;
+      ctx.lineWidth = 1.4;
+      for (let i = 0; i < 4; i++) {
+        const sy = waterTopY + waterDepthPx * (0.25 + i * 0.18);
+        const offset = ((waveTime * (60 + sim.qTurb * 0.35) + i * 38) % 130);
+        const sx = L.damLeftX - 135 + offset;
+        if (sx < L.damLeftX - 12 && sy < L.groundY - 6) {
+          ctx.beginPath();
+          ctx.moveTo(sx, sy);
+          ctx.quadraticCurveTo(sx + 18, sy + (L.intakeY - sy) * 0.2, sx + 26, sy + (L.intakeY - sy) * 0.35);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+
+    // Specular water crest line
+    ctx.strokeStyle = 'rgba(224, 242, 254, 0.78)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let x = 0; x <= L.lakeRightX; x += 14) {
+      const wave = Math.sin(x * 0.045 + waveTime * (2.6 + stormRatio * 2.4)) * (2.0 + stormRatio * 3.0)
+                 + Math.sin(x * 0.09 - waveTime * 1.9) * 1.1;
+      if (x === 0) ctx.moveTo(x, waterTopY + wave);
+      else ctx.lineTo(x, waterTopY + wave);
+    }
+    ctx.stroke();
+
+    // Crest danger line (40m)
+    ctx.strokeStyle = 'rgba(239, 68, 68, 0.45)';
+    ctx.setLineDash([5, 5]); ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(0, L.crestY); ctx.lineTo(L.damLeftX, L.crestY); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Drought cavitation h_min line (M4)
+    if (m.hMin > 0) {
+      const hMinY = L.groundY - m.hMin * L.scale;
+      ctx.strokeStyle = sim.cavActive ? '#ef4444' : 'rgba(245, 158, 11, 0.65)';
+      ctx.setLineDash([4, 4]); ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(0, hMinY); ctx.lineTo(L.damLeftX, hMinY); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.font = 'bold 9px ui-monospace, monospace';
+      ctx.fillStyle = sim.cavActive ? '#fca5a5' : '#fde68a';
+      ctx.textAlign = 'left';
+      ctx.fillText(`h_min ${m.hMin}m`, 10, hMinY - 4);
+    }
+
+    // Elevation scale ticks
+    ctx.font = 'bold 9px ui-monospace, monospace';
+    ctx.fillStyle = 'rgba(226, 232, 240, 0.58)';
+    ctx.textAlign = 'right';
+    for (const hm of [10, 20, 30, 40]) {
+      const ty = L.groundY - hm * L.scale;
+      ctx.fillText(`${hm}m`, L.damLeftX - 7, ty + 3);
+      ctx.fillStyle = 'rgba(226, 232, 240, 0.38)';
+      ctx.fillRect(L.damLeftX - 5, ty, 5, 1);
+      ctx.fillStyle = 'rgba(226, 232, 240, 0.58)';
+    }
+
+    // 4. Hydrostatic Pressure Triangle
+    drawPressureDiagram(waterTopY, waterDepthPx);
+
+    // 5. Floating Debris & Trash Rack
+    drawDebrisAndIntake(waterTopY);
+
+    // 6. Downstream River
+    const flowRatio = Math.min(1.6, sim.qOut / m.qMaxValley);
+    const riverH = m.qEco > 0 && sim.ecoFail
+      ? Math.max(3, (sim.qOut / m.qEco) * 8)
+      : 8 + flowRatio * 24 + (m.qEco > 0 ? 0 : (sim.flood / 100) * 14);
+    const riverTopY = L.groundY - riverH;
+    const rvGrad = ctx.createLinearGradient(0, riverTopY, 0, L.groundY);
+    rvGrad.addColorStop(0, flowRatio > 1.0 ? '#f59e0b' : (sim.ecoFail ? '#b45309' : pal.w0));
+    rvGrad.addColorStop(0.35, pal.w1);
+    rvGrad.addColorStop(1, pal.w3);
+    ctx.fillStyle = rvGrad;
+    ctx.beginPath();
+    ctx.moveTo(L.damRightX - 10, L.groundY + 4);
+    ctx.lineTo(L.damRightX - 10, riverTopY);
+    for (let x = L.damRightX - 10; x <= W + 16; x += 16) {
+      const rw = Math.sin(x * 0.06 - waveTime * (5 + flowRatio * 5)) * (1.6 + flowRatio * 3.0);
+      ctx.lineTo(x, riverTopY + rw);
+    }
+    ctx.lineTo(W + 16, L.groundY + 4);
+    ctx.closePath();
+    ctx.fill();
+
+    // Downstream safe flood or eco threshold line
+    const safeLineY = L.groundY - (m.qEco > 0 ? 11 : 32);
+    ctx.strokeStyle = (m.qEco > 0 ? sim.ecoFail : sim.flood > 15) ? 'rgba(239, 68, 68, 0.85)' : 'rgba(16, 185, 129, 0.42)';
+    ctx.setLineDash([4, 4]); ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(L.damRightX + 18, safeLineY); ctx.lineTo(W, safeLineY); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.font = 'bold 9px ui-monospace, monospace';
+    ctx.fillStyle = (m.qEco > 0 ? sim.ecoFail : sim.flood > 15) ? '#fca5a5' : 'rgba(110, 231, 183, 0.82)';
+    ctx.textAlign = 'left';
+    ctx.fillText(m.qEco > 0 ? `Q_eco ≥ ${m.qEco}` : `Q_max ${m.qMaxValley}`, L.damRightX + 24, safeLineY - 4);
+
+    // 7. Village & Transmission Line
+    drawVillage(pal.bank, m.qEco > 0);
+
+    // 8. Bedrock, Seismic Telegraph & Uplift + Interactive Purge Valve
+    drawBedrockAndUplift();
+
+    // 9. Concrete Gravity Dam Body
+    drawGravityDam(pal);
+
+    // 10. Spillway Jet, Hydraulic Jump & Spinning Turbine
+    drawOutflowsAndTurbine(riverTopY);
+
+    // 11. Rain streaks (except drought)
+    if (!m.drought && !pal.grid) drawRain(stormRatio);
+
+    // 12. Particles
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (const p of particles) {
+      ctx.globalAlpha = Math.max(0, p.life / p.maxLife) * 0.85;
+      ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+
+    // 13. Floating Popups
+    ctx.font = '800 12.5px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    for (const pp of popups) {
+      ctx.globalAlpha = Math.max(0, pp.life / pp.maxLife);
+      ctx.fillStyle = '#060d18';
+      ctx.fillText(pp.text, pp.x + 1, pp.y + 1);
+      ctx.fillStyle = pp.color;
+      ctx.fillText(pp.text, pp.x, pp.y);
+    }
+    ctx.globalAlpha = 1;
+    ctx.restore();
+  }
+
+  function drawMountainLayer(baseYRatio, ampRatio, color, seed) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(0, L.groundY);
+    const steps = 14;
+    for (let i = 0; i <= steps; i++) {
+      const px = (i / steps) * W;
+      const hNoise = Math.abs(Math.sin(i * 1.15 + seed) * 0.65 + Math.cos(i * 2.3 + seed) * 0.35);
+      const py = L.groundY * baseYRatio - hNoise * L.groundY * ampRatio;
+      ctx.lineTo(px, py);
+    }
+    ctx.lineTo(W, L.groundY);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  function drawClouds(stormRatio, isGrid) {
+    if (isGrid) return;
+    ctx.fillStyle = `rgba(15, 23, 42, ${0.28 + stormRatio * 0.44})`;
+    for (let i = 0; i < 6; i++) {
+      const cx = ((i * 215 + waveTime * (10 + stormRatio * 18)) % (W + 260)) - 130;
+      const cy = 22 + (i % 3) * 18;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, 78 + (i % 2) * 26, 16 + stormRatio * 9, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function drawPressureDiagram(waterTopY, waterDepthPx) {
+    if (waterDepthPx < 8) return;
+    const hNorm = Math.min(1.06, sim.h / DAM.H);
+    const maxLen = Math.min(110, L.damLeftX * 0.34);
+    const triW = maxLen * Math.pow(hNorm, 1.35);
+
+    const pCol = sim.FS_s < 1.16 ? '239,68,68' : (sim.FS_s < 1.48 ? '245,158,11' : '34,211,238');
+    const pGrad = ctx.createLinearGradient(L.damLeftX - triW, 0, L.damLeftX, 0);
+    pGrad.addColorStop(0, `rgba(${pCol}, 0.04)`);
+    pGrad.addColorStop(1, `rgba(${pCol}, 0.34)`);
+    ctx.fillStyle = pGrad;
+    ctx.beginPath();
+    ctx.moveTo(L.damLeftX, waterTopY);
+    ctx.lineTo(L.damLeftX - triW, L.groundY);
+    ctx.lineTo(L.damLeftX, L.groundY);
+    ctx.closePath();
+    ctx.fill();
+
+    for (let i = 1; i <= 5; i++) {
+      const frac = i / 5;
+      const ay = waterTopY + frac * waterDepthPx - 3;
+      const len = Math.max(10, triW * frac);
+      ctx.strokeStyle = `rgba(${pCol}, ${0.42 + frac * 0.52})`;
+      ctx.lineWidth = 1.4 + frac * 1.3;
+      ctx.beginPath();
+      ctx.moveTo(L.damLeftX - len, ay);
+      ctx.lineTo(L.damLeftX - 4, ay);
+      ctx.lineTo(L.damLeftX - 9, ay - 3);
+      ctx.moveTo(L.damLeftX - 4, ay);
+      ctx.lineTo(L.damLeftX - 9, ay + 3);
+      ctx.stroke();
+    }
+
+    const fhY = L.groundY - waterDepthPx / 3;
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(L.damLeftX - triW * 0.72 - 12, fhY);
+    ctx.lineTo(L.damLeftX - 3, fhY);
+    ctx.stroke();
+    ctx.fillStyle = `rgb(${pCol})`;
+    ctx.beginPath();
+    ctx.moveTo(L.damLeftX - 1, fhY);
+    ctx.lineTo(L.damLeftX - 10, fhY - 4.5);
+    ctx.lineTo(L.damLeftX - 10, fhY + 4.5);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.font = 'bold 9.5px ui-monospace, monospace';
+    ctx.fillStyle = `rgb(${pCol})`;
+    ctx.textAlign = 'right';
+    ctx.fillText(`Fₕ ${Math.round(sim.F_H)}`, L.damLeftX - triW * 0.72 - 16, fhY + 3);
+
+    // Pseudo-static seismic lateral force vector if active
+    if (sim.seismicAccel > 0.01) {
+      const sy = L.groundY - DAM.H * 0.42 * L.scale;
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(L.damLeftX - 36, sy);
+      ctx.lineTo(L.damLeftX - 2, sy);
+      ctx.stroke();
+      ctx.fillStyle = '#f59e0b';
+      ctx.textAlign = 'right';
+      ctx.fillText(`F_s ${Math.round(sim.seismicAccel * DAM.W)}`, L.damLeftX - 40, sy + 3);
+    }
+  }
+
+  function drawDebrisAndIntake(waterTopY) {
+    const rackTop = L.groundY - 12 * L.scale;
+    const rackBot = L.groundY - 2 * L.scale;
+    ctx.fillStyle = sim.clog > 0.3 ? '#ef4444' : '#22d3ee';
+    ctx.fillRect(L.damLeftX - 6, rackTop, 6, rackBot - rackTop);
+    ctx.strokeStyle = '#08111b';
+    ctx.lineWidth = 1.4;
+    for (let y = rackTop + 4; y < rackBot; y += 6) {
+      ctx.beginPath(); ctx.moveTo(L.damLeftX - 6, y); ctx.lineTo(L.damLeftX, y); ctx.stroke();
+    }
+
+    for (const lg of debris) {
+      const lx = lg.xNorm * L.damLeftX;
+      const ly = waterTopY + Math.sin(lg.bob) * 2.5 - 2;
+
+      if (lg.stuck) {
+        const pr = (lg.kind === 'heavy' ? 21 : 16) + Math.sin(lg.pulse) * 3.5;
+        ctx.strokeStyle = lg.kind === 'heavy'
+          ? `rgba(239, 68, 68, ${0.55 + Math.sin(lg.pulse) * 0.35})`
+          : `rgba(245, 158, 11, ${0.5 + Math.sin(lg.pulse) * 0.35})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(lx, ly, pr, 0, Math.PI * 2); ctx.stroke();
+      } else if (lg.kind === 'buoy') {
+        const pr = 14 + Math.sin(waveTime * 8) * 3;
+        ctx.strokeStyle = 'rgba(16, 185, 129, 0.72)';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.arc(lx, ly, pr, 0, Math.PI * 2); ctx.stroke();
+      }
+
+      ctx.save();
+      ctx.translate(lx, ly);
+      ctx.rotate(Math.sin(lg.bob * 0.7) * 0.14);
+      if (lg.kind === 'ice') {
+        ctx.fillStyle = '#bae6fd';
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(-11, 2); ctx.lineTo(-7, -7); ctx.lineTo(4, -8); ctx.lineTo(11, -1); ctx.lineTo(8, 5); ctx.lineTo(-6, 5);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,0.65)';
+        ctx.fillRect(-5, -5, 7, 2.5);
+      } else if (lg.kind === 'buoy') {
+        ctx.fillStyle = '#10b981';
+        ctx.strokeStyle = '#ecfdf5';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.roundRect(-8, -7, 16, 14, 5); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath(); ctx.arc(0, -10, 2.8, 0, Math.PI * 2); ctx.fill();
+      } else {
+        // Wood or Heavy 2-tap log
+        const hLog = lg.kind === 'heavy' ? 12 : 9;
+        ctx.fillStyle = lg.kind === 'heavy' ? '#451a03' : '#78350f';
+        ctx.strokeStyle = lg.kind === 'heavy' ? '#ef4444' : '#b45309';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.roundRect(-lg.len / 2, -hLog / 2, lg.len, hLog, 4); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#d97706';
+        ctx.beginPath(); ctx.arc(lg.len / 2 - 2.5, 0, hLog * 0.28, 0, Math.PI * 2); ctx.fill();
+        if (lg.kind === 'heavy' && lg.hp === 1) {
+          // Visible crack after 1st tap
+          ctx.strokeStyle = '#fde68a';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath(); ctx.moveTo(-2, -6); ctx.lineTo(2, 0); ctx.lineTo(-3, 6); ctx.stroke();
+        } else if (lg.kind === 'heavy') {
+          ctx.font = 'bold 8px system-ui, sans-serif';
+          ctx.fillStyle = '#fef08a';
+          ctx.textAlign = 'center';
+          ctx.fillText('2×', 0, -9);
+        }
+      }
+      ctx.restore();
+    }
+  }
+
+  function drawBedrockAndUplift() {
+    const rockGrad = ctx.createLinearGradient(0, L.groundY, 0, H);
+    rockGrad.addColorStop(0, '#1e293b');
+    rockGrad.addColorStop(0.28, '#131d2b');
+    rockGrad.addColorStop(1, '#060c14');
+    ctx.fillStyle = rockGrad;
+    ctx.fillRect(-20, L.groundY, W + 40, H - L.groundY + 20);
+
+    // Bedrock strata
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.10)';
+    ctx.lineWidth = 1;
+    for (let y = L.groundY + 12; y < H; y += 14) {
+      ctx.beginPath(); ctx.moveTo(0, y);
+      for (let x = 0; x <= W; x += 60) ctx.lineTo(x, y + Math.sin(x * 0.02 + y) * 3);
+      ctx.stroke();
+    }
+
+    // Seismic telegraph amber wave traveling across bedrock before quake hits
+    if (sim.seismicWarn > 0) {
+      const prog = 1 - sim.seismicWarn / 2.6;
+      ctx.save();
+      ctx.strokeStyle = `rgba(245, 158, 11, ${0.4 + Math.sin(waveTime * 26) * 0.35})`;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      for (let x = 0; x <= W; x += 12) {
+        const wy = L.groundY + 18 + Math.sin(x * 0.08 - waveTime * 22) * (4 + prog * 6);
+        if (x === 0) ctx.moveTo(x, wy); else ctx.lineTo(x, wy);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Uplift diagram under dam base
+    const uMaxPx = Math.min(44, (sim.h / DAM.H) * sim.k_u * 42);
+    const uCol = sim.purgeActive > 0 ? '56,189,248' : (sim.heelCracked || sim.k_u > 0.80 ? '239,68,68' : '245,158,11');
+    ctx.fillStyle = `rgba(${uCol}, 0.24)`;
+    ctx.beginPath();
+    ctx.moveTo(L.damLeftX, L.groundY);
+    ctx.lineTo(L.damLeftX, L.groundY + uMaxPx);
+    ctx.lineTo(L.damRightX, L.groundY + 4);
+    ctx.lineTo(L.damRightX, L.groundY);
+    ctx.closePath();
+    ctx.fill();
+
+    for (let i = 0; i < 6; i++) {
+      const f = i / 5;
+      const ax = L.damLeftX + 6 + f * (L.damB_px - 12);
+      const len = Math.max(7, uMaxPx * (1 - f) + 4);
+      ctx.strokeStyle = `rgba(${uCol}, ${0.85 - f * 0.45})`;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(ax, L.groundY + len); ctx.lineTo(ax, L.groundY + 2);
+      ctx.lineTo(ax - 3.5, L.groundY + 7);
+      ctx.moveTo(ax, L.groundY + 2); ctx.lineTo(ax + 3.5, L.groundY + 7);
+      ctx.stroke();
+    }
+
+    // Interactive Diegetic Foundation Drain Valve right inside the bedrock
+    const vx = L.valveX, vy = L.valveY, vr = L.valveR;
+    ctx.save();
+    // Cooldown or active progress ring
+    ctx.beginPath();
+    ctx.arc(vx, vy, vr + 4, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(148,163,184,0.22)';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    if (sim.purgeActive > 0) {
+      const frac = sim.purgeActive / PURGE_DURATION;
+      ctx.beginPath();
+      ctx.arc(vx, vy, vr + 4, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac);
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3; ctx.stroke();
+    } else if (sim.purgeCd > 0) {
+      const frac = 1 - sim.purgeCd / PURGE_COOLDOWN;
+      ctx.beginPath();
+      ctx.arc(vx, vy, vr + 4, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac);
+      ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2.5; ctx.stroke();
+    } else if (sim.heelCracked || sim.k_u > 0.79 || sim.FS_s < 1.32) {
+      ctx.beginPath();
+      ctx.arc(vx, vy, vr + 6 + Math.sin(waveTime * 10) * 2.5, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(239,68,68,0.7)'; ctx.lineWidth = 2; ctx.stroke();
+    }
+
+    ctx.fillStyle = sim.purgeActive > 0 ? '#0369a1' : (sim.purgeCd > 0 ? '#1e293b' : '#b45309');
+    ctx.strokeStyle = sim.purgeActive > 0 ? '#7dd3fc' : (sim.purgeCd > 0 ? '#64748b' : '#fde68a');
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(vx, vy, vr, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    ctx.font = 'bold 8px system-ui, sans-serif';
+    ctx.fillStyle = '#f8fafc';
+    ctx.textAlign = 'center';
+    ctx.fillText(sim.purgeActive > 0 ? 'PURGE' : (sim.purgeCd > 0 ? `${Math.ceil(sim.purgeCd)}s` : 'DRAINS'), vx, vy + 3);
+    ctx.restore();
+
+    ctx.font = 'bold 9px ui-monospace, monospace';
+    ctx.fillStyle = `rgb(${uCol})`;
+    ctx.textAlign = 'left';
+    ctx.fillText(`U = ${Math.round(sim.U)} kN/m (kᵤ ${sim.k_u.toFixed(2)})`, vx + vr + 10, vy + 3);
+  }
+
+  function drawGravityDam(pal) {
+    const slideOffset = state === 'ended' && !sim.win && !MISSIONS[selectedMission].endless ? Math.min(30, sim.breachProgress * 46) : 0;
+    const tilt = state === 'ended' && !sim.win && !MISSIONS[selectedMission].endless ? Math.min(0.14, sim.breachProgress * 0.22) : 0;
+
+    ctx.save();
+    ctx.translate(L.damRightX + slideOffset, L.groundY);
+    ctx.rotate(tilt);
+    ctx.translate(-L.damRightX, -L.groundY);
+
+    if (sim.FS_s < 1.18 && state === 'playing') {
+      ctx.translate((Math.random() - 0.5) * 2.2, (Math.random() - 0.5) * 1.0);
+    }
+
+    const dGrad = ctx.createLinearGradient(L.damLeftX, 0, L.damRightX, 0);
+    dGrad.addColorStop(0, pal.d0);
+    dGrad.addColorStop(0.28, pal.d1);
+    dGrad.addColorStop(1, pal.d2);
+    ctx.fillStyle = dGrad;
+    ctx.beginPath();
+    ctx.moveTo(L.damLeftX, L.groundY);
+    ctx.lineTo(L.damLeftX, L.crestY);
+    ctx.lineTo(L.damLeftX + L.damb_px, L.crestY);
+    ctx.lineTo(L.damRightX, L.groundY);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = sim.heelCracked ? '#ef4444' : (pal.grid ? '#38bdf8' : '#64748b');
+    ctx.lineWidth = sim.heelCracked ? 2.4 : 1.5;
+    ctx.stroke();
+
+    // Concrete lift joints
+    ctx.strokeStyle = pal.grid ? 'rgba(56, 189, 248, 0.24)' : 'rgba(15, 23, 42, 0.45)';
+    ctx.lineWidth = 1;
+    for (let h = 5; h < DAM.H; h += 5) {
+      const y = L.groundY - h * L.scale;
+      const rightEdge = L.damRightX - (h / DAM.H) * (L.damB_px - L.damb_px);
+      ctx.beginPath(); ctx.moveTo(L.damLeftX, y); ctx.lineTo(rightEdge, y); ctx.stroke();
+    }
+
+    // Middle-Third Zone (Noyau Central)
+    const mtLeft = L.damLeftX + L.damB_px / 3;
+    const mtRight = L.damLeftX + (2 * L.damB_px) / 3;
+    ctx.fillStyle = sim.heelCracked ? 'rgba(239, 68, 68, 0.28)' : 'rgba(16, 185, 129, 0.16)';
+    ctx.fillRect(mtLeft, L.groundY - 9, mtRight - mtLeft, 9);
+    ctx.strokeStyle = sim.heelCracked ? '#ef4444' : '#10b981';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(mtLeft, L.groundY - 11); ctx.lineTo(mtLeft, L.groundY);
+    ctx.moveTo(mtRight, L.groundY - 11); ctx.lineTo(mtRight, L.groundY);
+    ctx.stroke();
+
+    // Resultant Force Vector (R)
+    const rX = Math.max(L.damLeftX + 2, Math.min(L.damRightX - 2, L.damLeftX + (sim.x_R / DAM.B) * L.damB_px));
+    const gX = L.damLeftX + (DAM.x_G / DAM.B) * L.damB_px;
+    const gY = L.groundY - (DAM.H * 0.34) * L.scale;
+    ctx.strokeStyle = sim.heelCracked ? '#ef4444' : '#f8fafc';
+    ctx.setLineDash([4, 3]); ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.moveTo(gX, gY); ctx.lineTo(rX, L.groundY); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = sim.heelCracked ? '#ef4444' : '#22d3ee';
+    ctx.beginPath(); ctx.arc(rX, L.groundY - 2, 4.5, 0, Math.PI * 2); ctx.fill();
+    ctx.font = 'bold 8px ui-monospace, monospace';
+    ctx.fillStyle = sim.heelCracked ? '#fca5a5' : 'rgba(167, 243, 208, 0.78)';
+    ctx.textAlign = 'center';
+    ctx.fillText('tiers central', (mtLeft + mtRight) / 2, L.groundY - 12);
+
+    // Progressive cracks + seepage spray when damaged
+    const dmgFrac = 1.0 - sim.integrity / 100;
+    if (dmgFrac > 0.04 || sim.heelCracked) {
+      ctx.strokeStyle = '#020617';
+      ctx.lineWidth = 1.8;
+      for (const cr of cracks) {
+        if (dmgFrac > cr.threshold * 0.70 || (sim.heelCracked && cr.threshold < 0.25)) {
+          const cx = L.damLeftX + cr.u * L.damB_px * 0.45;
+          const cy = L.crestY + cr.v * L.damH_px;
+          ctx.beginPath(); ctx.moveTo(cx, cy);
+          for (const pt of cr.pts) ctx.lineTo(cx + pt.dx * L.damB_px, cy + pt.dy * L.damH_px);
+          ctx.stroke();
+          if (dmgFrac > 0.35 && Math.random() < 0.14) {
+            spawnSpray(cx + cr.pts[2].dx * L.damB_px, cy + cr.pts[2].dy * L.damH_px, 45, 25, 1, '#bae6fd', 24);
+          }
+        }
+      }
+    }
+
+    // Spillway radial gate visual
+    const sillY = L.groundY - DAM.spillCrest * L.scale;
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(L.damLeftX - 2, sillY - 12, 12, 14);
+    ctx.fillStyle = '#f59e0b';
+    ctx.fillRect(L.damLeftX, sillY - 12 - sim.visSpill * 10, 5, 11);
+
+    // Crest walkway beacon lights + tiny inspection vehicle light
+    for (let i = 0; i < 3; i++) {
+      const bx = L.damLeftX + 4 + i * ((L.damb_px - 8) / 2);
+      const alertBlink = (sim.FS_s < 1.2 || sim.overtopActive) && Math.sin(waveTime * 12) > 0;
+      ctx.fillStyle = alertBlink ? '#ef4444' : '#f59e0b';
+      ctx.beginPath(); ctx.arc(bx, L.crestY - 3, 2.1, 0, Math.PI * 2); ctx.fill();
+    }
+    const tx = L.damLeftX + truckX * Math.max(4, L.damb_px - 6);
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillRect(tx, L.crestY - 5, 5, 3);
+    ctx.fillStyle = 'rgba(254, 240, 138, 0.85)';
+    ctx.fillRect(tx + (truckDir > 0 ? 5 : -2), L.crestY - 4, 2, 2);
+
+    ctx.restore();
+  }
+
+  function drawOutflowsAndTurbine(riverTopY) {
+    if (sim.overtopActive) {
+      ctx.strokeStyle = 'rgba(224, 242, 254, 0.92)';
+      ctx.lineWidth = Math.min(14, 3 + (sim.h - DAM.H) * 5);
+      ctx.beginPath();
+      ctx.moveTo(L.damLeftX, L.crestY);
+      ctx.lineTo(L.damLeftX + L.damb_px, L.crestY);
+      ctx.quadraticCurveTo(L.damRightX - 18, L.crestY + 30, L.damRightX + 12, riverTopY);
+      ctx.stroke();
+      spawnSpray(L.damRightX + 10, riverTopY, 65, -45, 2, '#e0f2fe');
+    }
+
+    if (sim.qSpill > 4) {
+      const sRatio = Math.min(1, sim.qSpill / 420);
+      const sillY = L.groundY - DAM.spillCrest * L.scale;
+      const jStartX = L.damLeftX + L.damb_px + (L.damB_px - L.damb_px) * ((DAM.H - DAM.spillCrest) / DAM.H);
+      const endX = L.damRightX + 26 + sRatio * 48;
+      ctx.save();
+      ctx.strokeStyle = `rgba(186, 230, 253, ${0.46 + sRatio * 0.5})`;
+      ctx.lineWidth = 3 + sRatio * 14;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(jStartX - 6, sillY);
+      ctx.quadraticCurveTo(jStartX + 35, sillY - 4, endX, riverTopY + 3);
+      ctx.stroke();
+      ctx.strokeStyle = `rgba(245, 158, 11, ${0.32 + sRatio * 0.3})`;
+      ctx.lineWidth = 2 + sRatio * 5;
+      ctx.stroke();
+      ctx.restore();
+
+      // Hydraulic jump foam dome at impact
+      ctx.fillStyle = `rgba(224, 242, 254, ${0.35 + sRatio * 0.45})`;
+      ctx.beginPath();
+      ctx.ellipse(endX + 4, riverTopY + 1, 10 + sRatio * 14, 4 + sRatio * 5, 0, Math.PI, 0);
+      ctx.fill();
+
+      if (Math.random() < 0.78) {
+        spawnSpray(endX, riverTopY, 35 + sRatio * 68, -35 - sRatio * 42, 2, '#bae6fd');
+      }
+    }
+
+    // Powerhouse + Spinning Francis Turbine
+    const phX = L.damRightX - 14;
+    const phY = L.groundY - 28;
+    ctx.fillStyle = '#0f172a';
+    ctx.strokeStyle = sim.cavActive ? '#ef4444' : (sim.synchroMult > 1 ? '#22d3ee' : '#475569');
+    ctx.lineWidth = (sim.synchroMult > 1 || sim.cavActive) ? 2.1 : 1.5;
+    ctx.beginPath(); ctx.roundRect(phX, phY, 36, 28, 4); ctx.fill(); ctx.stroke();
+
+    const tcx = phX + 18, tcy = phY + 14;
+    const tSpeed = 0.35 + (sim.qTurb / 260) * 14;
+    turbAngle += tSpeed * 0.016;
+    if (sim.mw > 4) {
+      const aura = ctx.createRadialGradient(tcx, tcy, 2, tcx, tcy, 24);
+      aura.addColorStop(0, sim.cavActive ? 'rgba(239,68,68,0.55)' : `rgba(34, 211, 238, ${Math.min(0.7, sim.mw / 85)})`);
+      aura.addColorStop(1, 'rgba(34, 211, 238, 0)');
+      ctx.fillStyle = aura;
+      ctx.beginPath(); ctx.arc(tcx, tcy, 24, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.save();
+    ctx.translate(tcx, tcy); ctx.rotate(turbAngle);
+    ctx.strokeStyle = sim.cavActive ? '#fca5a5' : '#22d3ee';
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a) * 9, Math.sin(a) * 9); ctx.stroke();
+    }
+    ctx.restore();
+
+    if (sim.qTurb > 10) spawnSpray(phX + 36, riverTopY + 2, 48, -12, 1, sim.cavActive ? '#fca5a5' : '#22d3ee');
+  }
+
+  function drawVillage(bankColor, ecoMode) {
+    const startX = L.villageStartX;
+    const availW = W - startX - 14;
+    if (availW < 36) return;
+    const poweredRatio = Math.min(1, sim.mw / Math.max(1, sim.demand));
+    const houseCount = Math.min(6, Math.max(3, Math.floor(availW / 38)));
+
+    const bankY = L.groundY - 26;
+    ctx.fillStyle = bankColor;
+    ctx.beginPath();
+    ctx.moveTo(startX - 24, L.groundY);
+    ctx.lineTo(startX, bankY);
+    ctx.lineTo(W, bankY);
+    ctx.lineTo(W, L.groundY);
+    ctx.closePath();
+    ctx.fill();
+
+    if (!ecoMode && sim.flood > 5) {
+      ctx.fillStyle = `rgba(239, 68, 68, ${(sim.flood / 100) * 0.48})`;
+      ctx.fillRect(startX - 8, bankY - 2, W - startX + 8, 28);
+    }
+
+    const pyX = startX - 8;
+    ctx.strokeStyle = '#64748b'; ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(pyX - 6, bankY); ctx.lineTo(pyX, bankY - 34); ctx.lineTo(pyX + 6, bankY);
+    ctx.moveTo(pyX - 7, bankY - 26); ctx.lineTo(pyX + 7, bankY - 26);
+    ctx.stroke();
+
+    // Power line + traveling energy pulse when SYNCHRO
+    const x0 = L.damRightX + 20, y0 = L.groundY - 28;
+    const cx = (x0 + pyX) / 2, cy = L.groundY - 14;
+    ctx.strokeStyle = poweredRatio >= 0.88 ? 'rgba(34,211,238,0.72)' : 'rgba(239,68,68,0.52)';
+    ctx.lineWidth = poweredRatio >= 0.88 ? 1.8 : 1.1;
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(cx, cy, pyX, bankY - 26); ctx.stroke();
+
+    if (sim.synchroMult > 1) {
+      const u = (waveTime * (1.1 + sim.synchroMult * 0.35)) % 1;
+      const px = (1 - u) * (1 - u) * x0 + 2 * (1 - u) * u * cx + u * u * pyX;
+      const py = (1 - u) * (1 - u) * y0 + 2 * (1 - u) * u * cy + u * u * (bankY - 26);
+      ctx.fillStyle = '#e0f2fe';
+      ctx.beginPath(); ctx.arc(px, py, 3, 0, Math.PI * 2); ctx.fill();
+    }
+
+    for (let i = 0; i < houseCount; i++) {
+      const hx = startX + 8 + i * (availW / houseCount);
+      const hw = 19 + (i % 2) * 6;
+      const hh = 14 + (i % 3) * 4;
+      const hy = bankY - hh;
+      ctx.fillStyle = '#1e293b'; ctx.fillRect(hx, hy, hw, hh);
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath(); ctx.moveTo(hx - 3, hy); ctx.lineTo(hx + hw / 2, hy - 8); ctx.lineTo(hx + hw + 3, hy); ctx.closePath(); ctx.fill();
+      const lit = poweredRatio > (i + 1) / (houseCount + 1) - 0.12;
+      ctx.fillStyle = lit ? (sim.synchroMult > 1 ? '#22d3ee' : '#fbbf24') : '#0b1220';
+      ctx.fillRect(hx + 4, hy + 4, 4, 5);
+      ctx.fillRect(hx + hw - 8, hy + 4, 4, 5);
+    }
+
+    for (let i = 0; i < 4; i++) {
+      const tx = startX + 4 + i * (availW / 3.5);
+      ctx.fillStyle = ecoMode && sim.ecoFail ? '#78350f' : '#064e3b';
+      ctx.beginPath(); ctx.moveTo(tx, bankY - 17); ctx.lineTo(tx - 5.5, bankY); ctx.lineTo(tx + 5.5, bankY); ctx.closePath(); ctx.fill();
+    }
+  }
+
+  function drawRain(stormRatio) {
+    const activeCount = Math.floor(18 + stormRatio * 98);
+    ctx.strokeStyle = `rgba(186, 230, 253, ${0.14 + stormRatio * 0.24})`;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let i = 0; i < activeCount; i++) {
+      const r = raindrops[i];
+      const rx = r.x * W, ry = r.y * L.groundY;
+      ctx.moveTo(rx, ry); ctx.lineTo(rx - 4 - stormRatio * 5, ry + r.l);
+    }
+    ctx.stroke();
+  }
+
+  // --- UI UPDATES ---
+  function formatTime(sec) {
+    const s = Math.max(0, Math.floor(sec));
+    return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+  }
+
+  function updateFaderUI() {
+    const sPct = Math.round(sim.gateSpill * 100);
+    const tPct = Math.round(sim.gateTurb * 100);
+    document.getElementById('spillFill').style.height = `${sPct}%`;
+    document.getElementById('spillHandle').style.bottom = `${sPct}%`;
+    document.getElementById('spillGuide').style.bottom = `${Math.round(sim.guideSpill * 100)}%`;
+    document.getElementById('spillPct').textContent = `${sPct}%`;
+    document.getElementById('spillFlow').textContent = `${Math.round(sim.qSpill)} m³/s`;
+
+    document.getElementById('turbFill').style.height = `${tPct}%`;
+    document.getElementById('turbHandle').style.bottom = `${tPct}%`;
+    const bandBot = Math.max(0, (sim.guideTurb - sim.guideTurbBandH / 2) * 100);
+    const bandH = Math.min(100 - bandBot, sim.guideTurbBandH * 100);
+    document.getElementById('turbBand').style.bottom = `${bandBot}%`;
+    document.getElementById('turbBand').style.height = `${bandH}%`;
+    document.getElementById('turbPct').textContent = `${tPct}%`;
+    document.getElementById('turbMw').textContent = `${sim.mw.toFixed(0)} MW`;
+  }
+
+  function setSafetyClass(el, v) {
+    el.className = 'val ' + (v < 1.18 ? 'crit' : (v < 1.50 ? 'warn' : 'ok'));
+    el.textContent = v.toFixed(2);
+  }
+
+  function updateHUD() {
+    const m = MISSIONS[selectedMission];
+    document.getElementById('hudMissionLbl').textContent = `${m.code} • ${m.name.split(' ')[0].toUpperCase()}`;
+    document.getElementById('hudTimer').textContent = m.endless ? formatTime(sim.t) : formatTime(Math.max(0, sim.duration - sim.t));
+
+    const qColor = (sim.qOut > m.qMaxValley || sim.ecoFail) ? 'crit' : (sim.qOut > m.qMaxValley * 0.86 ? 'warn' : '');
+    const flowEl = document.getElementById('hudFlows');
+    flowEl.textContent = `${Math.round(sim.qIn)} / ${Math.round(sim.qOut)}`;
+    flowEl.className = `val ${qColor}`;
+
+    document.getElementById('hudMwVal').textContent = `${Math.round(sim.mw)} / ${Math.round(sim.demand)} MW`;
+    const mwPct = Math.min(100, sim.mw);
+    const targPct = Math.min(98, sim.demand);
+    const fillEl = document.getElementById('mwFill');
+    fillEl.style.width = `${mwPct}%`;
+    const diff = Math.abs(sim.mw - sim.demand) / Math.max(1, sim.demand);
+    fillEl.style.background = diff <= 0.12 ? '#10b981' : (sim.mw < sim.demand * 0.78 ? '#ef4444' : '#22d3ee');
+    document.getElementById('mwTargetMark').style.left = `${targPct}%`;
+    const bLeft = Math.max(0, sim.demand * 0.88);
+    const bWidth = Math.min(100 - bLeft, sim.demand * 0.24);
+    const bandEl = document.getElementById('mwTargetBand');
+    bandEl.style.left = `${bLeft}%`;
+    bandEl.style.width = `${bWidth}%`;
+
+    setSafetyClass(document.getElementById('hudFSs'), sim.FS_s);
+    setSafetyClass(document.getElementById('hudFSo'), sim.FS_o);
+    document.getElementById('hudScore').textContent = Math.round(sim.score);
+
+    // 3 Vital bars
+    const intPct = Math.round(sim.integrity);
+    document.getElementById('vIntPct').textContent = `${intPct}%`;
+    const vIntF = document.getElementById('vIntFill');
+    vIntF.style.width = `${intPct}%`;
+    vIntF.style.background = intPct < 45 ? '#ef4444' : (intPct < 75 ? '#f59e0b' : '#10b981');
+
+    const flPct = Math.round(sim.flood);
+    document.getElementById('vValLbl').textContent = m.qEco > 0 ? 'SEC' : 'VAL';
+    document.getElementById('vFloodPct').textContent = `${flPct}%`;
+    const vFlF = document.getElementById('vFloodFill');
+    vFlF.style.width = `${flPct}%`;
+    vFlF.style.background = flPct > 65 ? '#ef4444' : (flPct > 25 ? '#f59e0b' : '#10b981');
+
+    const grPct = Math.round(sim.gridHealth);
+    document.getElementById('vGridPct').textContent = `${grPct}%`;
+    const vGrF = document.getElementById('vGridFill');
+    vGrF.style.width = `${grPct}%`;
+    vGrF.style.background = grPct < 38 ? '#ef4444' : (grPct < 70 ? '#f59e0b' : '#22d3ee');
+
+    document.getElementById('fcRefLbl').innerHTML = m.qEco > 0 ? 'Q<sub>eco</sub>' : 'Q<sub>max</sub>';
+    document.getElementById('fcRefLbl').style.color = m.qEco > 0 ? '#34d399' : '#f87171';
+
+    // Live 3 Star Goals strip
+    const goalsStrip = document.getElementById('goalsStrip');
+    goalsStrip.innerHTML = m.goals.map(g => {
+      const failed = g.hardFail ? g.hardFail(sim) : false;
+      const done = !failed && g.check(sim);
+      const cls = failed ? 'failed' : (done ? 'done' : '');
+      const prog = g.progress ? ` ${g.progress(sim)}` : '';
+      return `<div class="goal-chip ${cls}">${done ? '★' : '☆'} ${g.short}${prog ? `<span style="opacity:.85">${prog}</span>` : ''}</div>`;
+    }).join('');
+
+    // Alert banner (single highest-priority callout)
+    const ab = document.getElementById('alertBanner');
+    if (state === 'playing') {
+      if (sim.overtopActive) {
+        ab.className = 'alert-banner show'; ab.textContent = '⚠ SUBMERSION CRÊTE (h > 40 m) !';
+      } else if (sim.cavActive) {
+        ab.className = 'alert-banner show'; ab.textContent = `⚠ CAVITATION TURBINE (h < ${m.hMin} m) !`;
+      } else if (sim.seismicWarn > 0) {
+        ab.className = 'alert-banner show amber'; ab.textContent = `⚠ SECOUSSE DANS ${sim.seismicWarn.toFixed(1)} s — PURGEZ LES DRAINS`;
+      } else if (sim.heelCracked) {
+        ab.className = 'alert-banner show'; ab.textContent = '⚠ FISSURE AMONT (|e| > B/6) — SOUS-PRESSION EN HAUSSE !';
+      } else if (sim.ecoFail) {
+        ab.className = 'alert-banner show amber'; ab.textContent = `⚠ ASSEC ÉCOLOGIQUE (Q_out < ${m.qEco} m³/s)`;
+      } else if (sim.flood > 40) {
+        ab.className = 'alert-banner show'; ab.textContent = `⚠ CRUE VALLÉE ${flPct} % — RÉDUISEZ Q_out !`;
+      } else if (sim.clog > 0.35) {
+        ab.className = 'alert-banner show amber'; ab.textContent = '⚠ GRILLE OBSTRUÉE — TAPOTEZ LES TRONCS !';
+      } else {
+        ab.className = 'alert-banner';
+      }
+    } else {
+      ab.className = 'alert-banner';
+    }
+
+    // Bottom purge button + synchro badge + telemetry
+    const pb = document.getElementById('btnPurge');
+    if (sim.purgeActive > 0) {
+      pb.className = 'purge-btn active-purge';
+      pb.textContent = `⏷ PURGE ACTIVE ${sim.purgeActive.toFixed(0)}s`;
+    } else if (sim.purgeCd > 0) {
+      pb.className = 'purge-btn cooldown';
+      pb.textContent = `⏷ DRAINS (${Math.ceil(sim.purgeCd)}s)`;
+    } else if (sim.heelCracked || sim.k_u > 0.79 || sim.FS_s < 1.32) {
+      pb.className = 'purge-btn urgent';
+      pb.textContent = '⏷ PURGER DRAINS !';
+    } else {
+      pb.className = 'purge-btn';
+      pb.textContent = '⏷ PURGER DRAINS';
+    }
+
+    const sb = document.getElementById('synchroBadge');
+    if (sim.synchroMult > 1) {
+      sb.textContent = `SYNCHRO x${sim.synchroMult}`;
+      sb.classList.add('active');
+    } else {
+      sb.classList.remove('active');
+    }
+
+    document.getElementById('tH').textContent = `${sim.h.toFixed(1)}m`;
+    document.getElementById('tH').style.color = (m.hMin > 0 && sim.h < 25) || sim.h > 36 ? '#f59e0b' : '#e2e8f0';
+    document.getElementById('tP').textContent = `${Math.round(sim.P_base)}kPa`;
+    document.getElementById('tFH').textContent = `${Math.round(sim.F_H)}kN`;
+    document.getElementById('tU').textContent = `${Math.round(sim.U)}kN`;
+    document.getElementById('tKu').textContent = sim.k_u.toFixed(2);
+    document.getElementById('tKu').style.color = sim.purgeActive > 0 ? '#38bdf8' : (sim.k_u > 0.80 ? '#ef4444' : '#e2e8f0');
+    const eEl = document.getElementById('tE');
+    eEl.textContent = `${sim.ecc >= 0 ? '+' : ''}${sim.ecc.toFixed(1)}m`;
+    eEl.style.color = sim.heelCracked ? '#ef4444' : '#e2e8f0';
+    const cEl = document.getElementById('tClog');
+    cEl.textContent = `${Math.round(sim.clog * 100)}%`;
+    cEl.style.color = sim.clog > 0.35 ? '#ef4444' : (sim.clog > 0.1 ? '#f59e0b' : '#e2e8f0');
+
+    updateFaderUI();
+  }
+
+  function renderEquations() {
+    const m = MISSIONS[selectedMission];
+    const cards = [
+      { title: 'Pression hydrostatique', formula: 'P = ρ · g · h', live: `${Math.round(sim.P_base)} kPa (h = ${sim.h.toFixed(1)} m)`, note: 'Croissance linéaire avec la profondeur.' },
+      { title: 'Poussée horizontale', formula: 'Fₕ = ½ · ρ · g · h²', live: `${Math.round(sim.F_H)} kN/m (appliquée à h/3)`, note: '+20 % de hauteur = +44 % de poussée !' },
+      { title: 'Sous-pression fondation', formula: 'U = ½ · kᵤ · ρ · g · h · B', live: `${Math.round(sim.U)} kN/m (kᵤ = ${sim.k_u.toFixed(2)})`, note: sim.purgeActive > 0 ? 'Purge active : kᵤ réduit à 0,45.' : (sim.heelCracked ? 'Fissure amont ! kᵤ monte vers 0,90.' : 'Purgez les drains pour chuter U à tout moment.') },
+      { title: 'Sécurité au glissement', formula: 'FS_s = μ·(W−U) / (Fₕ+F_seis)', live: `FS_s = ${sim.FS_s.toFixed(2)} (seuil ≥ 1,50)`, note: `F_seis = ${Math.round(sim.seismicAccel * DAM.W)} kN/m (Kₕ=${sim.seismicAccel.toFixed(2)})` },
+      { title: 'Sécurité au renversement', formula: 'FS_o = M_stab / M_renv', live: `FS_o = ${sim.FS_o.toFixed(2)} • e = ${sim.ecc >= 0 ? '+' : ''}${sim.ecc.toFixed(2)} m`, note: 'Règle du tiers central : |e| ≤ B/6 = 4,33 m.' },
+      { title: 'Puissance hydroélectrique', formula: 'P = η · ρ · g · Qₜ · h', live: `${sim.mw.toFixed(1)} MW (Qₜ = ${Math.round(sim.qTurb)} m³/s)`, note: m.hMin > 0 ? `Étiage : cavitation sous ${m.hMin} m • Q_eco ≥ ${m.qEco} m³/s.` : 'À puissance égale, un h élevé économise l’eau !' }
+    ];
+    document.getElementById('eqGrid').innerHTML = cards.map(c => `
+      <div class="eq-card">
+        <div class="eq-title">${c.title}</div>
+        <div class="eq-formula">${c.formula}</div>
+        <div class="eq-live">${c.live}</div>
+        <div class="eq-note">${c.note}</div>
+      </div>
+    `).join('');
+  }
+
+  function buildMissionsUI() {
+    const campStars = getCampaignStars();
+    document.getElementById('rankBar').textContent = `★ ${campStars}/15 • Grade : ${getRank(campStars)}`;
+
+    const grid = document.getElementById('missionsGrid');
+    grid.innerHTML = MISSIONS.map((m, idx) => {
+      const sd = saveData.missions[idx];
+      const durLbl = m.endless ? 'INFINI' : `${Math.floor(m.duration / 60)}m${m.duration % 60 ? (m.duration % 60) : ''}`;
+      return `
+        <div class="mission-chip ${m.endless ? 'endless' : ''} ${idx === selectedMission ? 'active' : ''}" data-idx="${idx}">
+          <div class="m-top"><span>${m.code}</span><span>${durLbl}</span></div>
+          <div class="m-name">${m.name}</div>
+          <div class="m-tag">${m.tag}</div>
+          <div class="m-stars">${'★'.repeat(sd.stars)}${'☆'.repeat(3 - sd.stars)}</div>
+          <div class="m-best">${m.endless ? `Rec. ${formatTime(sd.bestTime)}` : `Rec. ${sd.best}`}</div>
+        </div>
+      `;
+    }).join('');
+    grid.querySelectorAll('.mission-chip').forEach(el => {
+      el.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        audio.unlock();
+        audio.click(560);
+        selectedMission = parseInt(el.dataset.idx, 10);
+        initSim(selectedMission);
+        buildMissionsUI();
+      });
+    });
+
+    // Mission Briefing Strip
+    const cur = MISSIONS[selectedMission];
+    document.getElementById('briefingStrip').innerHTML = `
+      <div class="brief-head">
+        <span>${cur.code} — ${cur.name}</span>
+        <span style="font-size:10px;color:var(--amber)">${cur.qEco > 0 ? `Q_eco ≥ ${cur.qEco} • h_min ${cur.hMin}m` : `Q_max ${cur.qMaxValley} m³/s`}</span>
+      </div>
+      <div style="font-size:10.5px;color:#cbd5e1;margin-bottom:5px">${cur.summary}</div>
+      <div class="brief-objs">
+        ${cur.goals.map(g => `<span class="brief-obj">☆ ${g.label}</span>`).join('')}
+      </div>
+    `;
+
+    // Unlockable Visual Themes
+    document.getElementById('themeRow').innerHTML = THEME_DEFS.map(th => {
+      const unlocked = campStars >= th.starsReq;
+      const isAct = saveData.theme === th.id && unlocked;
+      return `<button class="theme-pill ${isAct ? 'active' : ''} ${unlocked ? '' : 'locked'}" data-theme="${th.id}">${unlocked ? '◆' : '🔒'} ${th.name}${unlocked ? '' : ` (${th.starsReq}★)`}</button>`;
+    }).join('');
+    document.getElementById('themeRow').querySelectorAll('.theme-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const tid = btn.dataset.theme;
+        const def = THEME_DEFS.find(x => x.id === tid);
+        if (!def || campStars < def.starsReq) return;
+        audio.unlock(); audio.click(720);
+        saveData.theme = tid; persistSave(); buildMissionsUI();
+      });
+    });
+  }
+
+  // --- MULTI-TOUCH INPUT HANDLING ---
+  function bindFader(trackEl, setter, isSpill) {
+    let activeId = null;
+    function applyFromY(clientY) {
+      const rect = trackEl.getBoundingClientRect();
+      const frac = 1.0 - (clientY - rect.top) / rect.height;
+      const val = Math.max(0, Math.min(1, frac));
+      setter(val);
+      const step = Math.round(val * 20);
+      if (isSpill && step !== audio.lastDetentS) {
+        audio.lastDetentS = step;
+        audio.click(340 + step * 18);
+      } else if (!isSpill && step !== audio.lastDetentT) {
+        audio.lastDetentT = step;
+        audio.click(460 + step * 22);
+      }
+      updateFaderUI();
+    }
+    trackEl.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); e.stopPropagation();
+      audio.unlock();
+      activeId = e.pointerId;
+      trackEl.setPointerCapture?.(e.pointerId);
+      applyFromY(e.clientY);
+    }, { passive: false });
+    trackEl.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== activeId) return;
+      e.preventDefault();
+      applyFromY(e.clientY);
+    }, { passive: false });
+    const end = (e) => { if (e.pointerId === activeId) activeId = null; };
+    trackEl.addEventListener('pointerup', end);
+    trackEl.addEventListener('pointercancel', end);
+  }
+  bindFader(document.getElementById('spillTrack'), v => { sim.gateSpill = v; }, true);
+  bindFader(document.getElementById('turbTrack'), v => { sim.gateTurb = v; }, false);
+
+  // Direct Canvas Tap: Drain Purge Valve + Floating Debris / Ice / Buoys
+  canvas.addEventListener('pointerdown', (e) => {
+    audio.unlock();
+    if (state !== 'playing') return;
+    const rect = canvas.getBoundingClientRect();
+    const px = e.clientX - rect.left;
+    const py = e.clientY - rect.top;
+
+    // 1. Foundation Drain Valve direct diegetic tap
+    if (Math.hypot(px - L.valveX, py - L.valveY) <= L.valveR + 24) {
+      triggerPurge();
+      return;
+    }
+
+    // 2. Floating debris tap (closest hit wins)
+    const waterTopY = L.groundY - Math.min(DAM.H + 3, sim.h) * L.scale;
+    let bestIdx = -1, bestDist = 52;
+    for (let i = 0; i < debris.length; i++) {
+      const lg = debris[i];
+      const lx = lg.xNorm * L.damLeftX;
+      const ly = waterTopY + Math.sin(lg.bob) * 2.5 - 2;
+      const d = Math.hypot(px - lx, py - ly);
+      if (d < bestDist) { bestDist = d; bestIdx = i; }
+    }
+
+    if (bestIdx >= 0) {
+      const lg = debris[bestIdx];
+      const lx = lg.xNorm * L.damLeftX;
+      const ly = waterTopY + Math.sin(lg.bob) * 2.5 - 2;
+      lg.hp--;
+      if (lg.hp > 0) {
+        // First crack on heavy log
+        spawnSpray(lx, ly, -25, -45, 7, '#f59e0b');
+        spawnPopup(lx, ly - 18, 'FISSURÉ ! (1×)', '#fde68a');
+        audio.click(310);
+        try { navigator.vibrate?.(10); } catch (err) {}
+        return;
+      }
+      debris.splice(bestIdx, 1);
+      sim.clearCombo = Math.min(5, sim.clearCombo + 1);
+      sim.clearComboTimer = 3.2;
+
+      if (lg.kind === 'buoy') {
+        const pts = 250 * sim.synchroMult;
+        sim.score += pts;
+        sim.gridHealth = Math.min(100, sim.gridHealth + 10);
+        sim.purgeCd = Math.max(0, sim.purgeCd - 4.0);
+        spawnSpray(lx, ly, 0, -75, 16, '#10b981');
+        spawnPopup(lx, ly - 18, `CAPTEUR +${pts} • -4s DRAIN`, '#34d399');
+        audio.logClear(sim.clearCombo, 'buoy');
+      } else if (lg.kind === 'ice') {
+        sim.logsCleared++;
+        const pts = 85 * sim.synchroMult * sim.clearCombo;
+        sim.score += pts;
+        spawnSpray(lx, ly, -35, -75, 14, '#7dd3fc');
+        spawnPopup(lx, ly - 18, `+${pts}${sim.clearCombo > 1 ? ` (×${sim.clearCombo})` : ''}`, '#bae6fd');
+        audio.logClear(sim.clearCombo, 'ice');
+      } else {
+        sim.logsCleared++;
+        const base = lg.kind === 'heavy' ? 120 : 65;
+        const pts = base * sim.synchroMult * sim.clearCombo;
+        sim.score += pts;
+        spawnSpray(lx, ly, -40, -68, 12, '#f59e0b');
+        spawnSpray(lx, ly, 12, -80, 6, '#e0f2fe');
+        spawnPopup(lx, ly - 18, `+${pts}${sim.clearCombo > 1 ? ` (×${sim.clearCombo})` : ''}`, '#fbbf24');
+        audio.logClear(sim.clearCombo, 'wood');
+      }
+      try { navigator.vibrate?.(14); } catch (err) {}
+      return;
+    }
+
+    // 3. Forgiving tap directly on the trash rack clears the most stuck item
+    if (Math.abs(px - L.damLeftX) < 46 && py > waterTopY - 25 && py < L.groundY + 10) {
+      const stuckIdx = debris.findIndex(lg => lg.stuck);
+      if (stuckIdx >= 0) {
+        const lg = debris[stuckIdx];
+        const lx = lg.xNorm * L.damLeftX;
+        lg.hp--;
+        if (lg.hp <= 0) {
+          debris.splice(stuckIdx, 1);
+          sim.logsCleared++;
+          sim.score += 75 * sim.synchroMult;
+          spawnSpray(lx, waterTopY, -35, -70, 12, '#f59e0b');
+          spawnPopup(lx, waterTopY - 16, 'DÉGRILLÉ !', '#fbbf24');
+          audio.logClear(sim.logsCleared, lg.kind);
+        } else {
+          spawnSpray(lx, waterTopY, -25, -45, 7, '#f59e0b');
+          audio.click(310);
+        }
+        try { navigator.vibrate?.(14); } catch (err) {}
+      }
+    }
+  }, { passive: false });
+
+  document.getElementById('btnPurge').addEventListener('click', (e) => {
+    e.stopPropagation(); audio.unlock(); triggerPurge();
+  });
+
+  document.addEventListener('touchmove', (e) => {
+    if (!e.target.closest('.card')) e.preventDefault();
+  }, { passive: false });
+
+  // Buttons wiring
+  function startMission(idx = selectedMission) {
+    audio.unlock(); audio.click(740);
+    initSim(idx);
+    state = 'playing';
+    ['titleOverlay', 'endOverlay', 'pauseOverlay', 'eqOverlay'].forEach(id => document.getElementById(id).classList.add('hidden'));
+  }
+  document.getElementById('btnStart').addEventListener('click', () => startMission(selectedMission));
+  document.getElementById('btnRetry').addEventListener('click', () => startMission(selectedMission));
+  document.getElementById('btnNextMission').addEventListener('click', () => startMission(Math.min(MISSIONS.length - 1, selectedMission + 1)));
+  document.getElementById('btnPauseRestart').addEventListener('click', () => startMission(selectedMission));
+  document.getElementById('btnEqRestart').addEventListener('click', () => startMission(selectedMission));
+
+  function showMenu() {
+    state = 'title';
+    buildMissionsUI();
+    document.getElementById('titleOverlay').classList.remove('hidden');
+    ['endOverlay', 'pauseOverlay', 'eqOverlay'].forEach(id => document.getElementById(id).classList.add('hidden'));
+  }
+  document.getElementById('btnEndMenu').addEventListener('click', showMenu);
+  document.getElementById('btnPauseMenu').addEventListener('click', showMenu);
+  document.getElementById('btnEqMenu').addEventListener('click', showMenu);
+
+  document.getElementById('btnPause').addEventListener('click', () => {
+    if (state === 'playing') {
+      state = 'paused';
+      document.getElementById('pauseOverlay').classList.remove('hidden');
+      audio.updateContinuous(false, 0, 0, 0, 0);
+    } else if (state === 'paused') {
+      state = 'playing';
+      document.getElementById('pauseOverlay').classList.add('hidden');
+    }
+  });
+  document.getElementById('btnResume').addEventListener('click', () => {
+    state = 'playing';
+    document.getElementById('pauseOverlay').classList.add('hidden');
+  });
+
+  function openEq() {
+    audio.unlock();
+    if (state === 'eq') return;
+    prevPlayState = state;
+    state = 'eq';
+    renderEquations();
+    document.getElementById('eqOverlay').classList.remove('hidden');
+    audio.updateContinuous(false, 0, 0, 0, 0);
+  }
+  document.getElementById('btnEq').addEventListener('click', openEq);
+  document.getElementById('btnTitleEq').addEventListener('click', openEq);
+  document.getElementById('btnCloseEq').addEventListener('click', () => {
+    document.getElementById('eqOverlay').classList.add('hidden');
+    state = prevPlayState;
+  });
+
+  document.getElementById('btnMute').addEventListener('click', (e) => {
+    audio.unlock();
+    const next = !audio.muted;
+    audio.setMuted(next);
+    e.currentTarget.textContent = next ? '🔇' : '🔊';
+  });
+
+  // Desktop keyboard convenience
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && (state === 'playing' || state === 'paused')) {
+      document.getElementById('btnPause').click();
+      return;
+    }
+    if (state !== 'playing') return;
+    if (e.key === 'z' || e.key === 'Z' || e.key === 'w' || e.key === 'W') sim.gateSpill = Math.min(1, sim.gateSpill + 0.05);
+    if (e.key === 's' || e.key === 'S') sim.gateSpill = Math.max(0, sim.gateSpill - 0.05);
+    if (e.key === 'ArrowUp') sim.gateTurb = Math.min(1, sim.gateTurb + 0.05);
+    if (e.key === 'ArrowDown') sim.gateTurb = Math.max(0, sim.gateTurb - 0.05);
+    if (e.key === 'p' || e.key === 'P') triggerPurge();
+    if (e.key === ' ') {
+      const idx = debris.findIndex(l => l.stuck || l.kind === 'buoy');
+      if (idx >= 0) {
+        debris[idx].hp--;
+        if (debris[idx].hp <= 0) { debris.splice(idx, 1); sim.logsCleared++; audio.logClear(sim.logsCleared); }
+      }
+    }
+    updateFaderUI();
+  });
+
+  // --- MAIN LOOP ---
+  let lastTs = performance.now();
+  let fcTimer = 0;
+  function frame(ts) {
+    const rawDt = (ts - lastTs) / 1000;
+    lastTs = ts;
+    const dt = Math.min(rawDt, 0.05);
+    waveTime += dt;
+
+    // Gentle crest vehicle patrol
+    truckX += truckDir * dt * 0.22;
+    if (truckX > 1) { truckX = 1; truckDir = -1; }
+    if (truckX < 0) { truckX = 0; truckDir = 1; }
+
+    if (hitStop > 0) {
+      hitStop -= dt;
+      draw();
+      requestAnimationFrame(frame);
+      return;
+    }
+
+    shake = Math.max(0, shake - dt * 25);
+    lightningFlash = Math.max(0, lightningFlash - dt * 2.4);
+    for (let i = lightningBolts.length - 1; i >= 0; i--) {
+      lightningBolts[i].life -= dt;
+      if (lightningBolts[i].life <= 0) lightningBolts.splice(i, 1);
+    }
+
+    const m = MISSIONS[selectedMission];
+    const stormRatio = m.drought ? 0 : Math.min(1, Math.max(0, (sim.qIn - 180) / 380));
+    for (const r of raindrops) {
+      r.y += dt * (1.2 + stormRatio * 1.4) * r.sp;
+      r.x -= dt * (0.14 + stormRatio * 0.25);
+      if (r.y > 1) { r.y = -0.05; r.x = Math.random() * 1.25; }
+      if (r.x < -0.1) r.x = 1.1;
+    }
+
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.life -= dt;
+      if (p.life <= 0) { particles.splice(i, 1); continue; }
+      p.vy += 170 * dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+    }
+    for (let i = popups.length - 1; i >= 0; i--) {
+      const pp = popups[i];
+      pp.life -= dt;
+      pp.y -= 28 * dt;
+      if (pp.life <= 0) popups.splice(i, 1);
+    }
+
+    if (state === 'playing') {
+      updatePhysics(dt, false);
+      updateHUD();
+      fcTimer -= dt;
+      if (fcTimer <= 0) { fcTimer = 0.14; drawForecast(); }
+      const rumble = sim.seismicWarn > 0 ? (1 - sim.seismicWarn / 2.6) * 0.65 : sim.seismicAccel * 6;
+      audio.updateContinuous(true, Math.min(1, sim.qSpill / 380), stormRatio, Math.min(1, sim.mw / 90), rumble);
+    } else if (state === 'title') {
+      updatePhysics(dt, true);
+      updateHUD();
+      fcTimer -= dt;
+      if (fcTimer <= 0) { fcTimer = 0.25; drawForecast(); }
+      audio.updateContinuous(false, 0, stormRatio * 0.5, 0, 0);
+    } else if (state === 'ended' && !sim.win && !m.endless) {
+      sim.breachProgress = Math.min(1, sim.breachProgress + dt * 0.7);
+      spawnSpray(L.damRightX, L.groundY - 40, 120, -60, 2, '#bae6fd');
+    } else if (state === 'eq') {
+      eqRefreshTimer -= dt;
+      if (eqRefreshTimer <= 0) { eqRefreshTimer = 0.25; renderEquations(); }
+    }
+
+    draw();
+    requestAnimationFrame(frame);
+  }
+
+  // Boot
+  initSim(0);
+  buildMissionsUI();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
