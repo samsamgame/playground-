@@ -809,6 +809,11 @@
       return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
     }
 
+    function thumbnailCover(game) {
+      const filename = game.name.replace(/\.html?$/i, ".jpg");
+      return new URL(`vignettes/${encodeURIComponent(game.folder)}/${encodeURIComponent(filename)}`, document.baseURI).href;
+    }
+
     // Single-request Git Trees fetch with automatic fallback to Contents API
     async function fetchHtmlFiles(owner, repo, folder, forceRefresh = false) {
       const rootPath = folder.split("/").filter(Boolean).join("/");
@@ -1021,7 +1026,11 @@
         image.className = "cover";
         image.alt = `Illustration de ${game.title}`;
         image.loading = "lazy";
-        image.src = fallbackCover(game);
+        image.onerror = () => {
+          image.onerror = null;
+          image.src = fallbackCover(game);
+        };
+        image.src = thumbnailCover(game);
         coverWrap.appendChild(image);
 
         if (recentPaths[0] === game.relativePath) {
