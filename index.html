@@ -814,12 +814,14 @@
       const slugs = [...new Set([
         slug,
         slug.replace(/-/g, "_"),
-        slug.replace(/_/g, "-")
+        slug.replace(/_/g, "-"),
+        slug.replace(/-([a-z])-/g, "_$1")
       ])];
-      return slugs.flatMap((candidate) => [
-        `img/webp/${encodeURIComponent(candidate)}.webp`,
-        `img/jpg/${encodeURIComponent(candidate)}.jpg`
-      ]);
+      return [
+        ...slugs.map((candidate) => `img/webp/${encodeURIComponent(candidate)}.webp`),
+        ...slugs.map((candidate) => `img/jpg/${encodeURIComponent(candidate)}_vignette.jpg`),
+        ...slugs.map((candidate) => `img/jpg/${encodeURIComponent(candidate)}.jpg`)
+      ];
     }
 
     // Single-request Git Trees fetch with automatic fallback to Contents API

@@ -68,4 +68,4 @@ Jeux web créés dans ce dépôt. L'arcade les charge automatiquement depuis `ga
 
 Les nouveaux jeux peuvent être déposés dans le dossier thématique correspondant. Les fichiers HTML directement dans `game/` restent détectés et apparaissent sous « Autres jeux ».
 
-Pour associer automatiquement une vignette, ajoute une image portant le même nom que le fichier HTML (sans `.html`) dans `img/webp/` ou `img/jpg/`. Le format WebP est prioritaire, avec le JPG comme solution de repli. Les noms avec tirets et underscores sont aussi reconnus.
+Pour associer automatiquement une vignette, ajoute une image portant le même nom que le fichier HTML (sans `.html`) dans `img/webp/` ou `img/jpg/`. Le format WebP est prioritaire, avec le JPG comme solution de repli. Les JPG suffixés par `_vignette` et les noms avec tirets ou underscores sont aussi reconnus.
