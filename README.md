@@ -67,3 +67,5 @@ Jeux web créés dans ce dépôt. L'arcade les charge automatiquement depuis `ga
 - [Monopoly 3D](game/strategie/monopoly-3d.html)
 
 Les nouveaux jeux peuvent être déposés dans le dossier thématique correspondant. Les fichiers HTML directement dans `game/` restent détectés et apparaissent sous « Autres jeux ».
+
+Les vignettes sont chargées automatiquement depuis `vignettes/<thématique>/<nom-du-jeu>.jpg`. Pour ajouter une image, place-la dans le dossier thématique avec le même nom que le fichier HTML du jeu. Une vignette de remplacement est affichée si l'image correspondante n'existe pas.
