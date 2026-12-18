@@ -809,9 +809,17 @@
       return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
     }
 
-    function coverFor(game) {
+    function coverCandidates(game) {
       const slug = game.name.replace(/\.html?$/i, "").toLowerCase();
-      return `img/webp/${encodeURIComponent(slug)}.webp`;
+      const slugs = [...new Set([
+        slug,
+        slug.replace(/-/g, "_"),
+        slug.replace(/_/g, "-")
+      ])];
+      return slugs.flatMap((candidate) => [
+        `img/webp/${encodeURIComponent(candidate)}.webp`,
+        `img/jpg/${encodeURIComponent(candidate)}.jpg`
+      ]);
     }
 
     // Single-request Git Trees fetch with automatic fallback to Contents API
@@ -1024,10 +1032,16 @@
 
         const image = document.createElement("img");
         image.className = "cover";
-        image.src = coverFor(game);
         image.alt = `Illustration de ${game.title}`;
         image.loading = "lazy";
+        const coverSources = coverCandidates(game);
+        let coverSourceIndex = 0;
+        image.src = coverSources[coverSourceIndex++];
         image.onerror = () => {
+          if (coverSourceIndex < coverSources.length) {
+            image.src = coverSources[coverSourceIndex++];
+            return;
+          }
           image.onerror = null;
           image.src = fallbackCover(game);
         };
