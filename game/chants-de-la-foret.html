@@ -1,0 +1,3427 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Chants de la Forêt</title>
+  <style>
+    :root {
+      --bg: #102016;
+      --bg-frame: #08120c;
+      --hud-bg: rgba(16, 32, 22, 0.94);
+      --surface: #1b3123;
+      --surface-soft: #23402e;
+      --surface-elevated: rgba(20, 38, 27, 0.95);
+      --border: rgba(214, 226, 189, 0.22);
+      --border-strong: rgba(235, 198, 108, 0.45);
+      --text: #f4f1e6;
+      --muted: #b7c4ab;
+      --accent: #e8b954;
+      --accent-ink: #241905;
+      --leaf: #6ca664;
+      --danger: #e2725b;
+      --radius: 16px;
+      --tap-min: 44px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background: var(--bg-frame);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-text-size-adjust: 100%;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: none;
+    }
+
+    #app {
+      width: 100%;
+      max-width: 480px;
+      height: 100vh;
+      height: 100dvh;
+      margin: 0 auto;
+      padding: 0 var(--safe-right) var(--safe-bottom) var(--safe-left);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--bg);
+    }
+
+    @media (min-width: 520px) {
+      #app {
+        border-left: 1px solid var(--border);
+        border-right: 1px solid var(--border);
+        box-shadow: 0 24px 64px rgba(0, 0, 0, 0.58);
+      }
+    }
+
+    #hud {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: calc(7px + var(--safe-top)) 10px 7px;
+      background: var(--hud-bg);
+      border-bottom: 1px solid var(--border);
+      z-index: 5;
+    }
+
+    .hud-stats {
+      display: flex;
+      align-items: center;
+      gap: clamp(8px, 2.8vw, 13px);
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .stat {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.1;
+      min-width: 0;
+    }
+
+    .stat-label {
+      font-size: 0.6rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .stat-value {
+      font-size: clamp(0.88rem, 3.8vw, 1.02rem);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .stat-value.hearts {
+      letter-spacing: 1px;
+      font-size: 0.9rem;
+    }
+
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    button {
+      font: inherit;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      min-width: var(--tap-min);
+      min-height: var(--tap-min);
+      padding: 0 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: transform 80ms ease, opacity 120ms ease, filter 80ms ease, background 150ms ease, border-color 150ms ease;
+    }
+
+    button:active:not(:disabled),
+    button.is-pressed:not(:disabled) {
+      transform: scale(0.95);
+      filter: brightness(1.12);
+    }
+
+    button:disabled { opacity: 0.42; cursor: not-allowed; }
+    .btn-icon { padding: 0; font-size: 1.08rem; width: var(--tap-min); }
+
+    .btn-primary {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: transparent;
+      font-weight: 700;
+      padding: 0 20px;
+    }
+
+    .btn-soft {
+      background: var(--surface-soft);
+      border-color: rgba(214, 226, 189, 0.28);
+      font-weight: 600;
+    }
+
+    .btn-toggle-active {
+      background: rgba(232, 185, 84, 0.2);
+      border-color: var(--accent);
+      color: #fae3a2;
+    }
+
+    #stage {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 0;
+      min-width: 0;
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    #game-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    #game-canvas:active { cursor: grabbing; }
+
+    /* Panneau d'identification en bas de la scène */
+    #id-panel {
+      position: absolute;
+      left: 10px;
+      right: 10px;
+      bottom: 10px;
+      z-index: 6;
+      background: rgba(16, 33, 23, 0.94);
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      padding: 11px 12px 12px;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      animation: panelUp 180ms ease-out;
+    }
+
+    #id-panel[hidden] { display: none; }
+
+    @keyframes panelUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .id-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .id-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: #f8e5b2;
+    }
+
+    .id-sub {
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+
+    .id-choices {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .choice-btn {
+      width: 100%;
+      justify-content: flex-start;
+      padding: 7px 10px;
+      text-align: left;
+      min-height: 48px;
+      background: rgba(31, 56, 40, 0.92);
+      border-color: rgba(214, 226, 189, 0.25);
+    }
+
+    .choice-btn .bird-swatch {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      background: rgba(11, 22, 15, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .choice-meta {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      line-height: 1.2;
+    }
+
+    .choice-name {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .choice-hint {
+      font-size: 0.7rem;
+      color: var(--muted);
+      font-style: italic;
+    }
+
+    .choice-btn.is-correct {
+      background: rgba(74, 138, 84, 0.92);
+      border-color: #a9e5a8;
+    }
+
+    .choice-btn.is-wrong {
+      background: rgba(164, 65, 53, 0.88);
+      border-color: #f4a498;
+    }
+
+    /* Carte brève de découverte / feedback */
+    #toast {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      top: 10px;
+      z-index: 7;
+      pointer-events: none;
+      background: rgba(16, 33, 23, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 8px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.32);
+      transition: opacity 220ms ease, transform 220ms ease;
+    }
+
+    #toast[hidden] { display: none; }
+    #toast.toast-ok { border-color: rgba(145, 219, 138, 0.55); }
+    #toast.toast-warn { border-color: rgba(226, 114, 91, 0.65); }
+
+    .toast-title {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: #fae3a2;
+    }
+
+    .toast-body {
+      font-size: 0.76rem;
+      line-height: 1.3;
+      color: var(--text);
+    }
+
+    /* Bandeau d'indice contextuel discret */
+    #stage-hint {
+      position: absolute;
+      left: 50%;
+      bottom: 10px;
+      transform: translateX(-50%);
+      z-index: 4;
+      pointer-events: none;
+      background: rgba(13, 27, 18, 0.74);
+      border: 1px solid rgba(214, 226, 189, 0.22);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 0.72rem;
+      color: #e6eadc;
+      white-space: nowrap;
+      max-width: 94%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: opacity 250ms ease;
+    }
+
+    #stage-hint[hidden] { display: none; }
+
+    /* Bouton ambiance heure du jour (Balade) */
+    #btn-time {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      z-index: 4;
+      min-height: 36px;
+      min-width: 36px;
+      padding: 0 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      background: rgba(15, 31, 21, 0.76);
+      border: 1px solid rgba(214, 226, 189, 0.26);
+      backdrop-filter: blur(4px);
+    }
+
+    #btn-time[hidden] { display: none; }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      background: rgba(8, 17, 11, 0.76);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      z-index: 10;
+    }
+
+    .overlay[hidden] { display: none; }
+
+    .card {
+      width: 100%;
+      max-width: 340px;
+      max-height: 100%;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 12px;
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.45);
+    }
+
+    .card-wide {
+      max-width: 380px;
+      align-items: stretch;
+      text-align: left;
+      padding: 16px 14px;
+    }
+
+    .card h1, .card h2 {
+      margin: 0;
+      font-size: 1.4rem;
+      line-height: 1.2;
+      color: #f9ecc4;
+    }
+
+    .card p {
+      margin: 0;
+      font-size: 0.87rem;
+      line-height: 1.42;
+      color: var(--muted);
+    }
+
+    .card-emblem {
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(circle at 35% 30%, rgba(232, 185, 84, 0.3), rgba(43, 82, 52, 0.6));
+      border: 1px solid var(--border-strong);
+      font-size: 1.9rem;
+    }
+
+    .mode-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+      width: 100%;
+      padding: 4px;
+      border-radius: 13px;
+      background: rgba(10, 22, 14, 0.55);
+      border: 1px solid var(--border);
+    }
+
+    .mode-btn {
+      min-height: 44px;
+      padding: 6px 8px;
+      border-radius: 10px;
+      border-color: transparent;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.82rem;
+      font-weight: 600;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .mode-btn small {
+      font-size: 0.64rem;
+      font-weight: 500;
+      opacity: 0.85;
+    }
+
+    .mode-btn.is-active {
+      background: var(--surface-soft);
+      border-color: var(--border-strong);
+      color: #f9ecc4;
+    }
+
+    .mini-tips {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 8px 10px;
+      border-radius: 12px;
+      background: rgba(10, 22, 14, 0.45);
+      font-size: 0.72rem;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .mini-tips span {
+      flex: 1;
+      line-height: 1.25;
+    }
+
+    .summary-row {
+      width: 100%;
+      display: flex;
+      justify-content: space-around;
+      gap: 10px;
+      padding: 10px 8px;
+      background: rgba(10, 22, 14, 0.55);
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+      width: 100%;
+    }
+
+    .guide-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+
+    .guide-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .guide-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px;
+      border-radius: 12px;
+      background: rgba(10, 22, 14, 0.48);
+      border: 1px solid rgba(214, 226, 189, 0.16);
+    }
+
+    .guide-item.is-undiscovered {
+      opacity: 0.65;
+    }
+
+    .guide-portrait {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      background: rgba(27, 49, 35, 0.7);
+      border: 1px solid rgba(214, 226, 189, 0.2);
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+    }
+
+    .guide-info {
+      flex: 1 1 auto;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .guide-name {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .guide-latin {
+      font-size: 0.68rem;
+      color: var(--accent);
+      font-style: italic;
+    }
+
+    .guide-desc {
+      font-size: 0.72rem;
+      line-height: 1.28;
+      color: var(--muted);
+    }
+
+    .guide-listen {
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0;
+      border-radius: 10px;
+      font-size: 1rem;
+      flex-shrink: 0;
+    }
+
+    #controls {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      background: var(--hud-bg);
+      border-top: 1px solid var(--border);
+      z-index: 5;
+    }
+
+    #controls[hidden] { display: none; }
+
+    .ctrl-btn {
+      flex: 1 1 0;
+      min-width: 0;
+      min-height: 50px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      padding: 0 8px;
+      touch-action: none;
+    }
+
+    .ctrl-btn .ctrl-ico { font-size: 1.05rem; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <header id="hud">
+      <div class="hud-stats">
+        <div class="stat">
+          <span class="stat-label" id="hud-stat1-label">Score</span>
+          <span class="stat-value" id="hud-score" aria-live="polite">0</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label" id="hud-stat2-label">Record</span>
+          <span class="stat-value" id="hud-best">0</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label" id="hud-stat3-label">Plumes</span>
+          <span class="stat-value hearts" id="hud-lives">3/3</span>
+        </div>
+      </div>
+      <div class="hud-actions">
+        <button type="button" id="btn-guide" class="btn-icon" aria-label="Ouvrir le carnet ornithologique">📓</button>
+        <button type="button" id="btn-mute" class="btn-icon" aria-label="Couper ou activer le son" aria-pressed="false">🔊</button>
+        <button type="button" id="btn-pause" class="btn-icon" aria-label="Mettre en pause" disabled>⏸</button>
+      </div>
+    </header>
+
+    <main id="stage">
+      <canvas id="game-canvas" aria-label="Clairière forestière interactive"></canvas>
+
+      <button type="button" id="btn-time" aria-label="Changer la lumière de la forêt" hidden>🌅 Aube</button>
+
+      <div id="toast" role="status" aria-live="polite" hidden>
+        <div class="toast-title" id="toast-title"></div>
+        <div class="toast-body" id="toast-body"></div>
+      </div>
+
+      <div id="stage-hint" hidden>Glissez pour explorer la forêt • Écoutez d’où vient le chant</div>
+
+      <section id="id-panel" aria-label="Identifier l'oiseau" hidden>
+        <div class="id-header">
+          <div>
+            <div class="id-title" id="id-panel-title">Quel oiseau chante ?</div>
+            <div class="id-sub" id="id-panel-sub">Écoutez le timbre et observez le plumage</div>
+          </div>
+          <button type="button" id="btn-id-replay" class="btn-icon btn-soft" aria-label="Réécouter le chant">♪</button>
+        </div>
+        <div class="id-choices" id="id-choices"></div>
+      </section>
+
+      <section id="overlay-start" class="overlay">
+        <div class="card">
+          <div class="card-emblem" aria-hidden="true">🌿</div>
+          <h1>Chants de la Forêt</h1>
+          <p>Explorez la canopée à l’oreille, repérez chaque oiseau caché dans les branches grâce à vos jumelles et complétez votre carnet.</p>
+          <div class="mode-switch" role="group" aria-label="Choix du mode">
+            <button type="button" class="mode-btn is-active" data-mode="challenge">
+              <span>Défi d’écoute</span>
+              <small>Score &amp; 3 plumes</small>
+            </button>
+            <button type="button" class="mode-btn" data-mode="walk">
+              <span>Balade libre</span>
+              <small>Observation calme</small>
+            </button>
+          </div>
+          <div class="mini-tips">
+            <span><strong>Glisser</strong><br>Explorer</span>
+            <span><strong>♪</strong><br>Réécouter</span>
+            <span><strong>Toucher</strong><br>Observer</span>
+          </div>
+          <button type="button" id="btn-start" class="btn-primary" style="width:100%">Entrer dans la forêt</button>
+          <p style="font-size:0.72rem; opacity:0.8">Casque conseillé pour le son stéréo des branches.</p>
+        </div>
+      </section>
+
+      <section id="overlay-pause" class="overlay" hidden>
+        <div class="card">
+          <h2>Pause</h2>
+          <p>La clairière attend votre retour.</p>
+          <div class="card-actions">
+            <button type="button" id="btn-resume" class="btn-primary">Reprendre</button>
+            <button type="button" id="btn-restart-pause">Recommencer</button>
+            <button type="button" id="btn-menu-pause">Accueil</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="overlay-guide" class="overlay" hidden>
+        <div class="card card-wide">
+          <div class="guide-header">
+            <div>
+              <h2 style="font-size:1.15rem">Carnet ornithologique</h2>
+              <p style="font-size:0.75rem" id="guide-progress">0 / 8 espèces observées</p>
+            </div>
+            <button type="button" id="btn-close-guide" class="btn-icon" aria-label="Fermer le carnet">✕</button>
+          </div>
+          <div class="guide-list" id="guide-list"></div>
+        </div>
+      </section>
+
+      <section id="overlay-gameover" class="overlay" hidden>
+        <div class="card">
+          <h2>Fin de la promenade</h2>
+          <p id="gameover-msg">Bel affût dans la clairière.</p>
+          <div class="summary-row">
+            <div class="stat">
+              <span class="stat-label">Score</span>
+              <span class="stat-value" id="final-score">0</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Record</span>
+              <span class="stat-value" id="final-best">0</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Carnet</span>
+              <span class="stat-value" id="final-carnet">0/8</span>
+            </div>
+          </div>
+          <div class="card-actions">
+            <button type="button" id="btn-replay" class="btn-primary">Rejouer</button>
+            <button type="button" id="btn-menu-over">Accueil</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer id="controls" aria-label="Commandes d'observation">
+      <button type="button" class="ctrl-btn" data-control="listen" aria-label="Réécouter le chant">
+        <span class="ctrl-ico">♪</span><span>Écouter</span>
+      </button>
+      <button type="button" class="ctrl-btn" data-control="zoom" aria-label="Activer ou couper les jumelles">
+        <span class="ctrl-ico">🔍</span><span id="zoom-label">Jumelles</span>
+      </button>
+      <button type="button" class="ctrl-btn btn-primary" data-control="action" aria-label="Observer l'oiseau visé">
+        <span class="ctrl-ico">👁</span><span>Observer</span>
+      </button>
+    </footer>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const CONFIG = {
+        storagePrefix: 'chants_foret_v1',
+        maxDt: 0.05,
+        maxDpr: 2,
+        replayCooldownMs: 400,
+        startingLives: 3,
+        worldWidth: 1180,
+        zoomFactor: 1.78,
+        reticleRadiusBase: 58
+      };
+
+      const BEST_KEY = `${CONFIG.storagePrefix}_best`;
+      const MUTE_KEY = `${CONFIG.storagePrefix}_muted`;
+      const GUIDE_KEY = `${CONFIG.storagePrefix}_guide`;
+
+      function safeGet(key, fallback) {
+        try {
+          const val = window.localStorage.getItem(key);
+          return val === null ? fallback : val;
+        } catch {
+          return fallback;
+        }
+      }
+
+      function safeSet(key, value) {
+        try {
+          window.localStorage.setItem(key, String(value));
+        } catch {}
+      }
+
+      function loadBestScore() {
+        const parsed = parseInt(safeGet(BEST_KEY, '0'), 10);
+        return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+      }
+
+      function loadDiscoveredSet() {
+        try {
+          const raw = safeGet(GUIDE_KEY, '[]');
+          const arr = JSON.parse(raw);
+          return Array.isArray(arr) ? new Set(arr) : new Set();
+        } catch {
+          return new Set();
+        }
+      }
+
+      function saveDiscoveredSet(set) {
+        safeSet(GUIDE_KEY, JSON.stringify(Array.from(set)));
+      }
+
+      // --- Catalogue ornithologique (8 espèces des forêts d'Europe / France) ---
+      const SPECIES = [
+        {
+          id: 'robin',
+          name: 'Rouge-gorge familier',
+          latin: 'Erithacus rubecula',
+          mnemonic: '« gazouillis cristallin en cascade »',
+          fact: 'Son chant argentin et fluide résonne toute l’année, même au cœur de l’hiver.',
+          habitat: 'low',
+          size: 1.0,
+          colors: { back: '#6e5a47', belly: '#efe7d6', breast: '#d96935', cap: '#6e5a47', wing: '#564536', beak: '#2b241f', cheek: '#b89f83' },
+          twilightOnly: false,
+          tempoHint: 'notes perlées rapides'
+        },
+        {
+          id: 'tit',
+          name: 'Mésange charbonnière',
+          latin: 'Parus major',
+          mnemonic: '« ti-tu, ti-tu, ti-tu »',
+          fact: 'Son balancement net et métallique rappelle le va-et-vient d’une petite lime.',
+          habitat: 'mid',
+          size: 0.94,
+          colors: { back: '#6f7e4d', belly: '#e9c746', breast: '#1d2226', cap: '#1a2024', wing: '#58686f', beak: '#232323', cheek: '#f4f2eb' },
+          twilightOnly: false,
+          tempoHint: 'balancement régulier'
+        },
+        {
+          id: 'blackbird',
+          name: 'Merle noir',
+          latin: 'Turdus merula',
+          mnemonic: '« flûte douce et posée »',
+          fact: 'Virtuose de l’aube et du soir, il enchaîne des motifs flûtés calmes et mélodieux.',
+          habitat: 'low',
+          size: 1.24,
+          colors: { back: '#1f2326', belly: '#292e33', breast: '#252a2e', cap: '#1b1e21', wing: '#181b1e', beak: '#eba32d', cheek: '#23272b' },
+          twilightOnly: false,
+          tempoHint: 'phrases lentes veloutées'
+        },
+        {
+          id: 'chaffinch',
+          name: 'Pinson des arbres',
+          latin: 'Fringilla coelebs',
+          mnemonic: '« tchi-tchi-tchi-rri-tuit ! »',
+          fact: 'Il conclut toujours sa descente rapide par un petit sursaut final joyeux.',
+          habitat: 'mid',
+          size: 1.02,
+          colors: { back: '#7f513c', belly: '#c98878', breast: '#be7566', cap: '#627a92', wing: '#2c3138', beak: '#7b8792', cheek: '#c5806f', wingBar: '#f1efe8' },
+          twilightOnly: false,
+          tempoHint: 'cascade avec finale vive'
+        },
+        {
+          id: 'cuckoo',
+          name: 'Coucou gris',
+          latin: 'Cuculus canorus',
+          mnemonic: '« cou-cou… cou-cou… »',
+          fact: 'Son célèbre duo en tierce grave porte à plus d’un kilomètre entre les futaies.',
+          habitat: 'high',
+          size: 1.32,
+          colors: { back: '#737d85', belly: '#e4e0d5', breast: '#a9b0b5', cap: '#68737b', wing: '#5d666e', beak: '#5a5042', cheek: '#88929a', barred: true },
+          twilightOnly: false,
+          tempoHint: 'deux syllabes graves'
+        },
+        {
+          id: 'woodpecker',
+          name: 'Pic épeiche',
+          latin: 'Dendrocopos major',
+          mnemonic: '« tambourinage sec sur l’écorce »',
+          fact: 'Il frappe le bois creux à près de vingt coups par seconde pour marquer son territoire.',
+          habitat: 'trunk',
+          size: 1.2,
+          colors: { back: '#1d2226', belly: '#ece7da', breast: '#c9433d', cap: '#1b1f23', wing: '#20262b', beak: '#3f4548', cheek: '#f2eee3', nape: '#cf3c37', pied: true },
+          twilightOnly: false,
+          tempoHint: 'roulement boisé rapide'
+        },
+        {
+          id: 'blackcap',
+          name: 'Fauvette à tête noire',
+          latin: 'Sylvia atricapilla',
+          mnemonic: '« babil rapide puis flûte limpide »',
+          fact: 'Surnommée le rossignol du matin, elle s’élance d’un doux babil vers des notes éclatantes.',
+          habitat: 'mid',
+          size: 0.96,
+          colors: { back: '#7c7e6d', belly: '#d7d6c7', breast: '#b8b9aa', cap: '#1e211f', wing: '#656858', beak: '#40403a', cheek: '#a9aba0' },
+          twilightOnly: false,
+          tempoHint: 'gazouillis puis notes claires'
+        },
+        {
+          id: 'owl',
+          name: 'Chouette hulotte',
+          latin: 'Strix aluco',
+          mnemonic: '« hou… hou-ou-ou-ou »',
+          fact: 'Ronde et discrète contre les branches hautes, elle lance son long hululement chevrotant.',
+          habitat: 'high',
+          size: 1.38,
+          colors: { back: '#6d5039', belly: '#bfa281', breast: '#a58460', cap: '#5d422d', wing: '#5b3f2b', beak: '#d3be86', cheek: '#cdb697', owl: true },
+          twilightOnly: true,
+          tempoHint: 'hululement profond vibrant'
+        }
+      ];
+
+      const SPECIES_MAP = new Map(SPECIES.map((s) => [s.id, s]));
+
+      // Palettes temporelles (Aube -> Matin -> Heure dorée -> Crépuscule)
+      const TIMES_OF_DAY = [
+        {
+          id: 'dawn',
+          label: '🌅 Aube',
+          skyTop: '#365863',
+          skyMid: '#7fa194',
+          skyLow: '#eccb9c',
+          sunColor: 'rgba(255, 224, 158, 0.42)',
+          rayColor: 'rgba(255, 232, 178, 0.085)',
+          mist: 'rgba(222, 228, 200, 0.24)',
+          farTrees: '#47685c',
+          midTrees: '#2d4b3a',
+          nearTrees: '#1d3525',
+          trunkDark: '#3f2e22',
+          trunkLight: '#5a4332',
+          leafBright: '#61965b',
+          leafMid: '#437345',
+          leafDark: '#26472c',
+          pollen: 'rgba(255, 240, 186, 0.65)',
+          vignette: 'rgba(10, 22, 15, 0.45)'
+        },
+        {
+          id: 'morning',
+          label: '☀️ Matin',
+          skyTop: '#3c7a89',
+          skyMid: '#7fb39c',
+          skyLow: '#dfebbd',
+          sunColor: 'rgba(255, 246, 198, 0.45)',
+          rayColor: 'rgba(255, 248, 206, 0.095)',
+          mist: 'rgba(220, 239, 210, 0.22)',
+          farTrees: '#4e7d62',
+          midTrees: '#315d3e',
+          nearTrees: '#1f4128',
+          trunkDark: '#473425',
+          trunkLight: '#684e38',
+          leafBright: '#72ad5d',
+          leafMid: '#4c8444',
+          leafDark: '#2b522c',
+          pollen: 'rgba(255, 248, 196, 0.72)',
+          vignette: 'rgba(8, 20, 13, 0.36)'
+        },
+        {
+          id: 'golden',
+          label: '🌇 Doré',
+          skyTop: '#4c576e',
+          skyMid: '#b98862',
+          skyLow: '#f4c77c',
+          sunColor: 'rgba(255, 202, 118, 0.5)',
+          rayColor: 'rgba(255, 205, 118, 0.11)',
+          mist: 'rgba(244, 212, 156, 0.22)',
+          farTrees: '#59634c',
+          midTrees: '#3a4931',
+          nearTrees: '#23301f',
+          trunkDark: '#402a1d',
+          trunkLight: '#63412b',
+          leafBright: '#8ca047',
+          leafMid: '#5a6e34',
+          leafDark: '#304020',
+          pollen: 'rgba(255, 218, 130, 0.75)',
+          vignette: 'rgba(18, 14, 9, 0.48)'
+        },
+        {
+          id: 'dusk',
+          label: '🌙 Soir',
+          skyTop: '#16283b',
+          skyMid: '#2a495c',
+          skyLow: '#5c6e69',
+          sunColor: 'rgba(218, 232, 242, 0.26)',
+          rayColor: 'rgba(195, 220, 235, 0.05)',
+          mist: 'rgba(122, 152, 158, 0.2)',
+          farTrees: '#1f363c',
+          midTrees: '#152b2a',
+          nearTrees: '#0e1e1c',
+          trunkDark: '#231c18',
+          trunkLight: '#332822',
+          leafBright: '#365a4b',
+          leafMid: '#223e34',
+          leafDark: '#132620',
+          pollen: 'rgba(232, 245, 178, 0.7)',
+          vignette: 'rgba(4, 10, 14, 0.58)'
+        }
+      ];
+
+      // --- Moteur Audio Procédural Web Audio (horloge audio lookahead + stéréo + filtre parabolique + écho) ---
+      const audio = (() => {
+        const AudioCtor = window.AudioContext || window.webkitAudioContext;
+        let ctx = null;
+        let masterGain = null;
+        let ambienceGain = null;
+        let ambienceFilter = null;
+        let ambienceSource = null;
+        let reverbIn = null;
+        let analyser = null;
+        let muted = safeGet(MUTE_KEY, '0') === '1';
+        let unlocked = false;
+        let analyserBins = new Uint8Array(32);
+        let noiseBuffer = null;
+
+        function ensure() {
+          if (!AudioCtor) return null;
+          if (!ctx) {
+            try {
+              ctx = new AudioCtor();
+
+              masterGain = ctx.createGain();
+              masterGain.gain.value = muted ? 0 : 0.88;
+
+              const compressor = ctx.createDynamicsCompressor();
+              compressor.threshold.value = -14;
+              compressor.knee.value = 18;
+              compressor.ratio.value = 4;
+              compressor.attack.value = 0.008;
+              compressor.release.value = 0.16;
+
+              analyser = ctx.createAnalyser();
+              analyser.fftSize = 64;
+              analyser.smoothingTimeConstant = 0.72;
+              analyserBins = new Uint8Array(analyser.frequencyBinCount);
+
+              masterGain.connect(compressor);
+              compressor.connect(analyser);
+              analyser.connect(ctx.destination);
+
+              // Petit écho boisé stéréo léger (aucun fichier IR externe)
+              reverbIn = ctx.createGain();
+              reverbIn.gain.value = 0.28;
+              const dL = ctx.createDelay(0.6);
+              dL.delayTime.value = 0.19;
+              const dR = ctx.createDelay(0.6);
+              dR.delayTime.value = 0.31;
+              const lp = ctx.createBiquadFilter();
+              lp.type = 'lowpass';
+              lp.frequency.value = 2400;
+              const fb = ctx.createGain();
+              fb.gain.value = 0.28;
+              reverbIn.connect(dL);
+              dL.connect(lp);
+              lp.connect(dR);
+              dR.connect(fb);
+              fb.connect(dL);
+              const wetL = ctx.createGain();
+              wetL.gain.value = 0.32;
+              const wetR = ctx.createGain();
+              wetR.gain.value = 0.26;
+              if (typeof ctx.createStereoPanner === 'function') {
+                const panL = ctx.createStereoPanner();
+                panL.pan.value = -0.6;
+                const panR = ctx.createStereoPanner();
+                panR.pan.value = 0.6;
+                dL.connect(panL); panL.connect(wetL);
+                dR.connect(panR); panR.connect(wetR);
+              } else {
+                dL.connect(wetL);
+                dR.connect(wetR);
+              }
+              wetL.connect(masterGain);
+              wetR.connect(masterGain);
+
+              // Buffer de bruit doux pour le vent et les tambourinages
+              const sr = ctx.sampleRate;
+              noiseBuffer = ctx.createBuffer(1, sr * 3, sr);
+              const data = noiseBuffer.getChannelData(0);
+              let lastOut = 0;
+              for (let i = 0; i < data.length; i++) {
+                const white = Math.random() * 2 - 1;
+                lastOut = (lastOut + 0.045 * white) / 1.045;
+                data[i] = lastOut * 2.7 + white * 0.12;
+              }
+            } catch {
+              return null;
+            }
+          }
+          return ctx;
+        }
+
+        function startAmbience() {
+          const ac = ensure();
+          if (!ac || !noiseBuffer || ambienceSource) return;
+          try {
+            const src = ac.createBufferSource();
+            src.buffer = noiseBuffer;
+            src.loop = true;
+
+            const bp = ac.createBiquadFilter();
+            bp.type = 'bandpass';
+            bp.frequency.value = 460;
+            bp.Q.value = 0.85;
+
+            const lfo = ac.createOscillator();
+            lfo.type = 'sine';
+            lfo.frequency.value = 0.085;
+            const lfoGain = ac.createGain();
+            lfoGain.gain.value = 175;
+            lfo.connect(lfoGain);
+            lfoGain.connect(bp.frequency);
+
+            ambienceGain = ac.createGain();
+            ambienceGain.gain.value = 0.0001;
+
+            src.connect(bp);
+            bp.connect(ambienceGain);
+            ambienceGain.connect(masterGain);
+
+            src.start();
+            lfo.start();
+            ambienceSource = { src, lfo };
+            ambienceFilter = bp;
+          } catch {}
+        }
+
+        function setAmbienceLevel(level, duration = 0.45) {
+          if (!ctx || !ambienceGain) return;
+          try {
+            const now = ctx.currentTime;
+            ambienceGain.gain.cancelScheduledValues(now);
+            ambienceGain.gain.setTargetAtTime(Math.max(0.0001, level), now, duration * 0.33);
+          } catch {}
+        }
+
+        function unlock() {
+          const ac = ensure();
+          if (!ac) return;
+          if (ac.state !== 'running') {
+            try {
+              const p = ac.resume();
+              if (p && typeof p.catch === 'function') p.catch(() => {});
+            } catch {}
+          }
+          if (!unlocked) {
+            unlocked = true;
+            startAmbience();
+          }
+        }
+
+        function currentTime() {
+          const ac = ensure();
+          return ac ? ac.currentTime : 0;
+        }
+
+        function isReady() {
+          return Boolean(ctx && ctx.state === 'running' && !muted);
+        }
+
+        function isMuted() { return muted; }
+
+        function toggleMute() {
+          muted = !muted;
+          safeSet(MUTE_KEY, muted ? '1' : '0');
+          if (!muted) unlock();
+          if (ctx && masterGain) {
+            try {
+              masterGain.gain.setTargetAtTime(muted ? 0 : 0.88, ctx.currentTime, 0.04);
+            } catch {}
+          }
+          return muted;
+        }
+
+        function setPausedMute(isPaused) {
+          if (!ctx || !masterGain) return;
+          try {
+            const target = muted || isPaused ? 0 : 0.88;
+            masterGain.gain.setTargetAtTime(target, ctx.currentTime, 0.05);
+          } catch {}
+        }
+
+        function getAnalyserBars(outCount = 9) {
+          if (!analyser || muted || !ctx || ctx.state !== 'running') return null;
+          try {
+            analyser.getByteFrequencyData(analyserBins);
+            const arr = [];
+            for (let i = 0; i < outCount; i++) {
+              const idx = Math.min(analyserBins.length - 1, Math.floor(1 + (i * 18) / outCount));
+              arr.push(analyserBins[idx] / 255);
+            }
+            return arr;
+          } catch {
+            return null;
+          }
+        }
+
+        function playTone({ freq = 440, endFreq = null, duration = 0.09, type = 'triangle', volume = 0.08 } = {}) {
+          if (muted) return;
+          const ac = ensure();
+          if (!ac || ac.state !== 'running') return;
+          try {
+            const now = ac.currentTime;
+            const osc = ac.createOscillator();
+            const gain = ac.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, now);
+            if (endFreq !== null) {
+              osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), now + duration);
+            }
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.linearRampToValueAtTime(volume, now + 0.012);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+            osc.connect(gain);
+            gain.connect(masterGain);
+            osc.start(now);
+            osc.stop(now + duration + 0.02);
+          } catch {}
+        }
+
+        // Générateur de chants synthétisés réalistes par espèce (planifiés sur ac.currentTime)
+        function buildPhrase(speciesId, baseTime) {
+          const notes = [];
+          const jitter = (a) => (Math.random() - 0.5) * a;
+          let t = baseTime + 0.04;
+
+          if (speciesId === 'robin') {
+            // Cascading silvery liquid syllables
+            const count = 8 + Math.floor(Math.random() * 4);
+            const pattern = [2850, 3950, 3300, 4450, 2650, 3750, 2950, 4200, 3150, 2400, 3600, 2900];
+            for (let i = 0; i < count; i++) {
+              const dur = 0.075 + Math.random() * 0.085;
+              const f0 = pattern[i % pattern.length] + jitter(240);
+              const f1 = f0 * (i % 2 === 0 ? 0.72 + Math.random() * 0.1 : 1.18 + Math.random() * 0.14);
+              notes.push({
+                t, dur, f0, f1,
+                type: 'sine',
+                amp: 0.115 + Math.random() * 0.03,
+                vibFreq: 24 + Math.random() * 14,
+                vibDepth: 80,
+                harmonic: 0.16,
+                reverb: 0.45
+              });
+              t += dur + 0.028 + Math.random() * 0.04;
+            }
+          } else if (speciesId === 'tit') {
+            // Iconic metallic pendulum "ti-tu ti-tu ti-tu"
+            const pairs = 3 + Math.floor(Math.random() * 2);
+            const hi = 2980 + jitter(140);
+            const lo = hi * 0.76;
+            for (let i = 0; i < pairs; i++) {
+              notes.push({
+                t, dur: 0.11, f0: hi, f1: hi * 0.96,
+                type: 'triangle', amp: 0.14, harmonic: 0.1, reverb: 0.32
+              });
+              t += 0.155;
+              notes.push({
+                t, dur: 0.155, f0: lo, f1: lo * 0.91,
+                type: 'sine', amp: 0.15, harmonic: 0.14, reverb: 0.36
+              });
+              t += 0.255;
+            }
+          } else if (speciesId === 'blackbird') {
+            // Rich slow mellow flute warble
+            const motifs = [
+              [[1380, 1680, 0.26], [1920, 1520, 0.28], [1640, 2120, 0.24], [1480, 1260, 0.34]],
+              [[1280, 1840, 0.28], [1760, 2060, 0.22], [1560, 1340, 0.32], [1960, 1580, 0.30]]
+            ];
+            const m = motifs[Math.floor(Math.random() * motifs.length)];
+            for (let i = 0; i < m.length; i++) {
+              const [f0, f1, dur] = m[i];
+              notes.push({
+                t, dur, f0: f0 + jitter(50), f1: f1 + jitter(50),
+                type: 'sine', amp: 0.165, vibFreq: 6.5, vibDepth: 16, harmonic: 0.22, reverb: 0.52
+              });
+              t += dur + 0.08 + (i === 1 ? 0.14 : 0.04);
+            }
+          } else if (speciesId === 'chaffinch') {
+            // Energetic descending cascade ending with upward flourish
+            const count = 9;
+            for (let i = 0; i < count; i++) {
+              const k = i / (count - 1);
+              const f0 = 3350 - k * 1150 + jitter(100);
+              notes.push({
+                t, dur: 0.072, f0, f1: f0 * 0.78,
+                type: 'triangle', amp: 0.125 + k * 0.02, harmonic: 0.12, reverb: 0.28
+              });
+              t += 0.092;
+            }
+            t += 0.02;
+            notes.push({
+              t, dur: 0.085, f0: 2150, f1: 2880,
+              type: 'sine', amp: 0.145, harmonic: 0.15, reverb: 0.3
+            });
+            t += 0.09;
+            notes.push({
+              t, dur: 0.175, f0: 2560, f1: 3580,
+              type: 'triangle', amp: 0.16, vibFreq: 26, vibDepth: 95, harmonic: 0.2, reverb: 0.35
+            });
+            t += 0.19;
+          } else if (speciesId === 'cuckoo') {
+            // Classic "cou-cou... cou-cou" in major/minor third
+            for (let i = 0; i < 2; i++) {
+              const hi = 685 + jitter(14);
+              const lo = hi * 0.795;
+              notes.push({
+                t, dur: 0.24, f0: hi * 0.96, f1: hi,
+                type: 'sine', amp: 0.21, harmonic: 0.18, reverb: 0.65
+              });
+              t += 0.31;
+              notes.push({
+                t, dur: 0.32, f0: lo, f1: lo * 0.97,
+                type: 'sine', amp: 0.195, harmonic: 0.15, reverb: 0.72
+              });
+              t += 0.72;
+            }
+          } else if (speciesId === 'woodpecker') {
+            // Woody rapid drumming on hollow tree trunk
+            const hits = 14 + Math.floor(Math.random() * 4);
+            for (let i = 0; i < hits; i++) {
+              const accel = 0.056 - Math.sin((i / hits) * Math.PI) * 0.012;
+              notes.push({
+                t, dur: 0.036, isDrum: true,
+                f0: 540 + jitter(90),
+                amp: 0.24 * (0.72 + Math.sin((i / hits) * Math.PI) * 0.35),
+                reverb: 0.38
+              });
+              t += accel;
+            }
+            t += 0.12;
+          } else if (speciesId === 'blackcap') {
+            // Quiet rapid warble then bold clear descending/rising flute notes
+            for (let i = 0; i < 6; i++) {
+              const f0 = 2300 + Math.random() * 1400;
+              notes.push({
+                t, dur: 0.055, f0, f1: f0 * (0.85 + Math.random() * 0.3),
+                type: 'sine', amp: 0.085, reverb: 0.35
+              });
+              t += 0.072;
+            }
+            const clearNotes = [
+              [2250, 2950, 0.15],
+              [3150, 2450, 0.17],
+              [2750, 3550, 0.16],
+              [2400, 1980, 0.24]
+            ];
+            for (const [f0, f1, dur] of clearNotes) {
+              notes.push({
+                t, dur, f0: f0 + jitter(80), f1: f1 + jitter(80),
+                type: 'sine', amp: 0.165, vibFreq: 14, vibDepth: 45, harmonic: 0.16, reverb: 0.45
+              });
+              t += dur + 0.035;
+            }
+          } else if (speciesId === 'owl') {
+            // Deep hollow vibrating hoot "hou... hou-ou-ou-ou"
+            const base = 395 + jitter(16);
+            notes.push({
+              t, dur: 0.42, f0: base * 0.94, f1: base,
+              type: 'sine', amp: 0.24, vibFreq: 5, vibDepth: 6, harmonic: 0.28, reverb: 0.75
+            });
+            t += 0.88;
+            notes.push({
+              t, dur: 0.88, f0: base * 1.03, f1: base * 0.84,
+              type: 'sine', amp: 0.23, vibFreq: 13.5, vibDepth: 14, harmonic: 0.26, reverb: 0.8
+            });
+            t += 0.95;
+          }
+
+          return { notes, endTime: t };
+        }
+
+        function scheduleNote(note, pan, focus) {
+          if (muted) return;
+          const ac = ensure();
+          if (!ac || ac.state !== 'running') return;
+          try {
+            const outGain = ac.createGain();
+            // Mise au point du micro parabolique : filtre passe-bas qui s'ouvre quand on vise l'oiseau
+            const lp = ac.createBiquadFilter();
+            lp.type = 'lowpass';
+            lp.frequency.value = 1500 + focus * 10500;
+
+            const gainScalar = 0.46 + focus * 0.72;
+            outGain.gain.setValueAtTime(gainScalar, note.t);
+
+            let lastNode = outGain;
+            if (typeof ac.createStereoPanner === 'function') {
+              const panner = ac.createStereoPanner();
+              panner.pan.setValueAtTime(Math.max(-0.92, Math.min(0.92, pan)), note.t);
+              outGain.connect(panner);
+              lastNode = panner;
+            }
+            lastNode.connect(lp);
+            lp.connect(masterGain);
+            if (reverbIn && note.reverb) {
+              const send = ac.createGain();
+              send.gain.value = note.reverb * (1.15 - focus * 0.45);
+              lp.connect(send);
+              send.connect(reverbIn);
+            }
+
+            if (note.isDrum && noiseBuffer) {
+              const nSrc = ac.createBufferSource();
+              nSrc.buffer = noiseBuffer;
+              const bp = ac.createBiquadFilter();
+              bp.type = 'bandpass';
+              bp.frequency.setValueAtTime(note.f0 * 2.1, note.t);
+              bp.Q.value = 2.4;
+
+              const nEnv = ac.createGain();
+              nEnv.gain.setValueAtTime(0.0001, note.t);
+              nEnv.gain.linearRampToValueAtTime(note.amp * 1.15, note.t + 0.002);
+              nEnv.gain.exponentialRampToValueAtTime(0.0001, note.t + note.dur);
+
+              nSrc.connect(bp);
+              bp.connect(nEnv);
+              nEnv.connect(outGain);
+              nSrc.start(note.t, Math.random() * 1.5, note.dur + 0.01);
+
+              // Résonance du tronc creux
+              const bodyOsc = ac.createOscillator();
+              bodyOsc.type = 'triangle';
+              bodyOsc.frequency.setValueAtTime(note.f0, note.t);
+              bodyOsc.frequency.exponentialRampToValueAtTime(160, note.t + 0.03);
+              const bEnv = ac.createGain();
+              bEnv.gain.setValueAtTime(note.amp * 0.85, note.t);
+              bEnv.gain.exponentialRampToValueAtTime(0.0001, note.t + 0.032);
+              bodyOsc.connect(bEnv);
+              bEnv.connect(outGain);
+              bodyOsc.start(note.t);
+              bodyOsc.stop(note.t + 0.04);
+              return;
+            }
+
+            const osc = ac.createOscillator();
+            osc.type = note.type || 'sine';
+            osc.frequency.setValueAtTime(Math.max(40, note.f0), note.t);
+            if (note.f1 && note.f1 !== note.f0) {
+              osc.frequency.exponentialRampToValueAtTime(Math.max(40, note.f1), note.t + note.dur);
+            }
+
+            if (note.vibFreq && note.vibDepth) {
+              const lfo = ac.createOscillator();
+              lfo.type = 'sine';
+              lfo.frequency.value = note.vibFreq;
+              const lfoG = ac.createGain();
+              lfoG.gain.value = note.vibDepth;
+              lfo.connect(lfoG);
+              lfoG.connect(osc.frequency);
+              lfo.start(note.t);
+              lfo.stop(note.t + note.dur + 0.03);
+            }
+
+            const env = ac.createGain();
+            const attack = Math.min(0.025, note.dur * 0.22);
+            const rel = Math.max(0.025, note.dur * 0.3);
+            env.gain.setValueAtTime(0.0001, note.t);
+            env.gain.linearRampToValueAtTime(note.amp, note.t + attack);
+            env.gain.setValueAtTime(note.amp * 0.88, Math.max(note.t + attack, note.t + note.dur - rel));
+            env.gain.exponentialRampToValueAtTime(0.0001, note.t + note.dur);
+
+            osc.connect(env);
+            env.connect(outGain);
+            osc.start(note.t);
+            osc.stop(note.t + note.dur + 0.03);
+
+            // Harmonique douce pour chaleur sur haut-parleur mobile
+            if (note.harmonic) {
+              const hOsc = ac.createOscillator();
+              hOsc.type = 'sine';
+              hOsc.frequency.setValueAtTime(Math.max(60, note.f0 * 2), note.t);
+              if (note.f1 && note.f1 !== note.f0) {
+                hOsc.frequency.exponentialRampToValueAtTime(Math.max(60, note.f1 * 2), note.t + note.dur);
+              }
+              const hEnv = ac.createGain();
+              hEnv.gain.setValueAtTime(0.0001, note.t);
+              hEnv.gain.linearRampToValueAtTime(note.amp * note.harmonic, note.t + attack);
+              hEnv.gain.exponentialRampToValueAtTime(0.0001, note.t + note.dur);
+              hOsc.connect(hEnv);
+              hEnv.connect(outGain);
+              hOsc.start(note.t);
+              hOsc.stop(note.t + note.dur + 0.03);
+            }
+          } catch {}
+        }
+
+        function playDiscoverChime(success = true) {
+          if (success) {
+            playTone({ freq: 523.25, duration: 0.14, type: 'sine', volume: 0.1 });
+            setTimeout(() => playTone({ freq: 659.25, duration: 0.18, type: 'sine', volume: 0.1 }), 85);
+            setTimeout(() => playTone({ freq: 783.99, duration: 0.28, type: 'triangle', volume: 0.09 }), 175);
+          } else {
+            playTone({ freq: 270, endFreq: 195, duration: 0.22, type: 'triangle', volume: 0.09 });
+          }
+        }
+
+        return {
+          unlock,
+          currentTime,
+          isReady,
+          isMuted,
+          toggleMute,
+          setPausedMute,
+          setAmbienceLevel,
+          buildPhrase,
+          scheduleNote,
+          getAnalyserBars,
+          playTone,
+          playDiscoverChime
+        };
+      })();
+
+      // --- Éléments DOM ---
+      const stage = document.getElementById('stage');
+      const canvas = document.getElementById('game-canvas');
+      const ctx = canvas.getContext('2d');
+      const controlsEl = document.getElementById('controls');
+
+      const hudScore = document.getElementById('hud-score');
+      const hudBest = document.getElementById('hud-best');
+      const hudLives = document.getElementById('hud-lives');
+      const hudStat1Label = document.getElementById('hud-stat1-label');
+      const hudStat2Label = document.getElementById('hud-stat2-label');
+      const hudStat3Label = document.getElementById('hud-stat3-label');
+
+      const btnGuide = document.getElementById('btn-guide');
+      const btnCloseGuide = document.getElementById('btn-close-guide');
+      const btnMute = document.getElementById('btn-mute');
+      const btnPause = document.getElementById('btn-pause');
+      const btnTime = document.getElementById('btn-time');
+      const zoomLabel = document.getElementById('zoom-label');
+      const stageHint = document.getElementById('stage-hint');
+
+      const toastEl = document.getElementById('toast');
+      const toastTitle = document.getElementById('toast-title');
+      const toastBody = document.getElementById('toast-body');
+
+      const idPanel = document.getElementById('id-panel');
+      const idPanelTitle = document.getElementById('id-panel-title');
+      const idPanelSub = document.getElementById('id-panel-sub');
+      const idChoicesEl = document.getElementById('id-choices');
+      const btnIdReplay = document.getElementById('btn-id-replay');
+
+      const overlayStart = document.getElementById('overlay-start');
+      const overlayPause = document.getElementById('overlay-pause');
+      const overlayGuide = document.getElementById('overlay-guide');
+      const overlayGameover = document.getElementById('overlay-gameover');
+
+      const guideListEl = document.getElementById('guide-list');
+      const guideProgressEl = document.getElementById('guide-progress');
+
+      const finalScoreEl = document.getElementById('final-score');
+      const finalBestEl = document.getElementById('final-best');
+      const finalCarnetEl = document.getElementById('final-carnet');
+      const gameoverMsgEl = document.getElementById('gameover-msg');
+
+      const modeButtons = document.querySelectorAll('.mode-btn');
+      const btnStart = document.getElementById('btn-start');
+      const btnResume = document.getElementById('btn-resume');
+      const btnRestartPause = document.getElementById('btn-restart-pause');
+      const btnMenuPause = document.getElementById('btn-menu-pause');
+      const btnReplay = document.getElementById('btn-replay');
+      const btnMenuOver = document.getElementById('btn-menu-over');
+      const controlButtons = document.querySelectorAll('#controls [data-control]');
+
+      // --- Géométrie déterministe de la forêt (troncs, branches et perchoirs parfaitement alignés) ---
+      const TREES = [
+        { x: 118, w: 46, bark: 'dark', lean: -4, branches: [
+          { side: 1, ny: 0.30, len: 138, rise: -0.04, th: 10 },
+          { side: 1, ny: 0.56, len: 122, rise: -0.03, th: 9 }
+        ]},
+        { x: 315, w: 30, bark: 'birch', lean: 5, branches: [
+          { side: -1, ny: 0.24, len: 108, rise: -0.05, th: 7 },
+          { side: 1, ny: 0.44, len: 128, rise: -0.02, th: 8 },
+          { side: -1, ny: 0.66, len: 92, rise: -0.02, th: 7 }
+        ]},
+        { x: 545, w: 62, bark: 'dark', lean: 2, branches: [
+          { side: -1, ny: 0.27, len: 158, rise: -0.04, th: 12 },
+          { side: 1, ny: 0.33, len: 168, rise: -0.05, th: 11 },
+          { side: -1, ny: 0.55, len: 140, rise: -0.02, th: 10 },
+          { side: 1, ny: 0.62, len: 135, rise: -0.03, th: 9 }
+        ]},
+        { x: 805, w: 34, bark: 'birch', lean: -5, branches: [
+          { side: 1, ny: 0.25, len: 116, rise: -0.04, th: 7 },
+          { side: -1, ny: 0.47, len: 126, rise: -0.03, th: 8 }
+        ]},
+        { x: 1018, w: 58, bark: 'dark', lean: -3, branches: [
+          { side: -1, ny: 0.28, len: 150, rise: -0.05, th: 11 },
+          { side: 1, ny: 0.40, len: 132, rise: -0.03, th: 10 },
+          { side: -1, ny: 0.59, len: 126, rise: -0.02, th: 9 }
+        ]}
+      ];
+
+      // Touffes de feuillage déterministes autour de chaque branche (plusieurs devant pour l'effet cache-cache)
+      const FOLIAGE_CLUSTERS = [];
+      const PERCHES = [];
+
+      (function buildForestLayout() {
+        let seed = 4219;
+        const rnd = () => {
+          seed = (seed * 1664525 + 1013904223) >>> 0;
+          return seed / 4294967296;
+        };
+
+        TREES.forEach((tr, ti) => {
+          // Perchoir de tronc pour le Pic épeiche
+          if (ti === 0 || ti === 2 || ti === 4) {
+            PERCHES.push({
+              x: tr.x + (ti === 2 ? tr.w * 0.48 : tr.w * 0.46),
+              ny: 0.41 + (ti === 0 ? 0.08 : 0),
+              habitat: 'trunk',
+              facing: -1,
+              trunkIdx: ti
+            });
+          }
+
+          tr.branches.forEach((br) => {
+            const x0 = tr.x + br.side * tr.w * 0.36;
+            const y0 = br.ny;
+            const x1 = x0 + br.side * br.len;
+            const y1 = br.ny + br.rise;
+
+            // Perchoir aligné sur la courbe de la branche
+            const tPos = 0.52 + (rnd() - 0.5) * 0.16;
+            const midX = (x0 + x1) * 0.5;
+            const midY = (y0 + y1) * 0.5 + 0.012;
+            const px = (1 - tPos) * (1 - tPos) * x0 + 2 * (1 - tPos) * tPos * midX + tPos * tPos * x1;
+            const py = (1 - tPos) * (1 - tPos) * y0 + 2 * (1 - tPos) * tPos * midY + tPos * tPos * y1 - 0.01;
+            const hab = py < 0.34 ? 'high' : (py > 0.58 ? 'low' : 'mid');
+            PERCHES.push({
+              x: px,
+              ny: py,
+              habitat: hab,
+              facing: br.side === 1 ? -1 : 1,
+              trunkIdx: ti
+            });
+
+            // Feuillages arrière et quelques feuilles légères devant
+            const leavesCount = 5 + Math.floor(rnd() * 3);
+            for (let k = 0; k < leavesCount; k++) {
+              const lt = 0.25 + (k / leavesCount) * 0.85;
+              FOLIAGE_CLUSTERS.push({
+                x: x0 + (x1 - x0) * lt + (rnd() - 0.5) * 44,
+                ny: y0 + (y1 - y0) * lt + (rnd() - 0.5) * 0.075,
+                r: 26 + rnd() * 24,
+                layer: k % 3 === 0 ? 'front' : 'back',
+                shade: k % 3,
+                phase: rnd() * Math.PI * 2,
+                sway: 2.5 + rnd() * 2.5
+              });
+            }
+          });
+        });
+
+        // Buissons bas avec perchoir pour Rouge-gorge / Merle
+        PERCHES.push({ x: 225, ny: 0.72, habitat: 'low', facing: 1, isBush: true });
+        PERCHES.push({ x: 690, ny: 0.73, habitat: 'low', facing: -1, isBush: true });
+        PERCHES.push({ x: 910, ny: 0.70, habitat: 'low', facing: -1, isBush: true });
+
+        // Canopée supérieure continue
+        for (let x = -40; x <= CONFIG.worldWidth + 60; x += 72) {
+          FOLIAGE_CLUSTERS.push({
+            x: x + (rnd() - 0.5) * 28,
+            ny: 0.06 + rnd() * 0.11,
+            r: 46 + rnd() * 32,
+            layer: 'canopy',
+            shade: Math.floor(rnd() * 3),
+            phase: rnd() * Math.PI * 2,
+            sway: 3 + rnd() * 3
+          });
+        }
+      })();
+
+      // Particules ambiantes (pollen / lucioles le soir)
+      const POLLEN = Array.from({ length: 28 }, (_, i) => ({
+        x: Math.random() * CONFIG.worldWidth,
+        ny: 0.12 + Math.random() * 0.72,
+        r: 1.5 + Math.random() * 2.2,
+        speedX: 6 + Math.random() * 10,
+        phase: Math.random() * Math.PI * 2,
+        seed: i
+      }));
+
+      // --- État global du jeu ---
+      const state = {
+        phase: 'start', // 'start' | 'playing' | 'paused' | 'gameover'
+        prevPhaseBeforeGuide: 'start',
+        mode: 'challenge', // 'challenge' | 'walk'
+        score: 0,
+        bestScore: loadBestScore(),
+        lives: CONFIG.startingLives,
+        streak: 0,
+        roundCount: 0,
+        timeIndex: 0,
+        discovered: loadDiscoveredSet(),
+        elapsed: 0,
+        roundStartTime: 0,
+        shakeTime: 0,
+        shakeAmp: 0,
+        replayReadyAt: 0,
+        viewW: 360,
+        viewH: 600,
+        dpr: 1,
+        zoomed: false,
+        zoomCurrent: 1,
+        camX: CONFIG.worldWidth * 0.5,
+        camYNorm: 0.45,
+        targetCamX: CONFIG.worldWidth * 0.5,
+        targetCamYNorm: 0.45,
+        birds: [],
+        activeTargetBirdId: null,
+        identifyingBirdId: null,
+        panelLocked: false,
+        particles: [],
+        ripples: [],
+        toastTimer: 0,
+        schedulerTimerId: 0,
+        scheduledQueue: [],
+        nextBirdUid: 1
+      };
+
+      const input = {
+        pointerId: null,
+        pointerDown: false,
+        startX: 0,
+        startY: 0,
+        lastX: 0,
+        lastY: 0,
+        movedDist: 0,
+        left: false,
+        right: false,
+        up: false,
+        down: false,
+        action: false,
+        zoom: false,
+        listen: false
+      };
+
+      const controlBindings = [];
+      let rafId = 0;
+      let lastTime = 0;
+      let replayTimerId = 0;
+
+      // --- Helpers d'interface ---
+      function syncMuteUi() {
+        const muted = audio.isMuted();
+        btnMute.textContent = muted ? '🔇' : '🔊';
+        btnMute.setAttribute('aria-pressed', String(muted));
+      }
+
+      function syncZoomUi() {
+        const zoomBtn = document.querySelector('#controls [data-control="zoom"]');
+        if (zoomBtn) zoomBtn.classList.toggle('btn-toggle-active', state.zoomed);
+        zoomLabel.textContent = state.zoomed ? '×2 Actif' : 'Jumelles';
+      }
+
+      function syncHud() {
+        if (state.mode === 'challenge') {
+          hudStat1Label.textContent = 'Score';
+          hudScore.textContent = String(state.score);
+          hudStat2Label.textContent = 'Record';
+          hudBest.textContent = String(state.bestScore);
+          hudStat3Label.textContent = 'Plumes';
+          hudLives.textContent = '🪶'.repeat(Math.max(0, state.lives)) + (state.lives <= 0 ? '—' : '');
+        } else {
+          hudStat1Label.textContent = 'Mode';
+          hudScore.textContent = 'Balade';
+          hudStat2Label.textContent = 'Carnet';
+          hudBest.textContent = `${state.discovered.size}/${SPECIES.length}`;
+          hudStat3Label.textContent = 'Lumière';
+          hudLives.textContent = TIMES_OF_DAY[state.timeIndex].label.split(' ')[1];
+        }
+        btnTime.textContent = TIMES_OF_DAY[state.timeIndex].label;
+      }
+
+      function showToast(title, body, tone = 'ok', duration = 3.2) {
+        toastTitle.textContent = title;
+        toastBody.textContent = body;
+        toastEl.className = tone === 'warn' ? 'toast-warn' : 'toast-ok';
+        toastEl.hidden = false;
+        state.toastTimer = duration;
+      }
+
+      function setPhase(nextPhase) {
+        state.phase = nextPhase;
+        overlayStart.hidden = nextPhase !== 'start';
+        overlayPause.hidden = nextPhase !== 'paused';
+        overlayGameover.hidden = nextPhase !== 'gameover';
+        btnPause.disabled = nextPhase !== 'playing' && nextPhase !== 'paused';
+        btnPause.textContent = nextPhase === 'paused' ? '▶' : '⏸';
+        btnPause.setAttribute('aria-label', nextPhase === 'paused' ? 'Reprendre la partie' : 'Mettre en pause');
+        btnTime.hidden = !(nextPhase === 'playing' && state.mode === 'walk');
+        stageHint.hidden = nextPhase !== 'playing' || state.identifyingBirdId !== null;
+        if (nextPhase !== 'playing') {
+          audio.setPausedMute(true);
+          stopAudioScheduler();
+        } else {
+          audio.setPausedMute(false);
+          startAudioScheduler();
+        }
+      }
+
+      function stopLoop() {
+        if (rafId) {
+          window.cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+        lastTime = 0;
+      }
+
+      function startLoop() {
+        stopLoop();
+        rafId = window.requestAnimationFrame(loop);
+      }
+
+      function clearInputs() {
+        input.pointerId = null;
+        input.pointerDown = false;
+        input.left = false;
+        input.right = false;
+        input.up = false;
+        input.down = false;
+        input.action = false;
+        for (const binding of controlBindings) {
+          binding.ids.clear();
+          binding.btn.classList.remove('is-pressed');
+        }
+      }
+
+      function triggerShake(amp = 4, duration = 0.14) {
+        state.shakeAmp = Math.max(state.shakeAmp, amp);
+        state.shakeTime = Math.max(state.shakeTime, duration);
+      }
+
+      function vibrate(ms = 18) {
+        try { if (navigator.vibrate) navigator.vibrate(ms); } catch {}
+      }
+
+      function addScore(points) {
+        state.score += points;
+        if (state.score > state.bestScore) {
+          state.bestScore = state.score;
+          safeSet(BEST_KEY, state.bestScore);
+        }
+        syncHud();
+      }
+
+      // --- Coordonnées caméra / écran ---
+      function getViewScale(zoom = state.zoomCurrent) {
+        return zoom;
+      }
+
+      function clampCamera() {
+        const effZoom = getViewScale(state.zoomCurrent);
+        const halfVisW = state.viewW / (2 * effZoom);
+        const minX = Math.min(CONFIG.worldWidth * 0.5, halfVisW);
+        const maxX = Math.max(CONFIG.worldWidth * 0.5, CONFIG.worldWidth - halfVisW);
+        state.targetCamX = Math.max(minX, Math.min(maxX, state.targetCamX));
+        state.camX = Math.max(minX, Math.min(maxX, state.camX));
+
+        const halfVisNy = 0.5 / effZoom;
+        const minNy = Math.min(0.5, halfVisNy);
+        const maxNy = Math.max(0.5, 1 - halfVisNy);
+        state.targetCamYNorm = Math.max(minNy, Math.min(maxNy, state.targetCamYNorm));
+        state.camYNorm = Math.max(minNy, Math.min(maxNy, state.camYNorm));
+      }
+
+      function worldToScreen(wx, ny) {
+        const z = state.zoomCurrent;
+        return {
+          x: state.viewW * 0.5 + (wx - state.camX) * z,
+          y: state.viewH * 0.5 + (ny - state.camYNorm) * state.viewH * z
+        };
+      }
+
+      function computeSpatialParams(wx) {
+        const dx = wx - state.camX;
+        const maxSpan = Math.max(220, state.viewW * 0.95);
+        const pan = Math.max(-0.92, Math.min(0.92, dx / maxSpan));
+        const dist = Math.abs(dx);
+        const focus = Math.max(0, 1 - dist / (state.viewW * 0.72));
+        return { pan, focus };
+      }
+
+      // --- Ordonnanceur Lookahead Web Audio ---
+      function startAudioScheduler() {
+        stopAudioScheduler();
+        audio.setAmbienceLevel(0.11, 0.4);
+        state.schedulerTimerId = window.setInterval(tickAudioScheduler, 42);
+      }
+
+      function stopAudioScheduler() {
+        if (state.schedulerTimerId) {
+          window.clearInterval(state.schedulerTimerId);
+          state.schedulerTimerId = 0;
+        }
+        audio.setAmbienceLevel(0.0001, 0.25);
+      }
+
+      function queueBirdSong(bird, immediate = false) {
+        if (!bird || bird.flyingOut) return;
+        const nowAc = audio.currentTime();
+        const startAc = Math.max(nowAc + 0.03, immediate ? nowAc + 0.03 : nowAc + 0.06);
+        const phrase = audio.buildPhrase(bird.speciesId, startAc);
+        bird.singEndAt = state.elapsed + (phrase.endTime - nowAc) + 0.12;
+        bird.nextSingAt = bird.singEndAt + (state.mode === 'challenge' ? 3.5 + Math.random() * 1.4 : 4.6 + Math.random() * 5.2);
+
+        // Onde visuelle synchronisée avec l'écran même si muet
+        const sPos = { x: bird.x, ny: bird.ny };
+        state.ripples.push({
+          wx: sPos.x,
+          ny: sPos.ny,
+          r: 8,
+          maxR: 64 + Math.random() * 24,
+          alpha: 0.9,
+          life: 0,
+          dur: 1.05,
+          birdId: bird.id
+        });
+
+        for (const n of phrase.notes) {
+          state.scheduledQueue.push({
+            note: n,
+            birdId: bird.id,
+            wx: bird.x,
+            scheduled: false
+          });
+        }
+      }
+
+      function tickAudioScheduler() {
+        if (state.phase !== 'playing') return;
+        const nowAc = audio.currentTime();
+        const lookahead = 0.22;
+
+        const nextQueue = [];
+        for (const item of state.scheduledQueue) {
+          const bird = state.birds.find((b) => b.id === item.birdId);
+          if (!bird || bird.flyingOut) continue;
+
+          if (!item.scheduled && item.note.t <= nowAc + lookahead) {
+            if (audio.isReady()) {
+              const { pan, focus } = computeSpatialParams(bird.x);
+              audio.scheduleNote(item.note, pan, focus);
+            }
+            item.scheduled = true;
+          }
+
+          if (item.note.t + item.note.dur >= nowAc - 0.05) {
+            nextQueue.push(item);
+          }
+        }
+        state.scheduledQueue = nextQueue;
+      }
+
+      // --- Gestion des oiseaux et manches ---
+      function choosePerch(habitat, usedIndices) {
+        const candidates = [];
+        PERCHES.forEach((p, idx) => {
+          if (usedIndices.has(idx)) return;
+          if (habitat === 'trunk' && p.habitat === 'trunk') candidates.push(idx);
+          else if (habitat !== 'trunk' && p.habitat !== 'trunk') {
+            if (p.habitat === habitat) candidates.push(idx, idx); // préférence habitat
+            else candidates.push(idx);
+          }
+        });
+        if (candidates.length === 0) {
+          PERCHES.forEach((p, idx) => {
+            if (!usedIndices.has(idx) && (habitat === 'trunk') === (p.habitat === 'trunk')) {
+              candidates.push(idx);
+            }
+          });
+        }
+        if (candidates.length === 0) return Math.floor(Math.random() * PERCHES.length);
+        return candidates[Math.floor(Math.random() * candidates.length)];
+      }
+
+      function spawnBird(speciesId, usedIndices, isTarget = false) {
+        const sp = SPECIES_MAP.get(speciesId);
+        const perchIdx = choosePerch(sp.habitat, usedIndices);
+        usedIndices.add(perchIdx);
+        const perch = PERCHES[perchIdx];
+
+        const bird = {
+          id: state.nextBirdUid++,
+          speciesId,
+          perchIdx,
+          x: perch.x,
+          ny: perch.ny,
+          facing: perch.facing,
+          isTarget,
+          bobPhase: Math.random() * Math.PI * 2,
+          headTurn: 0,
+          nextHeadTurnAt: state.elapsed + 1.5 + Math.random() * 2.5,
+          singEndAt: 0,
+          nextSingAt: state.elapsed + (isTarget ? 0.55 : 2.5 + Math.random() * 5),
+          lastRippleAt: 0,
+          flyingOut: false,
+          flyVx: 0,
+          flyVy: 0,
+          wingPhase: 0,
+          opacity: 1
+        };
+        state.birds.push(bird);
+        return bird;
+      }
+
+      function pickChallengeSpecies() {
+        const isDusk = state.timeIndex === 3;
+        const pool = SPECIES.filter((s) => !s.twilightOnly || isDusk || state.roundCount >= 5);
+        // Privilégier les espèces non encore observées récemment
+        const lastId = state.birds[0]?.speciesId;
+        const filtered = pool.filter((s) => s.id !== lastId);
+        return filtered[Math.floor(Math.random() * filtered.length)] || SPECIES[0];
+      }
+
+      function startChallengeRound() {
+        closeIdPanel();
+        state.birds = [];
+        state.scheduledQueue = [];
+        const used = new Set();
+
+        const targetSp = pickChallengeSpecies();
+        const target = spawnBird(targetSp.id, used, true);
+        state.activeTargetBirdId = target.id;
+        state.roundStartTime = state.elapsed;
+
+        // Oiseau compagnon silencieux occasionnel pour rendre la forêt vivante
+        if (Math.random() < 0.72) {
+          const others = SPECIES.filter((s) => s.id !== targetSp.id && s.habitat !== 'trunk');
+          const dec = others[Math.floor(Math.random() * others.length)];
+          const decoy = spawnBird(dec.id, used, false);
+          decoy.nextSingAt = Infinity;
+        }
+
+        // Placer la caméra un peu éloignée pour inviter à explorer à l'oreille
+        const offsetDir = target.x > CONFIG.worldWidth * 0.5 ? -1 : 1;
+        state.targetCamX = target.x + offsetDir * (260 + Math.random() * 140);
+        state.camX = state.targetCamX;
+        state.targetCamYNorm = 0.45;
+        state.camYNorm = 0.45;
+        state.zoomed = false;
+        syncZoomUi();
+        clampCamera();
+
+        queueBirdSong(target, true);
+        stageHint.textContent = 'Suivez la direction du chant • Glissez et touchez l’oiseau';
+        stageHint.hidden = false;
+      }
+
+      function startWalkSession() {
+        closeIdPanel();
+        state.birds = [];
+        state.scheduledQueue = [];
+        state.activeTargetBirdId = null;
+        const used = new Set();
+
+        const pool = [...SPECIES].sort(() => Math.random() - 0.5);
+        const count = 4;
+        for (let i = 0; i < count; i++) {
+          const b = spawnBird(pool[i].id, used, false);
+          b.nextSingAt = state.elapsed + 0.8 + i * 2.4;
+        }
+        state.targetCamX = CONFIG.worldWidth * 0.5;
+        state.camX = state.targetCamX;
+        state.targetCamYNorm = 0.46;
+        state.camYNorm = 0.46;
+        state.zoomed = false;
+        syncZoomUi();
+        clampCamera();
+        stageHint.textContent = 'Balade calme • Touchez un oiseau pour l’écouter et l’observer';
+        stageHint.hidden = false;
+      }
+
+      function spawnFeathers(wx, ny, colors, count = 10) {
+        for (let i = 0; i < count; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = 25 + Math.random() * 58;
+          state.particles.push({
+            wx,
+            ny,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 20,
+            size: 3 + Math.random() * 3.5,
+            rot: Math.random() * Math.PI * 2,
+            vRot: (Math.random() - 0.5) * 6,
+            color: i % 2 === 0 ? colors.breast : (colors.wingBar || colors.back),
+            life: 0,
+            dur: 0.75 + Math.random() * 0.45
+          });
+        }
+      }
+
+      // --- Portrait SVG compact (carnet & boutons d'identification) ---
+      function makeBirdSvg(sp, size = 34, silhouette = false) {
+        const c = sp.colors;
+        const body = silhouette ? '#1d2f24' : c.back;
+        const breast = silhouette ? '#1d2f24' : c.breast;
+        const cap = silhouette ? '#15241b' : c.cap;
+        const beak = silhouette ? '#273c2f' : c.beak;
+        const eye = silhouette ? '#4a6453' : '#111111';
+        if (c.owl) {
+          return `<svg width="${size}" height="${size}" viewBox="0 0 40 40" aria-hidden="true">
+            <ellipse cx="20" cy="24" rx="10" ry="12" fill="${body}"/>
+            <ellipse cx="20" cy="26" rx="6.5" ry="8" fill="${breast}" opacity="0.8"/>
+            <circle cx="20" cy="14" r="8.5" fill="${cap}"/>
+            <circle cx="16.5" cy="14" r="3" fill="${silhouette ? '#2b4032' : c.cheek}"/>
+            <circle cx="23.5" cy="14" r="3" fill="${silhouette ? '#2b4032' : c.cheek}"/>
+            <circle cx="16.5" cy="14" r="1.4" fill="${eye}"/>
+            <circle cx="23.5" cy="14" r="1.4" fill="${eye}"/>
+            <polygon points="18.6,16.2 21.4,16.2 20,19.4" fill="${beak}"/>
+          </svg>`;
+        }
+        return `<svg width="${size}" height="${size}" viewBox="0 0 40 40" aria-hidden="true">
+          <path d="M11 26 L4 32 L13 30 Z" fill="${cap}"/>
+          <ellipse cx="21" cy="23" rx="10.5" ry="7.8" fill="${body}" transform="rotate(-12 21 23)"/>
+          <path d="M16 25 Q23 31 29 21 Q25 18 19 20 Z" fill="${breast}"/>
+          <circle cx="27" cy="15" r="5.8" fill="${cap}"/>
+          ${!silhouette && c.cheek ? `<circle cx="28" cy="16.2" r="2.7" fill="${c.cheek}" opacity="0.88"/>` : ''}
+          <circle cx="28.6" cy="14.2" r="1.15" fill="${eye}"/>
+          <polygon points="32,13.6 37.5,15.1 32,16.8" fill="${beak}"/>
+          <path d="M18 30 L17 36 M22 30 L22 36" stroke="${silhouette ? '#2b4032' : '#3d332a'}" stroke-width="1.4" stroke-linecap="round"/>
+        </svg>`;
+      }
+
+      // --- Panneau d'identification ---
+      function closeIdPanel() {
+        idPanel.hidden = true;
+        state.identifyingBirdId = null;
+        state.panelLocked = false;
+        if (state.phase === 'playing') stageHint.hidden = false;
+      }
+
+      function openIdentificationForBird(bird) {
+        if (!bird || bird.flyingOut) return;
+        const sp = SPECIES_MAP.get(bird.speciesId);
+        state.identifyingBirdId = bird.id;
+        state.panelLocked = false;
+
+        // Centrer délicatement sur l'oiseau en zoom jumelles
+        state.targetCamX = bird.x;
+        state.targetCamYNorm = bird.ny + 0.15;
+        state.zoomed = true;
+        syncZoomUi();
+        stageHint.hidden = true;
+
+        queueBirdSong(bird, true);
+
+        if (state.mode === 'walk') {
+          const isNew = !state.discovered.has(sp.id);
+          if (isNew) {
+            state.discovered.add(sp.id);
+            saveDiscoveredSet(state.discovered);
+            syncHud();
+            audio.playDiscoverChime(true);
+            spawnFeathers(bird.x, bird.ny, sp.colors, 12);
+          } else {
+            audio.playTone({ freq: 620, endFreq: 780, duration: 0.12, type: 'sine', volume: 0.08 });
+          }
+          idPanelTitle.textContent = sp.name;
+          idPanelSub.textContent = `${sp.latin} • ${sp.mnemonic}`;
+          idChoicesEl.innerHTML = `
+            <div class="guide-item" style="background:rgba(28,53,36,0.75)">
+              <div class="guide-portrait">${makeBirdSvg(sp, 36)}</div>
+              <div class="guide-info">
+                <div class="guide-desc" style="color:#efeadd">${sp.fact}</div>
+                <div class="guide-latin">${isNew ? '✨ Ajouté au carnet ornithologique !' : 'Déjà inscrit dans votre carnet.'}</div>
+              </div>
+            </div>
+            <button type="button" class="btn-soft" id="btn-walk-continue" style="min-height:44px">Continuer la balade</button>
+          `;
+          idPanel.hidden = false;
+          document.getElementById('btn-walk-continue')?.addEventListener('click', () => {
+            state.zoomed = false;
+            syncZoomUi();
+            closeIdPanel();
+          });
+          return;
+        }
+
+        // Mode Défi : proposer 3 choix (la vraie espèce + 2 autres espèces forestières)
+        const distractors = SPECIES
+          .filter((s) => s.id !== sp.id)
+          .sort(() => Math.random() - 0.5)
+          .slice(0, 2);
+        const options = [sp, ...distractors].sort(() => Math.random() - 0.5);
+
+        idPanelTitle.textContent = 'Oiseau repéré ! Quel est son nom ?';
+        idPanelSub.textContent = `Indice sonore : ${sp.tempoHint}`;
+        idChoicesEl.innerHTML = options.map((opt) => `
+          <button type="button" class="choice-btn" data-species="${opt.id}">
+            <span class="bird-swatch" style="display:grid;place-items:center">${makeBirdSvg(opt, 26)}</span>
+            <span class="choice-meta">
+              <span class="choice-name">${opt.name}</span>
+              <span class="choice-hint">${opt.mnemonic}</span>
+            </span>
+          </button>
+        `).join('');
+
+        idPanel.hidden = false;
+
+        idChoicesEl.querySelectorAll('.choice-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            if (state.panelLocked) return;
+            state.panelLocked = true;
+            audio.unlock();
+            const chosenId = btn.dataset.species;
+            const correct = chosenId === sp.id;
+
+            idChoicesEl.querySelectorAll('.choice-btn').forEach((b) => {
+              b.disabled = true;
+              if (b.dataset.species === sp.id) b.classList.add('is-correct');
+              else if (b === btn && !correct) b.classList.add('is-wrong');
+            });
+
+            if (correct) {
+              state.streak += 1;
+              state.roundCount += 1;
+              const speedBonus = Math.max(0, Math.round(50 - (state.elapsed - state.roundStartTime) * 3));
+              const streakBonus = Math.min(state.streak - 1, 4) * 40;
+              const pts = 100 + speedBonus + streakBonus;
+              addScore(pts);
+
+              const newlyFound = !state.discovered.has(sp.id);
+              if (newlyFound) {
+                state.discovered.add(sp.id);
+                saveDiscoveredSet(state.discovered);
+              }
+
+              spawnFeathers(bird.x, bird.ny, sp.colors, 14);
+              audio.playDiscoverChime(true);
+              vibrate(18);
+              showToast(
+                `${sp.name} ! +${pts} pts${newlyFound ? ' • Nouveau' : ''}`,
+                sp.fact,
+                'ok',
+                3.4
+              );
+
+              // Progression douce de la lumière au fil de la promenade
+              if (state.roundCount % 3 === 0) {
+                state.timeIndex = (state.timeIndex + 1) % TIMES_OF_DAY.length;
+                syncHud();
+              }
+
+              bird.flyingOut = true;
+              bird.flyVx = bird.facing * 95;
+              bird.flyVy = -58;
+
+              window.setTimeout(() => {
+                if (state.phase === 'playing' && state.mode === 'challenge') startChallengeRound();
+              }, 1450);
+            } else {
+              state.streak = 0;
+              state.lives -= 1;
+              syncHud();
+              triggerShake(5, 0.16);
+              audio.playDiscoverChime(false);
+              vibrate(38);
+              showToast(
+                `C’était : ${sp.name}`,
+                `${sp.mnemonic} — il s’envole vers les cimes.`,
+                'warn',
+                3.2
+              );
+
+              bird.flyingOut = true;
+              bird.flyVx = -bird.facing * 135;
+              bird.flyVy = -80;
+
+              window.setTimeout(() => {
+                if (state.phase !== 'playing') return;
+                if (state.lives <= 0) {
+                  closeIdPanel();
+                  endGame();
+                } else {
+                  startChallengeRound();
+                }
+              }, 1550);
+            }
+          });
+        });
+      }
+
+      // --- Carnet ornithologique ---
+      function renderGuide() {
+        guideProgressEl.textContent = `${state.discovered.size} / ${SPECIES.length} espèces observées`;
+        guideListEl.innerHTML = SPECIES.map((sp) => {
+          const seen = state.discovered.has(sp.id);
+          return `
+            <div class="guide-item ${seen ? '' : 'is-undiscovered'}">
+              <div class="guide-portrait">${makeBirdSvg(sp, 36, !seen)}</div>
+              <div class="guide-info">
+                <div class="guide-name">${seen ? sp.name : 'Espèce à découvrir'}</div>
+                <div class="guide-latin">${seen ? sp.latin : 'Indice : ' + sp.tempoHint}</div>
+                <div class="guide-desc">${seen ? sp.fact : sp.mnemonic}</div>
+              </div>
+              <button type="button" class="guide-listen btn-soft" data-listen-species="${sp.id}" aria-label="Écouter le chant ${seen ? 'de ' + sp.name : 'mystère'}">♪</button>
+            </div>
+          `;
+        }).join('');
+
+        guideListEl.querySelectorAll('[data-listen-species]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            audio.unlock();
+            const spId = btn.dataset.listenSpecies;
+            window.setTimeout(() => {
+              const nowAc = audio.currentTime();
+              const phrase = audio.buildPhrase(spId, nowAc + 0.03);
+              for (const n of phrase.notes) {
+                audio.scheduleNote(n, 0, 1.0);
+              }
+            }, 60);
+          });
+        });
+      }
+
+      function openGuide() {
+        audio.unlock();
+        if (overlayGuide.hidden) {
+          state.prevPhaseBeforeGuide = state.phase;
+          if (state.phase === 'playing') {
+            stopLoop();
+            stopAudioScheduler();
+          }
+          renderGuide();
+          overlayGuide.hidden = false;
+        }
+      }
+
+      function closeGuide() {
+        overlayGuide.hidden = true;
+        if (state.prevPhaseBeforeGuide === 'playing' && state.phase === 'playing') {
+          startAudioScheduler();
+          startLoop();
+        }
+      }
+
+      // --- Interaction d'observation (reticule ou tap direct) ---
+      function findBirdAtWorldPoint(wx, ny, radiusPx) {
+        let best = null;
+        let bestDist = Infinity;
+        for (const b of state.birds) {
+          if (b.flyingOut) continue;
+          const dx = (b.x - wx) * state.zoomCurrent;
+          const dy = (b.ny - ny) * state.viewH * state.zoomCurrent;
+          const d = Math.hypot(dx, dy);
+          if (d <= radiusPx && d < bestDist) {
+            bestDist = d;
+            best = b;
+          }
+        }
+        return best;
+      }
+
+      function triggerObserveAction() {
+        if (state.phase !== 'playing' || state.identifyingBirdId !== null) return;
+        audio.unlock();
+        const rad = CONFIG.reticleRadiusBase * (state.zoomed ? 1.25 : 1.05);
+        const bird = findBirdAtWorldPoint(state.camX, state.camYNorm, rad);
+        if (bird) {
+          if (state.mode === 'challenge' && bird.id !== state.activeTargetBirdId) {
+            showToast('Oiseau silencieux', 'Ce compagnon se repose. Écoutez d’où vient le chant !', 'warn', 2.2);
+            audio.playTone({ freq: 340, endFreq: 280, duration: 0.12, type: 'triangle', volume: 0.06 });
+            return;
+          }
+          openIdentificationForBird(bird);
+          return;
+        }
+        // Aucun oiseau dans le viseur : réécoute le chant pour guider le joueur
+        const target = state.birds.find((b) => b.id === state.activeTargetBirdId) || state.birds[0];
+        if (target) {
+          queueBirdSong(target, true);
+          const dir = target.x < state.camX - 40 ? 'vers la gauche' : (target.x > state.camX + 40 ? 'vers la droite' : 'tout près');
+          showToast('Tendez l’oreille…', `Le chant résonne ${dir}. Glissez la vue pour le viser.`, 'ok', 2.0);
+        }
+      }
+
+      function triggerReplaySong() {
+        if (state.phase !== 'playing') return;
+        audio.unlock();
+        let bird = state.birds.find((b) => b.id === state.identifyingBirdId);
+        if (!bird && state.activeTargetBirdId) {
+          bird = state.birds.find((b) => b.id === state.activeTargetBirdId);
+        }
+        if (!bird && state.birds.length > 0) {
+          // En balade, l'oiseau le plus proche du viseur chante
+          bird = state.birds.reduce((a, b) =>
+            Math.abs(a.x - state.camX) < Math.abs(b.x - state.camX) ? a : b
+          );
+        }
+        if (bird) queueBirdSong(bird, true);
+      }
+
+      function toggleZoom() {
+        if (state.phase !== 'playing') return;
+        audio.unlock();
+        state.zoomed = !state.zoomed;
+        syncZoomUi();
+        audio.playTone({
+          freq: state.zoomed ? 420 : 540,
+          endFreq: state.zoomed ? 620 : 380,
+          duration: 0.09,
+          type: 'sine',
+          volume: 0.05
+        });
+      }
+
+      // --- Rendu Canvas 2D ---
+      function drawSkyAndRays(w, h, pal) {
+        const g = ctx.createLinearGradient(0, 0, 0, h);
+        g.addColorStop(0, pal.skyTop);
+        g.addColorStop(0.54, pal.skyMid);
+        g.addColorStop(1, pal.skyLow);
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+
+        // Soleil / lune doux
+        const sunX = w * 0.68 - (state.camX - CONFIG.worldWidth * 0.5) * 0.08;
+        const sunY = h * (state.timeIndex === 3 ? 0.16 : 0.24);
+        const sunGrad = ctx.createRadialGradient(sunX, sunY, 8, sunX, sunY, w * 0.44);
+        sunGrad.addColorStop(0, pal.sunColor);
+        sunGrad.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = sunGrad;
+        ctx.fillRect(0, 0, w, h);
+
+        if (state.timeIndex === 3) {
+          ctx.fillStyle = 'rgba(242, 246, 232, 0.85)';
+          ctx.beginPath();
+          ctx.arc(sunX, sunY, 18, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Rayons de lumière filtrant entre les branches
+        ctx.save();
+        ctx.fillStyle = pal.rayColor;
+        for (let i = 0; i < 4; i++) {
+          const rx = w * (0.1 + i * 0.26) - (state.camX * 0.14) % (w * 0.35);
+          ctx.beginPath();
+          ctx.moveTo(rx, 0);
+          ctx.lineTo(rx + 66, 0);
+          ctx.lineTo(rx - 95, h);
+          ctx.lineTo(rx - 178, h);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function drawParallaxForestBack(w, h, pal) {
+        // Colline lointaine
+        const pFar = (state.camX - CONFIG.worldWidth * 0.5) * 0.22;
+        ctx.fillStyle = pal.farTrees;
+        ctx.beginPath();
+        ctx.moveTo(0, h);
+        for (let sx = -40; sx <= w + 60; sx += 40) {
+          const wx = sx + pFar;
+          const ridge = Math.sin(wx * 0.008) * 26 + Math.cos(wx * 0.017) * 14;
+          ctx.lineTo(sx, h * 0.62 + ridge);
+        }
+        ctx.lineTo(w, h);
+        ctx.closePath();
+        ctx.fill();
+
+        // Silhouettes d'arbres lointains
+        for (let i = 0; i < 14; i++) {
+          const tx = i * 95 - pFar * 1.15 - 120;
+          const tw = 16 + (i % 3) * 8;
+          ctx.fillRect(tx, h * 0.08, tw, h * 0.92);
+        }
+
+        // Brume légère
+        const mistG = ctx.createLinearGradient(0, h * 0.35, 0, h * 0.85);
+        mistG.addColorStop(0, 'rgba(255,255,255,0)');
+        mistG.addColorStop(0.55, pal.mist);
+        mistG.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = mistG;
+        ctx.fillRect(0, h * 0.35, w, h * 0.5);
+
+        // Plans intermédiaires
+        const pMid = (state.camX - CONFIG.worldWidth * 0.5) * 0.5;
+        ctx.fillStyle = pal.midTrees;
+        for (let i = 0; i < 10; i++) {
+          const tx = i * 145 - pMid * 1.0 - 160;
+          const tw = 24 + (i % 4) * 7;
+          ctx.fillRect(tx, 0, tw, h);
+        }
+      }
+
+      function drawFoliageCluster(f, pal, alpha = 1) {
+        const swayX = Math.sin(state.elapsed * 0.85 + f.phase) * f.sway;
+        const fx = f.x + swayX;
+        const fy = f.ny * state.viewH;
+        const col = f.shade === 0 ? pal.leafDark : (f.shade === 1 ? pal.leafMid : pal.leafBright);
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.arc(fx, fy, f.r, 0, Math.PI * 2);
+        ctx.arc(fx - f.r * 0.62, fy + f.r * 0.14, f.r * 0.72, 0, Math.PI * 2);
+        ctx.arc(fx + f.r * 0.58, fy + f.r * 0.12, f.r * 0.75, 0, Math.PI * 2);
+        ctx.fill();
+        // Touche de lumière sur le dessus du feuillage
+        if (f.shade !== 0) {
+          ctx.fillStyle = pal.leafBright;
+          ctx.globalAlpha = alpha * 0.25;
+          ctx.beginPath();
+          ctx.arc(fx + 3, fy - f.r * 0.28, f.r * 0.6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function drawTreesAndBranches(pal) {
+        const h = state.viewH;
+
+        // Sol mousseux forestier
+        const groundY = h * 0.82;
+        const gGrad = ctx.createLinearGradient(0, groundY - 22, 0, h);
+        gGrad.addColorStop(0, pal.nearTrees);
+        gGrad.addColorStop(1, '#0c1910');
+        ctx.fillStyle = gGrad;
+        ctx.fillRect(-100, groundY, CONFIG.worldWidth + 200, h - groundY + 120);
+
+        // Petits buissons bas (alignés sur les perchoirs bas)
+        const bushXs = [225, 690, 910];
+        bushXs.forEach((bx, bi) => {
+          const by = h * 0.785;
+          ctx.fillStyle = pal.leafDark;
+          ctx.beginPath();
+          ctx.arc(bx, by, 44, Math.PI, 0);
+          ctx.arc(bx - 32, by + 6, 30, Math.PI, 0);
+          ctx.arc(bx + 34, by + 8, 32, Math.PI, 0);
+          ctx.fill();
+          ctx.fillStyle = pal.leafMid;
+          ctx.beginPath();
+          ctx.arc(bx - 6 + bi * 2, by - 4, 28, Math.PI, 0);
+          ctx.fill();
+        });
+
+        // Feuillages arrière
+        for (const f of FOLIAGE_CLUSTERS) {
+          if (f.layer === 'back') drawFoliageCluster(f, pal, 0.94);
+        }
+
+        // Troncs principaux et branches
+        for (const tr of TREES) {
+          const topX = tr.x + tr.lean;
+          const isBirch = tr.bark === 'birch';
+
+          // Branches d'abord
+          ctx.strokeStyle = isBirch ? '#5f5b52' : pal.trunkDark;
+          ctx.lineCap = 'round';
+          for (const br of tr.branches) {
+            const x0 = tr.x + br.side * tr.w * 0.36;
+            const y0 = br.ny * h;
+            const x1 = x0 + br.side * br.len;
+            const y1 = (br.ny + br.rise) * h;
+            ctx.lineWidth = br.th;
+            ctx.beginPath();
+            ctx.moveTo(x0, y0);
+            ctx.quadraticCurveTo((x0 + x1) * 0.5, (y0 + y1) * 0.5 + 0.012 * h, x1, y1);
+            ctx.stroke();
+
+            // Petit reflet d'écorce
+            ctx.strokeStyle = isBirch ? '#c7c2b6' : pal.trunkLight;
+            ctx.lineWidth = Math.max(2, br.th * 0.3);
+            ctx.beginPath();
+            ctx.moveTo(x0, y0 - br.th * 0.2);
+            ctx.quadraticCurveTo((x0 + x1) * 0.5, (y0 + y1) * 0.5 + 0.012 * h - 2, x1, y1 - 1);
+            ctx.stroke();
+            ctx.strokeStyle = isBirch ? '#5f5b52' : pal.trunkDark;
+          }
+
+          // Tronc principal
+          const bg = ctx.createLinearGradient(tr.x - tr.w * 0.5, 0, tr.x + tr.w * 0.5, 0);
+          if (isBirch) {
+            bg.addColorStop(0, '#a39f93');
+            bg.addColorStop(0.55, '#d5d0c3');
+            bg.addColorStop(1, '#777368');
+          } else {
+            bg.addColorStop(0, pal.trunkDark);
+            bg.addColorStop(0.6, pal.trunkLight);
+            bg.addColorStop(1, '#261a12');
+          }
+          ctx.fillStyle = bg;
+          ctx.beginPath();
+          ctx.moveTo(topX - tr.w * 0.42, -20);
+          ctx.lineTo(topX + tr.w * 0.42, -20);
+          ctx.lineTo(tr.x + tr.w * 0.62, groundY + 18);
+          ctx.lineTo(tr.x - tr.w * 0.62, groundY + 18);
+          ctx.closePath();
+          ctx.fill();
+
+          // Marques horizontales bouleau ou écorce chêne
+          if (isBirch) {
+            ctx.fillStyle = 'rgba(42, 38, 34, 0.55)';
+            for (let y = 40; y < groundY; y += 34) {
+              const mx = tr.x + Math.sin(y * 0.13) * 5;
+              ctx.fillRect(mx - tr.w * 0.3, y, tr.w * 0.48, 3.5);
+            }
+          } else {
+            ctx.strokeStyle = 'rgba(18, 12, 8, 0.32)';
+            ctx.lineWidth = 2;
+            for (let s = -1; s <= 1; s++) {
+              ctx.beginPath();
+              ctx.moveTo(topX + s * tr.w * 0.2, 0);
+              ctx.lineTo(tr.x + s * tr.w * 0.28, groundY + 10);
+              ctx.stroke();
+            }
+          }
+        }
+      }
+
+      function drawBird(bird) {
+        const sp = SPECIES_MAP.get(bird.speciesId);
+        const c = sp.colors;
+        const bx = bird.x;
+        const by = bird.ny * state.viewH;
+        const isSinging = state.elapsed < bird.singEndAt && !bird.flyingOut;
+        const isTrunk = sp.habitat === 'trunk' && !bird.flyingOut;
+        const bob = isSinging ? Math.sin(state.elapsed * 22) * 1.4 : Math.sin(state.elapsed * 2.4 + bird.bobPhase) * 1.2;
+        const puff = isSinging ? 1 + Math.abs(Math.sin(state.elapsed * 16)) * 0.09 : 1;
+
+        ctx.save();
+        ctx.translate(bx, by + bob);
+        ctx.scale(bird.facing * sp.size, sp.size);
+        if (isTrunk) ctx.rotate(-Math.PI * 0.42);
+        ctx.globalAlpha = bird.opacity;
+
+        // Légère aura dorée seulement quand il chante (subtile et naturelle)
+        if (isSinging) {
+          const halo = ctx.createRadialGradient(0, -6, 2, 0, -6, 26);
+          halo.addColorStop(0, 'rgba(255, 232, 160, 0.28)');
+          halo.addColorStop(1, 'rgba(255, 232, 160, 0)');
+          ctx.fillStyle = halo;
+          ctx.beginPath();
+          ctx.arc(0, -6, 26, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Pattes
+        if (!bird.flyingOut) {
+          ctx.strokeStyle = '#332922';
+          ctx.lineWidth = 1.6;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(-3, 2); ctx.lineTo(-4, 8);
+          ctx.moveTo(3, 2); ctx.lineTo(3, 8);
+          ctx.stroke();
+        }
+
+        if (c.owl) {
+          // Silhouette chouette hulotte
+          ctx.fillStyle = c.back;
+          ctx.beginPath();
+          ctx.ellipse(0, -6, 11.5 * puff, 13.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = c.belly;
+          ctx.beginPath();
+          ctx.ellipse(2, -4, 7 * puff, 9, 0, 0, Math.PI * 2);
+          ctx.fill();
+          // Disques faciaux
+          ctx.fillStyle = c.cap;
+          ctx.beginPath();
+          ctx.arc(1, -16, 9, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = c.cheek;
+          ctx.beginPath();
+          ctx.arc(-2.5, -16, 3.6, 0, Math.PI * 2);
+          ctx.arc(4.5, -16, 3.6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#0e0e0e';
+          ctx.beginPath();
+          ctx.arc(-2.2, -16, 1.9, 0, Math.PI * 2);
+          ctx.arc(4.2, -16, 1.9, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = 'rgba(255,255,255,0.75)';
+          ctx.beginPath();
+          ctx.arc(-1.6, -16.6, 0.7, 0, Math.PI * 2);
+          ctx.arc(4.8, -16.6, 0.7, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = c.beak;
+          ctx.beginPath();
+          ctx.moveTo(0, -14.2); ctx.lineTo(2.4, -14.2); ctx.lineTo(1.2, -11); ctx.closePath();
+          ctx.fill();
+        } else {
+          // Queue animée
+          const tailWag = isSinging ? Math.sin(state.elapsed * 18) * 0.16 : Math.sin(state.elapsed * 1.9 + bird.bobPhase) * 0.06;
+          ctx.save();
+          ctx.translate(-8, -3);
+          ctx.rotate(-0.35 + tailWag);
+          ctx.fillStyle = c.cap;
+          ctx.beginPath();
+          ctx.moveTo(0, -2);
+          ctx.lineTo(-14, 1.5);
+          ctx.lineTo(-12, 5.2);
+          ctx.lineTo(0, 2.5);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+
+          // Corps
+          ctx.fillStyle = c.back;
+          ctx.beginPath();
+          ctx.ellipse(0, -5, 11.5 * puff, 8.2, -0.22, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Poitrine / ventre
+          ctx.fillStyle = c.breast;
+          ctx.beginPath();
+          ctx.ellipse(2.5, -3.2, 8.2 * puff, 6.2, -0.15, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Bas-ventre clair
+          if (sp.id === 'robin' || sp.id === 'tit' || sp.id === 'woodpecker') {
+            ctx.fillStyle = c.belly;
+            ctx.beginPath();
+            ctx.ellipse(-2, -1.5, 6.2, 4.1, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Aile (battement si envol)
+          ctx.save();
+          const wingAngle = bird.flyingOut ? Math.sin(bird.wingPhase) * 1.15 : 0;
+          ctx.translate(-1, -7);
+          ctx.rotate(wingAngle);
+          ctx.fillStyle = c.wing;
+          ctx.beginPath();
+          ctx.ellipse(-2, 0.5, bird.flyingOut ? 13 : 8.5, bird.flyingOut ? 5 : 4.2, 0.18, 0, Math.PI * 2);
+          ctx.fill();
+          if (c.wingBar) {
+            ctx.strokeStyle = c.wingBar;
+            ctx.lineWidth = 2.1;
+            ctx.beginPath();
+            ctx.moveTo(-6, -1.5); ctx.lineTo(3, 1.2);
+            ctx.stroke();
+          }
+          if (c.pied) {
+            ctx.fillStyle = '#f3f1e9';
+            ctx.beginPath();
+            ctx.arc(-4, 0, 2.8, 0, Math.PI * 2);
+            ctx.arc(2, 1.5, 2.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+
+          // Tête avec légers hochements
+          ctx.save();
+          ctx.translate(7.5, -11.5);
+          ctx.rotate(bird.headTurn + (isSinging ? -0.18 : 0));
+
+          ctx.fillStyle = c.cap;
+          ctx.beginPath();
+          ctx.arc(0, 0, 6.1, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (c.cheek) {
+            ctx.fillStyle = c.cheek;
+            ctx.beginPath();
+            ctx.ellipse(0.6, 1.3, 3.8, 2.9, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          if (c.nape) {
+            ctx.fillStyle = c.nape;
+            ctx.beginPath();
+            ctx.arc(-4.5, -1.2, 2.4, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Œil vif
+          ctx.fillStyle = '#111';
+          ctx.beginPath();
+          ctx.arc(2.2, -1.1, 1.25, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = 'rgba(255,255,255,0.85)';
+          ctx.beginPath();
+          ctx.arc(2.6, -1.5, 0.42, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Bec (s'ouvre pendant le chant !)
+          const beakOpen = isSinging ? Math.abs(Math.sin(state.elapsed * 22)) * 2.4 : 0;
+          ctx.fillStyle = c.beak;
+          ctx.beginPath();
+          ctx.moveTo(5.2, -1.1);
+          ctx.lineTo(sp.id === 'woodpecker' ? 14 : 11.2, -0.8 - beakOpen);
+          ctx.lineTo(5.4, 0.6);
+          ctx.closePath();
+          ctx.fill();
+          if (beakOpen > 0.3) {
+            ctx.beginPath();
+            ctx.moveTo(5.2, 0.3);
+            ctx.lineTo(10.8, 1.4 + beakOpen);
+            ctx.lineTo(5.1, 1.8);
+            ctx.closePath();
+            ctx.fill();
+          }
+
+          ctx.restore();
+        }
+
+        ctx.restore();
+      }
+
+      function drawAcousticRipples() {
+        for (const r of state.ripples) {
+          const rx = r.wx;
+          const ry = r.ny * state.viewH - 12;
+          ctx.save();
+          ctx.strokeStyle = `rgba(248, 224, 146, ${Math.max(0, r.alpha * 0.85)})`;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(rx, ry, r.r, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      function drawParticlesAndPollen(pal) {
+        // Pollen / lucioles
+        const h = state.viewH;
+        ctx.fillStyle = pal.pollen;
+        for (const p of POLLEN) {
+          const px = (p.x + state.elapsed * p.speedX) % CONFIG.worldWidth;
+          const py = p.ny * h + Math.sin(state.elapsed * 1.1 + p.phase) * 14;
+          const glow = 0.35 + Math.abs(Math.sin(state.elapsed * 1.6 + p.phase)) * 0.5;
+          ctx.save();
+          ctx.globalAlpha = glow;
+          ctx.beginPath();
+          ctx.arc(px, py, p.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Plumes d'envol / découverte
+        for (const pt of state.particles) {
+          const alpha = 1 - pt.life / pt.dur;
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, alpha);
+          ctx.translate(pt.wx, pt.ny * h);
+          ctx.rotate(pt.rot);
+          ctx.fillStyle = pt.color;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, pt.size, pt.size * 0.42, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      function drawDirectionalSoundArc(w, h) {
+        if (state.phase !== 'playing' || state.identifyingBirdId !== null) return;
+        const target = state.birds.find((b) => b.id === state.activeTargetBirdId);
+        if (!target || target.flyingOut) return;
+
+        const sp = worldToScreen(target.x, target.ny);
+        const isOnScreen = sp.x > 26 && sp.x < w - 26 && sp.y > 26 && sp.y < h - 26;
+        if (isOnScreen) return;
+
+        const singing = state.elapsed < target.singEndAt;
+        const pulse = singing ? 0.5 + 0.5 * Math.sin(state.elapsed * 14) : 0.25 + 0.15 * Math.sin(state.elapsed * 3);
+        const edgeX = sp.x < 26 ? 22 : (sp.x > w - 26 ? w - 22 : Math.max(30, Math.min(w - 30, sp.x)));
+        const edgeY = Math.max(66, Math.min(h - 90, sp.y));
+        const ang = Math.atan2(sp.y - edgeY, sp.x - edgeX);
+
+        ctx.save();
+        ctx.translate(edgeX, edgeY);
+        ctx.rotate(ang);
+        for (let k = 0; k < 2; k++) {
+          ctx.strokeStyle = `rgba(248, 214, 120, ${(singing ? 0.85 : 0.42) * (1 - k * 0.35) * pulse})`;
+          ctx.lineWidth = 2.6;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.arc(0, 0, 10 + k * 9 + (singing ? pulse * 5 : 0), -0.65, 0.65);
+          ctx.stroke();
+        }
+        ctx.fillStyle = `rgba(255, 236, 170, ${0.75 + pulse * 0.25})`;
+        ctx.beginPath();
+        ctx.moveTo(10, 0);
+        ctx.lineTo(2, -5);
+        ctx.lineTo(2, 5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawBinocularsHud(w, h, pal) {
+        if (state.phase !== 'playing') return;
+
+        // Vignettage optique
+        const vigR = state.zoomed ? Math.min(w, h) * 0.48 : Math.max(w, h) * 0.72;
+        const vg = ctx.createRadialGradient(w * 0.5, h * 0.44, vigR * 0.45, w * 0.5, h * 0.44, vigR * 1.18);
+        vg.addColorStop(0, 'rgba(0,0,0,0)');
+        vg.addColorStop(1, state.zoomed ? 'rgba(4, 10, 6, 0.78)' : pal.vignette);
+        ctx.fillStyle = vg;
+        ctx.fillRect(0, 0, w, h);
+
+        if (state.identifyingBirdId !== null) return;
+
+        const cx = w * 0.5;
+        const cy = h * 0.5;
+        const rad = CONFIG.reticleRadiusBase * (state.zoomed ? 1.18 : 0.92);
+        const hovering = findBirdAtWorldPoint(state.camX, state.camYNorm, rad * 1.08);
+        const isTargetHover = hovering && (state.mode === 'walk' || hovering.id === state.activeTargetBirdId);
+
+        // Proximité sonore du chanteur
+        const singer = state.birds.find((b) => b.id === state.activeTargetBirdId) || state.birds[0];
+        const prox = singer ? computeSpatialParams(singer.x).focus : 0;
+
+        ctx.save();
+        ctx.strokeStyle = isTargetHover
+          ? 'rgba(246, 208, 104, 0.95)'
+          : `rgba(228, 236, 212, ${0.28 + prox * 0.35})`;
+        ctx.lineWidth = isTargetHover ? 2.6 : 1.6;
+        ctx.beginPath();
+        ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Petits repères optiques
+        const tick = 8;
+        ctx.beginPath();
+        ctx.moveTo(cx - rad - tick, cy); ctx.lineTo(cx - rad + 5, cy);
+        ctx.moveTo(cx + rad - 5, cy); ctx.lineTo(cx + rad + tick, cy);
+        ctx.moveTo(cx, cy - rad - tick); ctx.lineTo(cx, cy - rad + 5);
+        ctx.moveTo(cx, cy + rad - 5); ctx.lineTo(cx, cy + rad + tick);
+        ctx.stroke();
+
+        // Mini spectre audio en temps réel sous le viseur quand un oiseau chante
+        const anySinging = state.birds.some((b) => state.elapsed < b.singEndAt && !b.flyingOut);
+        const bars = anySinging ? audio.getAnalyserBars(9) : null;
+        if (anySinging) {
+          const bw = 3.5;
+          const gap = 3;
+          const totalW = 9 * bw + 8 * gap;
+          const startX = cx - totalW * 0.5;
+          const baseY = cy + rad + 20;
+          for (let i = 0; i < 9; i++) {
+            const val = bars
+              ? Math.max(0.14, bars[i])
+              : 0.25 + 0.55 * Math.abs(Math.sin(state.elapsed * 11 + i * 0.7));
+            const bh = 4 + val * 16;
+            ctx.fillStyle = `rgba(242, 204, 112, ${0.55 + val * 0.4})`;
+            ctx.fillRect(startX + i * (bw + gap), baseY - bh * 0.5, bw, bh);
+          }
+        }
+
+        if (isTargetHover) {
+          ctx.fillStyle = 'rgba(248, 226, 152, 0.92)';
+          ctx.font = '600 12px system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('Touchez Observer', cx, cy - rad - 12);
+        }
+
+        ctx.restore();
+      }
+
+      function render() {
+        const w = state.viewW;
+        const h = state.viewH;
+        const pal = TIMES_OF_DAY[state.timeIndex];
+
+        // Peindre le fond avant toute secousse d'écran pour éviter les bordures vides.
+        drawSkyAndRays(w, h, pal);
+
+        ctx.save();
+        if (state.shakeTime > 0) {
+          ctx.translate(
+            (Math.random() * 2 - 1) * state.shakeAmp,
+            (Math.random() * 2 - 1) * state.shakeAmp
+          );
+        }
+
+        drawParallaxForestBack(w, h, pal);
+
+        // Transformation caméra forêt (zoom + pano)
+        ctx.save();
+        const z = state.zoomCurrent;
+        ctx.translate(w * 0.5, h * 0.5);
+        ctx.scale(z, z);
+        ctx.translate(-state.camX, -state.camYNorm * h);
+
+        drawTreesAndBranches(pal);
+        drawAcousticRipples();
+
+        for (const bird of state.birds) {
+          drawBird(bird);
+        }
+
+        // Quelques feuilles avant (effet d'observation naturelle)
+        for (const f of FOLIAGE_CLUSTERS) {
+          if (f.layer === 'front') drawFoliageCluster(f, pal, 0.58);
+          else if (f.layer === 'canopy') drawFoliageCluster(f, pal, 0.95);
+        }
+
+        drawParticlesAndPollen(pal);
+        ctx.restore();
+
+        drawDirectionalSoundArc(w, h);
+        drawBinocularsHud(w, h, pal);
+
+        ctx.restore();
+      }
+
+      // --- Boucle de simulation ---
+      function update(dt) {
+        state.elapsed += dt;
+
+        if (state.shakeTime > 0) {
+          state.shakeTime = Math.max(0, state.shakeTime - dt);
+          if (state.shakeTime === 0) state.shakeAmp = 0;
+        }
+
+        if (state.toastTimer > 0) {
+          state.toastTimer -= dt;
+          if (state.toastTimer <= 0) toastEl.hidden = true;
+        }
+
+        // Pan clavier fluide
+        const panSpeed = 340 / state.zoomCurrent;
+        if (state.identifyingBirdId === null) {
+          if (input.left) state.targetCamX -= panSpeed * dt;
+          if (input.right) state.targetCamX += panSpeed * dt;
+          if (input.up) state.targetCamYNorm -= (panSpeed / state.viewH) * dt;
+          if (input.down) state.targetCamYNorm += (panSpeed / state.viewH) * dt;
+        }
+
+        // Interpolation caméra & zoom
+        const targetZoom = state.zoomed ? CONFIG.zoomFactor : 1.0;
+        state.zoomCurrent += (targetZoom - state.zoomCurrent) * Math.min(1, dt * 8);
+        state.camX += (state.targetCamX - state.camX) * Math.min(1, dt * 9);
+        state.camYNorm += (state.targetCamYNorm - state.camYNorm) * Math.min(1, dt * 9);
+        clampCamera();
+
+        // Mise à jour oiseaux & relance chants
+        const keepBirds = [];
+        for (const b of state.birds) {
+          if (b.flyingOut) {
+            b.x += b.flyVx * dt;
+            b.ny += (b.flyVy * dt) / state.viewH;
+            b.wingPhase += dt * 22;
+            b.opacity = Math.max(0, b.opacity - dt * 0.72);
+            if (b.opacity > 0.02) keepBirds.push(b);
+            continue;
+          }
+
+          if (state.elapsed >= b.nextHeadTurnAt) {
+            b.headTurn = (Math.random() - 0.5) * 0.28;
+            b.nextHeadTurnAt = state.elapsed + 1.8 + Math.random() * 2.6;
+          }
+
+          // Chant périodique automatique
+          if (state.phase === 'playing' && state.identifyingBirdId === null && state.elapsed >= b.nextSingAt) {
+            queueBirdSong(b, false);
+          }
+
+          // Ondes visuelles régulières pendant le chant
+          if (state.elapsed < b.singEndAt && state.elapsed - b.lastRippleAt >= 0.58) {
+            b.lastRippleAt = state.elapsed;
+            state.ripples.push({
+              wx: b.x,
+              ny: b.ny,
+              r: 6,
+              maxR: 62,
+              alpha: 0.75,
+              life: 0,
+              dur: 0.95,
+              birdId: b.id
+            });
+          }
+
+          keepBirds.push(b);
+        }
+        state.birds = keepBirds;
+
+        // Mise à jour des ondes sonores
+        const nextRipples = [];
+        for (const r of state.ripples) {
+          r.life += dt;
+          if (r.life < r.dur) {
+            const p = r.life / r.dur;
+            r.r = 8 + (r.maxR - 8) * p;
+            r.alpha = 1 - p;
+            nextRipples.push(r);
+          }
+        }
+        state.ripples = nextRipples;
+
+        // Mise à jour plumes
+        const nextParticles = [];
+        for (const pt of state.particles) {
+          pt.life += dt;
+          if (pt.life < pt.dur) {
+            pt.wx += pt.vx * dt;
+            pt.ny += (pt.vy * dt) / state.viewH;
+            pt.vy += 65 * dt;
+            pt.rot += pt.vRot * dt;
+            nextParticles.push(pt);
+          }
+        }
+        state.particles = nextParticles;
+      }
+
+      // --- Cycle de vie ---
+      function startGame() {
+        audio.unlock();
+        window.clearTimeout(replayTimerId);
+        state.replayReadyAt = 0;
+        btnReplay.disabled = false;
+        toastEl.hidden = true;
+        closeIdPanel();
+
+        state.score = 0;
+        state.lives = CONFIG.startingLives;
+        state.streak = 0;
+        state.roundCount = 0;
+        state.timeIndex = state.mode === 'walk' ? 1 : 0;
+        state.elapsed = 0;
+        state.shakeTime = 0;
+        state.shakeAmp = 0;
+        state.particles = [];
+        state.ripples = [];
+        clearInputs();
+
+        syncHud();
+        setPhase('playing');
+
+        if (state.mode === 'challenge') startChallengeRound();
+        else startWalkSession();
+
+        render();
+        startLoop();
+      }
+
+      function pauseGame() {
+        if (state.phase !== 'playing') return;
+        stopLoop();
+        clearInputs();
+        setPhase('paused');
+      }
+
+      function resumeGame() {
+        if (state.phase !== 'paused') return;
+        audio.unlock();
+        setPhase('playing');
+        startLoop();
+      }
+
+      function togglePause() {
+        if (state.phase === 'playing') pauseGame();
+        else if (state.phase === 'paused') resumeGame();
+      }
+
+      function returnToMenu() {
+        stopLoop();
+        clearInputs();
+        closeIdPanel();
+        toastEl.hidden = true;
+        state.birds = [];
+        state.ripples = [];
+        state.particles = [];
+        state.zoomed = false;
+        syncZoomUi();
+        setPhase('start');
+        render();
+      }
+
+      function endGame() {
+        if (state.phase === 'gameover') return;
+        stopLoop();
+        clearInputs();
+        if (state.score > state.bestScore) {
+          state.bestScore = state.score;
+          safeSet(BEST_KEY, state.bestScore);
+        }
+        finalScoreEl.textContent = String(state.score);
+        finalBestEl.textContent = String(state.bestScore);
+        finalCarnetEl.textContent = `${state.discovered.size}/${SPECIES.length}`;
+        gameoverMsgEl.textContent = state.score >= 600
+          ? 'Quelle oreille exceptionnelle ! La forêt n’a plus de secrets.'
+          : (state.score >= 250 ? 'Belle écoute ! Vous reconnaissez bien les chants.' : 'Tendez encore l’oreille : chaque timbre finit par devenir familier.');
+        syncHud();
+        setPhase('gameover');
+
+        btnReplay.disabled = true;
+        state.replayReadyAt = performance.now() + CONFIG.replayCooldownMs;
+        window.clearTimeout(replayTimerId);
+        replayTimerId = window.setTimeout(() => {
+          btnReplay.disabled = false;
+        }, CONFIG.replayCooldownMs);
+
+        vibrate(35);
+      }
+
+      function loop(now) {
+        if (state.phase !== 'playing') {
+          rafId = 0;
+          return;
+        }
+        if (lastTime === 0) lastTime = now;
+        const dt = Math.min(Math.max((now - lastTime) / 1000, 0), CONFIG.maxDt);
+        lastTime = now;
+        update(dt);
+        render();
+        rafId = window.requestAnimationFrame(loop);
+      }
+
+      function resizeCanvas() {
+        const rect = stage.getBoundingClientRect();
+        const nextW = Math.max(1, Math.floor(rect.width));
+        const nextH = Math.max(1, Math.floor(rect.height));
+        const nextDpr = Math.min(window.devicePixelRatio || 1, CONFIG.maxDpr);
+        const targetW = Math.round(nextW * nextDpr);
+        const targetH = Math.round(nextH * nextDpr);
+
+        state.viewW = nextW;
+        state.viewH = nextH;
+        state.dpr = nextDpr;
+
+        if (canvas.width !== targetW || canvas.height !== targetH) {
+          canvas.width = targetW;
+          canvas.height = targetH;
+        }
+        ctx.setTransform(nextDpr, 0, 0, nextDpr, 0, 0);
+        clampCamera();
+        render();
+      }
+
+      // Aperçu d'ambiance forêt vivant sur l'écran d'accueil
+      function seedTitlePreview() {
+        state.birds = [];
+        const used = new Set();
+        spawnBird('robin', used, false);
+        spawnBird('tit', used, false);
+        spawnBird('blackbird', used, false);
+        state.camX = CONFIG.worldWidth * 0.5;
+        state.targetCamX = state.camX;
+      }
+
+      if (typeof window.ResizeObserver === 'function') {
+        new window.ResizeObserver(resizeCanvas).observe(stage);
+      }
+      window.addEventListener('resize', resizeCanvas);
+      window.addEventListener('orientationchange', resizeCanvas);
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden && state.phase === 'playing') pauseGame();
+        else lastTime = 0;
+      });
+
+      window.addEventListener('blur', () => {
+        clearInputs();
+        if (state.phase === 'playing') pauseGame();
+        else lastTime = 0;
+      });
+
+      const preventContextMenu = (e) => e.preventDefault();
+      stage.addEventListener('contextmenu', preventContextMenu);
+      if (controlsEl) controlsEl.addEventListener('contextmenu', preventContextMenu);
+
+      // --- Contrôles pointeur / tactile (glisser pour panoramiquer + taper sur un oiseau) ---
+      canvas.addEventListener('pointerdown', (e) => {
+        audio.unlock();
+        if (state.phase !== 'playing' || state.identifyingBirdId !== null || input.pointerId !== null) return;
+        input.pointerId = e.pointerId;
+        input.pointerDown = true;
+        input.startX = e.clientX;
+        input.startY = e.clientY;
+        input.lastX = e.clientX;
+        input.lastY = e.clientY;
+        input.movedDist = 0;
+        try { canvas.setPointerCapture?.(e.pointerId); } catch {}
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (e.pointerId !== input.pointerId) return;
+        const dx = e.clientX - input.lastX;
+        const dy = e.clientY - input.lastY;
+        input.movedDist += Math.hypot(dx, dy);
+        input.lastX = e.clientX;
+        input.lastY = e.clientY;
+
+        state.targetCamX -= dx / state.zoomCurrent;
+        state.targetCamYNorm -= dy / (state.viewH * state.zoomCurrent);
+        clampCamera();
+      });
+
+      function releasePointer(e) {
+        if (e.pointerId !== input.pointerId) return;
+        const wasTap = input.movedDist < 12;
+        const rect = canvas.getBoundingClientRect();
+        const tx = e.clientX - rect.left;
+        const ty = e.clientY - rect.top;
+
+        input.pointerId = null;
+        input.pointerDown = false;
+
+        if (wasTap && state.phase === 'playing' && state.identifyingBirdId === null) {
+          // Convertir point tapé en coordonnées monde
+          const wx = state.camX + (tx - state.viewW * 0.5) / state.zoomCurrent;
+          const ny = state.camYNorm + (ty - state.viewH * 0.5) / (state.viewH * state.zoomCurrent);
+          const bird = findBirdAtWorldPoint(wx, ny, 48);
+          if (bird) {
+            if (state.mode === 'challenge' && bird.id !== state.activeTargetBirdId) {
+              showToast('Oiseau silencieux', 'Ce n’est pas lui qui chante ! Suivez les ondes sonores.', 'warn', 2.2);
+              audio.playTone({ freq: 340, endFreq: 280, duration: 0.12, type: 'triangle', volume: 0.06 });
+            } else {
+              openIdentificationForBird(bird);
+            }
+          }
+        }
+      }
+
+      canvas.addEventListener('pointerup', releasePointer);
+      canvas.addEventListener('pointercancel', releasePointer);
+      canvas.addEventListener('lostpointercapture', releasePointer);
+
+      // Contrôles tactiles multi-touch isolés par pointerId
+      controlButtons.forEach((btn) => {
+        const key = btn.dataset.control;
+        if (!key) return;
+        const ids = new Set();
+        controlBindings.push({ btn, key, ids });
+
+        btn.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          audio.unlock();
+          ids.add(e.pointerId);
+          btn.classList.add('is-pressed');
+          try { btn.setPointerCapture?.(e.pointerId); } catch {}
+          if (key === 'listen') triggerReplaySong();
+          else if (key === 'zoom') toggleZoom();
+          else if (key === 'action') triggerObserveAction();
+        });
+
+        const releaseCtrl = (e) => {
+          if (!ids.delete(e.pointerId)) return;
+          if (ids.size === 0) btn.classList.remove('is-pressed');
+        };
+
+        btn.addEventListener('pointerup', releaseCtrl);
+        btn.addEventListener('pointercancel', releaseCtrl);
+        btn.addEventListener('lostpointercapture', releaseCtrl);
+      });
+
+      const PREVENT_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' ']);
+
+      window.addEventListener('keydown', (e) => {
+        if (PREVENT_KEYS.has(e.key)) e.preventDefault();
+        audio.unlock();
+
+        const onButton = Boolean(e.target && typeof e.target.closest === 'function' && e.target.closest('button'));
+
+        if (!e.repeat && (e.key === 'p' || e.key === 'P' || e.key === 'Escape')) {
+          if (!overlayGuide.hidden) { closeGuide(); return; }
+          if (state.phase === 'playing' || state.phase === 'paused') togglePause();
+          return;
+        }
+        if (!e.repeat && (e.key === 'm' || e.key === 'M')) {
+          audio.toggleMute();
+          syncMuteUi();
+          return;
+        }
+        if (!e.repeat && (e.key === 'r' || e.key === 'R')) {
+          triggerReplaySong();
+          return;
+        }
+        if (!e.repeat && (e.key === 'z' || e.key === 'Z')) {
+          toggleZoom();
+          return;
+        }
+        if (!e.repeat && !onButton && (e.key === 'Enter' || e.key === ' ')) {
+          if (state.phase === 'start') { startGame(); return; }
+          if (state.phase === 'gameover' && performance.now() >= state.replayReadyAt) { startGame(); return; }
+          if (state.phase === 'paused' && e.key === 'Enter') { resumeGame(); return; }
+          if (state.phase === 'playing' && e.key === ' ') { triggerObserveAction(); return; }
+        }
+
+        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') input.left = true;
+        if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') input.right = true;
+        if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') input.up = true;
+        if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') input.down = true;
+      });
+
+      window.addEventListener('keyup', (e) => {
+        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') input.left = false;
+        if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') input.right = false;
+        if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') input.up = false;
+        if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') input.down = false;
+      });
+
+      // --- Événements boutons UI ---
+      modeButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          modeButtons.forEach((b) => b.classList.remove('is-active'));
+          btn.classList.add('is-active');
+          state.mode = btn.dataset.mode === 'walk' ? 'walk' : 'challenge';
+          syncHud();
+        });
+      });
+
+      btnTime.addEventListener('click', () => {
+        audio.unlock();
+        state.timeIndex = (state.timeIndex + 1) % TIMES_OF_DAY.length;
+        syncHud();
+      });
+
+      btnGuide.addEventListener('click', openGuide);
+      btnCloseGuide.addEventListener('click', closeGuide);
+      btnIdReplay.addEventListener('click', triggerReplaySong);
+
+      btnMute.addEventListener('click', () => {
+        audio.toggleMute();
+        syncMuteUi();
+      });
+      btnPause.addEventListener('click', () => {
+        audio.unlock();
+        togglePause();
+      });
+      btnStart.addEventListener('click', startGame);
+      btnResume.addEventListener('click', resumeGame);
+      btnRestartPause.addEventListener('click', startGame);
+      btnMenuPause.addEventListener('click', returnToMenu);
+      btnMenuOver.addEventListener('click', returnToMenu);
+      btnReplay.addEventListener('click', () => {
+        if (performance.now() < state.replayReadyAt) return;
+        startGame();
+      });
+
+      seedTitlePreview();
+      syncMuteUi();
+      syncZoomUi();
+      syncHud();
+      setPhase('start');
+      resizeCanvas();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,2926 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Compost Lab</title>
+  <style>
+    :root {
+      --bg: #221b14;
+      --bg-frame: #120e0a;
+      --hud-bg: #1e281d;
+      --surface: #2b3828;
+      --surface-elevated: rgba(31, 26, 20, 0.95);
+      --border: rgba(218, 198, 162, 0.24);
+      --text: #f5efe3;
+      --muted: #b7ad98;
+      --accent: #8dc63f;
+      --accent-warm: #e5a93c;
+      --accent-ink: #162608;
+      --danger: #e26d4f;
+      --radius: 16px;
+      --tap-min: 44px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background: var(--bg-frame);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-text-size-adjust: 100%;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: none;
+    }
+
+    #app {
+      width: 100%;
+      max-width: 480px;
+      height: 100vh;
+      height: 100dvh;
+      margin: 0 auto;
+      padding: 0 var(--safe-right) var(--safe-bottom) var(--safe-left);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--bg);
+    }
+
+    @media (min-width: 520px) {
+      #app {
+        border-left: 1px solid var(--border);
+        border-right: 1px solid var(--border);
+        box-shadow: 0 24px 64px rgba(0, 0, 0, 0.58);
+      }
+    }
+
+    #hud {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: calc(7px + var(--safe-top)) 10px 7px;
+      background: var(--hud-bg);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .hud-stats {
+      display: flex;
+      align-items: center;
+      gap: clamp(10px, 3.2vw, 18px);
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .stat {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.08;
+      min-width: 0;
+    }
+
+    .stat-label {
+      font-size: 0.6rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .stat-value {
+      font-size: clamp(0.92rem, 4vw, 1.06rem);
+      font-weight: 750;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .stat-humus .stat-value {
+      color: #c5e88b;
+    }
+
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    button {
+      font: inherit;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      min-width: var(--tap-min);
+      min-height: var(--tap-min);
+      padding: 0 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: transform 80ms ease, opacity 120ms ease, filter 80ms ease;
+    }
+
+    button:active:not(:disabled),
+    button.is-pressed:not(:disabled) {
+      transform: scale(0.95);
+      filter: brightness(1.14);
+    }
+
+    button:disabled { opacity: 0.48; cursor: not-allowed; }
+    .btn-icon { padding: 0; font-size: 1.08rem; }
+
+    .btn-primary {
+      background: linear-gradient(180deg, #9ed44e 0%, #7cb52f 100%);
+      color: var(--accent-ink);
+      border-color: rgba(255, 255, 255, 0.22);
+      font-weight: 800;
+      padding: 0 22px;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.28);
+    }
+
+    #stage {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 0;
+      min-width: 0;
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    #game-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(16, 12, 8, 0.78);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      z-index: 10;
+    }
+
+    .overlay[hidden] { display: none; }
+
+    .card {
+      width: 100%;
+      max-width: 316px;
+      max-height: 100%;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+      background: var(--surface-elevated);
+      border: 1px solid rgba(218, 198, 162, 0.3);
+      border-radius: var(--radius);
+      padding: 20px 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 12px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
+    }
+
+    .brand-tag {
+      font-size: 0.68rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #a9d966;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(141, 198, 63, 0.14);
+      border: 1px solid rgba(141, 198, 63, 0.32);
+    }
+
+    .card h1, .card h2 {
+      margin: 0;
+      font-size: 1.48rem;
+      line-height: 1.15;
+      color: #fbf5e8;
+    }
+
+    .card p {
+      margin: 0;
+      font-size: 0.87rem;
+      line-height: 1.42;
+      color: var(--muted);
+    }
+
+    .legend-grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      text-align: left;
+      background: rgba(14, 11, 8, 0.45);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.76rem;
+      line-height: 1.2;
+      color: #e9e0cc;
+    }
+
+    .legend-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+    }
+
+    .legend-wet { background: #e09c38; }
+    .legend-coffee { background: #5a3826; }
+    .legend-cardboard { background: #be8f5b; border-radius: 3px; }
+    .legend-broyat { background: #d6b67d; border-radius: 2px; }
+
+    .controls-hint {
+      width: 100%;
+      font-size: 0.78rem;
+      color: #dfd5bf;
+      background: rgba(43, 56, 40, 0.65);
+      border-radius: 10px;
+      padding: 8px 10px;
+      line-height: 1.38;
+    }
+
+    .summary-row {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      padding: 10px 8px;
+      background: rgba(14, 11, 8, 0.55);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    .tip-box {
+      width: 100%;
+      font-size: 0.78rem;
+      line-height: 1.36;
+      color: #d6e9b2;
+      background: rgba(141, 198, 63, 0.12);
+      border: 1px solid rgba(141, 198, 63, 0.28);
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+
+    .cause-badge {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: #ffbfb0;
+      background: rgba(226, 109, 79, 0.16);
+      border: 1px solid rgba(226, 109, 79, 0.42);
+      border-radius: 999px;
+      padding: 3px 11px;
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+      width: 100%;
+    }
+
+    #controls {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      background: var(--hud-bg);
+      border-top: 1px solid var(--border);
+    }
+
+    .ctrl-stir {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 48px;
+      font-weight: 800;
+      font-size: 0.92rem;
+      overflow: hidden;
+      background: #2b3828;
+      border-color: rgba(141, 198, 63, 0.46);
+      color: #e9f5d5;
+      touch-action: none;
+    }
+
+    .ctrl-stir-fill {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      background: linear-gradient(90deg, rgba(141, 198, 63, 0.28) 0%, rgba(141, 198, 63, 0.48) 100%);
+      transform-origin: left center;
+      transform: scaleX(1);
+      pointer-events: none;
+      transition: transform 80ms linear;
+    }
+
+    .ctrl-stir-label {
+      position: relative;
+      z-index: 1;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      pointer-events: none;
+    }
+
+    .ctrl-drop {
+      flex: 0 0 112px;
+      min-height: 48px;
+      font-weight: 800;
+      font-size: 0.9rem;
+      touch-action: none;
+    }
+
+    .ctrl-stir.is-cooling {
+      border-color: rgba(183, 173, 152, 0.28);
+      color: var(--muted);
+    }
+
+    @media (max-height: 600px) {
+      .card { padding: 14px 14px; gap: 8px; }
+      .card h1, .card h2 { font-size: 1.25rem; }
+      .legend-grid { padding: 7px; gap: 6px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <header id="hud">
+      <div class="hud-stats">
+        <div class="stat">
+          <span class="stat-label">Score</span>
+          <span class="stat-value" id="hud-score" aria-live="polite">0</span>
+        </div>
+        <div class="stat stat-humus">
+          <span class="stat-label">Terreau</span>
+          <span class="stat-value" id="hud-humus">0 L</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Record</span>
+          <span class="stat-value" id="hud-best">0</span>
+        </div>
+      </div>
+      <div class="hud-actions">
+        <button type="button" id="btn-mute" class="btn-icon" aria-label="Couper ou activer le son" aria-pressed="false">🔊</button>
+        <button type="button" id="btn-pause" class="btn-icon" aria-label="Mettre en pause" disabled>⏸</button>
+      </div>
+    </header>
+
+    <main id="stage">
+      <canvas id="game-canvas" aria-label="Bac à compost interactif"></canvas>
+
+      <section id="overlay-start" class="overlay">
+        <div class="card">
+          <span class="brand-tag">Équilibre vivant</span>
+          <h1>Compost Lab</h1>
+          <p>Fais monter le tas entre <strong>50°C et 68°C</strong> sans le noyer : la matière équilibrée se transforme en terreau noir en cascade.</p>
+          <div class="legend-grid" aria-label="Types de matières">
+            <div class="legend-item"><span class="legend-dot legend-wet"></span><span><strong>Épluchures</strong><br>Humide / Azote</span></div>
+            <div class="legend-item"><span class="legend-dot legend-coffee"></span><span><strong>Marc de café</strong><br>Chaud mais dense</span></div>
+            <div class="legend-item"><span class="legend-dot legend-cardboard"></span><span><strong>Carton</strong><br>Sec / Absorbant</span></div>
+            <div class="legend-item"><span class="legend-dot legend-broyat"></span><span><strong>Broyat sec</strong><br>Air + Carbone</span></div>
+          </div>
+          <div class="controls-hint">
+            ↔ <strong>Glisse</strong> pour viser, relâche pour lâcher<br>
+            ↑ <strong>Swipe vertical</strong> (ou bouton) pour brasser et aérer
+          </div>
+          <button type="button" id="btn-start" class="btn-primary">Jouer</button>
+        </div>
+      </section>
+
+      <section id="overlay-pause" class="overlay" hidden>
+        <div class="card">
+          <h2>Pause</h2>
+          <p>La fermentation est en attente.</p>
+          <div class="card-actions">
+            <button type="button" id="btn-resume" class="btn-primary">Reprendre</button>
+            <button type="button" id="btn-restart-pause">Recommencer</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="overlay-gameover" class="overlay" hidden>
+        <div class="card">
+          <span class="cause-badge" id="final-cause">Bac déséquilibré</span>
+          <h2>Fin de cycle</h2>
+          <div class="summary-row">
+            <div class="stat">
+              <span class="stat-label">Score</span>
+              <span class="stat-value" id="final-score">0</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Record</span>
+              <span class="stat-value" id="final-best">0</span>
+            </div>
+            <div class="stat stat-humus">
+              <span class="stat-label">Terreau</span>
+              <span class="stat-value" id="final-humus">0 L</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Pic °C</span>
+              <span class="stat-value" id="final-temp">22°C</span>
+            </div>
+          </div>
+          <div class="tip-box" id="final-tip">Recouvre les matières humides de broyat sec et brasse souvent pour maintenir la chauffe active.</div>
+          <button type="button" id="btn-replay" class="btn-primary">Rejouer</button>
+        </div>
+      </section>
+    </main>
+
+    <footer id="controls" aria-label="Actions rapides">
+      <button type="button" id="btn-stir" class="ctrl-stir" data-control="stir" aria-label="Brasser et aérer le compost">
+        <span class="ctrl-stir-fill" id="stir-fill"></span>
+        <span class="ctrl-stir-label" id="stir-label">↑ Brasser · Aérer</span>
+      </button>
+      <button type="button" id="btn-drop" class="ctrl-drop btn-primary" data-control="drop" aria-label="Lâcher la matière">↓ Lâcher</button>
+    </footer>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const CONFIG = {
+        storagePrefix: 'compost_lab_v1',
+        maxDt: 0.05,
+        maxDpr: 2,
+        replayCooldownMs: 400,
+        stirCooldown: 2.35,
+        overflowLimit: 3.0,
+        physicsSubsteps: 4,
+        maxParticles: 160,
+        maxBodies: 95
+      };
+
+      const BEST_KEY = `${CONFIG.storagePrefix}_best`;
+      const MUTE_KEY = `${CONFIG.storagePrefix}_muted`;
+
+      function safeGet(key, fallback) {
+        try {
+          const val = window.localStorage.getItem(key);
+          return val === null ? fallback : val;
+        } catch {
+          return fallback;
+        }
+      }
+
+      function safeSet(key, value) {
+        try {
+          window.localStorage.setItem(key, String(value));
+        } catch {}
+      }
+
+      function loadBestScore() {
+        const parsed = parseInt(safeGet(BEST_KEY, '0'), 10);
+        return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+      }
+
+      function clamp(v, lo, hi) {
+        return v < lo ? lo : (v > hi ? hi : v);
+      }
+
+      function lerp(a, b, t) {
+        return a + (b - a) * t;
+      }
+
+      const audio = (() => {
+        const AudioCtor = window.AudioContext || window.webkitAudioContext;
+        let ctx = null;
+        let muted = safeGet(MUTE_KEY, '0') === '1';
+        let noiseBuffer = null;
+
+        function ensure() {
+          if (!AudioCtor) return null;
+          if (!ctx) {
+            try { ctx = new AudioCtor(); } catch { return null; }
+          }
+          if (!noiseBuffer && ctx) {
+            try {
+              const len = Math.floor(ctx.sampleRate * 0.45);
+              noiseBuffer = ctx.createBuffer(1, len, ctx.sampleRate);
+              const data = noiseBuffer.getChannelData(0);
+              for (let i = 0; i < len; i++) {
+                data[i] = Math.random() * 2 - 1;
+              }
+            } catch {}
+          }
+          return ctx;
+        }
+
+        function unlock() {
+          const ac = ensure();
+          if (ac && ac.state !== 'running') {
+            try {
+              const p = ac.resume();
+              if (p && typeof p.catch === 'function') p.catch(() => {});
+            } catch {}
+          }
+        }
+
+        function isMuted() { return muted; }
+
+        function toggleMute() {
+          muted = !muted;
+          safeSet(MUTE_KEY, muted ? '1' : '0');
+          if (!muted) unlock();
+          return muted;
+        }
+
+        function playTone({ freq = 440, endFreq = null, duration = 0.09, type = 'triangle', volume = 0.09, delay = 0 } = {}) {
+          if (muted) return;
+          const ac = ensure();
+          if (!ac || ac.state !== 'running') return;
+          try {
+            const now = ac.currentTime + delay;
+            const osc = ac.createOscillator();
+            const gain = ac.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(Math.max(25, freq), now);
+            if (endFreq !== null) {
+              osc.frequency.exponentialRampToValueAtTime(Math.max(25, endFreq), now + duration);
+            }
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.linearRampToValueAtTime(volume, now + 0.01);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+            osc.connect(gain);
+            gain.connect(ac.destination);
+            osc.start(now);
+            osc.stop(now + duration + 0.02);
+          } catch {}
+        }
+
+        function playNoise({ freq = 600, endFreq = 260, q = 1.4, duration = 0.24, volume = 0.08, type = 'bandpass' } = {}) {
+          if (muted) return;
+          const ac = ensure();
+          if (!ac || ac.state !== 'running' || !noiseBuffer) return;
+          try {
+            const now = ac.currentTime;
+            const src = ac.createBufferSource();
+            src.buffer = noiseBuffer;
+            const filter = ac.createBiquadFilter();
+            filter.type = type;
+            filter.Q.setValueAtTime(q, now);
+            filter.frequency.setValueAtTime(freq, now);
+            filter.frequency.exponentialRampToValueAtTime(Math.max(80, endFreq), now + duration);
+            const gain = ac.createGain();
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.linearRampToValueAtTime(volume, now + 0.03);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+            src.connect(filter);
+            filter.connect(gain);
+            gain.connect(ac.destination);
+            src.start(now);
+            src.stop(now + duration + 0.02);
+          } catch {}
+        }
+
+        function playDrop(kind) {
+          if (kind === 'broyat' || kind === 'cardboard') {
+            playNoise({ freq: kind === 'broyat' ? 1100 : 520, endFreq: 280, duration: 0.09, volume: 0.055 });
+            playTone({ freq: kind === 'broyat' ? 280 : 190, endFreq: 120, duration: 0.07, type: 'triangle', volume: 0.05 });
+          } else if (kind === 'worm') {
+            playTone({ freq: 523, endFreq: 659, duration: 0.14, type: 'sine', volume: 0.08 });
+            playTone({ freq: 659, endFreq: 784, duration: 0.16, type: 'sine', volume: 0.07, delay: 0.08 });
+          } else {
+            playTone({ freq: kind === 'coffee' ? 165 : 220, endFreq: 95, duration: 0.085, type: 'sine', volume: 0.075 });
+          }
+        }
+
+        function playStir() {
+          playNoise({ freq: 240, endFreq: 1250, q: 0.9, duration: 0.22, volume: 0.095 });
+          playNoise({ freq: 1100, endFreq: 380, q: 1.1, duration: 0.2, volume: 0.06 });
+          playTone({ freq: 150, endFreq: 260, duration: 0.16, type: 'triangle', volume: 0.055 });
+        }
+
+        function playMature() {
+          playTone({ freq: 330 + Math.random() * 60, endFreq: 520 + Math.random() * 80, duration: 0.1, type: 'sine', volume: 0.045 });
+        }
+
+        function playCascade(combo) {
+          const notes = [293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25, 783.99];
+          const baseIdx = clamp(combo - 1, 0, 3);
+          const count = Math.min(4, 2 + Math.floor(combo * 0.7));
+          for (let i = 0; i < count; i++) {
+            const f = notes[Math.min(notes.length - 1, baseIdx + i)];
+            playTone({ freq: f, endFreq: f * 1.03, duration: 0.18, type: 'triangle', volume: 0.075, delay: i * 0.055 });
+          }
+          playNoise({ freq: 900, endFreq: 320, duration: 0.18, volume: 0.045, type: 'lowpass' });
+        }
+
+        return { unlock, isMuted, toggleMute, playTone, playNoise, playDrop, playStir, playMature, playCascade };
+      })();
+
+      const MATERIALS = {
+        peel: {
+          label: 'Épluchures',
+          role: 'wet',
+          r: 20.5,
+          mass: 1.05,
+          restitution: 0.11,
+          water: 0.92,
+          carbon: 0.12,
+          nitrogen: 0.88,
+          porosity: 0.12,
+          absorb: 0.0
+        },
+        coffee: {
+          label: 'Marc de café',
+          role: 'wet',
+          r: 18,
+          mass: 1.32,
+          restitution: 0.06,
+          water: 0.78,
+          carbon: 0.24,
+          nitrogen: 1.18,
+          porosity: 0.04,
+          absorb: 0.0
+        },
+        cardboard: {
+          label: 'Carton',
+          role: 'dry',
+          r: 22.5,
+          mass: 0.78,
+          restitution: 0.2,
+          water: 0.08,
+          carbon: 1.05,
+          nitrogen: 0.06,
+          porosity: 0.34,
+          absorb: 0.56
+        },
+        broyat: {
+          label: 'Broyat sec',
+          role: 'dry',
+          r: 19.5,
+          mass: 0.84,
+          restitution: 0.24,
+          water: 0.12,
+          carbon: 0.96,
+          nitrogen: 0.08,
+          porosity: 0.62,
+          absorb: 0.44
+        },
+        worm: {
+          label: 'Vers actifs',
+          role: 'bonus',
+          r: 18.5,
+          mass: 0.95,
+          restitution: 0.18,
+          water: 0.48,
+          carbon: 0.35,
+          nitrogen: 0.35,
+          porosity: 0.48,
+          absorb: 0.2
+        },
+        humus: {
+          label: 'Terreau noir',
+          role: 'humus',
+          r: 14.5,
+          mass: 1.18,
+          restitution: 0.05,
+          water: 0.46,
+          carbon: 0.5,
+          nitrogen: 0.3,
+          porosity: 0.28,
+          absorb: 0.12
+        }
+      };
+
+      const stage = document.getElementById('stage');
+      const canvas = document.getElementById('game-canvas');
+      const ctx = canvas.getContext('2d');
+      const controlsEl = document.getElementById('controls');
+
+      const hudScore = document.getElementById('hud-score');
+      const hudHumus = document.getElementById('hud-humus');
+      const hudBest = document.getElementById('hud-best');
+      const btnMute = document.getElementById('btn-mute');
+      const btnPause = document.getElementById('btn-pause');
+
+      const overlayStart = document.getElementById('overlay-start');
+      const overlayPause = document.getElementById('overlay-pause');
+      const overlayGameover = document.getElementById('overlay-gameover');
+      const finalCauseEl = document.getElementById('final-cause');
+      const finalScoreEl = document.getElementById('final-score');
+      const finalBestEl = document.getElementById('final-best');
+      const finalHumusEl = document.getElementById('final-humus');
+      const finalTempEl = document.getElementById('final-temp');
+      const finalTipEl = document.getElementById('final-tip');
+
+      const btnStart = document.getElementById('btn-start');
+      const btnResume = document.getElementById('btn-resume');
+      const btnRestartPause = document.getElementById('btn-restart-pause');
+      const btnReplay = document.getElementById('btn-replay');
+      const btnStir = document.getElementById('btn-stir');
+      const btnDrop = document.getElementById('btn-drop');
+      const stirFill = document.getElementById('stir-fill');
+      const stirLabel = document.getElementById('stir-label');
+
+      const layout = {
+        binX: 20,
+        binY: 130,
+        binW: 300,
+        binH: 400,
+        binRight: 320,
+        binBottom: 530,
+        overflowY: 142,
+        railY: 94,
+        gaugeY: 10,
+        unit: 1
+      };
+
+      const state = {
+        phase: 'start',
+        score: 0,
+        bestScore: loadBestScore(),
+        humusLiters: 0,
+        peakTemp: 24,
+        elapsed: 0,
+        shakeTime: 0,
+        shakeAmp: 0,
+        replayReadyAt: 0,
+        viewW: 1,
+        viewH: 1,
+        dpr: 1,
+
+        // Living compost metrics
+        temp: 24,
+        moisture: 48,
+        air: 78,
+        cnBalance: 0, // -1 = too wet/N, 0 = ideal, +1 = too dry/C
+        flyLevel: 0,
+        overflowTimer: 0,
+        stirCooldown: 0,
+        stirAnim: 0,
+        stirGrace: 0,
+        mixBoost: 0,
+        activePairCount: 0,
+        combo: 0,
+        comboTimer: 0,
+        dropCount: 0,
+        stirsDone: 0,
+        tutorialFade: 1,
+        buzzTimer: 0,
+        waterPoolVis: 0,
+        steamSpawnAcc: 0,
+        bubbleSpawnAcc: 0,
+        harvestTrayFill: 0,
+
+        // Incoming piece conveyor
+        currentPiece: null,
+        nextPiece: null,
+        dropXNorm: 0.5,
+        dropTimer: 4.5,
+        dropDuration: 4.5,
+        dropPause: 0,
+        bag: []
+      };
+
+      const input = {
+        pointerId: null,
+        startX: 0,
+        startY: 0,
+        lastX: 0,
+        lastY: 0,
+        pointerX: 0,
+        pointerY: 0,
+        draggingDrop: false,
+        startedInBin: false,
+        gestureConsumed: false,
+        left: false,
+        right: false
+      };
+
+      let nextBodyId = 1;
+      let bodies = [];
+      let particles = [];
+      let floatingTexts = [];
+      let fallingHarvest = [];
+      let flies = [];
+      let activeLinks = [];
+      let rafId = 0;
+      let lastTime = 0;
+      let replayTimerId = 0;
+
+      function computeLayout() {
+        const w = state.viewW;
+        const h = state.viewH;
+        const topGaugeSpace = clamp(Math.round(h * 0.145), 76, 88);
+        const railSpace = clamp(Math.round(h * 0.11), 54, 70);
+        const bottomTraySpace = clamp(Math.round(h * 0.075), 36, 52);
+        const sidePad = Math.max(18, Math.round(w * 0.065));
+
+        const maxBinW = Math.min(w - sidePad * 2, 370);
+        const binTop = topGaugeSpace + railSpace + 6;
+        const binBottom = Math.max(binTop + 170, h - bottomTraySpace);
+        const binH = Math.max(170, binBottom - binTop);
+        const binW = Math.max(200, Math.min(maxBinW, Math.round(binH * 0.88)));
+        const binX = Math.round((w - binW) * 0.5);
+
+        layout.binX = binX;
+        layout.binW = binW;
+        layout.binRight = binX + binW;
+        layout.binY = binTop;
+        layout.binH = binH;
+        layout.binBottom = binBottom;
+        layout.overflowY = binTop + Math.max(12, Math.round(binH * 0.045));
+        layout.railY = Math.round(topGaugeSpace + railSpace * 0.52);
+        layout.gaugeY = 8;
+        layout.unit = clamp(Math.min(binW / 320, binH / 400), 0.56, 1.12);
+      }
+
+      function createPieceSpec(type) {
+        const variant = type === 'peel'
+          ? Math.floor(Math.random() * 4) // 0 banana, 1 carrot, 2 apple, 3 cabbage
+          : (type === 'cardboard' ? Math.floor(Math.random() * 2) : Math.floor(Math.random() * 3));
+        return {
+          type,
+          variant,
+          seed: Math.random() * 100
+        };
+      }
+
+      function refillBag() {
+        const late = clamp(state.dropCount / 40, 0, 1);
+        const wetBias = Math.random() < 0.35 + late * 0.25;
+        const base = [
+          'peel', 'peel',
+          'cardboard', 'broyat', 'broyat',
+          'coffee',
+          wetBias ? 'peel' : 'broyat',
+          wetBias ? 'coffee' : 'cardboard'
+        ];
+        for (let i = base.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = base[i];
+          base[i] = base[j];
+          base[j] = tmp;
+        }
+        state.bag = base;
+      }
+
+      function drawNextSpec() {
+        if (state.dropCount > 6 && Math.random() < 0.065) {
+          return createPieceSpec('worm');
+        }
+        if (state.bag.length === 0) refillBag();
+        return createPieceSpec(state.bag.pop());
+      }
+
+      function spawnBody(spec, x, y, vy = 0, vx = 0, initialAge = 0) {
+        if (bodies.length >= CONFIG.maxBodies) {
+          // Recycle oldest humus if saturated
+          const hi = bodies.findIndex((b) => b.type === 'humus');
+          if (hi !== -1) bodies.splice(hi, 1);
+        }
+        const def = MATERIALS[spec.type];
+        const jitter = spec.type === 'humus' ? 0.94 + Math.random() * 0.14 : 0.95 + Math.random() * 0.1;
+        const body = {
+          id: nextBodyId++,
+          type: spec.type,
+          variant: spec.variant,
+          seed: spec.seed,
+          x,
+          y,
+          vx,
+          vy,
+          angle: (Math.random() - 0.5) * 1.4,
+          omega: (Math.random() - 0.5) * 1.6,
+          rNorm: def.r * jitter,
+          r: def.r * jitter * layout.unit,
+          mass: def.mass,
+          age: initialAge,
+          maturity: 0,
+          activeGlow: 0,
+          humusAge: 0,
+          uncovered: false,
+          settledTime: 0,
+          flash: 0.25,
+          coveredByDry: false
+        };
+        bodies.push(body);
+        return body;
+      }
+
+      function syncBodyRadii() {
+        for (const b of bodies) {
+          b.r = b.rNorm * layout.unit;
+          b.x = clamp(b.x, layout.binX + b.r + 3, layout.binRight - b.r - 3);
+          if (b.y + b.r > layout.binBottom) b.y = layout.binBottom - b.r;
+        }
+      }
+
+      function getCurrentDropX() {
+        const spec = state.currentPiece;
+        const r = spec ? MATERIALS[spec.type].r * layout.unit : 20 * layout.unit;
+        const minX = layout.binX + r + 8;
+        const maxX = layout.binRight - r - 8;
+        return lerp(minX, maxX, clamp(state.dropXNorm, 0, 1));
+      }
+
+      function setDropXFromCanvas(canvasX) {
+        const spec = state.currentPiece;
+        const r = spec ? MATERIALS[spec.type].r * layout.unit : 20 * layout.unit;
+        const minX = layout.binX + r + 8;
+        const maxX = layout.binRight - r - 8;
+        state.dropXNorm = clamp((canvasX - minX) / Math.max(1, maxX - minX), 0, 1);
+      }
+
+      function computeDropInterval() {
+        return clamp(4.6 - state.dropCount * 0.042, 2.25, 4.6);
+      }
+
+      function addParticle(p) {
+        if (particles.length >= CONFIG.maxParticles) particles.shift();
+        particles.push(p);
+      }
+
+      function spawnSteam(x, y, warm = false, count = 1) {
+        for (let i = 0; i < count; i++) {
+          addParticle({
+            kind: warm ? 'steam-hot' : 'steam',
+            x: x + (Math.random() - 0.5) * 18 * layout.unit,
+            y: y + (Math.random() - 0.5) * 8 * layout.unit,
+            vx: (Math.random() - 0.5) * 18 * layout.unit,
+            vy: -(24 + Math.random() * (warm ? 42 : 24)) * layout.unit,
+            size: (warm ? 10 : 7) * layout.unit + Math.random() * 9 * layout.unit,
+            life: 0,
+            maxLife: (warm ? 1.5 : 1.1) + Math.random() * 0.9,
+            alpha: warm ? 0.34 : 0.18
+          });
+        }
+      }
+
+      function spawnBurst(x, y, color, count = 8, speed = 110) {
+        for (let i = 0; i < count; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const sp = speed * (0.35 + Math.random() * 0.75) * layout.unit;
+          addParticle({
+            kind: 'crumb',
+            x,
+            y,
+            vx: Math.cos(a) * sp,
+            vy: Math.sin(a) * sp - 45 * layout.unit,
+            size: (2.2 + Math.random() * 3.4) * layout.unit,
+            color,
+            life: 0,
+            maxLife: 0.45 + Math.random() * 0.45,
+            alpha: 1
+          });
+        }
+      }
+
+      function spawnFloatText(x, y, text, color = '#f6f0dc', size = 14) {
+        floatingTexts.push({
+          x,
+          y,
+          vy: -42 * layout.unit,
+          text,
+          color,
+          size,
+          life: 0,
+          maxLife: 1.05
+        });
+      }
+
+      function dropCurrentPiece(manual = false) {
+        if (state.phase !== 'playing' || !state.currentPiece || state.dropPause > 0) return;
+        const spec = state.currentPiece;
+        const x = getCurrentDropX();
+        const y = layout.railY;
+        const dropBody = spawnBody(spec, x, y, 55 * layout.unit, (Math.random() - 0.5) * 14 * layout.unit, 0);
+        audio.playDrop(spec.type);
+        spawnBurst(x, y + 6 * layout.unit, spec.type === 'broyat' || spec.type === 'cardboard' ? '#d4b278' : '#b7d466', 5, 60);
+
+        if (spec.type === 'worm') {
+          state.air = clamp(state.air + 14, 0, 100);
+          state.flyLevel = clamp(state.flyLevel - 14, 0, 100);
+          state.temp = clamp(state.temp + 4.5, 20, 76);
+          addScore(35);
+          spawnFloatText(x, y + 18, 'Vers actifs ! +Air', '#b7f07c', 13);
+        } else if (manual) {
+          addScore(5);
+        }
+
+        // Dropping dry cover onto wet pieces scares away flies immediately!
+        if (spec.type === 'broyat' || spec.type === 'cardboard') {
+          state.flyLevel = clamp(state.flyLevel - (spec.type === 'broyat' ? 4.5 : 3.2), 0, 100);
+          for (const f of flies) {
+            f.vy -= 45;
+            f.vx += (Math.random() - 0.5) * 90;
+          }
+        }
+        if (spec.type === 'broyat') {
+          state.air = clamp(state.air + 5.5, 0, 100);
+        }
+        dropBody.flash = 0.25;
+
+        state.dropCount += 1;
+        state.currentPiece = state.nextPiece || drawNextSpec();
+        state.nextPiece = drawNextSpec();
+        state.dropDuration = computeDropInterval();
+        state.dropTimer = state.dropDuration;
+        state.dropPause = 0.16;
+      }
+
+      function triggerStir() {
+        if (state.phase !== 'playing' || state.stirCooldown > 0) return;
+        state.stirCooldown = CONFIG.stirCooldown;
+        state.stirAnim = 0.58;
+        state.stirGrace = 1.05;
+        state.mixBoost = 4.2;
+        state.stirsDone += 1;
+        state.overflowTimer = Math.max(0, state.overflowTimer - 0.9);
+
+        state.air = clamp(state.air + 34, 0, 100);
+        state.flyLevel = clamp(state.flyLevel - 16, 0, 100);
+        if (state.moisture > 58) state.moisture = clamp(state.moisture - 4.5, 10, 98);
+        if (state.temp > 69) state.temp = clamp(state.temp - 4.2, 20, 76);
+
+        const cx = layout.binX + layout.binW * 0.5;
+        const bottom = layout.binBottom;
+        for (const b of bodies) {
+          const hFrac = clamp((bottom - b.y) / layout.binH, 0.05, 1);
+          const sideSign = b.x < cx ? 1 : -1;
+          const swirlX = sideSign * (70 + Math.random() * 145) * layout.unit;
+          const liftY = -(255 + Math.random() * 210 + (1 - hFrac) * 90) * layout.unit;
+          b.vx += swirlX;
+          b.vy = Math.min(b.vy, 0) + liftY;
+          b.omega += (Math.random() - 0.5) * 9.5;
+          if (b.type !== 'humus') {
+            b.maturity = Math.min(1, b.maturity + 0.035);
+          }
+        }
+
+        // Scatter buzzing flies
+        for (const f of flies) {
+          f.vx += (Math.random() - 0.5) * 190;
+          f.vy -= 90 + Math.random() * 80;
+        }
+
+        // Drain leachate droplets & air puff particles
+        for (let i = 0; i < 14; i++) {
+          const px = layout.binX + 18 + Math.random() * (layout.binW - 36);
+          const py = layout.binBottom - 20 - Math.random() * layout.binH * 0.45;
+          addParticle({
+            kind: 'crumb',
+            x: px,
+            y: py,
+            vx: (Math.random() - 0.5) * 120 * layout.unit,
+            vy: -(110 + Math.random() * 140) * layout.unit,
+            size: (2.8 + Math.random() * 3) * layout.unit,
+            color: i % 2 === 0 ? '#d8bc82' : '#7ea850',
+            life: 0,
+            maxLife: 0.55 + Math.random() * 0.35,
+            alpha: 0.9
+          });
+        }
+        spawnSteam(cx, layout.binY + 30, state.temp >= 48, 5);
+        spawnFloatText(cx, layout.binY + 46, 'Aéré ! +Air', '#b7f07c', 15);
+        triggerShake(5.5, 0.18);
+        vibrate(24);
+        audio.playStir();
+
+        // Check if player can immediately shake loose accumulated humus!
+        checkHumusHarvest(true);
+      }
+
+      function syncMuteUi() {
+        const muted = audio.isMuted();
+        btnMute.textContent = muted ? '🔇' : '🔊';
+        btnMute.setAttribute('aria-pressed', String(muted));
+      }
+
+      function syncHud() {
+        hudScore.textContent = String(state.score);
+        hudHumus.textContent = `${state.humusLiters} L`;
+        hudBest.textContent = String(state.bestScore);
+      }
+
+      function syncStirUi() {
+        const ready = state.stirCooldown <= 0;
+        const pct = ready ? 1 : clamp(1 - state.stirCooldown / CONFIG.stirCooldown, 0, 1);
+        stirFill.style.transform = `scaleX(${pct.toFixed(3)})`;
+        btnStir.classList.toggle('is-cooling', !ready);
+        btnStir.disabled = state.phase !== 'playing' || !ready;
+        btnDrop.disabled = state.phase !== 'playing';
+        stirLabel.textContent = ready
+          ? '↑ Brasser · Aérer'
+          : `Reprise ${state.stirCooldown.toFixed(1)}s`;
+      }
+
+      function setPhase(nextPhase) {
+        state.phase = nextPhase;
+        overlayStart.hidden = nextPhase !== 'start';
+        overlayPause.hidden = nextPhase !== 'paused';
+        overlayGameover.hidden = nextPhase !== 'gameover';
+        btnPause.disabled = nextPhase !== 'playing' && nextPhase !== 'paused';
+        btnPause.textContent = nextPhase === 'paused' ? '▶' : '⏸';
+        btnPause.setAttribute('aria-label', nextPhase === 'paused' ? 'Reprendre la partie' : 'Mettre en pause');
+        syncStirUi();
+      }
+
+      function stopLoop() {
+        if (rafId) {
+          window.cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+        lastTime = 0;
+      }
+
+      function startLoop() {
+        stopLoop();
+        rafId = window.requestAnimationFrame(loop);
+      }
+
+      function clearInputs() {
+        input.pointerId = null;
+        input.draggingDrop = false;
+        input.startedInBin = false;
+        input.gestureConsumed = false;
+        input.left = false;
+        input.right = false;
+        btnStir.classList.remove('is-pressed');
+        btnDrop.classList.remove('is-pressed');
+      }
+
+      function triggerShake(amp = 5, duration = 0.14) {
+        state.shakeAmp = Math.max(state.shakeAmp, amp);
+        state.shakeTime = Math.max(state.shakeTime, duration);
+      }
+
+      function vibrate(ms = 20) {
+        try { if (navigator.vibrate) navigator.vibrate(ms); } catch {}
+      }
+
+      function addScore(points) {
+        state.score += Math.round(points);
+        if (state.score > state.bestScore) {
+          state.bestScore = state.score;
+          safeSet(BEST_KEY, state.bestScore);
+        }
+        syncHud();
+      }
+
+      function resetEntities() {
+        bodies = [];
+        particles = [];
+        floatingTexts = [];
+        fallingHarvest = [];
+        flies = [];
+        activeLinks = [];
+        nextBodyId = 1;
+
+        state.humusLiters = 0;
+        state.peakTemp = 24;
+        state.temp = 24;
+        state.moisture = 49;
+        state.air = 82;
+        state.cnBalance = 0;
+        state.flyLevel = 0;
+        state.overflowTimer = 0;
+        state.stirCooldown = 0;
+        state.stirAnim = 0;
+        state.stirGrace = 0;
+        state.mixBoost = 0;
+        state.activePairCount = 0;
+        state.combo = 0;
+        state.comboTimer = 0;
+        state.dropCount = 0;
+        state.stirsDone = 0;
+        state.tutorialFade = 1;
+        state.buzzTimer = 0;
+        state.waterPoolVis = 0;
+        state.steamSpawnAcc = 0;
+        state.bubbleSpawnAcc = 0;
+        state.harvestTrayFill = 0;
+        state.bag = [];
+        state.dropXNorm = 0.5;
+        state.dropDuration = 4.6;
+        state.dropTimer = 4.6;
+        state.dropPause = 0.25;
+
+        // Starter balanced bed so the bin feels alive right from frame 1
+        const u = layout.unit;
+        const cx = layout.binX + layout.binW * 0.5;
+        const by = layout.binBottom - 22 * u;
+        spawnBody(createPieceSpec('broyat'), cx - 72 * u, by, 0, 0, 2);
+        spawnBody(createPieceSpec('peel'), cx - 22 * u, by - 2 * u, 0, 0, 2);
+        spawnBody(createPieceSpec('cardboard'), cx + 28 * u, by - 2 * u, 0, 0, 2);
+        spawnBody(createPieceSpec('coffee'), cx + 76 * u, by, 0, 0, 2);
+        spawnBody(createPieceSpec('peel'), cx - 44 * u, by - 42 * u, 0, 0, 2);
+        spawnBody(createPieceSpec('broyat'), cx + 8 * u, by - 42 * u, 0, 0, 2);
+
+        state.currentPiece = drawNextSpec();
+        state.nextPiece = drawNextSpec();
+      }
+
+      function stepPhysics(dt) {
+        const subDt = dt / CONFIG.physicsSubsteps;
+        const gravity = 560 * layout.unit;
+        const maxSpeed = 660 * layout.unit;
+        const minX = layout.binX + 4;
+        const maxX = layout.binRight - 4;
+        const floorY = layout.binBottom;
+
+        for (let s = 0; s < CONFIG.physicsSubsteps; s++) {
+          for (const b of bodies) {
+            b.vy += gravity * subDt;
+            const drag = Math.pow(state.moisture > 70 ? 0.88 : 0.94, subDt * 60);
+            b.vx *= drag;
+            b.vy *= Math.pow(0.97, subDt * 60);
+            b.omega *= Math.pow(0.86, subDt * 60);
+
+            const sp = Math.hypot(b.vx, b.vy);
+            if (sp > maxSpeed) {
+              const scale = maxSpeed / sp;
+              b.vx *= scale;
+              b.vy *= scale;
+            }
+
+            b.x += b.vx * subDt;
+            b.y += b.vy * subDt;
+            b.angle += b.omega * subDt;
+
+            if (b.x - b.r < minX) {
+              b.x = minX + b.r;
+              b.vx = Math.abs(b.vx) * 0.25;
+              b.vy *= 0.92;
+            } else if (b.x + b.r > maxX) {
+              b.x = maxX - b.r;
+              b.vx = -Math.abs(b.vx) * 0.25;
+              b.vy *= 0.92;
+            }
+            if (b.y + b.r > floorY) {
+              b.y = floorY - b.r;
+              if (b.vy > 0) b.vy = -b.vy * 0.08;
+              b.vx *= 0.78;
+              b.omega *= 0.72;
+            }
+          }
+
+          // Pairwise circle impulse resolution
+          const n = bodies.length;
+          for (let i = 0; i < n; i++) {
+            const a = bodies[i];
+            for (let j = i + 1; j < n; j++) {
+              const b = bodies[j];
+              const dx = b.x - a.x;
+              const dy = b.y - a.y;
+              const minDist = a.r + b.r;
+              const dSq = dx * dx + dy * dy;
+              if (dSq >= minDist * minDist) continue;
+
+              const d = Math.sqrt(dSq) || 0.001;
+              const nx = dx / d;
+              const ny = dy / d;
+              const overlap = minDist - d;
+
+              const invMa = 1 / a.mass;
+              const invMb = 1 / b.mass;
+              const invSum = invMa + invMb;
+
+              const slop = 0.25 * layout.unit;
+              const corrMag = Math.max(0, overlap - slop) / invSum * 0.68;
+              a.x -= nx * corrMag * invMa;
+              a.y -= ny * corrMag * invMa;
+              b.x += nx * corrMag * invMb;
+              b.y += ny * corrMag * invMb;
+
+              const rvx = b.vx - a.vx;
+              const rvy = b.vy - a.vy;
+              const velAlongNormal = rvx * nx + rvy * ny;
+              if (velAlongNormal > 0) continue;
+
+              const e = Math.min(MATERIALS[a.type].restitution, MATERIALS[b.type].restitution);
+              const jImp = -(1 + e) * velAlongNormal / invSum;
+              const ix = jImp * nx;
+              const iy = jImp * ny;
+
+              a.vx -= ix * invMa;
+              a.vy -= iy * invMa;
+              b.vx += ix * invMb;
+              b.vy += iy * invMb;
+
+              // Tangential friction & rolling torque
+              const tx = -ny;
+              const ty = nx;
+              const vt = rvx * tx + rvy * ty;
+              const jt = clamp(-vt / invSum * 0.28, -jImp * 0.38, jImp * 0.38);
+              a.vx -= jt * tx * invMa;
+              a.vy -= jt * ty * invMa;
+              b.vx += jt * tx * invMb;
+              b.vy += jt * ty * invMb;
+              a.omega -= vt / Math.max(8, a.r) * 0.08;
+              b.omega += vt / Math.max(8, b.r) * 0.08;
+            }
+          }
+        }
+      }
+
+      function checkHumusHarvest(fromStir = false) {
+        const humusList = bodies.filter((b) => b.type === 'humus');
+        if (humusList.length === 0) return;
+
+        const touchMargin = 9 * layout.unit;
+        const visited = new Set();
+        const toHarvest = new Set();
+
+        for (const start of humusList) {
+          if (visited.has(start.id)) continue;
+          const comp = [];
+          const queue = [start];
+          visited.add(start.id);
+          while (queue.length > 0) {
+            const cur = queue.shift();
+            comp.push(cur);
+            for (const other of humusList) {
+              if (visited.has(other.id)) continue;
+              const d = Math.hypot(other.x - cur.x, other.y - cur.y);
+              if (d <= cur.r + other.r + touchMargin) {
+                visited.add(other.id);
+                queue.push(other);
+              }
+            }
+          }
+          if (comp.length >= 3) {
+            for (const h of comp) toHarvest.add(h.id);
+          } else if (fromStir && humusList.length >= 4) {
+            for (const h of comp) toHarvest.add(h.id);
+          } else {
+            for (const h of comp) {
+              if (h.y + h.r >= layout.binBottom - 6 * layout.unit && h.humusAge >= 3.4) {
+                toHarvest.add(h.id);
+              }
+            }
+          }
+        }
+
+        if (toHarvest.size === 0) return;
+
+        const harvested = [];
+        bodies = bodies.filter((b) => {
+          if (toHarvest.has(b.id)) {
+            harvested.push(b);
+            return false;
+          }
+          return true;
+        });
+
+        if (state.comboTimer > 0) state.combo = Math.min(8, state.combo + 1);
+        else state.combo = 1;
+        state.comboTimer = 3.2;
+
+        const liters = harvested.length + (harvested.length >= 5 ? 2 : (harvested.length >= 3 ? 1 : 0));
+        state.humusLiters += liters;
+        state.harvestTrayFill = clamp(state.harvestTrayFill + harvested.length * 0.08, 0, 1);
+
+        const pts = harvested.length * 45 * state.combo;
+        addScore(pts);
+
+        let sumX = 0;
+        let sumY = 0;
+        for (const h of harvested) {
+          sumX += h.x;
+          sumY += h.y;
+          fallingHarvest.push({
+            x: h.x,
+            y: h.y,
+            vy: 60 * layout.unit,
+            vx: (Math.random() - 0.5) * 30 * layout.unit,
+            r: h.r * 0.9,
+            life: 0,
+            maxLife: 0.65
+          });
+          spawnBurst(h.x, h.y, '#332215', 7, 95);
+          spawnBurst(h.x, h.y, '#e3be58', 3, 70);
+        }
+
+        // Catalyst shock: nudge neighboring organic pieces closer to maturing!
+        for (const b of bodies) {
+          if (b.type === 'humus') continue;
+          for (const h of harvested) {
+            if (Math.hypot(b.x - h.x, b.y - h.y) <= (b.r + h.r) * 2.2) {
+              b.maturity = Math.min(1, b.maturity + 0.16);
+              b.vy -= 45 * layout.unit;
+              break;
+            }
+          }
+        }
+
+        const avgX = sumX / harvested.length;
+        const avgY = sumY / harvested.length;
+        const label = state.combo > 1 ? `CASCADE ×${state.combo} ! +${pts}` : `TERREAU +${liters} L`;
+        spawnFloatText(avgX, avgY - 12 * layout.unit, label, '#ffe37a', state.combo > 1 ? 17 : 15);
+        spawnSteam(avgX, avgY, true, Math.min(6, harvested.length));
+        triggerShake(Math.min(8, 3 + harvested.length * 0.7), 0.16);
+        vibrate(18);
+        audio.playCascade(state.combo);
+      }
+
+      function updateBiology(dt) {
+        let totalC = 0;
+        let totalN = 0;
+        let totalWater = 0;
+        let totalAbsorb = 0;
+        let totalPorosity = 0;
+        let coffeeMass = 0;
+        let activeCount = 0;
+
+        for (const b of bodies) {
+          b.age += dt;
+          if (b.flash > 0) b.flash = Math.max(0, b.flash - dt * 1.4);
+          if (b.activeGlow > 0) b.activeGlow = Math.max(0, b.activeGlow - dt * 2.2);
+          b.uncovered = false;
+          b.coveredByDry = false;
+          if (b.type === 'humus') {
+            b.humusAge += dt;
+            continue;
+          }
+          const d = MATERIALS[b.type];
+          totalC += d.carbon;
+          totalN += d.nitrogen;
+          totalWater += d.water;
+          totalAbsorb += d.absorb;
+          totalPorosity += d.porosity;
+          if (b.type === 'coffee') coffeeMass += 1;
+          activeCount += 1;
+        }
+
+        // Balance targets
+        const targetCn = activeCount > 0 ? clamp((totalC - totalN) / (totalC + totalN + 0.6), -1, 1) : 0;
+        state.cnBalance = lerp(state.cnBalance, targetCn, clamp(dt * 1.8, 0, 1));
+
+        const targetMoist = activeCount > 0
+          ? clamp(44 + ((totalWater - totalAbsorb) / Math.max(1, activeCount) - 0.3) * 86, 12, 98)
+          : 48;
+        const hotEvap = state.temp > 52 ? (state.temp - 50) * 0.22 * dt : 0;
+        state.moisture = lerp(state.moisture, targetMoist, clamp(dt * 0.62, 0, 1));
+        state.moisture = clamp(state.moisture - hotEvap, 10, 99);
+
+        // Oxygen decays faster with dense wet layers & coffee compaction
+        const avgPorosity = activeCount > 0 ? totalPorosity / activeCount : 0.6;
+        const pileLoad = clamp(activeCount / 26, 0, 1.4);
+        const wetPenalty = state.moisture > 66 ? (state.moisture - 66) * 0.14 : 0;
+        const coffeePenalty = coffeeMass * 0.24;
+        const airDecay = (1.6 + pileLoad * 2.2 + wetPenalty + coffeePenalty - avgPorosity * 3.1) * dt;
+        state.air = clamp(state.air - Math.max(-0.4 * dt, airDecay), 0, 100);
+
+        // Contact graph: check wet <-> dry synergy & uncovered wet tops!
+        const contactMargin = 7 * layout.unit;
+        activeLinks = [];
+        let pairCount = 0;
+        const touchingSynergy = new Map();
+
+        for (let i = 0; i < bodies.length; i++) {
+          const a = bodies[i];
+          if (a.type === 'humus') continue;
+          const roleA = MATERIALS[a.type].role;
+          let hasDryAbove = false;
+          let hasAnyAbove = false;
+
+          for (let j = 0; j < bodies.length; j++) {
+            if (i === j) continue;
+            const b = bodies[j];
+            const dx = b.x - a.x;
+            const dy = b.y - a.y;
+            const d = Math.hypot(dx, dy);
+
+            if (b.y < a.y - a.r * 0.45 && Math.abs(dx) < a.r + b.r * 0.9) {
+              hasAnyAbove = true;
+              if (b.type === 'broyat' || b.type === 'cardboard') hasDryAbove = true;
+            }
+
+            if (j <= i || b.type === 'humus') continue;
+            if (d <= a.r + b.r + contactMargin) {
+              const roleB = MATERIALS[b.type].role;
+              const isPair =
+                (roleA === 'wet' && roleB === 'dry') ||
+                (roleA === 'dry' && roleB === 'wet') ||
+                roleA === 'bonus' || roleB === 'bonus';
+              if (isPair) {
+                pairCount += 1;
+                touchingSynergy.set(a.id, (touchingSynergy.get(a.id) || 0) + (roleB === 'bonus' ? 2.4 : 1));
+                touchingSynergy.set(b.id, (touchingSynergy.get(b.id) || 0) + (roleA === 'bonus' ? 2.4 : 1));
+                if (activeLinks.length < 30 && state.moisture > 22 && state.moisture < 84 && state.air > 20) {
+                  activeLinks.push([a.x, a.y, b.x, b.y, (roleA === 'bonus' || roleB === 'bonus') ? 1 : 0]);
+                }
+              }
+            }
+          }
+
+          if (roleA === 'wet' && !hasAnyAbove) a.uncovered = true;
+          if (roleA === 'wet' && hasDryAbove) a.coveredByDry = true;
+        }
+        state.activePairCount = pairCount;
+
+        // Temperature calculation (real composting science!)
+        const cnScore = clamp(1 - Math.abs(state.cnBalance) * 1.45, 0, 1);
+        const moistScore = state.moisture < 35
+          ? clamp((state.moisture - 12) / 23, 0, 1)
+          : (state.moisture <= 66 ? 1 : clamp(1 - (state.moisture - 66) / 24, 0, 1));
+        const airScore = clamp((state.air - 14) / 40, 0, 1);
+        const massScore = clamp(activeCount / 6, 0.15, 1);
+        const coffeeBoost = coffeeMass > 0 && state.cnBalance <= 0.15 && state.air > 32 ? Math.min(10, coffeeMass * 2.2) : 0;
+        const pairBoost = clamp(pairCount * 0.85, 0, 14);
+        const overheating = state.cnBalance < -0.42 && state.air > 45 && coffeeMass >= 3 ? 9 : 0;
+
+        const targetTemp = 21 + (cnScore * moistScore * airScore * massScore) * 38 + pairBoost * moistScore * airScore + coffeeBoost * airScore + overheating;
+        const tempRate = targetTemp > state.temp ? 0.24 : 0.16;
+        state.temp = clamp(lerp(state.temp, targetTemp, clamp(dt * tempRate, 0, 1)), 20, 76);
+        if (state.temp > state.peakTemp) state.peakTemp = Math.round(state.temp);
+
+        // Piece maturation into Terreau noir
+        const tempFactor = state.temp >= 50 && state.temp <= 68
+          ? 2.85
+          : (state.temp > 68 ? 1.85 : (state.temp >= 36 ? 1.3 : 0.45));
+        const mixMult = state.mixBoost > 0 ? 1.6 : 1;
+        const envFactor = (state.moisture > 22 && state.moisture < 84 && state.air > 18) ? 1 : 0.12;
+
+        const newlyMatured = [];
+        for (const b of bodies) {
+          if (b.type === 'humus') continue;
+          const syn = touchingSynergy.get(b.id) || 0;
+          if (syn > 0 && envFactor > 0.2) {
+            const rate = (0.022 + Math.min(syn, 3) * 0.021) * tempFactor * mixMult * envFactor;
+            b.maturity = Math.min(1, b.maturity + rate * dt);
+            b.activeGlow = clamp(0.45 + Math.sin(state.elapsed * 6 + b.id) * 0.25, 0, 1);
+            if (b.type === 'worm' && b.age > 14) {
+              b.maturity = 1;
+            }
+          } else if (state.temp >= 52 && state.moisture >= 35 && state.moisture <= 68 && state.air > 35) {
+            // Even single pieces slowly cook when pile core is thermophilic!
+            b.maturity = Math.min(1, b.maturity + 0.016 * tempFactor * dt);
+            b.activeGlow = 0.25;
+          }
+
+          if (b.maturity >= 1) {
+            newlyMatured.push(b);
+          }
+        }
+
+        if (newlyMatured.length > 0) {
+          const scoreMult = state.temp >= 50 && state.temp <= 68 ? 2 : 1;
+          for (const b of newlyMatured) {
+            b.type = 'humus';
+            b.rNorm = MATERIALS.humus.r * (0.94 + Math.random() * 0.12);
+            b.r = b.rNorm * layout.unit;
+            b.mass = MATERIALS.humus.mass;
+            b.maturity = 1;
+            b.humusAge = 0;
+            b.flash = 0.85;
+            addScore(15 * scoreMult);
+            spawnBurst(b.x, b.y, '#2e2014', 5, 75);
+            spawnBurst(b.x, b.y, '#d6b45a', 2, 55);
+            spawnSteam(b.x, b.y - b.r, state.temp >= 48, 1);
+
+            // Sympathy reaction pulse to neighbors!
+            for (const other of bodies) {
+              if (other.id === b.id || other.type === 'humus') continue;
+              if (Math.hypot(other.x - b.x, other.y - b.y) <= (b.r + other.r) * 1.45) {
+                other.maturity = Math.min(1, other.maturity + 0.18);
+              }
+            }
+          }
+          audio.playMature();
+          checkHumusHarvest(false);
+        }
+
+        // Periodic cluster check for bottom humus aging out
+        if (Math.random() < dt * 2.5) checkHumusHarvest(false);
+
+        // Fruit flies (moucherons) simulation
+        let uncoveredWet = 0;
+        for (const b of bodies) {
+          if (b.uncovered && b.age > 2.2) uncoveredWet += 1;
+        }
+        let flyDelta = 0;
+        if (state.moisture > 67) flyDelta += (state.moisture - 67) * 0.42;
+        if (state.air < 30) flyDelta += (30 - state.air) * 0.36;
+        if (uncoveredWet > 0) flyDelta += Math.min(8, uncoveredWet * 2.1);
+        // Active healthy thermophilic pile kills larvae & drives flies away!
+        if (state.temp >= 50) flyDelta -= 4.8;
+        else if (state.temp >= 40 && state.moisture <= 65 && state.air >= 40) flyDelta -= 2.6;
+        else if (uncoveredWet === 0 && state.moisture <= 64 && state.air >= 38) flyDelta -= 1.6;
+
+        state.flyLevel = clamp(state.flyLevel + flyDelta * dt, 0, 100);
+
+        // Sync visual fly swarm count
+        const targetFlies = Math.round(state.flyLevel / 3.8);
+        while (flies.length < targetFlies && flies.length < 28) {
+          flies.push({
+            x: layout.binX + Math.random() * layout.binW,
+            y: layout.binY - 12 - Math.random() * 28,
+            vx: (Math.random() - 0.5) * 60,
+            vy: (Math.random() - 0.5) * 40,
+            phase: Math.random() * Math.PI * 2,
+            wingFreq: 28 + Math.random() * 14
+          });
+        }
+        while (flies.length > targetFlies) {
+          flies.pop();
+        }
+        for (const f of flies) {
+          f.phase += dt * 4.2;
+          const anchorX = layout.binX + layout.binW * (0.5 + 0.36 * Math.sin(f.phase * 0.37));
+          const anchorY = layout.binY + 12 + Math.sin(f.phase * 0.9) * 26;
+          f.vx += (anchorX - f.x) * 2.6 * dt + (Math.random() - 0.5) * 140 * dt;
+          f.vy += (anchorY - f.y) * 2.8 * dt + (Math.random() - 0.5) * 120 * dt;
+          f.vx *= 0.94;
+          f.vy *= 0.94;
+          f.x += f.vx * dt;
+          f.y += f.vy * dt;
+        }
+
+        // Subtle fly buzz warning sound when severe
+        if (state.flyLevel > 70) {
+          state.buzzTimer -= dt;
+          if (state.buzzTimer <= 0) {
+            state.buzzTimer = 1.6;
+            audio.playTone({ freq: 245, endFreq: 278, duration: 0.14, type: 'sawtooth', volume: 0.014 });
+          }
+        }
+
+        // Overflow check (ignore pieces tossed during active stir or freshly spawned!)
+        let overflowing = false;
+        if (state.stirGrace <= 0) {
+          for (const b of bodies) {
+            if (b.age > 1.3 && b.y - b.r * 0.45 < layout.overflowY && Math.abs(b.vy) < 85 * layout.unit) {
+              overflowing = true;
+              break;
+            }
+          }
+        }
+        if (overflowing) {
+          state.overflowTimer += dt;
+        } else {
+          state.overflowTimer = Math.max(0, state.overflowTimer - dt * 1.4);
+        }
+
+        // Visual steam & anaerobic bubbles
+        const poolTarget = state.moisture > 64 ? clamp((state.moisture - 64) / 34, 0, 1) : 0;
+        state.waterPoolVis = lerp(state.waterPoolVis, poolTarget, clamp(dt * 1.6, 0, 1));
+
+        if (state.temp >= 44) {
+          const steamRate = state.temp >= 52 ? 5.2 : 1.9;
+          state.steamSpawnAcc += dt * steamRate;
+          while (state.steamSpawnAcc >= 1) {
+            state.steamSpawnAcc -= 1;
+            const sx = layout.binX + 26 + Math.random() * (layout.binW - 52);
+            spawnSteam(sx, layout.binY + 12 + Math.random() * 20, state.temp >= 52, 1);
+          }
+        }
+
+        if (state.moisture > 69 || state.air < 26) {
+          state.bubbleSpawnAcc += dt * 3.4;
+          while (state.bubbleSpawnAcc >= 1) {
+            state.bubbleSpawnAcc -= 1;
+            const bx = layout.binX + 22 + Math.random() * (layout.binW - 44);
+            addParticle({
+              kind: 'bubble',
+              x: bx,
+              y: layout.binBottom - 8 - Math.random() * 28 * layout.unit,
+              vx: (Math.random() - 0.5) * 14,
+              vy: -(36 + Math.random() * 35) * layout.unit,
+              size: (2.8 + Math.random() * 3.2) * layout.unit,
+              life: 0,
+              maxLife: 0.75 + Math.random() * 0.45,
+              alpha: 0.72
+            });
+          }
+        }
+
+        if (state.flyLevel >= 100) {
+          endGame('flies');
+        } else if (state.overflowTimer >= CONFIG.overflowLimit) {
+          endGame('overflow');
+        }
+      }
+
+      function update(dt) {
+        state.elapsed += dt;
+        if (state.shakeTime > 0) {
+          state.shakeTime = Math.max(0, state.shakeTime - dt);
+          if (state.shakeTime === 0) state.shakeAmp = 0;
+        }
+        if (state.stirCooldown > 0) state.stirCooldown = Math.max(0, state.stirCooldown - dt);
+        if (state.stirAnim > 0) state.stirAnim = Math.max(0, state.stirAnim - dt);
+        if (state.stirGrace > 0) state.stirGrace = Math.max(0, state.stirGrace - dt);
+        if (state.mixBoost > 0) state.mixBoost = Math.max(0, state.mixBoost - dt);
+        if (state.dropPause > 0) state.dropPause = Math.max(0, state.dropPause - dt);
+        if (state.comboTimer > 0) {
+          state.comboTimer -= dt;
+          if (state.comboTimer <= 0) state.combo = 0;
+        }
+        if (state.dropCount >= 2 && state.stirsDone >= 1) {
+          state.tutorialFade = Math.max(0, state.tutorialFade - dt * 1.4);
+        }
+
+        // Keyboard rail movement
+        if (input.left) state.dropXNorm = clamp(state.dropXNorm - dt * 0.92, 0, 1);
+        if (input.right) state.dropXNorm = clamp(state.dropXNorm + dt * 0.92, 0, 1);
+
+        // Continuous falling timer
+        if (state.currentPiece && state.dropPause <= 0) {
+          state.dropTimer -= dt;
+          if (state.dropTimer <= 0) {
+            dropCurrentPiece(false);
+          }
+        }
+
+        stepPhysics(dt);
+        updateBiology(dt);
+
+        // Particles update
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.life += dt;
+          if (p.life >= p.maxLife) {
+            particles.splice(i, 1);
+            continue;
+          }
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          if (p.kind === 'crumb') {
+            p.vy += 320 * layout.unit * dt;
+          } else if (p.kind === 'steam' || p.kind === 'steam-hot') {
+            p.vx += Math.sin(state.elapsed * 3 + i) * 14 * dt;
+            p.size += 12 * layout.unit * dt;
+          }
+        }
+
+        // Falling harvested humus through grate
+        for (let i = fallingHarvest.length - 1; i >= 0; i--) {
+          const h = fallingHarvest[i];
+          h.life += dt;
+          h.vy += 420 * layout.unit * dt;
+          h.x += h.vx * dt;
+          h.y += h.vy * dt;
+          if (h.life >= h.maxLife) fallingHarvest.splice(i, 1);
+        }
+
+        // Floating labels
+        for (let i = floatingTexts.length - 1; i >= 0; i--) {
+          const ft = floatingTexts[i];
+          ft.life += dt;
+          ft.y += ft.vy * dt;
+          ft.vy *= 0.96;
+          if (ft.life >= ft.maxLife) floatingTexts.splice(i, 1);
+        }
+
+        syncStirUi();
+      }
+
+      // ---- Procedural Organic Rendering ----
+      function drawRoundedRect(x, y, w, h, r) {
+        const rr = Math.min(r, w * 0.5, h * 0.5);
+        ctx.beginPath();
+        ctx.moveTo(x + rr, y);
+        ctx.arcTo(x + w, y, x + w, y + h, rr);
+        ctx.arcTo(x + w, y + h, x, y + h, rr);
+        ctx.arcTo(x, y + h, x, y, rr);
+        ctx.arcTo(x, y, x + w, y, rr);
+        ctx.closePath();
+      }
+
+      function drawPieceArt(type, variant, r, maturity = 0, flash = 0, seed = 0) {
+        // Subtle organic darkening as piece decomposes!
+        const darken = clamp(maturity * 0.45, 0, 0.48);
+
+        if (type === 'peel') {
+          if (variant === 0) {
+            // Banana peel crescent
+            ctx.fillStyle = '#e8c43a';
+            ctx.beginPath();
+            ctx.arc(0, 0, r * 0.92, 0.15, Math.PI * 1.85);
+            ctx.fill();
+            ctx.fillStyle = '#b47f1a';
+            ctx.beginPath();
+            ctx.arc(-r * 0.1, -r * 0.08, r * 0.68, 0.4, Math.PI * 1.4);
+            ctx.fill();
+            ctx.fillStyle = '#f8e68f';
+            ctx.beginPath();
+            ctx.arc(-r * 0.12, -r * 0.12, r * 0.56, 0.55, Math.PI * 1.35);
+            ctx.fill();
+            ctx.fillStyle = '#5c4119';
+            ctx.beginPath();
+            ctx.arc(r * 0.58, -r * 0.35, r * 0.16, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (variant === 1) {
+            // Carrot peel swirl
+            ctx.fillStyle = '#df6f24';
+            ctx.beginPath();
+            ctx.arc(0, 0, r * 0.92, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#f7a85d';
+            ctx.lineWidth = r * 0.24;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.arc(0, 0, r * 0.48, -0.8, 3.8);
+            ctx.stroke();
+            ctx.fillStyle = '#5a8f34';
+            ctx.beginPath();
+            ctx.ellipse(r * 0.25, -r * 0.65, r * 0.36, r * 0.18, -0.5, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (variant === 2) {
+            // Apple core / slice
+            ctx.fillStyle = '#c8423a';
+            ctx.beginPath();
+            ctx.arc(0, 0, r * 0.92, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#f1e4c6';
+            ctx.beginPath();
+            ctx.arc(0, 0, r * 0.72, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#5a3922';
+            ctx.beginPath();
+            ctx.ellipse(-r * 0.22, -r * 0.05, r * 0.12, r * 0.2, -0.3, 0, Math.PI * 2);
+            ctx.ellipse(r * 0.22, r * 0.06, r * 0.12, r * 0.2, 0.3, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#5c9135';
+            ctx.beginPath();
+            ctx.ellipse(0, -r * 0.78, r * 0.26, r * 0.12, -0.25, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            // Leafy green cabbage scrap
+            ctx.fillStyle = '#6da642';
+            ctx.beginPath();
+            ctx.arc(0, 0, r * 0.92, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#a3d46d';
+            ctx.lineWidth = Math.max(1.5, r * 0.11);
+            ctx.beginPath();
+            ctx.moveTo(-r * 0.5, r * 0.45);
+            ctx.quadraticCurveTo(0, 0, r * 0.48, -r * 0.52);
+            ctx.moveTo(-r * 0.05, r * 0.08);
+            ctx.lineTo(-r * 0.46, -r * 0.22);
+            ctx.moveTo(r * 0.1, -r * 0.1);
+            ctx.lineTo(r * 0.5, r * 0.12);
+            ctx.stroke();
+          }
+        } else if (type === 'coffee') {
+          // Moist espresso mound + subtle grounds
+          ctx.fillStyle = '#3f2618';
+          ctx.beginPath();
+          ctx.arc(0, 0, r * 0.95, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(215, 185, 145, 0.42)';
+          ctx.lineWidth = Math.max(1.5, r * 0.11);
+          ctx.stroke();
+          ctx.fillStyle = '#5f3b26';
+          for (let i = 0; i < 8; i++) {
+            const a = seed + i * 0.785;
+            const d = r * (0.28 + ((i * 37) % 10) * 0.042);
+            ctx.beginPath();
+            ctx.arc(Math.cos(a) * d, Math.sin(a) * d, r * 0.14, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          // Moist highlight bead
+          ctx.fillStyle = 'rgba(255, 240, 210, 0.26)';
+          ctx.beginPath();
+          ctx.arc(-r * 0.3, -r * 0.32, r * 0.18, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (type === 'cardboard') {
+          // Corrugated kraft cardboard pad
+          const s = r * 1.48;
+          ctx.fillStyle = '#b98956';
+          drawRoundedRect(-s * 0.5, -s * 0.5, s, s, r * 0.28);
+          ctx.fill();
+          ctx.strokeStyle = '#7e5932';
+          ctx.lineWidth = Math.max(1.4, r * 0.09);
+          ctx.stroke();
+
+          // Corrugated zigzag stripe
+          ctx.strokeStyle = '#6b4926';
+          ctx.lineWidth = Math.max(1.2, r * 0.08);
+          ctx.beginPath();
+          const zigY = 0;
+          const step = s / 5;
+          for (let i = 0; i <= 5; i++) {
+            const px = -s * 0.44 + i * (step * 0.88);
+            const py = zigY + (i % 2 === 0 ? -r * 0.16 : r * 0.16);
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.stroke();
+          // Fold highlight
+          ctx.fillStyle = 'rgba(255, 232, 195, 0.22)';
+          ctx.fillRect(-s * 0.42, -s * 0.42, s * 0.84, s * 0.22);
+        } else if (type === 'broyat') {
+          // Crunchy wood chips cluster (high porosity look!)
+          const chips = [
+            { x: -0.22, y: -0.18, a: -0.45, c: '#dfc18b' },
+            { x: 0.24, y: 0.15, a: 0.55, c: '#c4985a' },
+            { x: -0.12, y: 0.26, a: 0.12, c: '#d2ac6e' },
+            { x: 0.18, y: -0.22, a: -0.2, c: '#b3834a' }
+          ];
+          for (const ch of chips) {
+            ctx.save();
+            ctx.translate(ch.x * r, ch.y * r);
+            ctx.rotate(ch.a);
+            ctx.fillStyle = ch.c;
+            drawRoundedRect(-r * 0.54, -r * 0.25, r * 1.08, r * 0.5, r * 0.12);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(92, 60, 28, 0.55)';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+            ctx.restore();
+          }
+          // Bright inner splinter highlight
+          ctx.strokeStyle = 'rgba(255, 244, 214, 0.5)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(-r * 0.35, -r * 0.18);
+          ctx.lineTo(r * 0.22, -r * 0.32);
+          ctx.stroke();
+        } else if (type === 'worm') {
+          // Friendly earthworm activator!
+          ctx.fillStyle = '#332518';
+          ctx.beginPath();
+          ctx.arc(0, 0, r * 0.94, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(160, 232, 92, 0.72)';
+          ctx.lineWidth = Math.max(2, r * 0.13);
+          ctx.stroke();
+
+          ctx.strokeStyle = '#ef8ca2';
+          ctx.lineWidth = r * 0.34;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.arc(0, r * 0.04, r * 0.45, 0.3, Math.PI * 1.55);
+          ctx.stroke();
+
+          ctx.fillStyle = '#f8bac8';
+          ctx.beginPath();
+          ctx.arc(r * 0.06, -r * 0.4, r * 0.18, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#241418';
+          ctx.beginPath();
+          ctx.arc(r * 0.12, -r * 0.43, r * 0.055, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (type === 'humus') {
+          // Rich black gold crumbly soil!
+          ctx.fillStyle = '#1b120b';
+          ctx.beginPath();
+          ctx.arc(0, 0, r * 0.95, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#3b2919';
+          ctx.lineWidth = 1.4;
+          ctx.stroke();
+          ctx.fillStyle = '#c89f44';
+          for (let i = 0; i < 4; i++) {
+            const a = seed + i * 1.57;
+            ctx.beginPath();
+            ctx.arc(Math.cos(a) * r * 0.4, Math.sin(a) * r * 0.4, r * 0.11, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.fillStyle = 'rgba(255, 226, 130, 0.35)';
+          ctx.beginPath();
+          ctx.arc(-r * 0.28, -r * 0.28, r * 0.15, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        if (darken > 0.01 && type !== 'humus') {
+          ctx.fillStyle = `rgba(24, 15, 9, ${darken.toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(0, 0, r * 0.95, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        if (flash > 0.01) {
+          ctx.fillStyle = `rgba(255, 248, 210, ${(flash * 0.45).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(0, 0, r * 0.96, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      function drawBackground() {
+        const w = state.viewW;
+        const h = state.viewH;
+        const grad = ctx.createLinearGradient(0, 0, 0, h);
+        grad.addColorStop(0, '#30432d');
+        grad.addColorStop(0.32, '#283322');
+        grad.addColorStop(0.75, '#261d15');
+        grad.addColorStop(1, '#19120c');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
+
+        // Warm sunlit glow from top
+        const sun = ctx.createRadialGradient(w * 0.5, -20, 10, w * 0.5, h * 0.25, w * 0.85);
+        sun.addColorStop(0, 'rgba(244, 218, 138, 0.22)');
+        sun.addColorStop(0.55, 'rgba(148, 194, 86, 0.08)');
+        sun.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = sun;
+        ctx.fillRect(0, 0, w, h);
+
+        // Subtle garden wooden fence planks behind the bin
+        ctx.fillStyle = 'rgba(20, 15, 10, 0.2)';
+        const plankW = Math.max(36, w / 9);
+        for (let x = 0; x < w; x += plankW) {
+          ctx.fillRect(x, 0, 2, h);
+        }
+
+        // Gentle foliage silhouettes at upper corners
+        ctx.fillStyle = 'rgba(72, 106, 48, 0.28)';
+        ctx.beginPath();
+        ctx.arc(0, h * 0.18, w * 0.22, -Math.PI * 0.5, Math.PI * 0.5);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(w, h * 0.22, w * 0.2, Math.PI * 0.5, Math.PI * 1.5);
+        ctx.fill();
+      }
+
+      function drawGaugePill(x, y, w, h, label, valueText, ratio, color, sweetRange = null, alert = false) {
+        ctx.fillStyle = alert ? 'rgba(92, 28, 18, 0.88)' : 'rgba(20, 26, 18, 0.86)';
+        drawRoundedRect(x, y, w, h, 9);
+        ctx.fill();
+        ctx.strokeStyle = alert ? 'rgba(255, 128, 92, 0.72)' : 'rgba(218, 198, 162, 0.22)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        ctx.fillStyle = '#d8cfb9';
+        ctx.font = '700 9.5px system-ui, -apple-system, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'top';
+        ctx.fillText(label, x + 7, y + 4);
+
+        ctx.fillStyle = alert ? '#ffb6a0' : '#f7f1e3';
+        ctx.font = '800 10.5px system-ui, -apple-system, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText(valueText, x + w - 7, y + 4);
+
+        const barX = x + 7;
+        const barW = w - 14;
+        const barY = y + h - 10;
+        const barH = 5;
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+        drawRoundedRect(barX, barY, barW, barH, 3);
+        ctx.fill();
+
+        if (sweetRange) {
+          ctx.fillStyle = 'rgba(150, 214, 72, 0.34)';
+          const sx = barX + sweetRange[0] * barW;
+          const sw = (sweetRange[1] - sweetRange[0]) * barW;
+          drawRoundedRect(sx, barY - 1, sw, barH + 2, 3);
+          ctx.fill();
+        }
+
+        const clamped = clamp(ratio, 0, 1);
+        ctx.fillStyle = color;
+        drawRoundedRect(barX, barY, Math.max(4, barW * clamped), barH, 3);
+        ctx.fill();
+      }
+
+      function drawGauges() {
+        const w = state.viewW;
+        const gap = 6;
+        const pad = 10;
+        const gaugeW = (w - pad * 2 - gap * 3) / 4;
+        const h = 38;
+        const y = layout.gaugeY;
+
+        // 1. Temperature (°C)
+        const hot = state.temp >= 50 && state.temp <= 68;
+        const overheat = state.temp > 68;
+        const tempCol = overheat ? '#ff6f3d' : (hot ? '#a9e044' : (state.temp >= 36 ? '#ebb442' : '#7cb0d8'));
+        drawGaugePill(
+          pad, y, gaugeW, h,
+          'TEMP', `${Math.round(state.temp)}°C`,
+          (state.temp - 18) / 58, tempCol, [0.55, 0.86], overheat
+        );
+
+        // 2. Moisture (%)
+        const moistWet = state.moisture > 68;
+        const moistDry = state.moisture < 34;
+        const moistCol = moistWet ? '#5ea6c7' : (moistDry ? '#d8a665' : '#8ed15a');
+        drawGaugePill(
+          pad + (gaugeW + gap) * 1, y, gaugeW, h,
+          'EAU', `${Math.round(state.moisture)}%`,
+          state.moisture / 100, moistCol, [0.4, 0.65], moistWet
+        );
+
+        // 3. Air / O2 (%)
+        const airLow = state.air < 30;
+        const airCol = airLow ? '#e26d4f' : '#87d8b5';
+        drawGaugePill(
+          pad + (gaugeW + gap) * 2, y, gaugeW, h,
+          'AIR', `${Math.round(state.air)}%`,
+          state.air / 100, airCol, [0.45, 1], airLow
+        );
+
+        // 4. Moucherons (%)
+        const flyAlert = state.flyLevel > 50;
+        const flyCol = state.flyLevel > 70 ? '#ff5c47' : (state.flyLevel > 35 ? '#e8a238' : '#7fa46a');
+        drawGaugePill(
+          pad + (gaugeW + gap) * 3, y, gaugeW, h,
+          'MOUCH.', `${Math.round(state.flyLevel)}%`,
+          state.flyLevel / 100, flyCol, null, flyAlert
+        );
+
+        // C/N Equilibrium bar + SUIV. preview pill completely clear of the drop rail
+        const rowY = y + h + 5;
+        const nextW = 74;
+        const cnX = pad;
+        const cnW = Math.max(120, w - pad * 2 - nextW - 8);
+        const barH = 22;
+
+        ctx.fillStyle = 'rgba(18, 22, 15, 0.8)';
+        drawRoundedRect(cnX, rowY, cnW, barH, 8);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(218, 198, 162, 0.2)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        const trackX = cnX + 46;
+        const trackW = Math.max(40, cnW - 82);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.1)';
+        drawRoundedRect(trackX, rowY + 8, trackW, 6, 3);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(148, 214, 72, 0.36)';
+        drawRoundedRect(trackX + trackW * 0.35, rowY + 7, trackW * 0.3, 8, 4);
+        ctx.fill();
+
+        const markerX = trackX + trackW * (0.5 + state.cnBalance * 0.46);
+        ctx.fillStyle = Math.abs(state.cnBalance) <= 0.3 ? '#b7f05c' : '#f2ae4c';
+        ctx.beginPath();
+        ctx.arc(markerX, rowY + 11, 5.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.font = '700 8.5px system-ui, -apple-system, sans-serif';
+        ctx.fillStyle = '#e7a948';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('HUM.', cnX + 8, rowY + 11);
+        ctx.fillStyle = '#d7bc8a';
+        ctx.textAlign = 'right';
+        ctx.fillText('SEC', cnX + cnW - 8, rowY + 11);
+
+        // Next piece pill right next to C/N bar
+        const nx = w - pad - nextW;
+        ctx.fillStyle = 'rgba(20, 26, 18, 0.86)';
+        drawRoundedRect(nx, rowY, nextW, barH, 8);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(218, 198, 162, 0.24)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.fillStyle = '#c9bfa8';
+        ctx.font = '700 8.5px system-ui, -apple-system, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('SUIV.', nx + 8, rowY + 11);
+        if (state.nextPiece) {
+          ctx.save();
+          ctx.translate(nx + nextW - 18, rowY + 11);
+          drawPieceArt(state.nextPiece.type, state.nextPiece.variant, 8.2, 0, 0, state.nextPiece.seed);
+          ctx.restore();
+        }
+      }
+
+      function drawCompostBin() {
+        const bx = layout.binX;
+        const by = layout.binY;
+        const bw = layout.binW;
+        const bh = layout.binH;
+        const br = layout.binRight;
+        const bb = layout.binBottom;
+
+        // Interior dark organic cavity
+        const innerGrad = ctx.createLinearGradient(0, by, 0, bb);
+        innerGrad.addColorStop(0, '#1e1711');
+        innerGrad.addColorStop(0.55, '#19120c');
+        innerGrad.addColorStop(1, '#120c07');
+        ctx.fillStyle = innerGrad;
+        drawRoundedRect(bx, by, bw, bh, 8);
+        ctx.fill();
+
+        // Warm thermophilic core glow when active 50-68°C!
+        if (state.temp >= 45) {
+          const glowStr = clamp((state.temp - 45) / 20, 0, 1);
+          const hotColor = state.temp > 68 ? 'rgba(255, 118, 52,' : 'rgba(235, 192, 72,';
+          const core = ctx.createRadialGradient(
+            bx + bw * 0.5, bb - bh * 0.35, 12,
+            bx + bw * 0.5, bb - bh * 0.35, bw * 0.72
+          );
+          core.addColorStop(0, `${hotColor} ${(glowStr * 0.25).toFixed(3)})`);
+          core.addColorStop(1, `${hotColor} 0)`);
+          ctx.fillStyle = core;
+          ctx.fillRect(bx, by, bw, bh);
+        }
+
+        // Low-air anaerobic green-olive haze at bottom
+        if (state.air < 38) {
+          const murky = clamp((38 - state.air) / 38, 0, 1);
+          const haze = ctx.createLinearGradient(0, bb - bh * 0.45, 0, bb);
+          haze.addColorStop(0, 'rgba(65, 86, 40, 0)');
+          haze.addColorStop(1, `rgba(65, 92, 42, ${(murky * 0.38).toFixed(3)})`);
+          ctx.fillStyle = haze;
+          ctx.fillRect(bx, bb - bh * 0.45, bw, bh * 0.45);
+        }
+
+        // Overflow danger rope line
+        const overPulse = state.overflowTimer > 0
+          ? 0.55 + Math.sin(state.elapsed * 14) * 0.35
+          : 0.32;
+        ctx.save();
+        ctx.setLineDash([7, 6]);
+        ctx.strokeStyle = state.overflowTimer > 0
+          ? `rgba(255, 108, 72, ${overPulse.toFixed(3)})`
+          : 'rgba(225, 206, 172, 0.34)';
+        ctx.lineWidth = state.overflowTimer > 0 ? 2.4 : 1.5;
+        ctx.beginPath();
+        ctx.moveTo(bx + 6, layout.overflowY);
+        ctx.lineTo(br - 6, layout.overflowY);
+        ctx.stroke();
+        ctx.restore();
+
+        if (state.overflowTimer > 0) {
+          const left = Math.max(0, CONFIG.overflowLimit - state.overflowTimer);
+          ctx.fillStyle = 'rgba(255, 108, 72, 0.92)';
+          ctx.font = '800 11px system-ui, -apple-system, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(`Débordement ${left.toFixed(1)}s`, bx + bw * 0.5, layout.overflowY - 8);
+        }
+
+        // Collection drawer below the harvest grate
+        const trayH = 26;
+        const trayY = bb + 6;
+        ctx.fillStyle = '#18110b';
+        drawRoundedRect(bx + 8, trayY, bw - 16, trayH, 6);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(130, 96, 62, 0.48)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // Accumulated rich humus silhouette inside the drawer
+        if (state.harvestTrayFill > 0.02) {
+          const fh = Math.max(4, (trayH - 4) * state.harvestTrayFill);
+          ctx.fillStyle = '#2a1c11';
+          drawRoundedRect(bx + 10, trayY + trayH - 2 - fh, bw - 20, fh, 4);
+          ctx.fill();
+          ctx.fillStyle = 'rgba(218, 178, 78, 0.35)';
+          for (let i = 0; i < 6; i++) {
+            ctx.beginPath();
+            ctx.arc(bx + 26 + ((i * 53) % (bw - 52)), trayY + trayH - 5 - (i % 3) * (fh * 0.25), 1.4, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // Harvest grate slats at the bottom of the bin
+        ctx.fillStyle = '#5c3f24';
+        ctx.fillRect(bx - 6, bb, bw + 12, 8);
+        ctx.fillStyle = '#120c07';
+        for (let gx = bx + 12; gx < br - 14; gx += 22) {
+          ctx.fillRect(gx, bb + 1, 10, 6);
+        }
+
+        // Back-side wooden slat lines (subtle depth)
+        ctx.strokeStyle = 'rgba(140, 104, 66, 0.14)';
+        ctx.lineWidth = 1;
+        for (let sy = by + 32; sy < bb; sy += 34) {
+          ctx.beginPath();
+          ctx.moveTo(bx + 4, sy);
+          ctx.lineTo(br - 4, sy);
+          ctx.stroke();
+        }
+      }
+
+      function drawBinWalls() {
+        const bx = layout.binX;
+        const by = layout.binY;
+        const bh = layout.binH;
+        const br = layout.binRight;
+        const postW = 10;
+
+        // Cedar wooden posts
+        const woodGradL = ctx.createLinearGradient(bx - postW, 0, bx + 2, 0);
+        woodGradL.addColorStop(0, '#6e4a2a');
+        woodGradL.addColorStop(0.6, '#96683f');
+        woodGradL.addColorStop(1, '#54361d');
+        ctx.fillStyle = woodGradL;
+        drawRoundedRect(bx - postW, by - 6, postW + 2, bh + 38, 4);
+        ctx.fill();
+
+        const woodGradR = ctx.createLinearGradient(br - 2, 0, br + postW, 0);
+        woodGradR.addColorStop(0, '#54361d');
+        woodGradR.addColorStop(0.4, '#96683f');
+        woodGradR.addColorStop(1, '#6e4a2a');
+        ctx.fillStyle = woodGradR;
+        drawRoundedRect(br - 2, by - 6, postW + 2, bh + 38, 4);
+        ctx.fill();
+
+        // Subtle horizontal nail brackets along posts
+        ctx.fillStyle = '#332215';
+        for (let ny = by + 26; ny < by + bh; ny += 52) {
+          ctx.fillRect(bx - postW + 2, ny, postW - 2, 3);
+          ctx.fillRect(br + 1, ny, postW - 2, 3);
+        }
+
+        // Top chamfered wood lips
+        ctx.fillStyle = '#ab7c4e';
+        drawRoundedRect(bx - postW - 3, by - 10, postW + 8, 8, 3);
+        ctx.fill();
+        drawRoundedRect(br - 5, by - 10, postW + 8, 8, 3);
+        ctx.fill();
+      }
+
+      function drawWaterPool() {
+        if (state.waterPoolVis <= 0.02) return;
+        const h = state.waterPoolVis * layout.binH * 0.24;
+        const topY = layout.binBottom - h;
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(layout.binX + 2, layout.binBottom);
+        for (let x = 0; x <= layout.binW - 4; x += 12) {
+          const wave = Math.sin(state.elapsed * 3.4 + x * 0.06) * 3.5;
+          ctx.lineTo(layout.binX + 2 + x, topY + wave);
+        }
+        ctx.lineTo(layout.binRight - 2, layout.binBottom);
+        ctx.closePath();
+        ctx.fillStyle = `rgba(68, 118, 108, ${(0.28 + state.waterPoolVis * 0.24).toFixed(3)})`;
+        ctx.fill();
+        ctx.strokeStyle = `rgba(142, 206, 198, ${(0.3 + state.waterPoolVis * 0.28).toFixed(3)})`;
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawStirFork() {
+        if (state.stirAnim <= 0) return;
+        const t = 1 - state.stirAnim / 0.58;
+        const swing = Math.sin(t * Math.PI);
+        const cx = layout.binX + layout.binW * (0.28 + 0.44 * t);
+        const cy = lerp(layout.binBottom - 30, layout.binY + 42, Math.sin(t * Math.PI * 0.85));
+
+        ctx.save();
+        ctx.globalAlpha = 0.88 * swing;
+        ctx.translate(cx, cy);
+        ctx.rotate((t - 0.5) * 0.9);
+        ctx.strokeStyle = '#d8bc8a';
+        ctx.lineWidth = 5;
+        ctx.lineCap = 'round';
+        // Handle
+        ctx.beginPath();
+        ctx.moveTo(0, -10);
+        ctx.lineTo(0, -90);
+        ctx.stroke();
+        // Crossbar
+        ctx.strokeStyle = '#b4c4cb';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(-26, -6);
+        ctx.lineTo(26, -6);
+        ctx.stroke();
+        // Tines
+        for (let i = -2; i <= 2; i++) {
+          ctx.beginPath();
+          ctx.moveTo(i * 12, -6);
+          ctx.lineTo(i * 13, 30);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawDropRail() {
+        if (!state.currentPiece || state.phase === 'gameover') return;
+        const x = getCurrentDropX();
+        const y = layout.railY;
+        const spec = state.currentPiece;
+        const r = MATERIALS[spec.type].r * layout.unit;
+
+        // Vertical aiming guide line into the bin
+        ctx.save();
+        ctx.setLineDash([4, 6]);
+        ctx.strokeStyle = 'rgba(240, 232, 208, 0.25)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(x, y + r + 4);
+        ctx.lineTo(x, layout.binBottom - 4);
+        ctx.stroke();
+        ctx.restore();
+
+        // Timer ring around hanging piece
+        const timeRatio = clamp(state.dropTimer / Math.max(0.1, state.dropDuration), 0, 1);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(x, y, r + 6, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = timeRatio < 0.3 ? '#ff7c52' : '#b7e65a';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(x, y, r + 6, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * timeRatio);
+        ctx.stroke();
+
+        ctx.save();
+        ctx.translate(x, y);
+        drawPieceArt(spec.type, spec.variant, r, 0, 0, spec.seed);
+        ctx.restore();
+
+
+      }
+
+      function render() {
+        const w = state.viewW;
+        const h = state.viewH;
+
+        // Paint background BEFORE shake translation so edges never flicker blank!
+        drawBackground();
+
+        ctx.save();
+        if (state.shakeTime > 0) {
+          ctx.translate(
+            (Math.random() * 2 - 1) * state.shakeAmp,
+            (Math.random() * 2 - 1) * state.shakeAmp
+          );
+        }
+
+        drawCompostBin();
+
+        // Draw falling harvested humus inside drawer gap
+        for (const fh of fallingHarvest) {
+          ctx.save();
+          ctx.globalAlpha = clamp(1 - fh.life / fh.maxLife, 0, 1);
+          ctx.translate(fh.x, fh.y);
+          drawPieceArt('humus', 0, fh.r, 1, 0.2, 1);
+          ctx.restore();
+        }
+
+        // Draw active compost bodies
+        for (const b of bodies) {
+          ctx.save();
+          ctx.translate(b.x, b.y);
+          // Soft contact shadow
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.24)';
+          ctx.beginPath();
+          ctx.arc(1.5, 2.5, b.r * 0.94, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.rotate(b.angle);
+          drawPieceArt(b.type, b.variant, b.r, b.maturity, b.flash, b.seed);
+          ctx.restore();
+
+          // Maturation progress arc when composting actively!
+          if (b.type !== 'humus' && b.maturity > 0.04) {
+            ctx.strokeStyle = b.activeGlow > 0.2 ? 'rgba(182, 238, 92, 0.88)' : 'rgba(232, 198, 92, 0.65)';
+            ctx.lineWidth = 2.4;
+            ctx.beginPath();
+            ctx.arc(b.x, b.y, b.r + 1.5, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * b.maturity);
+            ctx.stroke();
+          }
+
+          // Subtle fly-bait highlight ring on uncovered wet scraps!
+          if (b.uncovered && b.age > 2.2 && state.flyLevel > 12) {
+            ctx.strokeStyle = 'rgba(242, 146, 86, 0.45)';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc(b.x, b.y, b.r + 3, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+        }
+
+        // Visible microbial synergy bridges between balanced wet+dry pairs
+        if (activeLinks.length > 0 && state.temp >= 30) {
+          const pulseAlpha = clamp((state.temp - 28) / 28, 0.14, 0.5) * (0.75 + Math.sin(state.elapsed * 5) * 0.25);
+          ctx.save();
+          ctx.lineCap = 'round';
+          for (const lk of activeLinks) {
+            ctx.strokeStyle = lk[4]
+              ? `rgba(170, 240, 108, ${Math.min(0.7, pulseAlpha + 0.2).toFixed(3)})`
+              : `rgba(244, 206, 88, ${pulseAlpha.toFixed(3)})`;
+            ctx.lineWidth = lk[4] ? 2.6 : 1.8;
+            ctx.beginPath();
+            ctx.moveTo(lk[0], lk[1]);
+            ctx.lineTo(lk[2], lk[3]);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        drawWaterPool();
+        drawStirFork();
+        drawBinWalls();
+
+        // Particles (steam, crumbs, bubbles)
+        for (const p of particles) {
+          const t = p.life / p.maxLife;
+          const alpha = p.alpha * (1 - t);
+          if (alpha <= 0.01) continue;
+          ctx.save();
+          if (p.kind === 'steam' || p.kind === 'steam-hot') {
+            ctx.fillStyle = p.kind === 'steam-hot'
+              ? `rgba(255, 248, 224, ${alpha.toFixed(3)})`
+              : `rgba(224, 232, 220, ${alpha.toFixed(3)})`;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (p.kind === 'bubble') {
+            ctx.strokeStyle = `rgba(176, 224, 196, ${alpha.toFixed(3)})`;
+            ctx.lineWidth = 1.3;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+            ctx.stroke();
+          } else {
+            ctx.globalAlpha = alpha;
+            ctx.fillStyle = p.color;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        // Fruit flies (moucherons)
+        for (const f of flies) {
+          const flap = Math.sin(state.elapsed * f.wingFreq + f.phase) * 3.5;
+          ctx.save();
+          ctx.translate(f.x, f.y);
+          ctx.fillStyle = 'rgba(240, 240, 230, 0.55)';
+          ctx.beginPath();
+          ctx.ellipse(-2.5, -1.5 + flap * 0.25, 3.2, 1.5, -0.45, 0, Math.PI * 2);
+          ctx.ellipse(2.5, -1.5 - flap * 0.25, 3.2, 1.5, 0.45, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#140c08';
+          ctx.beginPath();
+          ctx.arc(0, 0, 2.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        drawDropRail();
+        drawGauges();
+
+        // Non-blocking first-seconds diegetic tutorial hint
+        if (state.phase === 'playing' && state.tutorialFade > 0.05) {
+          ctx.save();
+          ctx.globalAlpha = state.tutorialFade * 0.9;
+          ctx.fillStyle = 'rgba(22, 28, 19, 0.82)';
+          const hintW = Math.min(w - 40, 260);
+          drawRoundedRect((w - hintW) * 0.5, layout.binY + 18, hintW, 24, 12);
+          ctx.fill();
+          ctx.fillStyle = '#eaf2d8';
+          ctx.font = '700 10.5px system-ui, -apple-system, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('↔ Glisse pour viser · ↑ Swipe pour brasser', w * 0.5, layout.binY + 30);
+          ctx.restore();
+        }
+
+        // Floating reward / event labels
+        for (const ft of floatingTexts) {
+          const t = ft.life / ft.maxLife;
+          ctx.save();
+          ctx.globalAlpha = clamp(1 - t * t, 0, 1);
+          ctx.font = `800 ${ft.size}px system-ui, -apple-system, sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.lineWidth = 3.5;
+          ctx.strokeStyle = 'rgba(18, 12, 7, 0.85)';
+          ctx.strokeText(ft.text, ft.x, ft.y);
+          ctx.fillStyle = ft.color;
+          ctx.fillText(ft.text, ft.x, ft.y);
+          ctx.restore();
+        }
+
+        // Red-amber vignette alert when flies approach 100%
+        if (state.flyLevel > 68 && state.phase === 'playing') {
+          const p = clamp((state.flyLevel - 68) / 32, 0, 1) * (0.35 + Math.sin(state.elapsed * 8) * 0.14);
+          ctx.strokeStyle = `rgba(255, 86, 56, ${p.toFixed(3)})`;
+          ctx.lineWidth = 10;
+          ctx.strokeRect(0, 0, w, h);
+        }
+
+        ctx.restore();
+      }
+
+      function startGame() {
+        audio.unlock();
+        window.clearTimeout(replayTimerId);
+        state.replayReadyAt = 0;
+        btnReplay.disabled = false;
+        state.score = 0;
+        state.elapsed = 0;
+        state.shakeTime = 0;
+        state.shakeAmp = 0;
+        clearInputs();
+        computeLayout();
+        resetEntities();
+        syncHud();
+        setPhase('playing');
+        render();
+        startLoop();
+      }
+
+      function pauseGame() {
+        if (state.phase !== 'playing') return;
+        stopLoop();
+        clearInputs();
+        setPhase('paused');
+      }
+
+      function resumeGame() {
+        if (state.phase !== 'paused') return;
+        audio.unlock();
+        setPhase('playing');
+        startLoop();
+      }
+
+      function togglePause() {
+        if (state.phase === 'playing') pauseGame();
+        else if (state.phase === 'paused') resumeGame();
+      }
+
+      function endGame(reason = 'overflow') {
+        if (state.phase === 'gameover') return;
+        stopLoop();
+        clearInputs();
+        if (state.score > state.bestScore) {
+          state.bestScore = state.score;
+          safeSet(BEST_KEY, state.bestScore);
+        }
+
+        if (reason === 'flies') {
+          finalCauseEl.textContent = 'Invasion de moucherons';
+          finalTipEl.textContent = 'Astuce : recouvre toujours les épluchures de broyat sec et brasse pour faire monter la température au-dessus de 50°C.';
+        } else {
+          finalCauseEl.textContent = 'Bac débordé';
+          finalTipEl.textContent = 'Astuce : alterne matière humide et sèche pour déclencher la chauffe active et libérer de l’espace en cascade.';
+        }
+
+        finalScoreEl.textContent = String(state.score);
+        finalBestEl.textContent = String(state.bestScore);
+        finalHumusEl.textContent = `${state.humusLiters} L`;
+        finalTempEl.textContent = `${state.peakTemp}°C`;
+        syncHud();
+        setPhase('gameover');
+
+        btnReplay.disabled = true;
+        state.replayReadyAt = performance.now() + CONFIG.replayCooldownMs;
+        window.clearTimeout(replayTimerId);
+        replayTimerId = window.setTimeout(() => {
+          btnReplay.disabled = false;
+        }, CONFIG.replayCooldownMs);
+
+        audio.playTone({ freq: 240, endFreq: 85, duration: 0.34, type: 'sawtooth', volume: 0.085 });
+        vibrate(45);
+      }
+
+      function loop(now) {
+        if (state.phase !== 'playing') {
+          rafId = 0;
+          return;
+        }
+        if (lastTime === 0) lastTime = now;
+        const dt = Math.min(Math.max((now - lastTime) / 1000, 0), CONFIG.maxDt);
+        lastTime = now;
+        update(dt);
+        render();
+        rafId = window.requestAnimationFrame(loop);
+      }
+
+      function resizeCanvas() {
+        const rect = stage.getBoundingClientRect();
+        const nextW = Math.max(1, Math.floor(rect.width));
+        const nextH = Math.max(1, Math.floor(rect.height));
+        const nextDpr = Math.min(window.devicePixelRatio || 1, CONFIG.maxDpr);
+        const targetW = Math.round(nextW * nextDpr);
+        const targetH = Math.round(nextH * nextDpr);
+
+        state.viewW = nextW;
+        state.viewH = nextH;
+        state.dpr = nextDpr;
+
+        if (canvas.width !== targetW || canvas.height !== targetH) {
+          canvas.width = targetW;
+          canvas.height = targetH;
+        }
+        ctx.setTransform(nextDpr, 0, 0, nextDpr, 0, 0);
+        computeLayout();
+        syncBodyRadii();
+        render();
+      }
+
+      if (typeof window.ResizeObserver === 'function') {
+        new window.ResizeObserver(resizeCanvas).observe(stage);
+      }
+      window.addEventListener('resize', resizeCanvas);
+      window.addEventListener('orientationchange', resizeCanvas);
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden && state.phase === 'playing') pauseGame();
+        else lastTime = 0;
+      });
+
+      window.addEventListener('blur', () => {
+        clearInputs();
+        if (state.phase === 'playing') pauseGame();
+        else lastTime = 0;
+      });
+
+      const preventContextMenu = (e) => e.preventDefault();
+      stage.addEventListener('contextmenu', preventContextMenu);
+      controlsEl.addEventListener('contextmenu', preventContextMenu);
+
+      function getCanvasPoint(e) {
+        const rect = canvas.getBoundingClientRect();
+        return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+      }
+
+      // One-thumb pointer gestures: horizontal drag aims & releases drop; vertical swipe stirs!
+      canvas.addEventListener('pointerdown', (e) => {
+        audio.unlock();
+        if (state.phase !== 'playing' || input.pointerId !== null) return;
+        const pt = getCanvasPoint(e);
+        input.pointerId = e.pointerId;
+        input.startX = pt.x;
+        input.startY = pt.y;
+        input.lastX = pt.x;
+        input.lastY = pt.y;
+        input.pointerX = pt.x;
+        input.pointerY = pt.y;
+        input.gestureConsumed = false;
+        input.startedInBin = pt.y > layout.binY + 12;
+        input.draggingDrop = !input.startedInBin;
+        if (input.draggingDrop) {
+          setDropXFromCanvas(pt.x);
+        }
+        try { canvas.setPointerCapture?.(e.pointerId); } catch {}
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (e.pointerId !== input.pointerId || state.phase !== 'playing') return;
+        const pt = getCanvasPoint(e);
+        input.pointerX = pt.x;
+        input.pointerY = pt.y;
+        const dx = pt.x - input.startX;
+        const dy = pt.y - input.startY;
+
+        if (!input.gestureConsumed) {
+          // Vertical swipe upward (anywhere) OR vertical motion inside the bin triggers Brasser!
+          if ((dy < -36 && Math.abs(dy) > Math.abs(dx) * 1.2) ||
+              (input.startedInBin && Math.abs(dy) > 32 && Math.abs(dy) > Math.abs(dx) * 1.15)) {
+            input.gestureConsumed = true;
+            input.draggingDrop = false;
+            if (state.stirCooldown > 0) {
+              spawnFloatText(pt.x, pt.y - 12, `Reprise ${state.stirCooldown.toFixed(1)}s`, '#e2d9c3', 12);
+            } else {
+              triggerStir();
+            }
+            return;
+          }
+          // Starting inside bin and sliding clearly horizontally still allows aiming gracefully
+          if (input.startedInBin && Math.abs(dx) > 18 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+            input.draggingDrop = true;
+          }
+        }
+
+        if (input.draggingDrop) {
+          setDropXFromCanvas(pt.x);
+        }
+        input.lastX = pt.x;
+        input.lastY = pt.y;
+      });
+
+      function endCanvasPointer(e, canceled = false) {
+        if (e.pointerId !== input.pointerId) return;
+        const shouldDrop = !canceled && !input.gestureConsumed && input.draggingDrop && state.phase === 'playing';
+        input.pointerId = null;
+        input.draggingDrop = false;
+        input.startedInBin = false;
+        input.gestureConsumed = false;
+        if (shouldDrop) {
+          dropCurrentPiece(true);
+        }
+      }
+
+      canvas.addEventListener('pointerup', (e) => endCanvasPointer(e, false));
+      canvas.addEventListener('pointercancel', (e) => endCanvasPointer(e, true));
+      canvas.addEventListener('lostpointercapture', (e) => endCanvasPointer(e, true));
+
+      // Multi-touch isolated action buttons
+      function bindInstantButton(btn, fn) {
+        const ids = new Set();
+        btn.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          audio.unlock();
+          if (btn.disabled) return;
+          ids.add(e.pointerId);
+          btn.classList.add('is-pressed');
+          try { btn.setPointerCapture?.(e.pointerId); } catch {}
+          fn();
+        });
+        const release = (e) => {
+          if (!ids.delete(e.pointerId)) return;
+          if (ids.size === 0) btn.classList.remove('is-pressed');
+        };
+        btn.addEventListener('pointerup', release);
+        btn.addEventListener('pointercancel', release);
+        btn.addEventListener('lostpointercapture', release);
+      }
+
+      bindInstantButton(btnStir, () => {
+        if (state.phase === 'playing') triggerStir();
+      });
+      bindInstantButton(btnDrop, () => {
+        if (state.phase === 'playing') dropCurrentPiece(true);
+      });
+
+      const PREVENT_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' ']);
+
+      window.addEventListener('keydown', (e) => {
+        if (PREVENT_KEYS.has(e.key)) e.preventDefault();
+        audio.unlock();
+
+        const onButton = Boolean(e.target && typeof e.target.closest === 'function' && e.target.closest('button'));
+
+        if (!e.repeat && (e.key === 'p' || e.key === 'P' || e.key === 'Escape')) {
+          if (state.phase === 'playing' || state.phase === 'paused') togglePause();
+          return;
+        }
+        if (!e.repeat && (e.key === 'm' || e.key === 'M')) {
+          audio.toggleMute();
+          syncMuteUi();
+          return;
+        }
+        if (!e.repeat && !onButton && (e.key === 'Enter' || e.key === ' ')) {
+          if (state.phase === 'start') { startGame(); return; }
+          if (state.phase === 'gameover' && performance.now() >= state.replayReadyAt) { startGame(); return; }
+          if (state.phase === 'paused' && e.key === 'Enter') { resumeGame(); return; }
+        }
+
+        if (state.phase !== 'playing') return;
+
+        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') input.left = true;
+        if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') input.right = true;
+        if (!e.repeat && (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W')) triggerStir();
+        if (!e.repeat && (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S' || e.key === ' ')) dropCurrentPiece(true);
+      });
+
+      window.addEventListener('keyup', (e) => {
+        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') input.left = false;
+        if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') input.right = false;
+      });
+
+      btnMute.addEventListener('click', () => {
+        audio.toggleMute();
+        syncMuteUi();
+      });
+      btnPause.addEventListener('click', () => {
+        audio.unlock();
+        togglePause();
+      });
+      btnStart.addEventListener('click', startGame);
+      btnResume.addEventListener('click', resumeGame);
+      btnRestartPause.addEventListener('click', startGame);
+      btnReplay.addEventListener('click', () => {
+        if (performance.now() < state.replayReadyAt) return;
+        startGame();
+      });
+
+      syncMuteUi();
+      syncHud();
+      setPhase('start');
+      resizeCanvas();
+      resetEntities();
+      render();
+    })();
+  </script>
+</body>
+</html>

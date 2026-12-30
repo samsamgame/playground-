@@ -1,0 +1,3167 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Maître Kebabier — Du Montage au Service</title>
+  <style>
+    :root {
+      --bg: #1e140f;
+      --bg-frame: #0e0906;
+      --hud-bg: #261912;
+      --surface: #362319;
+      --surface-elevated: rgba(40, 26, 19, 0.96);
+      --border: rgba(245, 180, 95, 0.24);
+      --text: #fef5e7;
+      --muted: #c9ab8f;
+      --accent: #f59e0b;
+      --accent-ink: #2a1200;
+      --danger: #ef4444;
+      --ok: #22c55e;
+      --radius: 16px;
+      --tap-min: 44px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background: var(--bg-frame);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-text-size-adjust: 100%;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: none;
+    }
+
+    #app {
+      width: 100%;
+      max-width: 480px;
+      height: 100vh;
+      height: 100dvh;
+      margin: 0 auto;
+      padding: 0 var(--safe-right) var(--safe-bottom) var(--safe-left);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--bg);
+    }
+
+    @media (min-width: 520px) {
+      #app {
+        border-left: 1px solid var(--border);
+        border-right: 1px solid var(--border);
+        box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+      }
+    }
+
+    #hud {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: calc(7px + var(--safe-top)) 10px 7px;
+      background: linear-gradient(180deg, #2d1d15 0%, #221610 100%);
+      border-bottom: 1px solid var(--border);
+      z-index: 2;
+    }
+
+    .hud-stats {
+      display: flex;
+      align-items: center;
+      gap: clamp(8px, 3.2vw, 15px);
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .stat {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.08;
+      min-width: 0;
+    }
+
+    .stat-label {
+      font-size: 0.6rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .stat-value {
+      font-size: clamp(0.88rem, 3.8vw, 1.02rem);
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: var(--text);
+    }
+
+    .stat-value.accent { color: #fbbf24; }
+
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    button {
+      font: inherit;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      min-width: var(--tap-min);
+      min-height: var(--tap-min);
+      padding: 0 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: transform 80ms ease, opacity 120ms ease, filter 80ms ease;
+    }
+
+    button:active:not(:disabled),
+    button.is-pressed:not(:disabled) {
+      transform: scale(0.95);
+      filter: brightness(1.12);
+    }
+
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-icon { padding: 0; font-size: 1.08rem; }
+
+    .btn-primary {
+      background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+      color: var(--accent-ink);
+      border-color: rgba(255, 237, 213, 0.35);
+      font-weight: 800;
+      padding: 0 24px;
+      box-shadow: 0 4px 16px rgba(217, 119, 6, 0.35);
+    }
+
+    #stage {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 0;
+      min-width: 0;
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    #game-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(14, 9, 6, 0.8);
+      backdrop-filter: blur(7px);
+      -webkit-backdrop-filter: blur(7px);
+      z-index: 10;
+    }
+
+    .overlay[hidden] { display: none; }
+
+    .card {
+      width: 100%;
+      max-width: 330px;
+      max-height: 100%;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+      background: var(--surface-elevated);
+      border: 1px solid rgba(245, 180, 95, 0.35);
+      border-radius: var(--radius);
+      padding: 20px 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 12px;
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55);
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #fde68a;
+      background: rgba(245, 158, 11, 0.16);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      border-radius: 999px;
+    }
+
+    .card h1 {
+      margin: 0;
+      font-size: 1.55rem;
+      line-height: 1.15;
+      color: #fef3c7;
+      letter-spacing: -0.01em;
+    }
+
+    .card h2 {
+      margin: 0;
+      font-size: 1.35rem;
+      line-height: 1.2;
+      color: #fef3c7;
+    }
+
+    .card p {
+      margin: 0;
+      font-size: 0.87rem;
+      line-height: 1.42;
+      color: var(--muted);
+    }
+
+    .steps-list {
+      width: 100%;
+      margin: 0;
+      padding: 10px 12px;
+      list-style: none;
+      background: rgba(14, 9, 6, 0.48);
+      border: 1px solid rgba(245, 180, 95, 0.15);
+      border-radius: 12px;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 0.8rem;
+      color: #f3e2ce;
+    }
+
+    .steps-list li {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .step-num {
+      flex: 0 0 19px;
+      height: 19px;
+      border-radius: 50%;
+      background: rgba(245, 158, 11, 0.25);
+      border: 1px solid rgba(245, 158, 11, 0.5);
+      color: #fde68a;
+      font-size: 0.68rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .summary-row {
+      width: 100%;
+      display: flex;
+      justify-content: space-around;
+      gap: 8px;
+      padding: 10px 8px;
+      background: rgba(14, 9, 6, 0.52);
+      border: 1px solid rgba(245, 180, 95, 0.15);
+      border-radius: 12px;
+    }
+
+    .breakdown {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      font-size: 0.78rem;
+    }
+
+    .break-cell {
+      padding: 7px 8px;
+      border-radius: 10px;
+      background: rgba(54, 35, 25, 0.7);
+      border: 1px solid rgba(245, 180, 95, 0.14);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .break-cell span:first-child { color: var(--muted); font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    .break-cell span:last-child { color: #fef3c7; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+    .stars-row {
+      font-size: 1.55rem;
+      letter-spacing: 4px;
+      color: #fbbf24;
+      text-shadow: 0 2px 10px rgba(245, 158, 11, 0.4);
+      line-height: 1;
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+      width: 100%;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <header id="hud">
+      <div class="hud-stats">
+        <div class="stat">
+          <span class="stat-label">Score</span>
+          <span class="stat-value accent" id="hud-score" aria-live="polite">0</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Record</span>
+          <span class="stat-value" id="hud-best">0</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Caisse</span>
+          <span class="stat-value" id="hud-cash">0,00 €</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Étape</span>
+          <span class="stat-value" id="hud-stage">1/5</span>
+        </div>
+      </div>
+      <div class="hud-actions">
+        <button type="button" id="btn-mute" class="btn-icon" aria-label="Couper ou activer le son" aria-pressed="false">🔊</button>
+        <button type="button" id="btn-pause" class="btn-icon" aria-label="Mettre en pause" disabled>⏸</button>
+      </div>
+    </header>
+
+    <main id="stage">
+      <canvas id="game-canvas" aria-label="Zone de jeu Maître Kebabier"></canvas>
+
+      <section id="overlay-start" class="overlay">
+        <div class="card">
+          <span class="badge">Artisan Kebabier</span>
+          <h1>Maître Kebabier</h1>
+          <p>Prépare ton snack de A à Z : monte une broche équilibrée, assaisonne, gère le grill et sers 3 clients exigeants.</p>
+          <ul class="steps-list">
+            <li><span class="step-num">1</span>Empile viandes &amp; gras bien centrés</li>
+            <li><span class="step-num">2</span>Assaisonne sur toute la rotation</li>
+            <li><span class="step-num">3</span>Préchauffe, cuis &amp; arrose la broche</li>
+            <li><span class="step-num">4</span>Tranche, garnis, presse &amp; sers 3 commandes</li>
+          </ul>
+          <button type="button" id="btn-start" class="btn-primary">Ouvrir le snack</button>
+        </div>
+      </section>
+
+      <section id="overlay-pause" class="overlay" hidden>
+        <div class="card">
+          <h2>Pause</h2>
+          <p>Le grill tourne au ralenti. Prêt à reprendre le service ?</p>
+          <div class="card-actions">
+            <button type="button" id="btn-resume" class="btn-primary">Reprendre</button>
+            <button type="button" id="btn-restart-pause">Recommencer</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="overlay-gameover" class="overlay" hidden>
+        <div class="card">
+          <span class="badge" id="final-rank">Chef Grillardin</span>
+          <h2>Service terminé !</h2>
+          <div class="stars-row" id="final-stars" aria-label="Note finale">★★★★★</div>
+          <div class="summary-row">
+            <div class="stat">
+              <span class="stat-label">Score</span>
+              <span class="stat-value accent" id="final-score">0</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Record</span>
+              <span class="stat-value" id="final-best">0</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Caisse</span>
+              <span class="stat-value" id="final-cash">0,00 €</span>
+            </div>
+          </div>
+          <div class="breakdown">
+            <div class="break-cell"><span>Broche</span><span id="final-spit">0 %</span></div>
+            <div class="break-cell"><span>Épices</span><span id="final-season">0 %</span></div>
+            <div class="break-cell"><span>Cuisson</span><span id="final-cook">0 %</span></div>
+            <div class="break-cell"><span>Clients</span><span id="final-clients">0 / 3</span></div>
+          </div>
+          <button type="button" id="btn-replay" class="btn-primary">Rejouer un service</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const CONFIG = {
+        storagePrefix: 'maitre_kebabier_v1',
+        maxDt: 0.05,
+        maxDpr: 2,
+        replayCooldownMs: 400,
+        totalSpitLayers: 10,
+        totalClients: 3
+      };
+
+      const BEST_KEY = `${CONFIG.storagePrefix}_best`;
+      const MUTE_KEY = `${CONFIG.storagePrefix}_muted`;
+
+      function safeGet(key, fallback) {
+        try {
+          const val = window.localStorage.getItem(key);
+          return val === null ? fallback : val;
+        } catch {
+          return fallback;
+        }
+      }
+
+      function safeSet(key, value) {
+        try {
+          window.localStorage.setItem(key, String(value));
+        } catch {}
+      }
+
+      function loadBestScore() {
+        const parsed = parseInt(safeGet(BEST_KEY, '0'), 10);
+        return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+      }
+
+      function clamp(v, a, b) {
+        return Math.max(a, Math.min(b, v));
+      }
+
+      function lerp(a, b, t) {
+        return a + (b - a) * t;
+      }
+
+      function lerpColor(hexA, hexB, t) {
+        const k = clamp(t, 0, 1);
+        const a = parseInt(hexA.slice(1), 16);
+        const b = parseInt(hexB.slice(1), 16);
+        const ar = (a >> 16) & 255, ag = (a >> 8) & 255, ab = a & 255;
+        const br = (b >> 16) & 255, bg = (b >> 8) & 255, bb = b & 255;
+        const r = Math.round(ar + (br - ar) * k);
+        const g = Math.round(ag + (bg - ag) * k);
+        const bl = Math.round(ab + (bb - ab) * k);
+        return `rgb(${r},${g},${bl})`;
+      }
+
+      function roundRectPath(c, x, y, w, h, r) {
+        const rad = Math.min(r, w * 0.5, h * 0.5);
+        c.beginPath();
+        c.moveTo(x + rad, y);
+        c.arcTo(x + w, y, x + w, y + h, rad);
+        c.arcTo(x + w, y + h, x, y + h, rad);
+        c.arcTo(x, y + h, x, y, rad);
+        c.arcTo(x, y, x + w, y, rad);
+        c.closePath();
+      }
+
+      function formatEuro(cents) {
+        return `${(cents / 100).toFixed(2).replace('.', ',')} €`;
+      }
+
+      // ---- Données culinaires ----
+      const MEATS = {
+        veau: {
+          id: 'veau', label: 'Veau', color: '#be6f5e',
+          raw: '#bd6d5c', seared: '#86421f', crisp: '#512510', burnt: '#1f100a',
+          grain: '#9e5344', fatEdge: '#e6c6b5'
+        },
+        poulet: {
+          id: 'poulet', label: 'Poulet', color: '#e4b38e',
+          raw: '#e5b897', seared: '#c17a36', crisp: '#824616', burnt: '#241409',
+          grain: '#d09b77', fatEdge: '#f4dcc7'
+        },
+        agneau: {
+          id: 'agneau', label: 'Agneau', color: '#9f3f3d',
+          raw: '#a2433f', seared: '#6d2a1c', crisp: '#42170e', burnt: '#1c0c09',
+          grain: '#7b2c2a', fatEdge: '#dcb5ad'
+        },
+        gras: {
+          id: 'gras', label: 'Gras', color: '#efe1c6',
+          raw: '#efe3ca', seared: '#d5a352', crisp: '#9e6821', burnt: '#2b1d0f',
+          grain: '#dcc8a6', fatEdge: '#faf2e1'
+        }
+      };
+      const MEAT_LIST = ['veau', 'poulet', 'agneau', 'gras'];
+
+      const SPICES = [
+        { id: 'sel', label: 'Sel', color: '#f1f5f9', dot: '#ffffff', target: 100, needed: true },
+        { id: 'paprika', label: 'Paprika', color: '#dc2626', dot: '#ef4444', target: 100, needed: true },
+        { id: 'cumin', label: 'Cumin', color: '#ca8a04', dot: '#eab308', target: 95, needed: true },
+        { id: 'origan', label: 'Origan', color: '#16a34a', dot: '#4ade80', target: 85, needed: true },
+        { id: 'piment', label: 'Piment', color: '#991b1b', dot: '#f97316', target: 55, needed: false }
+      ];
+
+      const BREADS = [
+        { id: 'pita', label: 'Pita', color: '#e6b878', edge: '#b67d3d' },
+        { id: 'galette', label: 'Galette', color: '#efd49f', edge: '#c39753' },
+        { id: 'turc', label: 'Pain turc', color: '#d79b52', edge: '#965c20' }
+      ];
+
+      const TOPPINGS = [
+        { id: 'viande', label: 'Viande', color: '#924b24' },
+        { id: 'salade', label: 'Salade', color: '#4ade80' },
+        { id: 'tomate', label: 'Tomate', color: '#ef4444' },
+        { id: 'oignon', label: 'Oignon', color: '#c084fc' },
+        { id: 'chou', label: 'Chou', color: '#a855f7' },
+        { id: 'fromage', label: 'Fromage', color: '#fde047' },
+        { id: 'frites', label: 'Frites', color: '#facc15' }
+      ];
+
+      const SAUCES = [
+        { id: 'blanche', label: 'Blanche', color: '#f8fafc', edge: '#cbd5e1' },
+        { id: 'algerienne', label: 'Algér.', color: '#f97316', edge: '#c2410c' },
+        { id: 'samourai', label: 'Samouraï', color: '#fb7185', edge: '#be123c' },
+        { id: 'harissa', label: 'Harissa', color: '#dc2626', edge: '#7f1d1d' },
+        { id: 'ketchup', label: 'Ketchup', color: '#b91c1c', edge: '#7f1d1d' }
+      ];
+
+      const ITEM_LABELS = {};
+      BREADS.forEach(i => { ITEM_LABELS[i.id] = i.label; });
+      TOPPINGS.forEach(i => { ITEM_LABELS[i.id] = i.label; });
+      SAUCES.forEach(i => { ITEM_LABELS[i.id] = i.label; });
+
+      const CLIENT_TEMPLATES = [
+        {
+          name: 'Karim',
+          skin: '#c9936d', hair: '#1c1512', shirt: '#0284c7', hat: null,
+          greet: 'Un classique bien grillé !',
+          bread: 'pita',
+          toppings: ['viande', 'salade', 'tomate'],
+          sauces: ['blanche'],
+          patience: 95,
+          basePrice: 850
+        },
+        {
+          name: 'Léa',
+          skin: '#efc4a8', hair: '#6b3e26', shirt: '#e11d48', hat: 'band',
+          greet: 'Galette, frites dedans s’il te plaît !',
+          bread: 'galette',
+          toppings: ['viande', 'salade', 'tomate', 'oignon', 'frites'],
+          sauces: ['blanche', 'samourai'],
+          patience: 88,
+          basePrice: 1000
+        },
+        {
+          name: 'Mounir',
+          skin: '#b87d56', hair: '#1a1410', shirt: '#059669', hat: 'cap',
+          greet: 'Complet sauce piquante + fromage !',
+          bread: 'turc',
+          toppings: ['viande', 'salade', 'tomate', 'oignon', 'chou', 'fromage', 'frites'],
+          sauces: ['algerienne', 'harissa'],
+          patience: 84,
+          basePrice: 1150
+        }
+      ];
+
+      // ---- Audio procédural Web Audio API (gère suspended et interrupted) ----
+      const audio = (() => {
+        const AudioCtor = window.AudioContext || window.webkitAudioContext;
+        let ctx = null;
+        let noiseBuf = null;
+        let sizzleSrc = null;
+        let sizzleGain = null;
+        let sizzleFilter = null;
+        let muted = safeGet(MUTE_KEY, '0') === '1';
+
+        function ensure() {
+          if (!AudioCtor) return null;
+          if (!ctx) {
+            try { ctx = new AudioCtor(); } catch { return null; }
+          }
+          if (ctx && !noiseBuf) {
+            try {
+              const len = Math.floor(ctx.sampleRate * 1.5);
+              noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
+              const d = noiseBuf.getChannelData(0);
+              for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+            } catch {}
+          }
+          return ctx;
+        }
+
+        function ensureSizzle() {
+          const ac = ensure();
+          if (!ac || !noiseBuf || sizzleSrc) return;
+          try {
+            sizzleSrc = ac.createBufferSource();
+            sizzleSrc.buffer = noiseBuf;
+            sizzleSrc.loop = true;
+            sizzleFilter = ac.createBiquadFilter();
+            sizzleFilter.type = 'bandpass';
+            sizzleFilter.frequency.value = 3400;
+            sizzleFilter.Q.value = 0.85;
+            sizzleGain = ac.createGain();
+            sizzleGain.gain.value = 0.0001;
+            sizzleSrc.connect(sizzleFilter);
+            sizzleFilter.connect(sizzleGain);
+            sizzleGain.connect(ac.destination);
+            sizzleSrc.start();
+          } catch {}
+        }
+
+        function setSizzle(level) {
+          if (!sizzleGain || !ctx) return;
+          try {
+            const target = muted || ctx.state !== 'running' ? 0.0001 : Math.max(0.0001, clamp(level, 0, 1) * 0.065);
+            sizzleGain.gain.setTargetAtTime(target, ctx.currentTime, 0.08);
+            if (sizzleFilter) {
+              sizzleFilter.frequency.setTargetAtTime(2200 + level * 2200, ctx.currentTime, 0.12);
+            }
+          } catch {}
+        }
+
+        function unlock() {
+          const ac = ensure();
+          if (ac && ac.state !== 'running') {
+            try {
+              const p = ac.resume();
+              if (p && typeof p.then === 'function') {
+                p.then(() => ensureSizzle()).catch(() => {});
+              } else {
+                ensureSizzle();
+              }
+            } catch {}
+          } else if (ac && ac.state === 'running') {
+            ensureSizzle();
+          }
+        }
+
+        function isMuted() { return muted; }
+
+        function toggleMute() {
+          muted = !muted;
+          safeSet(MUTE_KEY, muted ? '1' : '0');
+          if (!muted) unlock();
+          else setSizzle(0);
+          return muted;
+        }
+
+        function playTone({ freq = 440, endFreq = null, duration = 0.09, type = 'triangle', volume = 0.1 } = {}) {
+          if (muted) return;
+          const ac = ensure();
+          if (!ac || ac.state !== 'running') return;
+          try {
+            const now = ac.currentTime;
+            const osc = ac.createOscillator();
+            const gain = ac.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, now);
+            if (endFreq !== null) osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.linearRampToValueAtTime(volume, now + 0.01);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+            osc.connect(gain);
+            gain.connect(ac.destination);
+            osc.start(now);
+            osc.stop(now + duration + 0.02);
+          } catch {}
+        }
+
+        function playNoise({ freq = 1800, q = 1.2, duration = 0.08, volume = 0.07, type = 'bandpass' } = {}) {
+          if (muted) return;
+          const ac = ensure();
+          if (!ac || !noiseBuf || ac.state !== 'running') return;
+          try {
+            const now = ac.currentTime;
+            const src = ac.createBufferSource();
+            src.buffer = noiseBuf;
+            const flt = ac.createBiquadFilter();
+            flt.type = type;
+            flt.frequency.setValueAtTime(freq, now);
+            flt.Q.setValueAtTime(q, now);
+            const g = ac.createGain();
+            g.gain.setValueAtTime(0.0001, now);
+            g.gain.linearRampToValueAtTime(volume, now + 0.01);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+            src.connect(flt);
+            flt.connect(g);
+            g.connect(ac.destination);
+            src.start(now, Math.random() * 0.6, duration + 0.02);
+          } catch {}
+        }
+
+        function playThud(good = true) {
+          playTone({ freq: good ? 165 : 120, endFreq: 52, duration: 0.14, type: 'sine', volume: 0.16 });
+          playNoise({ freq: 650, q: 0.7, duration: 0.06, volume: 0.05 });
+          if (good) playTone({ freq: 520, endFreq: 690, duration: 0.08, type: 'triangle', volume: 0.05 });
+        }
+
+        function playShake() {
+          playNoise({ freq: 4400, q: 1.8, duration: 0.055, volume: 0.045, type: 'highpass' });
+        }
+
+        function playIgnite() {
+          playNoise({ freq: 380, q: 0.6, duration: 0.35, volume: 0.12, type: 'lowpass' });
+          playTone({ freq: 110, endFreq: 55, duration: 0.25, type: 'sawtooth', volume: 0.04 });
+        }
+
+        function playShave() {
+          playNoise({ freq: 2600, q: 1.4, duration: 0.07, volume: 0.06 });
+          playTone({ freq: 880, endFreq: 520, duration: 0.05, type: 'triangle', volume: 0.025 });
+        }
+
+        function playPlop() {
+          playTone({ freq: 310, endFreq: 560, duration: 0.07, type: 'sine', volume: 0.07 });
+        }
+
+        function playSquirt() {
+          playNoise({ freq: 1150, q: 2.2, duration: 0.09, volume: 0.05 });
+          playTone({ freq: 280, endFreq: 165, duration: 0.09, type: 'sine', volume: 0.04 });
+        }
+
+        function playDing() {
+          playTone({ freq: 1318, duration: 0.32, type: 'sine', volume: 0.085 });
+          setTimeout(() => playTone({ freq: 1975, duration: 0.42, type: 'sine', volume: 0.06 }), 75);
+        }
+
+        function playFanfare() {
+          playTone({ freq: 523, duration: 0.16, type: 'triangle', volume: 0.08 });
+          setTimeout(() => playTone({ freq: 659, duration: 0.16, type: 'triangle', volume: 0.08 }), 95);
+          setTimeout(() => playTone({ freq: 784, duration: 0.28, type: 'triangle', volume: 0.09 }), 190);
+        }
+
+        function playError() {
+          playTone({ freq: 210, endFreq: 145, duration: 0.14, type: 'sawtooth', volume: 0.05 });
+        }
+
+        function playClick() {
+          playTone({ freq: 580, endFreq: 420, duration: 0.045, type: 'triangle', volume: 0.04 });
+        }
+
+        return {
+          unlock, isMuted, toggleMute, setSizzle,
+          playTone, playThud, playShake, playIgnite, playShave,
+          playPlop, playSquirt, playDing, playFanfare, playError, playClick
+        };
+      })();
+
+      // ---- DOM Refs ----
+      const stage = document.getElementById('stage');
+      const canvas = document.getElementById('game-canvas');
+      const ctx = canvas.getContext('2d');
+
+      const hudScore = document.getElementById('hud-score');
+      const hudBest = document.getElementById('hud-best');
+      const hudCash = document.getElementById('hud-cash');
+      const hudStage = document.getElementById('hud-stage');
+      const btnMute = document.getElementById('btn-mute');
+      const btnPause = document.getElementById('btn-pause');
+
+      const overlayStart = document.getElementById('overlay-start');
+      const overlayPause = document.getElementById('overlay-pause');
+      const overlayGameover = document.getElementById('overlay-gameover');
+      const finalScoreEl = document.getElementById('final-score');
+      const finalBestEl = document.getElementById('final-best');
+      const finalCashEl = document.getElementById('final-cash');
+      const finalStarsEl = document.getElementById('final-stars');
+      const finalRankEl = document.getElementById('final-rank');
+      const finalSpitEl = document.getElementById('final-spit');
+      const finalSeasonEl = document.getElementById('final-season');
+      const finalCookEl = document.getElementById('final-cook');
+      const finalClientsEl = document.getElementById('final-clients');
+
+      const btnStart = document.getElementById('btn-start');
+      const btnResume = document.getElementById('btn-resume');
+      const btnRestartPause = document.getElementById('btn-restart-pause');
+      const btnReplay = document.getElementById('btn-replay');
+
+      // ---- État global du jeu ----
+      const state = {
+        phase: 'start', // 'start' | 'playing' | 'paused' | 'gameover'
+        step: 'spit',   // 'spit' | 'season' | 'cook' | 'shave' | 'build' | 'toast' | 'result'
+        score: 0,
+        bestScore: loadBestScore(),
+        cashCents: 0,
+        elapsed: 0,
+        shakeTime: 0,
+        shakeAmp: 0,
+        replayReadyAt: 0,
+        viewW: 360,
+        viewH: 600,
+        dpr: 1,
+
+        // Données persistantes de la broche
+        spitLayers: [], // [{type, offsetX, wobble, wobbleVel, dropY}]
+        spitScorePct: 0,
+        seasonScorePct: 0,
+        cookScorePct: 0,
+        clientsSatisfied: 0,
+
+        // État étape 1 (broche)
+        selectedMeat: 'veau',
+        hoverX: 0,
+        hoverDir: 1,
+        droppingSlab: null, // {type, x, y, targetY, vy}
+        spitDoneBanner: false,
+
+        // État étape 2 (assaisonnement)
+        brocheAngle: 0,
+        brocheSpinVel: 0.95,
+        selectedSpice: 'sel',
+        spiceAmounts: { sel: 0, paprika: 0, cumin: 0, origan: 0, piment: 0 },
+        spiceDots: [], // [{angle, layerIdx, rNorm, color, size}]
+        seasonSectors: new Array(8).fill(false),
+        seasonHintDone: false,
+        shakeCooldown: 0,
+        shakerTilt: 0,
+
+        // État étape 3 (chauffe & cuisson)
+        burnerOn: false,
+        heatPower: 0.62,     // 0..1
+        spitDist: 0.55,      // 0 (proche) .. 1 (loin)
+        grillTemp: 24,       // °C
+        zoneTemp: [24, 24, 24],
+        zoneCook: [0, 0, 0], // 0..1.25 (sweet spot 0.72..0.92)
+        moisture: 1.0,       // 0..1
+        spinBoost: 0,
+        basteCooldown: 0,
+        sizzleTimer: 0,
+        cookDoneReady: false,
+
+        // État étapes 4 & 5 (service)
+        clientIdx: 0,
+        clientTimer: 90,
+        clientMaxTime: 90,
+        clientSlide: 0, // animation d'entrée
+        shaveProgress: 0, // 0..1
+        shaveDepth: 0, // affine la broche progressivement
+        shavedTray: [], // rubans tombés dans le bac
+        knifePos: { x: 0, y: 0, active: false },
+        lastKnifeY: null,
+
+        // Montage du kebab
+        buildTab: 'bread', // 'bread' | 'toppings' | 'sauces'
+        buildBread: null,
+        buildToppings: [],
+        buildSauces: [],
+        buildHistory: [], // pour annuler ↺
+        sauceStrokes: [], // [{color, edge, seed}]
+        flyingItems: [],  // animations d'ingrédients
+
+        // Grill press / toaster
+        toastProgress: 0, // 0..1
+        toastQuality: 0,
+        toastDone: false,
+
+        // Résultat client
+        lastOrderResult: null,
+
+        // Effets visuels globaux
+        particles: [],
+        popups: [],
+        hitRegions: [] // [{id, x, y, w, h, onTap, kind}]
+      };
+
+      const pointer = {
+        id: null,
+        down: false,
+        x: 0,
+        y: 0,
+        startX: 0,
+        startY: 0,
+        lastX: 0,
+        lastY: 0,
+        activeSlider: null // 'heat' | 'spin' | null
+      };
+
+      let rafId = 0;
+      let lastTime = 0;
+      let replayTimerId = 0;
+
+      // ---- Helpers HUD & Flux ----
+      function stepNumber() {
+        switch (state.step) {
+          case 'spit': return '1/5';
+          case 'season': return '2/5';
+          case 'cook': return '3/5';
+          case 'shave': return '4/5';
+          case 'build':
+          case 'toast':
+          case 'result': return `5/5`;
+          default: return '1/5';
+        }
+      }
+
+      function syncMuteUi() {
+        const muted = audio.isMuted();
+        btnMute.textContent = muted ? '🔇' : '🔊';
+        btnMute.setAttribute('aria-pressed', String(muted));
+      }
+
+      function syncHud() {
+        hudScore.textContent = String(state.score);
+        hudBest.textContent = String(state.bestScore);
+        hudCash.textContent = formatEuro(state.cashCents);
+        hudStage.textContent = stepNumber();
+      }
+
+      function setPhase(nextPhase) {
+        state.phase = nextPhase;
+        overlayStart.hidden = nextPhase !== 'start';
+        overlayPause.hidden = nextPhase !== 'paused';
+        overlayGameover.hidden = nextPhase !== 'gameover';
+        btnPause.disabled = nextPhase !== 'playing' && nextPhase !== 'paused';
+        btnPause.textContent = nextPhase === 'paused' ? '▶' : '⏸';
+        btnPause.setAttribute('aria-label', nextPhase === 'paused' ? 'Reprendre la partie' : 'Mettre en pause');
+        if (nextPhase !== 'playing') audio.setSizzle(0);
+      }
+
+      function triggerShake(amp = 4, duration = 0.14) {
+        state.shakeAmp = Math.max(state.shakeAmp, amp);
+        state.shakeTime = Math.max(state.shakeTime, duration);
+      }
+
+      function vibrate(ms = 18) {
+        try { if (navigator.vibrate) navigator.vibrate(ms); } catch {}
+      }
+
+      function addScore(points) {
+        state.score = Math.max(0, state.score + Math.round(points));
+        if (state.score > state.bestScore) {
+          state.bestScore = state.score;
+          safeSet(BEST_KEY, state.bestScore);
+        }
+        syncHud();
+      }
+
+      function spawnPopup(text, x, y, color = '#fde68a', size = 15) {
+        state.popups.push({
+          text, x, y, color, size, life: 0, maxLife: 1.05, vy: -42
+        });
+      }
+
+      function spawnParticles(x, y, count, opts = {}) {
+        const {
+          color = '#fbbf24', speed = 90, gravity = 180, size = 3,
+          life = 0.55, spread = Math.PI * 2, baseAngle = -Math.PI * 0.5, shape = 'circle'
+        } = opts;
+        for (let i = 0; i < count; i++) {
+          const ang = baseAngle + (Math.random() - 0.5) * spread;
+          const spd = speed * (0.45 + Math.random() * 0.75);
+          state.particles.push({
+            x, y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            g: gravity,
+            size: size * (0.65 + Math.random() * 0.7),
+            color,
+            shape,
+            rot: Math.random() * Math.PI * 2,
+            vrot: (Math.random() - 0.5) * 8,
+            life: 0,
+            maxLife: life * (0.7 + Math.random() * 0.5)
+          });
+        }
+      }
+
+      function currentClient() {
+        return CLIENT_TEMPLATES[clamp(state.clientIdx, 0, CLIENT_TEMPLATES.length - 1)];
+      }
+
+      // ---- Initialisation des étapes ----
+      function resetEntities() {
+        state.step = 'spit';
+        state.cashCents = 0;
+        state.spitLayers = [];
+        state.spitScorePct = 0;
+        state.seasonScorePct = 0;
+        state.cookScorePct = 0;
+        state.clientsSatisfied = 0;
+
+        state.selectedMeat = 'veau';
+        state.hoverX = 0;
+        state.hoverDir = 1;
+        state.droppingSlab = null;
+        state.spitDoneBanner = false;
+
+        state.brocheAngle = 0;
+        state.brocheSpinVel = 1.0;
+        state.selectedSpice = 'sel';
+        state.spiceAmounts = { sel: 0, paprika: 0, cumin: 0, origan: 0, piment: 0 };
+        state.spiceDots = [];
+        state.seasonSectors = new Array(8).fill(false);
+        state.seasonHintDone = false;
+        state.shakeCooldown = 0;
+        state.shakerTilt = 0;
+
+        state.burnerOn = false;
+        state.heatPower = 0.62;
+        state.spitDist = 0.5;
+        state.grillTemp = 26;
+        state.zoneTemp = [26, 26, 26];
+        state.zoneCook = [0, 0, 0];
+        state.moisture = 1.0;
+        state.spinBoost = 0;
+        state.basteCooldown = 0;
+        state.sizzleTimer = 0;
+        state.cookDoneReady = false;
+
+        state.clientIdx = 0;
+        state.shaveProgress = 0;
+        state.shaveDepth = 0;
+        state.shavedTray = [];
+        state.knifePos = { x: 0, y: 0, active: false };
+        state.lastKnifeY = null;
+
+        resetClientOrderState();
+        state.particles = [];
+        state.popups = [];
+      }
+
+      function resetClientOrderState() {
+        const cli = currentClient();
+        state.clientMaxTime = cli.patience;
+        state.clientTimer = cli.patience;
+        state.clientSlide = 0;
+        state.shaveProgress = 0;
+        state.shavedTray = [];
+        state.buildTab = 'bread';
+        state.buildBread = null;
+        state.buildToppings = [];
+        state.buildSauces = [];
+        state.buildHistory = [];
+        state.sauceStrokes = [];
+        state.flyingItems = [];
+        state.toastProgress = 0;
+        state.toastQuality = 0;
+        state.toastDone = false;
+        state.lastOrderResult = null;
+      }
+
+      function goToStep(next) {
+        state.step = next;
+        state.lastKnifeY = null;
+        state.knifePos.active = false;
+        pointer.activeSlider = null;
+        if (next === 'season') {
+          state.brocheSpinVel = 0.9;
+          audio.playFanfare();
+        } else if (next === 'cook') {
+          audio.playClick();
+        } else if (next === 'shave') {
+          state.shaveProgress = 0;
+          state.shavedTray = [];
+          const cli = currentClient();
+          state.clientMaxTime = cli.patience;
+          state.clientTimer = cli.patience;
+          state.clientSlide = 0;
+          audio.playDing();
+        } else if (next === 'build') {
+          state.buildTab = 'bread';
+          audio.playClick();
+        } else if (next === 'toast') {
+          state.toastProgress = 0;
+          state.toastDone = false;
+          audio.playIgnite();
+        }
+        syncHud();
+      }
+
+      // ---- Géométrie adaptative ----
+      function getLayout() {
+        const w = state.viewW;
+        const h = state.viewH;
+        const topH = clamp(h * 0.088, 48, 60);
+        const dockH = clamp(h * 0.28, 166, 198);
+        const playY = topH;
+        const playH = Math.max(200, h - topH - dockH);
+        const cx = w * 0.5;
+        const s = Math.min(w / 390, playH / 410);
+        return { w, h, topH, dockY: h - dockH, dockH, playY, playH, cx, s };
+      }
+
+      function getSpitGeom(L, opts = {}) {
+        const shiftX = opts.shiftX || 0;
+        const baseW = Math.min(138, L.w * 0.36) * (opts.scale || 1);
+        const layers = state.spitLayers.length || CONFIG.totalSpitLayers;
+        const slabH = clamp((L.playH * 0.56) / CONFIG.totalSpitLayers, 15, 25) * (opts.scale || 1);
+        const totalH = slabH * layers;
+        const baseY = L.playY + L.playH * (opts.baseFrac || 0.85);
+        return { x: L.cx + shiftX, baseY, baseW, slabH, totalH };
+      }
+
+      // ---- Logique Étape 1 : Broche ----
+      function computeSpitQuality() {
+        const layers = state.spitLayers;
+        if (!layers.length) return 0;
+        let alignSum = 0;
+        const counts = { veau: 0, poulet: 0, agneau: 0, gras: 0 };
+        let runsPenalty = 0;
+        for (let i = 0; i < layers.length; i++) {
+          const lay = layers[i];
+          counts[lay.type]++;
+          const err = Math.abs(lay.offsetX);
+          alignSum += clamp(1 - err / 44, 0, 1);
+          if (i >= 2 && layers[i - 1].type === lay.type && layers[i - 2].type === lay.type) {
+            runsPenalty += 0.08;
+          }
+        }
+        const alignPct = alignSum / layers.length;
+        const meatTypes = ['veau', 'poulet', 'agneau'].filter(k => counts[k] > 0).length;
+        const diversityBonus = meatTypes >= 3 ? 1 : meatTypes === 2 ? 0.85 : 0.6;
+        const fatScore = (counts.gras >= 2 && counts.gras <= 3) ? 1 : counts.gras === 1 || counts.gras === 4 ? 0.72 : 0.4;
+        const capBonus = layers[layers.length - 1].type === 'gras' ? 0.08 : 0;
+        const raw = (alignPct * 0.52 + diversityBonus * 0.24 + fatScore * 0.24 + capBonus - runsPenalty);
+        return Math.round(clamp(raw, 0.25, 1) * 100);
+      }
+
+      function dropSpitSlab() {
+        if (state.step !== 'spit' || state.droppingSlab || state.spitLayers.length >= CONFIG.totalSpitLayers) return;
+        const L = getLayout();
+        const G = getSpitGeom(L);
+        const idx = state.spitLayers.length;
+        state.droppingSlab = {
+          type: state.selectedMeat,
+          x: state.hoverX,
+          y: L.playY + 34,
+          targetY: G.baseY - 12 - idx * G.slabH - G.slabH * 0.5,
+          vy: 140
+        };
+        audio.playClick();
+      }
+
+      function finalizeDroppedSlab() {
+        const d = state.droppingSlab;
+        state.droppingSlab = null;
+        if (!d) return;
+        const L = getLayout();
+        const G = getSpitGeom(L);
+        const idx = state.spitLayers.length;
+        const err = Math.abs(d.x);
+        const clampedOffset = clamp(d.x, -38, 38);
+        const isLast = idx === CONFIG.totalSpitLayers - 1;
+        const meatDef = MEATS[d.type];
+
+        state.spitLayers.push({
+          type: d.type,
+          offsetX: clampedOffset,
+          wobble: clampedOffset * 0.16 + (Math.random() - 0.5) * 4,
+          wobbleVel: 0
+        });
+
+        let pts = 25;
+        let label = 'Empilé';
+        let col = '#fde68a';
+        if (err < 9) { pts = 65; label = 'Centré parfait !'; col = '#4ade80'; audio.playThud(true); }
+        else if (err < 20) { pts = 45; label = 'Bien aligné'; col = '#fde68a'; audio.playThud(true); }
+        else { pts = 20; label = 'Un peu décalé'; col = '#fca5a5'; audio.playThud(false); triggerShake(3.5, 0.12); }
+
+        if (isLast && d.type === 'gras') {
+          pts += 50;
+          label = 'Chapeau de gras ! +50';
+          col = '#4ade80';
+        }
+        addScore(pts);
+        spawnPopup(label, G.x + clampedOffset, d.targetY - 10, col, 13.5);
+        spawnParticles(G.x + clampedOffset, d.targetY, 10, {
+          color: meatDef.fatEdge, speed: 75, gravity: 210, size: 3, life: 0.4
+        });
+        vibrate(14);
+
+        // Suggestion douce d'alternance
+        if (!isLast && state.spitLayers.length === CONFIG.totalSpitLayers - 1) {
+          state.selectedMeat = 'gras';
+        } else if (d.type === 'gras') {
+          state.selectedMeat = 'veau';
+        }
+
+        if (state.spitLayers.length >= CONFIG.totalSpitLayers) {
+          state.spitScorePct = computeSpitQuality();
+          addScore(state.spitScorePct * 2);
+          state.spitDoneBanner = true;
+          audio.playFanfare();
+          spawnPopup(`Broche ${state.spitScorePct}% !`, L.cx, L.playY + L.playH * 0.35, '#fbbf24', 20);
+        }
+      }
+
+      // ---- Logique Étape 2 : Assaisonnement ----
+      function sprinkleSpice(px, py) {
+        const spice = SPICES.find(sp => sp.id === state.selectedSpice);
+        if (!spice) return;
+        const L = getLayout();
+        const G = getSpitGeom(L);
+        const topY = G.baseY - 12 - G.totalH;
+        if (py < topY - 45 || py > G.baseY + 25 || Math.abs(px - G.x) > G.baseW * 1.15) return;
+
+        state.seasonHintDone = true;
+        state.spiceAmounts[spice.id] = Math.min(160, state.spiceAmounts[spice.id] + 5.2);
+        state.shakerTilt = 1.0;
+
+        const normH = clamp((G.baseY - 12 - py) / Math.max(1, G.totalH), 0.02, 0.98);
+        const layerIdx = clamp(Math.floor(normH * state.spitLayers.length), 0, state.spitLayers.length - 1);
+        const relX = clamp((px - G.x) / (G.baseW * 0.52), -0.95, 0.95);
+        const facingOffset = Math.asin(relX);
+        const worldAngle = (state.brocheAngle + facingOffset + Math.PI * 4) % (Math.PI * 2);
+
+        const sector = Math.floor((worldAngle / (Math.PI * 2)) * 8) % 8;
+        state.seasonSectors[sector] = true;
+
+        for (let i = 0; i < 3; i++) {
+          if (state.spiceDots.length < 360) {
+            state.spiceDots.push({
+              angle: (worldAngle + (Math.random() - 0.5) * 0.5 + Math.PI * 4) % (Math.PI * 2),
+              layerIdx: clamp(layerIdx + Math.round((Math.random() - 0.5) * 1.2), 0, state.spitLayers.length - 1),
+              rOffset: (Math.random() - 0.5) * 0.72,
+              color: spice.dot,
+              size: 1.4 + Math.random() * 1.4
+            });
+          }
+        }
+
+        spawnParticles(px, py - 18, 4, {
+          color: spice.dot, speed: 55, gravity: 185, size: 2.3, life: 0.42, baseAngle: Math.PI * 0.5, spread: 0.9
+        });
+        audio.playShake();
+      }
+
+      function computeSeasonQuality() {
+        let total = 0;
+        let neededCount = 0;
+        for (const sp of SPICES) {
+          const val = state.spiceAmounts[sp.id];
+          if (sp.needed) {
+            neededCount++;
+            if (val >= sp.target * 0.78 && val <= sp.target * 1.22) total += 1;
+            else if (val < sp.target * 0.78) total += clamp(val / (sp.target * 0.78), 0, 0.99);
+            else total += clamp(1 - (val - sp.target * 1.22) / 55, 0.25, 0.95);
+          } else {
+            // Piment optionnel : bonus léger si dosé avec finesse
+            if (val > 20 && val <= 90) total += 0.14;
+            else if (val > 115) total -= 0.12;
+          }
+        }
+        const coverage = state.seasonSectors.filter(Boolean).length / 8;
+        const spiceScore = clamp(total / neededCount, 0, 1.05);
+        return Math.round(clamp(spiceScore * 0.68 + coverage * 0.32, 0.15, 1) * 100);
+      }
+
+      // ---- Logique Étape 3 : Chauffe & Cuisson ----
+      function avgCook() {
+        return (state.zoneCook[0] + state.zoneCook[1] + state.zoneCook[2]) / 3;
+      }
+
+      function computeCookQuality() {
+        const scores = state.zoneCook.map(c => {
+          if (c >= 0.72 && c <= 0.94) return 1.0;
+          if (c < 0.72) return clamp(c / 0.72, 0.1, 0.99);
+          return clamp(1 - (c - 0.94) / 0.38, 0.15, 0.95);
+        });
+        const avg = (scores[0] + scores[1] + scores[2]) / 3;
+        const balance = 1 - clamp(Math.max(...state.zoneCook) - Math.min(...state.zoneCook), 0, 0.5) * 0.4;
+        const moistBonus = state.moisture > 0.5 ? 1 : 0.75 + state.moisture * 0.5;
+        return Math.round(clamp(avg * 0.65 + balance * 0.17 + moistBonus * 0.18, 0.18, 1) * 100);
+      }
+
+      // ---- Logique Étape 4 : Découpe ----
+      function handleKnifeShave(px, py) {
+        const L = getLayout();
+        const G = getSpitGeom(L, { shiftX: -L.w * 0.04 });
+        const topY = G.baseY - 12 - G.totalH;
+        const inside = Math.abs(px - G.x) < G.baseW * 0.78 && py >= topY - 10 && py <= G.baseY + 12;
+        state.knifePos = { x: px, y: py, active: true };
+        if (inside && state.lastKnifeY !== null) {
+          const dy = py - state.lastKnifeY;
+          if (Math.abs(dy) > 4 && state.shaveProgress < 1) {
+            const delta = Math.min(0.068, Math.abs(dy) * 0.00175);
+            state.shaveProgress = Math.min(1, state.shaveProgress + delta);
+            state.shaveDepth = Math.min(0.32, state.shaveDepth + delta * 0.075);
+            state.brocheAngle += delta * 1.4;
+
+            const ribCol = averageMeatColor(0);
+            if (state.shavedTray.length < 34) {
+              state.shavedTray.push({
+                x: (Math.random() - 0.5) * (G.baseW * 0.92),
+                y: Math.random() * 14,
+                rot: (Math.random() - 0.5) * 2.2,
+                len: 14 + Math.random() * 14,
+                color: ribCol
+              });
+            }
+            spawnParticles(px, py, 3, {
+              color: ribCol, speed: 65, gravity: 320, size: 4.5, life: 0.45,
+              baseAngle: Math.PI * 0.5, spread: 0.85, shape: 'ribbon'
+            });
+            audio.playShave();
+            addScore(4);
+
+            if (state.shaveProgress >= 1) {
+              addScore(80);
+              spawnPopup('Belle portion ! +80', G.x, topY + G.totalH * 0.3, '#4ade80', 17);
+              audio.playFanfare();
+              vibrate(25);
+            }
+          }
+        }
+        state.lastKnifeY = py;
+      }
+
+      // ---- Logique Étape 5 : Montage du kebab ----
+      function addBuildItem(kind, id, srcX, srcY) {
+        const L = getLayout();
+        const boardX = L.cx;
+        const boardY = L.playY + L.playH * 0.66;
+
+        if (kind === 'bread') {
+          state.buildBread = id;
+          state.buildHistory.push({ kind: 'bread', id });
+          spawnPopup(ITEM_LABELS[id], boardX, boardY - 38, '#fde68a', 14);
+          audio.playPlop();
+          // Passage fluide vers les garnitures
+          state.buildTab = 'toppings';
+          return;
+        }
+
+        if (!state.buildBread) {
+          spawnPopup('Choisis d’abord le pain !', boardX, boardY - 40, '#fca5a5', 14);
+          audio.playError();
+          triggerShake(3, 0.1);
+          state.buildTab = 'bread';
+          return;
+        }
+
+        if (kind === 'topping') {
+          if (state.buildToppings.includes(id)) {
+            spawnPopup('Déjà ajouté !', boardX, boardY - 26, '#c9ab8f', 12.5);
+            return;
+          }
+          state.buildToppings.push(id);
+          state.buildHistory.push({ kind: 'topping', id });
+          state.flyingItems.push({
+            id, kind: 'topping', sx: srcX, sy: srcY,
+            tx: boardX + (Math.random() - 0.5) * 48,
+            ty: boardY - 10 + (Math.random() - 0.5) * 18,
+            t: 0
+          });
+          audio.playPlop();
+          const cli = currentClient();
+          const good = cli.toppings.includes(id);
+          if (good) addScore(20);
+          spawnPopup(good ? `✓ ${ITEM_LABELS[id]}` : `+ ${ITEM_LABELS[id]}`, boardX, boardY - 36, good ? '#4ade80' : '#fcd34d', 13);
+        } else if (kind === 'sauce') {
+          if (state.buildSauces.includes(id)) {
+            spawnPopup('Sauce déjà mise !', boardX, boardY - 26, '#c9ab8f', 12.5);
+            return;
+          }
+          state.buildSauces.push(id);
+          state.buildHistory.push({ kind: 'sauce', id });
+          const sDef = SAUCES.find(s => s.id === id);
+          if (sDef) {
+            state.sauceStrokes.push({ color: sDef.color, edge: sDef.edge, seed: state.buildSauces.length * 1.9 });
+          }
+          audio.playSquirt();
+          const cli = currentClient();
+          const good = cli.sauces.includes(id);
+          if (good) addScore(25);
+          spawnPopup(good ? `✓ ${ITEM_LABELS[id]}` : `+ ${ITEM_LABELS[id]}`, boardX, boardY - 36, good ? '#4ade80' : '#fcd34d', 13);
+        }
+      }
+
+      function undoBuildItem() {
+        const last = state.buildHistory.pop();
+        if (!last) return;
+        if (last.kind === 'bread') {
+          state.buildBread = null;
+          state.buildToppings = [];
+          state.buildSauces = [];
+          state.sauceStrokes = [];
+          state.buildHistory = [];
+        } else if (last.kind === 'topping') {
+          state.buildToppings = state.buildToppings.filter(x => x !== last.id);
+        } else if (last.kind === 'sauce') {
+          state.buildSauces = state.buildSauces.filter(x => x !== last.id);
+          state.sauceStrokes.pop();
+        }
+        audio.playClick();
+      }
+
+      function finishToast() {
+        if (state.toastDone) return;
+        state.toastDone = true;
+        const p = state.toastProgress;
+        let q = 0.6;
+        let label = 'Toasté correct';
+        let col = '#fde68a';
+        if (p >= 0.62 && p <= 0.86) {
+          q = 1.0; label = 'Toast parfait ! +120'; col = '#4ade80'; addScore(120); audio.playFanfare();
+        } else if (p < 0.62) {
+          q = clamp(0.45 + p * 0.8, 0.45, 0.9); label = 'Peu grillé +45'; addScore(45); audio.playClick();
+        } else {
+          q = 0.55; label = 'Un peu trop pressé'; col = '#fca5a5'; addScore(25); audio.playError(); triggerShake(4, 0.14);
+        }
+        state.toastQuality = q;
+        const L = getLayout();
+        spawnPopup(label, L.cx, L.playY + L.playH * 0.36, col, 17);
+        evaluateClientOrder();
+      }
+
+      function evaluateClientOrder() {
+        const cli = currentClient();
+        const breadOk = state.buildBread === cli.bread;
+        const topMatched = cli.toppings.filter(t => state.buildToppings.includes(t)).length;
+        const topExtra = state.buildToppings.filter(t => !cli.toppings.includes(t)).length;
+        const sauceMatched = cli.sauces.filter(s => state.buildSauces.includes(s)).length;
+        const sauceExtra = state.buildSauces.filter(s => !cli.sauces.includes(s)).length;
+
+        const topScore = clamp((topMatched / cli.toppings.length) - topExtra * 0.15, 0, 1);
+        const sauceScore = clamp((sauceMatched / cli.sauces.length) - sauceExtra * 0.2, 0, 1);
+        const timeFrac = clamp(state.clientTimer / state.clientMaxTime, 0, 1);
+        const cookFactor = clamp(state.cookScorePct / 100, 0.2, 1);
+
+        const orderPct = clamp(
+          (breadOk ? 0.22 : 0) + topScore * 0.32 + sauceScore * 0.24 + state.toastQuality * 0.12 + cookFactor * 0.10,
+          0.12, 1
+        );
+        const pctInt = Math.round(orderPct * 100);
+        const stars = pctInt >= 90 ? 5 : pctInt >= 78 ? 4 : pctInt >= 62 ? 3 : pctInt >= 42 ? 2 : 1;
+        const satisfied = stars >= 3;
+        if (satisfied) state.clientsSatisfied++;
+
+        const tipCents = Math.round(orderPct * 220 + timeFrac * 90);
+        const totalCents = cli.basePrice + tipCents;
+        state.cashCents += totalCents;
+        const pts = Math.round(orderPct * 350 + timeFrac * 100);
+        addScore(pts);
+
+        state.lastOrderResult = {
+          name: cli.name,
+          pct: pctInt,
+          stars,
+          satisfied,
+          breadOk,
+          topMatched,
+          topTotal: cli.toppings.length,
+          topExtra,
+          sauceMatched,
+          sauceTotal: cli.sauces.length,
+          sauceExtra,
+          totalCents,
+          tipCents,
+          pts,
+          verdict: stars >= 5 ? 'Royal, délicieux !' : stars === 4 ? 'Super kebab !' : stars === 3 ? 'Bon service.' : 'Pas tout à fait ça…'
+        };
+
+        state.step = 'result';
+        audio.playDing();
+        syncHud();
+      }
+
+      function nextClientOrFinish() {
+        if (state.clientIdx + 1 < CONFIG.totalClients) {
+          state.clientIdx++;
+          resetClientOrderState();
+          goToStep('shave');
+        } else {
+          endGame();
+        }
+      }
+
+      // ---- Couleur moyenne de la broche ----
+      function meatColorAtCook(type, cookVal) {
+        const m = MEATS[type];
+        if (cookVal <= 0.55) return lerpColor(m.raw, m.seared, cookVal / 0.55);
+        if (cookVal <= 0.90) return lerpColor(m.seared, m.crisp, (cookVal - 0.55) / 0.35);
+        return lerpColor(m.crisp, m.burnt, (cookVal - 0.90) / 0.32);
+      }
+
+      function averageMeatColor(zoneBias = 0) {
+        const c = state.zoneCook[zoneBias] ?? avgCook();
+        const leadType = state.spitLayers.length ? state.spitLayers[Math.floor(state.spitLayers.length / 2)].type : 'veau';
+        return meatColorAtCook(leadType, clamp(c - state.shaveDepth * 0.7, 0.2, 1.2));
+      }
+
+      // ---- Mise à jour physique (dt <= 0.05) ----
+      function update(dt) {
+        state.elapsed += dt;
+        if (state.shakeTime > 0) {
+          state.shakeTime = Math.max(0, state.shakeTime - dt);
+          if (state.shakeTime === 0) state.shakeAmp = 0;
+        }
+
+        // Particules
+        for (let i = state.particles.length - 1; i >= 0; i--) {
+          const p = state.particles[i];
+          p.life += dt;
+          if (p.life >= p.maxLife) { state.particles.splice(i, 1); continue; }
+          p.vy += p.g * dt;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.rot += p.vrot * dt;
+        }
+        // Popups
+        for (let i = state.popups.length - 1; i >= 0; i--) {
+          const pop = state.popups[i];
+          pop.life += dt;
+          if (pop.life >= pop.maxLife) { state.popups.splice(i, 1); continue; }
+          pop.y += pop.vy * dt;
+          pop.vy *= 0.96;
+        }
+        // Ingrédients en vol
+        for (let i = state.flyingItems.length - 1; i >= 0; i--) {
+          const f = state.flyingItems[i];
+          f.t += dt * 4.5;
+          if (f.t >= 1) state.flyingItems.splice(i, 1);
+        }
+
+        // Ressort des tranches empilées
+        for (const lay of state.spitLayers) {
+          const k = 120, damp = 9.5;
+          const acc = -k * lay.wobble - damp * lay.wobbleVel;
+          lay.wobbleVel += acc * dt;
+          lay.wobble += lay.wobbleVel * dt;
+        }
+
+        let sizzleLevel = 0;
+
+        if (state.step === 'spit') {
+          if (!state.spitDoneBanner && !state.droppingSlab) {
+            const maxX = Math.min(82, state.viewW * 0.22);
+            const speed = 115 + state.spitLayers.length * 10;
+            state.hoverX += state.hoverDir * speed * dt;
+            if (state.hoverX > maxX) { state.hoverX = maxX; state.hoverDir = -1; }
+            if (state.hoverX < -maxX) { state.hoverX = -maxX; state.hoverDir = 1; }
+          }
+          if (state.droppingSlab) {
+            const d = state.droppingSlab;
+            d.vy += 980 * dt;
+            d.y += d.vy * dt;
+            if (d.y >= d.targetY) {
+              finalizeDroppedSlab();
+            }
+          }
+        } else if (state.step === 'season') {
+          state.brocheAngle = (state.brocheAngle + state.brocheSpinVel * dt) % (Math.PI * 2);
+          state.brocheSpinVel = lerp(state.brocheSpinVel, 0.95, dt * 1.6);
+          state.shakerTilt = Math.max(0, state.shakerTilt - dt * 5);
+          state.shakeCooldown = Math.max(0, state.shakeCooldown - dt);
+          if (pointer.down && pointer.activeSlider !== 'spin' && state.shakeCooldown <= 0) {
+            sprinkleSpice(pointer.x, pointer.y);
+            state.shakeCooldown = 0.085;
+          }
+        } else if (state.step === 'cook') {
+          state.spinBoost = Math.max(0, state.spinBoost - dt * 1.8);
+          state.basteCooldown = Math.max(0, state.basteCooldown - dt);
+          state.brocheAngle = (state.brocheAngle + (1.15 + state.spinBoost * 2.8) * dt) % (Math.PI * 2);
+
+          const distFactor = 1.25 - state.spitDist * 0.65; // 1.25 proche .. 0.60 loin
+          const targetGrill = state.burnerOn ? (125 + state.heatPower * 165) : 26;
+          state.grillTemp = lerp(state.grillTemp, targetGrill, dt * (state.burnerOn ? 0.85 : 0.35));
+
+          const L = getLayout();
+          const G = getSpitGeom(L);
+
+          if (state.burnerOn) {
+            const zoneBias = [1.14, 1.0, 0.88]; // la chaleur monte !
+            for (let z = 0; z < 3; z++) {
+              const effTemp = (state.grillTemp - 65) * distFactor * zoneBias[z];
+              state.zoneTemp[z] = lerp(state.zoneTemp[z], Math.max(26, effTemp + 55), dt * 0.7);
+              if (state.grillTemp > 115) {
+                const cookRate = clamp((effTemp - 50) / 185, 0, 1.25) * 0.056;
+                state.zoneCook[z] = Math.min(1.25, state.zoneCook[z] + cookRate * dt);
+              }
+            }
+            const dryRate = (0.015 + state.heatPower * 0.022) * distFactor;
+            state.moisture = clamp(state.moisture - dryRate * dt, 0.1, 1);
+
+            const avgC = avgCook();
+            sizzleLevel = clamp((state.grillTemp - 110) / 180, 0, 1) * (0.45 + Math.min(0.55, avgC * 0.6));
+
+            if (avgC >= 0.66 && !state.cookDoneReady) {
+              state.cookDoneReady = true;
+              spawnPopup('Doré ! Prêt à trancher !', L.cx, L.playY + 52, '#4ade80', 16);
+              audio.playDing();
+            }
+
+            // Fumée / vapeur & gouttelettes de graisse
+            state.sizzleTimer += dt;
+            if (state.sizzleTimer > (0.14 - state.heatPower * 0.07)) {
+              state.sizzleTimer = 0;
+              const zy = G.baseY - 12 - Math.random() * G.totalH;
+              const zx = G.x + (Math.random() - 0.5) * G.baseW;
+              if (Math.random() < 0.55) {
+                const burnt = avgC > 0.96;
+                spawnParticles(zx, zy, 1, {
+                  color: burnt ? 'rgba(60,40,35,0.55)' : 'rgba(255,245,220,0.28)',
+                  speed: 35, gravity: -38, size: burnt ? 8 : 6, life: 0.95, spread: 0.5
+                });
+              } else {
+                spawnParticles(zx, zy, 1, {
+                  color: '#fbbf24', speed: 45, gravity: 240, size: 2.2, life: 0.45, baseAngle: Math.PI * 0.5, spread: 0.6
+                });
+              }
+            }
+          } else {
+            for (let z = 0; z < 3; z++) state.zoneTemp[z] = lerp(state.zoneTemp[z], 26, dt * 0.4);
+          }
+        } else if (state.step === 'shave' || state.step === 'build' || state.step === 'toast') {
+          state.clientSlide = Math.min(1, state.clientSlide + dt * 3.5);
+          state.clientTimer = Math.max(0, state.clientTimer - dt);
+          if (state.step === 'shave') {
+            state.brocheAngle = (state.brocheAngle + 0.45 * dt) % (Math.PI * 2);
+            sizzleLevel = 0.22;
+          } else if (state.step === 'toast' && !state.toastDone) {
+            state.toastProgress = Math.min(1, state.toastProgress + dt * 0.30);
+            sizzleLevel = 0.68;
+            if (Math.random() < dt * 8) {
+              const L = getLayout();
+              spawnParticles(L.cx + (Math.random() - 0.5) * 140, L.playY + L.playH * 0.52, 1, {
+                color: 'rgba(255,248,230,0.34)', speed: 32, gravity: -45, size: 7, life: 0.75, spread: 0.7
+              });
+            }
+            if (state.toastProgress >= 1) {
+              finishToast();
+            }
+          }
+        }
+
+        audio.setSizzle(sizzleLevel);
+      }
+
+      // ---- Rendu Canvas 2D ----
+      function renderBackground(L) {
+        // Peint AVANT la translation de secousse (aucune bande vide sur les bords).
+        const bgGrad = ctx.createLinearGradient(0, 0, 0, L.h);
+        bgGrad.addColorStop(0, '#3a2216');
+        bgGrad.addColorStop(0.55, '#2b1a12');
+        bgGrad.addColorStop(1, '#1a100b');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, L.w, L.h);
+
+        // Carreaux muraux de snack méditerranéen subtils
+        const tileSize = 36;
+        ctx.strokeStyle = 'rgba(245, 190, 120, 0.045)';
+        ctx.lineWidth = 1;
+        for (let y = Math.floor(L.playY); y < L.dockY; y += tileSize) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(L.w, y); ctx.stroke();
+          const rowOff = (Math.floor(y / tileSize) % 2) * (tileSize * 0.5);
+          for (let x = -tileSize + rowOff; x < L.w; x += tileSize) {
+            ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, Math.min(L.dockY, y + tileSize)); ctx.stroke();
+          }
+        }
+
+        // Halo chaud d'éclairage suspendu
+        const glow = ctx.createRadialGradient(L.cx, L.playY + 30, 20, L.cx, L.playY + L.playH * 0.45, Math.max(L.w, L.playH) * 0.75);
+        const fireBoost = state.step === 'cook' && state.burnerOn ? state.heatPower * 0.16 : 0;
+        glow.addColorStop(0, `rgba(255, 190, 95, ${0.14 + fireBoost})`);
+        glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, L.w, L.h);
+      }
+
+      function drawStepBar(L) {
+        const labels = ['Broche', 'Épices', 'Cuisson', 'Coupe', 'Service'];
+        const activeIdx = state.step === 'spit' ? 0 : state.step === 'season' ? 1 : state.step === 'cook' ? 2 : state.step === 'shave' ? 3 : 4;
+        const padX = 10;
+        const bw = L.w - padX * 2;
+        const y = 7;
+
+        ctx.fillStyle = 'rgba(20, 12, 8, 0.72)';
+        roundRectPath(ctx, padX, y, bw, L.topH - 12, 11);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(245, 180, 95, 0.22)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        const segW = bw / labels.length;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        for (let i = 0; i < labels.length; i++) {
+          const sx = padX + i * segW;
+          const active = i === activeIdx;
+          const done = i < activeIdx;
+          if (active) {
+            ctx.fillStyle = 'rgba(245, 158, 11, 0.28)';
+            roundRectPath(ctx, sx + 3, y + 3, segW - 6, L.topH - 18, 8);
+            ctx.fill();
+          }
+          ctx.font = `${active ? '800' : '600'} ${Math.max(9.5, Math.min(11.5, L.w * 0.028))}px system-ui, sans-serif`;
+          ctx.fillStyle = active ? '#fde68a' : done ? '#86efac' : '#b89b80';
+          const prefix = done ? '✓ ' : '';
+          ctx.fillText(prefix + labels[i], sx + segW * 0.5, y + (L.topH - 12) * 0.5 + 0.5);
+        }
+      }
+
+      function drawButton(rect, label, opts = {}) {
+        const {
+          active = false, primary = false, disabled = false,
+          sub = null, color = null, iconFn = null, badge = null, badgeColor = '#22c55e'
+        } = opts;
+        if (!disabled && rect.onTap) state.hitRegions.push(rect);
+
+        ctx.save();
+        if (disabled) ctx.globalAlpha = 0.48;
+
+        if (primary) {
+          const g = ctx.createLinearGradient(rect.x, rect.y, rect.x, rect.y + rect.h);
+          g.addColorStop(0, '#fbbf24');
+          g.addColorStop(1, '#d97706');
+          ctx.fillStyle = g;
+        } else if (active) {
+          ctx.fillStyle = '#5c3821';
+        } else {
+          ctx.fillStyle = '#332016';
+        }
+        roundRectPath(ctx, rect.x, rect.y, rect.w, rect.h, 12);
+        ctx.fill();
+
+        ctx.strokeStyle = primary ? 'rgba(255,244,214,0.6)' : active ? '#fbbf24' : 'rgba(245,180,95,0.28)';
+        ctx.lineWidth = active || primary ? 2 : 1;
+        ctx.stroke();
+
+        if (color && !primary) {
+          ctx.fillStyle = color;
+          ctx.globalAlpha = disabled ? 0.35 : 0.9;
+          roundRectPath(ctx, rect.x + 6, rect.y + rect.h - 7, rect.w - 12, 3.5, 2);
+          ctx.fill();
+          ctx.globalAlpha = disabled ? 0.48 : 1;
+        }
+
+        const cx = rect.x + rect.w * 0.5;
+        if (iconFn) {
+          iconFn(cx, rect.y + rect.h * 0.38, Math.min(rect.w, rect.h) * 0.24);
+          let fSize = Math.max(9.5, Math.min(11.5, rect.w * 0.165));
+          ctx.font = `700 ${fSize}px system-ui, sans-serif`;
+          const maxTxtW = rect.w - 6;
+          while (fSize > 8 && ctx.measureText(label).width > maxTxtW) {
+            fSize -= 0.5;
+            ctx.font = `700 ${fSize}px system-ui, sans-serif`;
+          }
+          ctx.fillStyle = primary ? '#2a1200' : '#fef5e7';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(label, cx, rect.y + rect.h * (sub ? 0.72 : 0.79));
+          if (sub) {
+            ctx.font = '700 9px system-ui, sans-serif';
+            ctx.fillStyle = active ? '#fde68a' : '#c9ab8f';
+            ctx.fillText(sub, cx, rect.y + rect.h * 0.89);
+          }
+        } else {
+          let fSize = Math.max(10.5, Math.min(14.5, rect.h * 0.31));
+          ctx.font = `800 ${fSize}px system-ui, sans-serif`;
+          const maxTxtW = rect.w - 10;
+          while (fSize > 8.5 && ctx.measureText(label).width > maxTxtW) {
+            fSize -= 0.5;
+            ctx.font = `800 ${fSize}px system-ui, sans-serif`;
+          }
+          ctx.fillStyle = primary ? '#2a1200' : '#fef5e7';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(label, cx, rect.y + rect.h * 0.5 + (sub ? -6 : 0));
+          if (sub) {
+            ctx.font = '600 10px system-ui, sans-serif';
+            ctx.fillStyle = primary ? '#4a2202' : '#c9ab8f';
+            ctx.fillText(sub, cx, rect.y + rect.h * 0.5 + 9);
+          }
+        }
+
+        if (badge) {
+          ctx.fillStyle = badgeColor;
+          roundRectPath(ctx, rect.x + rect.w - 22, rect.y - 5, 24, 15, 7);
+          ctx.fill();
+          ctx.fillStyle = '#0f172a';
+          ctx.font = '800 9px system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(badge, rect.x + rect.w - 10, rect.y + 3);
+        }
+        ctx.restore();
+      }
+
+      // ---- Icônes vectorielles maison ----
+      function drawMiniIcon(id, x, y, r) {
+        ctx.save();
+        ctx.translate(x, y);
+        if (MEATS[id]) {
+          const m = MEATS[id];
+          ctx.fillStyle = m.color;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, r * 1.35, r * 0.72, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = m.fatEdge;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.strokeStyle = m.grain;
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(-r * 0.7, -r * 0.15);
+          ctx.quadraticCurveTo(0, r * 0.18, r * 0.7, -r * 0.1);
+          ctx.stroke();
+        } else if (id === 'sel' || id === 'paprika' || id === 'cumin' || id === 'origan' || id === 'piment') {
+          const sp = SPICES.find(s => s.id === id);
+          ctx.fillStyle = '#cbd5e1';
+          roundRectPath(ctx, -r * 0.55, -r * 0.95, r * 1.1, r * 0.38, 3);
+          ctx.fill();
+          ctx.fillStyle = 'rgba(255,255,255,0.22)';
+          roundRectPath(ctx, -r * 0.65, -r * 0.58, r * 1.3, r * 1.5, 4);
+          ctx.fill();
+          ctx.fillStyle = sp.color;
+          roundRectPath(ctx, -r * 0.55, -r * 0.25, r * 1.1, r * 1.08, 3);
+          ctx.fill();
+        } else if (id === 'pita') {
+          ctx.fillStyle = '#e6b878';
+          ctx.beginPath();
+          ctx.arc(0, r * 0.2, r * 1.05, Math.PI, 0, false);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = '#9a652e'; ctx.lineWidth = 1.8; ctx.stroke();
+        } else if (id === 'galette') {
+          ctx.fillStyle = '#f0d59f';
+          roundRectPath(ctx, -r * 1.1, -r * 0.55, r * 2.2, r * 1.1, r * 0.5);
+          ctx.fill();
+          ctx.strokeStyle = '#b98b44'; ctx.lineWidth = 1.8; ctx.stroke();
+        } else if (id === 'turc') {
+          ctx.fillStyle = '#d79b52';
+          ctx.beginPath(); ctx.ellipse(0, 0, r * 1.2, r * 0.72, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#fef3c7';
+          for (let i = -1; i <= 1; i++) {
+            ctx.beginPath(); ctx.ellipse(i * r * 0.45, -r * 0.15, 2.2, 1.3, 0.3, 0, Math.PI * 2); ctx.fill();
+          }
+        } else if (id === 'viande') {
+          ctx.fillStyle = '#8b451c';
+          for (let i = -1; i <= 1; i++) {
+            roundRectPath(ctx, -r * 0.9 + i * 2, -r * 0.45 + i * r * 0.36, r * 1.75, r * 0.32, 3);
+            ctx.fill();
+          }
+        } else if (id === 'salade') {
+          ctx.fillStyle = '#4ade80';
+          ctx.beginPath();
+          ctx.arc(-r * 0.35, 0, r * 0.55, 0, Math.PI * 2);
+          ctx.arc(r * 0.35, 0, r * 0.52, 0, Math.PI * 2);
+          ctx.arc(0, -r * 0.32, r * 0.55, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (id === 'tomate') {
+          ctx.fillStyle = '#ef4444';
+          ctx.beginPath(); ctx.arc(0, 0, r * 0.85, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#fca5a5';
+          ctx.beginPath(); ctx.arc(0, 0, r * 0.55, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#ef4444';
+          ctx.beginPath(); ctx.arc(0, 0, r * 0.22, 0, Math.PI * 2); ctx.fill();
+        } else if (id === 'oignon') {
+          ctx.strokeStyle = '#e879f9'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(0, 0, r * 0.72, 0, Math.PI * 2); ctx.stroke();
+          ctx.strokeStyle = '#f5d0fe'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(0, 0, r * 0.38, 0, Math.PI * 2); ctx.stroke();
+        } else if (id === 'chou') {
+          ctx.fillStyle = '#a855f7';
+          roundRectPath(ctx, -r * 0.9, -r * 0.5, r * 1.8, r * 0.3, 2); ctx.fill();
+          roundRectPath(ctx, -r * 0.75, 0, r * 1.65, r * 0.3, 2); ctx.fill();
+          ctx.fillStyle = '#d8b4fe';
+          roundRectPath(ctx, -r * 0.8, r * 0.36, r * 1.5, r * 0.24, 2); ctx.fill();
+        } else if (id === 'fromage') {
+          ctx.fillStyle = '#fde047';
+          ctx.beginPath();
+          ctx.moveTo(-r * 0.85, r * 0.45);
+          ctx.lineTo(r * 0.85, r * 0.45);
+          ctx.lineTo(r * 0.65, -r * 0.55);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = '#eab308';
+          ctx.beginPath(); ctx.arc(0.2 * r, 0.12 * r, r * 0.16, 0, Math.PI * 2); ctx.fill();
+        } else if (id === 'frites') {
+          ctx.fillStyle = '#facc15';
+          for (let i = -2; i <= 2; i++) {
+            ctx.save(); ctx.translate(i * r * 0.3, 0); ctx.rotate(i * 0.1);
+            roundRectPath(ctx, -r * 0.14, -r * 0.78, r * 0.28, r * 1.5, 2);
+            ctx.fill(); ctx.restore();
+          }
+        } else {
+          const sDef = SAUCES.find(s => s.id === id);
+          if (sDef) {
+            ctx.fillStyle = sDef.color;
+            roundRectPath(ctx, -r * 0.5, -r * 0.25, r, r * 1.15, 4);
+            ctx.fill();
+            ctx.strokeStyle = sDef.edge; ctx.lineWidth = 1.4; ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(-r * 0.25, -r * 0.25);
+            ctx.lineTo(0, -r * 0.92);
+            ctx.lineTo(r * 0.25, -r * 0.25);
+            ctx.closePath();
+            ctx.fill();
+          }
+        }
+        ctx.restore();
+      }
+
+      // ---- Rendu de la broche pseudo-3D ----
+      function drawSkewer(G, opts = {}) {
+        const { cooked = false, showSpices = false, shaveFactor = 0, showPoleTop = true, emptyGuide = false } = opts;
+
+        // Socle bac inox en bas
+        ctx.save();
+        ctx.fillStyle = '#475569';
+        ctx.beginPath(); ctx.ellipse(G.x, G.baseY + 8, G.baseW * 0.78, 15, 0, 0, Math.PI * 2); ctx.fill();
+        const panG = ctx.createLinearGradient(G.x - G.baseW * 0.8, 0, G.x + G.baseW * 0.8, 0);
+        panG.addColorStop(0, '#64748b');
+        panG.addColorStop(0.5, '#cbd5e1');
+        panG.addColorStop(1, '#475569');
+        ctx.fillStyle = panG;
+        ctx.beginPath(); ctx.ellipse(G.x, G.baseY, G.baseW * 0.74, 13, 0, 0, Math.PI * 2); ctx.fill();
+
+        // Tige inox verticale
+        const poleTop = G.baseY - CONFIG.totalSpitLayers * G.slabH - 54;
+        const poleG = ctx.createLinearGradient(G.x - 5, 0, G.x + 5, 0);
+        poleG.addColorStop(0, '#64748b');
+        poleG.addColorStop(0.45, '#f1f5f9');
+        poleG.addColorStop(1, '#475569');
+        ctx.fillStyle = poleG;
+        ctx.fillRect(G.x - 4.5, showPoleTop ? poleTop : G.baseY - state.spitLayers.length * G.slabH - 32, 9, G.baseY - (showPoleTop ? poleTop : G.baseY - state.spitLayers.length * G.slabH - 32));
+
+        // Disque support bas
+        ctx.fillStyle = '#94a3b8';
+        ctx.beginPath(); ctx.ellipse(G.x, G.baseY - 10, G.baseW * 0.36, 6, 0, 0, Math.PI * 2); ctx.fill();
+
+        if (emptyGuide && state.spitLayers.length === 0) {
+          ctx.strokeStyle = 'rgba(251, 191, 36, 0.35)';
+          ctx.setLineDash([5, 5]);
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.ellipse(G.x, G.baseY - 18, G.baseW * 0.42, 11, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        // Chaque couche de viande empilée
+        const n = state.spitLayers.length;
+        for (let i = 0; i < n; i++) {
+          const lay = state.spitLayers[i];
+          const m = MEATS[lay.type];
+          const tH = n > 1 ? i / (n - 1) : 0.5;
+          // Forme iconique de broche de kebab : évasée vers le haut
+          const taper = (0.76 + tH * 0.30) * (1 - shaveFactor);
+          const rx = G.baseW * 0.48 * taper;
+          const ry = G.slabH * 0.48;
+          const off = lay.offsetX * (1 - shaveFactor * 0.6) + lay.wobble;
+          const lx = G.x + off;
+          const ly = G.baseY - 13 - i * G.slabH - G.slabH * 0.5;
+
+          const zoneIdx = tH < 0.33 ? 2 : tH < 0.66 ? 1 : 0; // 0=Haut, 1=Milieu, 2=Bas
+          const cVal = cooked ? clamp(state.zoneCook[zoneIdx] - shaveFactor * 0.65, 0.15, 1.25) : 0;
+          const bodyCol = cooked ? meatColorAtCook(lay.type, cVal) : m.raw;
+          const darkSide = cooked ? lerpColor(bodyCol, '#140905', 0.42) : lerpColor(bodyCol, '#3b1c12', 0.32);
+          const lightSide = cooked ? lerpColor(bodyCol, '#f59e0b', 0.18) : lerpColor(bodyCol, '#fff5eb', 0.2);
+
+          const grad = ctx.createLinearGradient(lx - rx, ly, lx + rx, ly);
+          grad.addColorStop(0, darkSide);
+          grad.addColorStop(0.28, bodyCol);
+          grad.addColorStop(0.55, lightSide);
+          grad.addColorStop(0.84, bodyCol);
+          grad.addColorStop(1, darkSide);
+
+          ctx.fillStyle = grad;
+          roundRectPath(ctx, lx - rx, ly - ry * 0.85, rx * 2, G.slabH * 0.96, ry * 0.85);
+          ctx.fill();
+
+          // Face supérieure arrondie donnant le volume 3D
+          ctx.fillStyle = lerpColor(lightSide, m.fatEdge, 0.18);
+          ctx.beginPath(); ctx.ellipse(lx, ly - ry * 0.68, rx * 0.94, ry * 0.38, 0, 0, Math.PI * 2); ctx.fill();
+
+          // Lignes de fibres de viande tournant avec la broche
+          const phase = (state.brocheAngle + i * 0.7) % (Math.PI * 2);
+          ctx.strokeStyle = cooked ? 'rgba(20, 8, 2, 0.28)' : 'rgba(90, 35, 25, 0.22)';
+          ctx.lineWidth = 1.1;
+          for (let g = 0; g < 3; g++) {
+            const ang = phase + g * 2.1;
+            if (Math.sin(ang) > -0.2) {
+              const gx = lx + Math.cos(ang) * rx * 0.72;
+              ctx.beginPath();
+              ctx.moveTo(gx - 8, ly + 1);
+              ctx.quadraticCurveTo(gx, ly + 4, gx + 8, ly + 1);
+              ctx.stroke();
+            }
+          }
+        }
+
+        // Grains d'épices collés sur les coordonnées cylindriques de la broche
+        if (showSpices && state.spiceDots.length) {
+          for (const dot of state.spiceDots) {
+            if (dot.layerIdx >= state.spitLayers.length) continue;
+            const relAng = (dot.angle - state.brocheAngle + Math.PI * 4) % (Math.PI * 2);
+            const sinA = Math.sin(relAng);
+            const cosA = Math.cos(relAng);
+            if (cosA < -0.05) continue; // face arrière masquée
+            const lay = state.spitLayers[dot.layerIdx];
+            const tH = state.spitLayers.length > 1 ? dot.layerIdx / (state.spitLayers.length - 1) : 0.5;
+            const rx = G.baseW * 0.48 * (0.76 + tH * 0.30) * (1 - shaveFactor);
+            const lx = G.x + lay.offsetX * (1 - shaveFactor * 0.6) + lay.wobble;
+            const ly = G.baseY - 13 - dot.layerIdx * G.slabH - G.slabH * 0.5 + dot.rOffset * G.slabH;
+            ctx.fillStyle = dot.color;
+            ctx.globalAlpha = clamp(cosA * 1.15, 0.25, 0.96);
+            ctx.beginPath();
+            ctx.arc(lx + sinA * rx * 0.92, ly, dot.size, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+        }
+
+        // Couronne inox supérieure si broche complète
+        if (state.spitLayers.length >= CONFIG.totalSpitLayers) {
+          const topY = G.baseY - 14 - state.spitLayers.length * G.slabH;
+          ctx.fillStyle = '#cbd5e1';
+          ctx.beginPath(); ctx.ellipse(G.x, topY, G.baseW * 0.36, 7, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#64748b';
+          roundRectPath(ctx, G.x - 10, topY - 14, 20, 14, 4);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // ---- Rendu Étape 1 : Broche ----
+      function renderSpit(L) {
+        const G = getSpitGeom(L);
+
+        // Titre guide en haut de la zone de jeu
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#fde68a';
+        ctx.font = '800 13px system-ui, sans-serif';
+        ctx.fillText(
+          state.spitDoneBanner
+            ? `Broche complète · Qualité ${state.spitScorePct} %`
+            : `Couche ${state.spitLayers.length + 1} / ${CONFIG.totalSpitLayers} — Tape pour empiler !`,
+          L.cx, L.playY + 18
+        );
+        ctx.fillStyle = '#c9ab8f';
+        ctx.font = '600 11px system-ui, sans-serif';
+        ctx.fillText('Alterne veau/poulet/agneau · finis par du Gras', L.cx, L.playY + 34);
+
+        // Zone de frappe directe sur toute la zone de jeu pour laisser tomber la viande
+        if (!state.spitDoneBanner && !state.droppingSlab) {
+          state.hitRegions.push({
+            id: 'drop_slab', x: 0, y: L.playY, w: L.w, h: L.playH,
+            onTap: dropSpitSlab
+          });
+        }
+
+        drawSkewer(G, { emptyGuide: true });
+
+        // Tranche prête ou en chute
+        if (!state.spitDoneBanner) {
+          const sx = state.droppingSlab ? G.x + state.droppingSlab.x : G.x + state.hoverX;
+          const sy = state.droppingSlab ? state.droppingSlab.y : L.playY + 62;
+          const m = MEATS[state.droppingSlab ? state.droppingSlab.type : state.selectedMeat];
+          const rw = G.baseW * 0.48;
+
+          // Guide vertical d'alignement
+          if (!state.droppingSlab) {
+            ctx.strokeStyle = Math.abs(state.hoverX) < 10 ? 'rgba(74, 222, 128, 0.5)' : 'rgba(251, 191, 36, 0.25)';
+            ctx.lineWidth = 1.5;
+            ctx.setLineDash([4, 4]);
+            ctx.beginPath(); ctx.moveTo(sx, sy + 12); ctx.lineTo(sx, G.baseY - 12 - state.spitLayers.length * G.slabH); ctx.stroke();
+            ctx.setLineDash([]);
+          }
+
+          ctx.fillStyle = m.raw;
+          ctx.beginPath(); ctx.ellipse(sx, sy, rw, G.slabH * 0.55, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = m.fatEdge; ctx.lineWidth = 2; ctx.stroke();
+        }
+
+        // Dock bas : choix des viandes OU bouton Étape suivante
+        ctx.fillStyle = '#22150f';
+        ctx.fillRect(0, L.dockY, L.w, L.dockH);
+        ctx.strokeStyle = 'rgba(245,180,95,0.22)';
+        ctx.beginPath(); ctx.moveTo(0, L.dockY); ctx.lineTo(L.w, L.dockY); ctx.stroke();
+
+        if (state.spitDoneBanner) {
+          drawButton(
+            { x: L.cx - Math.min(130, L.w * 0.38), y: L.dockY + 42, w: Math.min(260, L.w * 0.76), h: 58, onTap: () => goToStep('season') },
+            'Passer à l’assaisonnement ▶',
+            { primary: true, sub: `Qualité broche : ${state.spitScorePct} %` }
+          );
+        } else {
+          const pad = 10, gap = 8;
+          const bw = (L.w - pad * 2 - gap * 3) / 4;
+          const bh = Math.min(82, L.dockH - 68);
+          MEAT_LIST.forEach((id, i) => {
+            const m = MEATS[id];
+            drawButton(
+              { x: pad + i * (bw + gap), y: L.dockY + 12, w: bw, h: bh, onTap: () => { state.selectedMeat = id; audio.playClick(); } },
+              m.label,
+              { active: state.selectedMeat === id, color: m.color, iconFn: (x, y, r) => drawMiniIcon(id, x, y, r) }
+            );
+          });
+          drawButton(
+            { x: pad, y: L.dockY + 18 + bh, w: L.w - pad * 2, h: Math.max(44, L.dockH - bh - 28), onTap: dropSpitSlab },
+            'Empiler cette couche ↓',
+            { primary: true }
+          );
+        }
+      }
+
+      // ---- Rendu Étape 2 : Assaisonnement ----
+      function renderSeason(L) {
+        const G = getSpitGeom(L);
+        const covCount = state.seasonSectors.filter(Boolean).length;
+        const pctCov = Math.round((covCount / 8) * 100);
+
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#fde68a';
+        ctx.font = '800 13px system-ui, sans-serif';
+        ctx.fillText('Maintiens & glisse sur la broche pour épicer !', L.cx, L.playY + 18);
+        ctx.fillStyle = '#c9ab8f';
+        ctx.font = '600 11px system-ui, sans-serif';
+        ctx.fillText(`Rotation couverte : ${pctCov} % — vise les jauges vertes`, L.cx, L.playY + 34);
+
+        // Anneau de couverture 360° autour du socle
+        const ringR = G.baseW * 0.72;
+        for (let s = 0; s < 8; s++) {
+          const a0 = -Math.PI / 2 + s * (Math.PI / 4) + 0.06;
+          const a1 = a0 + Math.PI / 4 - 0.12;
+          ctx.strokeStyle = state.seasonSectors[s] ? '#4ade80' : 'rgba(245, 180, 95, 0.22)';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.ellipse(G.x, G.baseY + 4, ringR, 20, 0, a0, a1);
+          ctx.stroke();
+        }
+
+        drawSkewer(G, { showSpices: true });
+
+        // Saupoudreur flottant animé
+        if (pointer.down && pointer.y < L.dockY && pointer.y > L.playY) {
+          const sp = SPICES.find(s => s.id === state.selectedSpice);
+          ctx.save();
+          ctx.translate(pointer.x + 12, pointer.y - 34);
+          ctx.rotate(-0.9 - state.shakerTilt * 0.35);
+          ctx.fillStyle = sp ? sp.color : '#fff';
+          roundRectPath(ctx, -10, -14, 20, 26, 4); ctx.fill();
+          ctx.fillStyle = '#cbd5e1';
+          roundRectPath(ctx, -9, -20, 18, 8, 2); ctx.fill();
+          ctx.restore();
+        } else if (!state.seasonHintDone) {
+          const pulse = Math.sin(state.elapsed * 4) * 8;
+          ctx.fillStyle = 'rgba(254, 243, 199, 0.9)';
+          ctx.font = '700 12px system-ui, sans-serif';
+          ctx.fillText('↓ Appuie ici', G.x, G.baseY - G.totalH * 0.55 + pulse);
+        }
+
+        // Dock bas : 5 épices avec jauges + bouton Allumer le grill
+        ctx.fillStyle = '#22150f';
+        ctx.fillRect(0, L.dockY, L.w, L.dockH);
+        ctx.strokeStyle = 'rgba(245,180,95,0.22)';
+        ctx.beginPath(); ctx.moveTo(0, L.dockY); ctx.lineTo(L.w, L.dockY); ctx.stroke();
+
+        const pad = 8, gap = 6;
+        const bw = (L.w - pad * 2 - gap * 4) / 5;
+        const bh = Math.min(82, L.dockH - 68);
+        SPICES.forEach((sp, i) => {
+          const amt = state.spiceAmounts[sp.id];
+          const ratio = clamp(amt / sp.target, 0, 1.4);
+          const ok = amt >= sp.target * 0.78 && amt <= sp.target * 1.22;
+          const over = amt > sp.target * 1.22;
+          const badge = over ? '!' : ok ? '✓' : null;
+          const sub = `${Math.round(Math.min(100, ratio * 100))}%`;
+          drawButton(
+            { x: pad + i * (bw + gap), y: L.dockY + 12, w: bw, h: bh, onTap: () => { state.selectedSpice = sp.id; audio.playClick(); } },
+            sp.label,
+            {
+              active: state.selectedSpice === sp.id,
+              color: sp.color,
+              sub,
+              badge,
+              badgeColor: over ? '#ef4444' : '#22c55e',
+              iconFn: (x, y, r) => drawMiniIcon(sp.id, x, y, r)
+            }
+          );
+        });
+
+        const totalApplied = Object.values(state.spiceAmounts).reduce((a, b) => a + b, 0);
+        const btnH = Math.max(44, L.dockH - bh - 28);
+        const btnGap = 8;
+        const rotW = 92;
+        drawButton(
+          { x: pad, y: L.dockY + 18 + bh, w: rotW, h: btnH, onTap: () => { state.brocheSpinVel = 5.4; audio.playClick(); } },
+          '↻ Tourner', {}
+        );
+        drawButton(
+          {
+            x: pad + rotW + btnGap, y: L.dockY + 18 + bh,
+            w: L.w - pad * 2 - rotW - btnGap, h: btnH,
+            onTap: () => {
+              state.seasonScorePct = computeSeasonQuality();
+              addScore(state.seasonScorePct * 2);
+              goToStep('cook');
+            }
+          },
+          'Allumer le grill 🔥',
+          { primary: true, disabled: totalApplied < 15 }
+        );
+      }
+
+      // ---- Rendu Étape 3 : Chauffe & Cuisson ----
+      function renderCook(L) {
+        const narrow = L.w < 360;
+        const G = getSpitGeom(L, { scale: narrow ? 0.80 : 0.92, baseFrac: 0.88 });
+        // Caisson inox fixé proprement à gauche (aucun débordement sur 320px)
+        const cabX = 10;
+        const cabW = narrow ? 36 : 44;
+        const rightGaugeW = narrow ? 62 : 70;
+        const availStart = cabX + cabW + G.baseW * 0.56 + 10;
+        const availEnd = L.w - rightGaugeW - G.baseW * 0.56 - 6;
+        G.x = lerp(availStart, Math.max(availStart + 10, availEnd), state.spitDist);
+
+        const cabY = G.baseY - CONFIG.totalSpitLayers * G.slabH - 20;
+        const cabH = CONFIG.totalSpitLayers * G.slabH + 20;
+        ctx.fillStyle = '#334155';
+        roundRectPath(ctx, cabX, cabY, cabW, cabH, 8); ctx.fill();
+        ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2; ctx.stroke();
+
+        // 3 zones céramiques radiantes (Haut, Milieu, Bas)
+        const zH = (cabH - 20) / 3;
+        const glowAmt = state.burnerOn ? clamp((state.grillTemp - 60) / 210, 0.15, 1) : 0;
+        for (let z = 0; z < 3; z++) {
+          const zy = cabY + 8 + z * (zH + 2);
+          ctx.fillStyle = state.burnerOn
+            ? lerpColor('#5a1a0a', '#ff7b00', glowAmt)
+            : '#1f2937';
+          roundRectPath(ctx, cabX + 8, zy, cabW - 14, zH - 4, 4); ctx.fill();
+
+          if (state.burnerOn && glowAmt > 0.2) {
+            const rad = ctx.createLinearGradient(cabX + cabW, zy, cabX + cabW + 78, zy);
+            rad.addColorStop(0, `rgba(255, 130, 20, ${0.42 * glowAmt})`);
+            rad.addColorStop(1, 'rgba(255, 130, 20, 0)');
+            ctx.fillStyle = rad;
+            ctx.fillRect(cabX + cabW - 4, zy - 4, 82, zH + 4);
+          }
+        }
+
+        // Broche rôtissant avec couleur en temps réel
+        drawSkewer(G, { cooked: true, showSpices: true });
+
+        // Jauges de cuisson des 3 zones à droite
+        const barW = narrow ? 50 : 56;
+        const mx = L.w - barW - 8;
+        const zoneLabels = ['Haut', 'Milieu', 'Bas'];
+        ctx.textAlign = 'left';
+        for (let z = 0; z < 3; z++) {
+          const zy = cabY + 12 + z * (zH + 2);
+          const c = state.zoneCook[z];
+          const barH = 11;
+          ctx.fillStyle = '#e5d0ba';
+          ctx.font = '700 10px system-ui, sans-serif';
+          ctx.fillText(`${zoneLabels[z]} ${Math.round(c * 100)}%`, mx, zy + 8);
+          ctx.fillStyle = 'rgba(15, 10, 8, 0.72)';
+          roundRectPath(ctx, mx, zy + 14, barW, barH, 5); ctx.fill();
+          // Zone idéale
+          ctx.fillStyle = 'rgba(74, 222, 128, 0.26)';
+          ctx.fillRect(mx + barW * 0.60, zy + 14, barW * 0.20, barH);
+          // Barre actuelle
+          const fillCol = c > 0.96 ? '#ef4444' : c >= 0.72 ? '#4ade80' : '#f59e0b';
+          ctx.fillStyle = fillCol;
+          roundRectPath(ctx, mx, zy + 14, barW * clamp(c / 1.15, 0, 1), barH, 5); ctx.fill();
+        }
+
+        // Jauge de jutosité / humidité
+        const my = cabY + cabH + 2;
+        ctx.fillStyle = '#c9ab8f';
+        ctx.font = '700 10px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`Jutosité : ${Math.round(state.moisture * 100)} %`, G.x, L.playY + 34);
+        ctx.fillStyle = state.grillTemp >= 180 && state.grillTemp <= 245 ? '#4ade80' : '#fde68a';
+        ctx.font = '800 14px system-ui, sans-serif';
+        ctx.fillText(`${Math.round(state.grillTemp)} °C ${state.burnerOn ? (state.grillTemp < 150 ? '· Préchauffe…' : avgCook() > 0.96 ? '· Trop chaud !' : '· Rôtissage !') : '· Brûleur éteint'}`, L.cx, L.playY + 17);
+
+        // Barre interactive verticale ou contrôles simples dans le dock
+        ctx.fillStyle = '#22150f';
+        ctx.fillRect(0, L.dockY, L.w, L.dockH);
+        ctx.strokeStyle = 'rgba(245,180,95,0.22)';
+        ctx.beginPath(); ctx.moveTo(0, L.dockY); ctx.lineTo(L.w, L.dockY); ctx.stroke();
+
+        const pad = 8, gap = 7;
+        const r1H = Math.max(48, (L.dockH - 34) * 0.48);
+        const r2H = Math.max(48, L.dockH - r1H - 28);
+        const bW3 = (L.w - pad * 2 - gap * 2) / 3;
+
+        drawButton(
+          { x: pad, y: L.dockY + 10, w: bW3, h: r1H, onTap: () => { state.burnerOn = !state.burnerOn; if (state.burnerOn) audio.playIgnite(); else audio.playClick(); } },
+          state.burnerOn ? 'Éteindre' : 'Allumer',
+          { active: state.burnerOn, color: state.burnerOn ? '#ef4444' : '#64748b', sub: state.burnerOn ? 'Feu ON' : 'Feu OFF' }
+        );
+        drawButton(
+          { x: pad + bW3 + gap, y: L.dockY + 10, w: bW3, h: r1H, onTap: () => { state.heatPower = Math.max(0.25, state.heatPower - 0.18); audio.playClick(); } },
+          '− Feu',
+          { sub: `${Math.round(state.heatPower * 100)}%` }
+        );
+        drawButton(
+          { x: pad + (bW3 + gap) * 2, y: L.dockY + 10, w: bW3, h: r1H, onTap: () => { state.heatPower = Math.min(1, state.heatPower + 0.18); audio.playClick(); } },
+          '+ Feu',
+          { sub: `${Math.round(state.heatPower * 100)}%`, color: '#f97316' }
+        );
+
+        const sW = (L.w - pad * 2 - gap * 3) / 4;
+        drawButton(
+          { x: pad, y: L.dockY + 18 + r1H, w: sW, h: r2H, onTap: () => { state.spitDist = state.spitDist < 0.5 ? 0.88 : 0.15; audio.playClick(); } },
+          state.spitDist < 0.5 ? 'Éloigner' : 'Rapprocher',
+          { sub: state.spitDist < 0.5 ? 'Près' : 'Loin' }
+        );
+        drawButton(
+          {
+            x: pad + sW + gap, y: L.dockY + 18 + r1H, w: sW, h: r2H,
+            onTap: () => {
+              if (state.basteCooldown > 0) return;
+              state.moisture = Math.min(1, state.moisture + 0.32);
+              state.basteCooldown = 1.4;
+              addScore(25);
+              spawnPopup('+ Jus !', G.x, G.baseY - G.totalH * 0.55, '#fde68a', 14);
+              spawnParticles(G.x, G.baseY - G.totalH * 0.8, 8, { color: '#fbbf24', speed: 55, gravity: 240, size: 3, life: 0.45 });
+              audio.playSquirt();
+            }
+          },
+          'Arroser', { disabled: state.basteCooldown > 0, sub: 'Gras', color: '#eab308' }
+        );
+        drawButton(
+          { x: pad + (sW + gap) * 2, y: L.dockY + 18 + r1H, w: sW, h: r2H, onTap: () => { state.spinBoost = 1.0; audio.playClick(); } },
+          'Tourner', { sub: 'Vite' }
+        );
+        drawButton(
+          {
+            x: pad + (sW + gap) * 3, y: L.dockY + 18 + r1H, w: sW, h: r2H,
+            onTap: () => {
+              state.cookScorePct = computeCookQuality();
+              addScore(state.cookScorePct * 3);
+              goToStep('shave');
+            }
+          },
+          'Trancher ▶',
+          { primary: true, disabled: avgCook() < 0.35, sub: `${Math.round(avgCook() * 100)}%` }
+        );
+      }
+
+      // ---- Rendu Client miniature ----
+      function drawClientBadge(L, compact = true) {
+        const cli = currentClient();
+        const x = 10;
+        const y = L.playY + 6;
+        const w = L.w - 20;
+        const h = compact ? 64 : 84;
+
+        ctx.save();
+        ctx.fillStyle = 'rgba(28, 17, 12, 0.9)';
+        roundRectPath(ctx, x, y, w, h, 12); ctx.fill();
+        ctx.strokeStyle = 'rgba(245, 180, 95, 0.32)'; ctx.lineWidth = 1.2; ctx.stroke();
+
+        // Portrait
+        const ax = x + 28;
+        const ay = y + h * 0.52;
+        ctx.fillStyle = cli.shirt;
+        ctx.beginPath(); ctx.arc(ax, ay + 15, 17, Math.PI, 0); ctx.fill();
+        ctx.fillStyle = cli.skin;
+        ctx.beginPath(); ctx.arc(ax, ay - 2, 13, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = cli.hair;
+        ctx.beginPath(); ctx.arc(ax, ay - 6, 13, Math.PI, 0); ctx.fill();
+        // Yeux & sourire
+        ctx.fillStyle = '#1c1512';
+        ctx.beginPath();
+        ctx.arc(ax - 4.5, ay - 2, 1.8, 0, Math.PI * 2);
+        ctx.arc(ax + 4.5, ay - 2, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#3b1d12'; ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        const mood = state.clientTimer / state.clientMaxTime;
+        if (mood > 0.35) ctx.arc(ax, ay + 2, 4.5, 0.15, Math.PI - 0.15);
+        else ctx.moveTo(ax - 4, ay + 4), ctx.lineTo(ax + 4, ay + 4);
+        ctx.stroke();
+
+        // Nom & barre de patience
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#fde68a';
+        ctx.font = '800 11.5px system-ui, sans-serif';
+        ctx.fillText(`Client ${state.clientIdx + 1}/${CONFIG.totalClients} · ${cli.name}`, x + 54, y + 14);
+
+        // Patience bar
+        const pw = w - 66;
+        ctx.fillStyle = 'rgba(255,255,255,0.12)';
+        roundRectPath(ctx, x + 54, y + 25, pw, 6, 3); ctx.fill();
+        ctx.fillStyle = mood > 0.5 ? '#4ade80' : mood > 0.25 ? '#f59e0b' : '#ef4444';
+        roundRectPath(ctx, x + 54, y + 25, pw * mood, 6, 3); ctx.fill();
+
+        // Commande complète sur 1 ou 2 lignes avec coches vertes en direct
+        const reqItems = [
+          { ok: state.buildBread === cli.bread, txt: ITEM_LABELS[cli.bread] },
+          ...cli.toppings.map(t => ({ ok: state.buildToppings.includes(t), txt: ITEM_LABELS[t] })),
+          ...cli.sauces.map(s => ({ ok: state.buildSauces.includes(s), txt: ITEM_LABELS[s] }))
+        ];
+        ctx.font = '600 9.8px system-ui, sans-serif';
+        const maxLineW = w - 66;
+        const lines = [''];
+        for (const r of reqItems) {
+          const tok = (r.ok ? '✓' : '·') + r.txt + '  ';
+          const cur = lines[lines.length - 1];
+          if (cur && ctx.measureText(cur + tok).width > maxLineW && lines.length < 2) {
+            lines.push(tok);
+          } else {
+            lines[lines.length - 1] = cur + tok;
+          }
+        }
+        ctx.fillStyle = '#f3e2ce';
+        if (lines.length === 1) {
+          ctx.fillText(lines[0].trim(), x + 54, y + h - 15);
+        } else {
+          ctx.fillText(lines[0].trim(), x + 54, y + h - 24);
+          ctx.fillText(lines[1].trim(), x + 54, y + h - 10);
+        }
+        ctx.restore();
+      }
+
+      // ---- Rendu Étape 4 : Découpe de la broche ----
+      function renderShave(L) {
+        drawClientBadge(L, true);
+        const G = getSpitGeom(L, { shiftX: 0, scale: 0.92, baseFrac: 0.87 });
+
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#fde68a';
+        ctx.font = '800 12.5px system-ui, sans-serif';
+        ctx.fillText('Glisse le couteau de haut en bas sur la broche !', L.cx, L.playY + 84);
+
+        drawSkewer(G, { cooked: true, showSpices: true, shaveFactor: state.shaveDepth });
+
+        // Bac rempli de viande tranchée
+        for (const rib of state.shavedTray) {
+          ctx.save();
+          ctx.translate(G.x + rib.x, G.baseY + 2 + rib.y * 0.45);
+          ctx.rotate(rib.rot * 0.45);
+          ctx.fillStyle = rib.color;
+          roundRectPath(ctx, -rib.len * 0.5, -3, rib.len, 6, 3);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Couteau inox suivant le doigt
+        if (state.knifePos.active) {
+          ctx.save();
+          ctx.translate(state.knifePos.x, state.knifePos.y);
+          ctx.rotate(-0.35);
+          ctx.fillStyle = '#e2e8f0';
+          roundRectPath(ctx, -28, -5, 42, 10, 3); ctx.fill();
+          ctx.fillStyle = '#1f2937';
+          roundRectPath(ctx, 14, -6, 22, 12, 3); ctx.fill();
+          ctx.restore();
+        }
+
+        // Jauge portion
+        const pct = Math.round(state.shaveProgress * 100);
+        ctx.fillStyle = 'rgba(15,10,8,0.75)';
+        roundRectPath(ctx, L.cx - 88, L.playY + 96, 176, 14, 7); ctx.fill();
+        ctx.fillStyle = state.shaveProgress >= 0.85 ? '#4ade80' : '#fbbf24';
+        roundRectPath(ctx, L.cx - 88, L.playY + 96, 176 * state.shaveProgress, 14, 7); ctx.fill();
+        ctx.fillStyle = '#fef5e7';
+        ctx.font = '800 10px system-ui, sans-serif';
+        ctx.fillText(`Portion viande : ${pct} %`, L.cx, L.playY + 103.5);
+
+        // Dock bas
+        ctx.fillStyle = '#22150f';
+        ctx.fillRect(0, L.dockY, L.w, L.dockH);
+        const pad = 12, gap = 10;
+        const bh = Math.min(62, L.dockH * 0.45);
+        drawButton(
+          {
+            x: pad, y: L.dockY + 18, w: (L.w - pad * 2 - gap) * 0.45, h: bh,
+            onTap: () => {
+              // Permet aussi de trancher au clic/clavier rapidement
+              const fakeY = G.baseY - G.totalH * 0.4;
+              state.lastKnifeY = fakeY - 42;
+              handleKnifeShave(G.x, fakeY);
+            }
+          },
+          '🔪 Couper', { sub: '+portion' }
+        );
+        drawButton(
+          {
+            x: pad + (L.w - pad * 2 - gap) * 0.45 + gap, y: L.dockY + 18,
+            w: (L.w - pad * 2 - gap) * 0.55, h: bh,
+            onTap: () => goToStep('build')
+          },
+          'Assembler le kebab ▶',
+          { primary: true, disabled: state.shaveProgress < 0.72, sub: state.shaveProgress < 0.72 ? 'Coupe encore' : 'Prêt !' }
+        );
+      }
+
+      // ---- Rendu Étape 5a : Montage du kebab ----
+      function renderBuild(L) {
+        drawClientBadge(L, false);
+
+        // Planche de bois de préparation
+        const bx = 18;
+        const by = L.playY + 98;
+        const bw = L.w - 36;
+        const bh = Math.max(140, L.playH - 110);
+        const woodG = ctx.createLinearGradient(bx, by, bx, by + bh);
+        woodG.addColorStop(0, '#8d5b34');
+        woodG.addColorStop(1, '#613a1e');
+        ctx.fillStyle = woodG;
+        roundRectPath(ctx, bx, by, bw, bh, 16); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,230,190,0.22)'; ctx.lineWidth = 2; ctx.stroke();
+
+        // Bouton Annuler ↺
+        drawButton(
+          { x: bx + bw - 54, y: by + 8, w: 46, h: 44, onTap: undoBuildItem },
+          '↺', { disabled: state.buildHistory.length === 0 }
+        );
+
+        // Kebab en cours de montage
+        const kx = L.cx;
+        const ky = by + bh * 0.56;
+        if (!state.buildBread) {
+          ctx.strokeStyle = 'rgba(254, 243, 199, 0.35)';
+          ctx.setLineDash([6, 5]); ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.ellipse(kx, ky, 92, 54, 0, 0, Math.PI * 2); ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = 'rgba(254, 243, 199, 0.78)';
+          ctx.font = '700 13px system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('1. Choisis un pain en bas', kx, ky);
+        } else {
+          const bDef = BREADS.find(b => b.id === state.buildBread);
+          ctx.fillStyle = bDef.color;
+          if (bDef.id === 'galette') {
+            roundRectPath(ctx, kx - 105, ky - 56, 210, 112, 46); ctx.fill();
+            ctx.strokeStyle = bDef.edge; ctx.lineWidth = 4; ctx.stroke();
+          } else {
+            ctx.beginPath(); ctx.ellipse(kx, ky, 102, 58, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = bDef.edge; ctx.lineWidth = 4; ctx.stroke();
+          }
+
+          // Garnitures empilées visiblement
+          state.buildToppings.forEach((tid, idx) => {
+            const seed = idx * 1.4;
+            if (tid === 'viande') {
+              const col = averageMeatColor(1);
+              ctx.fillStyle = col;
+              for (let j = 0; j < 14; j++) {
+                const rx = kx - 62 + ((j * 37) % 124);
+                const ry = ky - 28 + ((j * 23) % 52);
+                ctx.save(); ctx.translate(rx, ry); ctx.rotate(j * 0.6);
+                roundRectPath(ctx, -15, -4, 30, 8, 3); ctx.fill(); ctx.restore();
+              }
+            } else if (tid === 'salade') {
+              ctx.fillStyle = '#4ade80';
+              for (let j = 0; j < 10; j++) {
+                ctx.beginPath();
+                ctx.arc(kx - 58 + j * 12, ky - 24 + Math.sin(j * 2.1 + seed) * 18, 12, 0, Math.PI * 2);
+                ctx.fill();
+              }
+            } else if (tid === 'tomate') {
+              for (let j = 0; j < 5; j++) {
+                const tx = kx - 48 + j * 24;
+                const ty = ky + (j % 2 === 0 ? -12 : 14);
+                ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(tx, ty, 12, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#fca5a5'; ctx.beginPath(); ctx.arc(tx, ty, 7, 0, Math.PI * 2); ctx.fill();
+              }
+            } else if (tid === 'oignon') {
+              ctx.strokeStyle = '#e879f9'; ctx.lineWidth = 3;
+              for (let j = 0; j < 6; j++) {
+                ctx.beginPath();
+                ctx.arc(kx - 50 + j * 20, ky + Math.cos(j * 2) * 18, 9, 0, Math.PI * 2);
+                ctx.stroke();
+              }
+            } else if (tid === 'chou') {
+              ctx.fillStyle = '#a855f7';
+              for (let j = 0; j < 12; j++) {
+                ctx.save();
+                ctx.translate(kx - 55 + (j * 17) % 110, ky - 20 + (j * 11) % 42);
+                ctx.rotate(j * 0.8);
+                roundRectPath(ctx, -10, -2.5, 20, 5, 2); ctx.fill(); ctx.restore();
+              }
+            } else if (tid === 'fromage') {
+              ctx.fillStyle = '#fde047';
+              for (let j = 0; j < 3; j++) {
+                ctx.save(); ctx.translate(kx - 36 + j * 36, ky); ctx.rotate((j - 1) * 0.25);
+                roundRectPath(ctx, -18, -14, 36, 28, 3); ctx.fill(); ctx.restore();
+              }
+            } else if (tid === 'frites') {
+              ctx.fillStyle = '#facc15';
+              for (let j = 0; j < 9; j++) {
+                ctx.save();
+                ctx.translate(kx - 48 + j * 12, ky - 6 + (j % 3) * 8);
+                ctx.rotate(-0.4 + (j % 4) * 0.25);
+                roundRectPath(ctx, -3, -18, 6, 36, 2); ctx.fill(); ctx.restore();
+              }
+            }
+          });
+
+          // Sauces zig-zag brillantes
+          for (const str of state.sauceStrokes) {
+            ctx.strokeStyle = str.color;
+            ctx.lineWidth = 6.5;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.beginPath();
+            for (let t = 0; t <= 12; t++) {
+              const px = kx - 60 + t * 10;
+              const py = ky + Math.sin(t * 1.45 + str.seed) * 18;
+              if (t === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+            }
+            ctx.stroke();
+          }
+        }
+
+        // Objets en vol vers la planche
+        for (const f of state.flyingItems) {
+          const ease = 1 - Math.pow(1 - f.t, 3);
+          const fx = lerp(f.sx, f.tx, ease);
+          const fy = lerp(f.sy, f.ty, ease) - Math.sin(f.t * Math.PI) * 54;
+          drawMiniIcon(f.id, fx, fy, 13);
+        }
+
+        // Dock bas : onglets Pain / Garniture / Sauces + grille + bouton Toaster
+        ctx.fillStyle = '#22150f';
+        ctx.fillRect(0, L.dockY, L.w, L.dockH);
+        ctx.strokeStyle = 'rgba(245,180,95,0.22)';
+        ctx.beginPath(); ctx.moveTo(0, L.dockY); ctx.lineTo(L.w, L.dockY); ctx.stroke();
+
+        const pad = 6, gap = 5;
+        const tabH = 44;
+        const tabW = (L.w - pad * 2 - gap * 3) / 4;
+        drawButton({ x: pad, y: L.dockY + 5, w: tabW, h: tabH, onTap: () => { state.buildTab = 'bread'; audio.playClick(); } }, 'Pain', { active: state.buildTab === 'bread' });
+        drawButton({ x: pad + tabW + gap, y: L.dockY + 5, w: tabW, h: tabH, onTap: () => { state.buildTab = 'toppings'; audio.playClick(); } }, 'Garnir', { active: state.buildTab === 'toppings' });
+        drawButton({ x: pad + (tabW + gap) * 2, y: L.dockY + 5, w: tabW, h: tabH, onTap: () => { state.buildTab = 'sauces'; audio.playClick(); } }, 'Sauces', { active: state.buildTab === 'sauces' });
+        const canToast = Boolean(state.buildBread && state.buildToppings.includes('viande'));
+        drawButton(
+          { x: pad + (tabW + gap) * 3, y: L.dockY + 5, w: tabW, h: tabH, onTap: () => goToStep('toast') },
+          'Presser ▶', { primary: true, disabled: !canToast }
+        );
+
+        const rowY = L.dockY + tabH + 11;
+        const rowH = Math.max(58, L.dockH - tabH - 18);
+        if (state.buildTab === 'bread') {
+          const bw = (L.w - pad * 2 - gap * 2) / 3;
+          BREADS.forEach((b, i) => {
+            drawButton(
+              { x: pad + i * (bw + gap), y: rowY, w: bw, h: rowH, onTap: () => addBuildItem('bread', b.id, pad + i * (bw + gap) + bw * 0.5, rowY) },
+              b.label,
+              { active: state.buildBread === b.id, color: b.color, iconFn: (x, y, r) => drawMiniIcon(b.id, x, y, r) }
+            );
+          });
+        } else if (state.buildTab === 'toppings') {
+          // 7 ingrédients sur 2 lignes propres et accessibles (>= 44px de haut)
+          const rH = (rowH - 5) / 2;
+          const bwTop = (L.w - pad * 2 - gap * 3) / 4;
+          TOPPINGS.slice(0, 4).forEach((t, i) => {
+            const added = state.buildToppings.includes(t.id);
+            drawButton(
+              { x: pad + i * (bwTop + gap), y: rowY, w: bwTop, h: rH, onTap: () => addBuildItem('topping', t.id, pad + i * (bwTop + gap) + bwTop * 0.5, rowY) },
+              t.label,
+              { active: added, badge: added ? '✓' : null, iconFn: (x, y, r) => drawMiniIcon(t.id, x, y, r * 0.85) }
+            );
+          });
+          const bwBot = (L.w - pad * 2 - gap * 2) / 3;
+          TOPPINGS.slice(4).forEach((t, i) => {
+            const added = state.buildToppings.includes(t.id);
+            drawButton(
+              { x: pad + i * (bwBot + gap), y: rowY + rH + 5, w: bwBot, h: rH, onTap: () => addBuildItem('topping', t.id, pad + i * (bwBot + gap) + bwBot * 0.5, rowY + rH) },
+              t.label,
+              { active: added, badge: added ? '✓' : null, iconFn: (x, y, r) => drawMiniIcon(t.id, x, y, r * 0.85) }
+            );
+          });
+        } else {
+          const bw = (L.w - pad * 2 - gap * 4) / 5;
+          SAUCES.forEach((s, i) => {
+            const added = state.buildSauces.includes(s.id);
+            drawButton(
+              { x: pad + i * (bw + gap), y: rowY, w: bw, h: rowH, onTap: () => addBuildItem('sauce', s.id, pad + i * (bw + gap) + bw * 0.5, rowY) },
+              s.label,
+              { active: added, color: s.color, badge: added ? '✓' : null, iconFn: (x, y, r) => drawMiniIcon(s.id, x, y, r * 0.9) }
+            );
+          });
+        }
+      }
+
+      // ---- Rendu Étape 5b : Grill Presse / Toast ----
+      function renderToast(L) {
+        drawClientBadge(L, true);
+        const cx = L.cx;
+        const cy = L.playY + L.playH * 0.52;
+
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#fde68a';
+        ctx.font = '800 13.5px system-ui, sans-serif';
+        ctx.fillText('Arrête le grill dans la zone verte !', cx, L.playY + 86);
+
+        // Presse panini inférieure + kebab roulé/plié + couvercle nervuré
+        ctx.fillStyle = '#334155';
+        roundRectPath(ctx, cx - 108, cy + 16, 216, 30, 8); ctx.fill();
+        ctx.fillStyle = lerpColor('#f0d096', '#783f12', state.toastProgress * 0.9);
+        roundRectPath(ctx, cx - 80, cy - 16, 160, 42, state.buildBread === 'galette' ? 20 : 14); ctx.fill();
+        // Marques de grill dorées
+        ctx.strokeStyle = 'rgba(70, 30, 8, 0.55)'; ctx.lineWidth = 4;
+        for (let i = -3; i <= 3; i++) {
+          ctx.beginPath(); ctx.moveTo(cx + i * 20 - 8, cy - 14); ctx.lineTo(cx + i * 20 + 8, cy + 22); ctx.stroke();
+        }
+        // Couvercle qui se soulève légèrement
+        const lift = Math.sin(state.elapsed * 7) * 2;
+        ctx.fillStyle = '#475569';
+        roundRectPath(ctx, cx - 108, cy - 46 + lift, 216, 28, 8); ctx.fill();
+        ctx.fillStyle = '#f97316';
+        roundRectPath(ctx, cx - 22, cy - 38 + lift, 44, 6, 3); ctx.fill();
+
+        // Jauge de toast
+        const barW = Math.min(260, L.w - 48);
+        const barX = cx - barW * 0.5;
+        const barY = cy + 68;
+        ctx.fillStyle = 'rgba(15, 10, 8, 0.78)';
+        roundRectPath(ctx, barX, barY, barW, 20, 10); ctx.fill();
+        // Sweet spot vert 62%..86%
+        ctx.fillStyle = 'rgba(74, 222, 128, 0.45)';
+        ctx.fillRect(barX + barW * 0.62, barY + 2, barW * 0.24, 16);
+        // Curseur
+        const curX = barX + barW * state.toastProgress;
+        ctx.fillStyle = state.toastProgress >= 0.62 && state.toastProgress <= 0.86 ? '#4ade80' : '#fbbf24';
+        roundRectPath(ctx, curX - 5, barY - 4, 10, 28, 4); ctx.fill();
+
+        state.hitRegions.push({ id: 'toast_tap', x: 0, y: L.playY, w: L.w, h: L.playH, onTap: finishToast });
+
+        ctx.fillStyle = '#22150f';
+        ctx.fillRect(0, L.dockY, L.w, L.dockH);
+        drawButton(
+          { x: cx - 110, y: L.dockY + 42, w: 220, h: 62, onTap: finishToast },
+          'Servir au client ! 🔔', { primary: true, sub: 'Tape dans le vert' }
+        );
+      }
+
+      // ---- Rendu Étape 5c : Résultat client ----
+      function renderResult(L) {
+        const res = state.lastOrderResult;
+        if (!res) return;
+        const cx = L.cx;
+        const cardW = Math.min(310, L.w - 28);
+        const cardX = cx - cardW * 0.5;
+        const cardY = L.playY + 24;
+        const cardH = Math.min(L.playH - 28, 290);
+
+        ctx.fillStyle = 'rgba(34, 21, 15, 0.96)';
+        roundRectPath(ctx, cardX, cardY, cardW, cardH, 18); ctx.fill();
+        ctx.strokeStyle = res.satisfied ? 'rgba(74,222,128,0.5)' : 'rgba(248,113,113,0.45)';
+        ctx.lineWidth = 2; ctx.stroke();
+
+        const cli = currentClient();
+        // Portrait animé
+        const px = cx, py = cardY + 36;
+        ctx.fillStyle = cli.shirt;
+        ctx.beginPath(); ctx.arc(px, py + 20, 22, Math.PI, 0); ctx.fill();
+        ctx.fillStyle = cli.skin;
+        ctx.beginPath(); ctx.arc(px, py - 2, 17, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = cli.hair;
+        ctx.beginPath(); ctx.arc(px, py - 7, 17, Math.PI, 0); ctx.fill();
+        ctx.fillStyle = '#1c1512';
+        ctx.beginPath(); ctx.arc(px - 6, py - 2, 2.2, 0, Math.PI * 2); ctx.arc(px + 6, py - 2, 2.2, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#3b1d12'; ctx.lineWidth = 2;
+        ctx.beginPath();
+        if (res.satisfied) ctx.arc(px, py + 2, 6.5, 0.15, Math.PI - 0.15);
+        else ctx.moveTo(px - 6, py + 7), ctx.lineTo(px + 6, py + 7);
+        ctx.stroke();
+
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#fde68a';
+        ctx.font = '800 17px system-ui, sans-serif';
+        ctx.fillText(res.name, cx, cardY + 72);
+
+        ctx.fillStyle = '#fbbf24';
+        ctx.font = '24px system-ui, sans-serif';
+        ctx.fillText('★'.repeat(res.stars) + '☆'.repeat(5 - res.stars), cx, cardY + 99);
+
+        ctx.fillStyle = res.satisfied ? '#86efac' : '#fca5a5';
+        ctx.font = '700 13.5px system-ui, sans-serif';
+        ctx.fillText(res.verdict, cx, cardY + 123);
+
+        ctx.fillStyle = '#e8d5c0';
+        ctx.font = '600 12px system-ui, sans-serif';
+        const lines = [
+          `Pain : ${res.breadOk ? '✓ Parfait' : '✗ Mauvais pain'}`,
+          `Garnitures : ${res.topMatched}/${res.topTotal}${res.topExtra > 0 ? ` (+${res.topExtra} en trop)` : ''}`,
+          `Sauces : ${res.sauceMatched}/${res.sauceTotal}${res.sauceExtra > 0 ? ` (+${res.sauceExtra} en trop)` : ''}`,
+          `Encaissé : ${formatEuro(res.totalCents)} (pourboire ${formatEuro(res.tipCents)})`,
+          `Score gagné : +${res.pts} pts`
+        ];
+        lines.forEach((ln, i) => ctx.fillText(ln, cx, cardY + 152 + i * 24));
+
+        ctx.fillStyle = '#22150f';
+        ctx.fillRect(0, L.dockY, L.w, L.dockH);
+        const isLast = state.clientIdx + 1 >= CONFIG.totalClients;
+        drawButton(
+          { x: cx - 118, y: L.dockY + 42, w: 236, h: 60, onTap: nextClientOrFinish },
+          isLast ? 'Voir le bilan final ▶' : 'Client suivant ▶',
+          { primary: true }
+        );
+      }
+
+      // ---- Rendu Principal ----
+      function render() {
+        const L = getLayout();
+        state.hitRegions = [];
+        renderBackground(L);
+
+        ctx.save();
+        if (state.shakeTime > 0) {
+          ctx.translate(
+            (Math.random() * 2 - 1) * state.shakeAmp,
+            (Math.random() * 2 - 1) * state.shakeAmp
+          );
+        }
+
+        if (state.step === 'spit') renderSpit(L);
+        else if (state.step === 'season') renderSeason(L);
+        else if (state.step === 'cook') renderCook(L);
+        else if (state.step === 'shave') renderShave(L);
+        else if (state.step === 'build') renderBuild(L);
+        else if (state.step === 'toast') renderToast(L);
+        else if (state.step === 'result') renderResult(L);
+
+        drawStepBar(L);
+
+        // Particules
+        for (const p of state.particles) {
+          const alpha = clamp(1 - p.life / p.maxLife, 0, 1);
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.color;
+          if (p.shape === 'ribbon') {
+            roundRectPath(ctx, -p.size * 1.6, -p.size * 0.45, p.size * 3.2, p.size * 0.9, 2);
+            ctx.fill();
+          } else {
+            ctx.beginPath(); ctx.arc(0, 0, p.size, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        // Popups flottants
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        for (const pop of state.popups) {
+          const alpha = clamp(1 - Math.pow(pop.life / pop.maxLife, 2), 0, 1);
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.font = `800 ${pop.size}px system-ui, sans-serif`;
+          ctx.strokeStyle = 'rgba(0,0,0,0.65)';
+          ctx.lineWidth = 4;
+          ctx.strokeText(pop.text, pop.x, pop.y);
+          ctx.fillStyle = pop.color;
+          ctx.fillText(pop.text, pop.x, pop.y);
+          ctx.restore();
+        }
+
+        ctx.restore();
+      }
+
+      // ---- Cycle de vie du jeu ----
+      function stopLoop() {
+        if (rafId) {
+          window.cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+        lastTime = 0;
+      }
+
+      function startLoop() {
+        stopLoop();
+        rafId = window.requestAnimationFrame(loop);
+      }
+
+      function clearInputs() {
+        pointer.id = null;
+        pointer.down = false;
+        pointer.activeSlider = null;
+        state.knifePos.active = false;
+        state.lastKnifeY = null;
+      }
+
+      function startGame() {
+        audio.unlock();
+        window.clearTimeout(replayTimerId);
+        state.replayReadyAt = 0;
+        btnReplay.disabled = false;
+        state.score = 0;
+        state.elapsed = 0;
+        state.shakeTime = 0;
+        state.shakeAmp = 0;
+        clearInputs();
+        resetEntities();
+        syncHud();
+        setPhase('playing');
+        render();
+        startLoop();
+      }
+
+      function pauseGame() {
+        if (state.phase !== 'playing') return;
+        stopLoop();
+        clearInputs();
+        setPhase('paused');
+      }
+
+      function resumeGame() {
+        if (state.phase !== 'paused') return;
+        audio.unlock();
+        setPhase('playing');
+        startLoop();
+      }
+
+      function togglePause() {
+        if (state.phase === 'playing') pauseGame();
+        else if (state.phase === 'paused') resumeGame();
+      }
+
+      function endGame() {
+        if (state.phase === 'gameover') return;
+        stopLoop();
+        clearInputs();
+        if (state.score > state.bestScore) {
+          state.bestScore = state.score;
+          safeSet(BEST_KEY, state.bestScore);
+        }
+        const avgPct = (state.spitScorePct + state.seasonScorePct + state.cookScorePct + (state.clientsSatisfied / CONFIG.totalClients) * 100) / 4;
+        const stars = avgPct >= 88 ? 5 : avgPct >= 75 ? 4 : avgPct >= 60 ? 3 : avgPct >= 42 ? 2 : 1;
+        const ranks = ['Apprenti Snack', 'Commis du Grill', 'Kebabier Confirmé', 'Chef Grillardin', 'Maître Kebabier'];
+
+        finalRankEl.textContent = ranks[stars - 1];
+        finalStarsEl.textContent = '★'.repeat(stars) + '☆'.repeat(5 - stars);
+        finalScoreEl.textContent = String(state.score);
+        finalBestEl.textContent = String(state.bestScore);
+        finalCashEl.textContent = formatEuro(state.cashCents);
+        finalSpitEl.textContent = `${state.spitScorePct} %`;
+        finalSeasonEl.textContent = `${state.seasonScorePct} %`;
+        finalCookEl.textContent = `${state.cookScorePct} %`;
+        finalClientsEl.textContent = `${state.clientsSatisfied} / ${CONFIG.totalClients}`;
+        syncHud();
+        setPhase('gameover');
+
+        btnReplay.disabled = true;
+        state.replayReadyAt = performance.now() + CONFIG.replayCooldownMs;
+        window.clearTimeout(replayTimerId);
+        replayTimerId = window.setTimeout(() => {
+          btnReplay.disabled = false;
+        }, CONFIG.replayCooldownMs);
+
+        audio.playFanfare();
+        vibrate(45);
+      }
+
+      function loop(now) {
+        if (state.phase !== 'playing') {
+          rafId = 0;
+          return;
+        }
+        if (lastTime === 0) lastTime = now;
+        const dt = Math.min(Math.max((now - lastTime) / 1000, 0), CONFIG.maxDt);
+        lastTime = now;
+        update(dt);
+        render();
+        rafId = window.requestAnimationFrame(loop);
+      }
+
+      function resizeCanvas() {
+        const rect = stage.getBoundingClientRect();
+        const nextW = Math.max(1, Math.floor(rect.width));
+        const nextH = Math.max(1, Math.floor(rect.height));
+        const nextDpr = Math.min(window.devicePixelRatio || 1, CONFIG.maxDpr);
+        const targetW = Math.round(nextW * nextDpr);
+        const targetH = Math.round(nextH * nextDpr);
+
+        state.viewW = nextW;
+        state.viewH = nextH;
+        state.dpr = nextDpr;
+
+        if (canvas.width !== targetW || canvas.height !== targetH) {
+          canvas.width = targetW;
+          canvas.height = targetH;
+        }
+        ctx.setTransform(nextDpr, 0, 0, nextDpr, 0, 0);
+        render();
+      }
+
+      if (typeof window.ResizeObserver === 'function') {
+        new window.ResizeObserver(resizeCanvas).observe(stage);
+      }
+      window.addEventListener('resize', resizeCanvas);
+      window.addEventListener('orientationchange', resizeCanvas);
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden && state.phase === 'playing') pauseGame();
+        else lastTime = 0;
+      });
+      window.addEventListener('blur', () => {
+        clearInputs();
+        if (state.phase === 'playing') pauseGame();
+        else lastTime = 0;
+      });
+
+      stage.addEventListener('contextmenu', (e) => e.preventDefault());
+
+      // ---- Événements Pointeurs (souris & tactile multi-touch) ----
+      function toLocal(e) {
+        const rect = canvas.getBoundingClientRect();
+        return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+      }
+
+      function hitButton(x, y) {
+        // Parcours inverse : dernier dessiné (bouton au-dessus) prioritaire
+        for (let i = state.hitRegions.length - 1; i >= 0; i--) {
+          const r = state.hitRegions[i];
+          if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) {
+            return r;
+          }
+        }
+        return null;
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        audio.unlock();
+        if (state.phase !== 'playing' || pointer.id !== null) return;
+        const p = toLocal(e);
+        pointer.id = e.pointerId;
+        pointer.down = true;
+        pointer.x = pointer.startX = pointer.lastX = p.x;
+        pointer.y = pointer.startY = pointer.lastY = p.y;
+        try { canvas.setPointerCapture?.(e.pointerId); } catch {}
+
+        const hit = hitButton(p.x, p.y);
+        if (hit && hit.onTap) {
+          hit.onTap();
+          return;
+        }
+        if (state.step === 'season') {
+          sprinkleSpice(p.x, p.y);
+        } else if (state.step === 'shave') {
+          state.lastKnifeY = p.y;
+          handleKnifeShave(p.x, p.y);
+        }
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (e.pointerId !== pointer.id || state.phase !== 'playing') return;
+        const p = toLocal(e);
+        const dx = p.x - pointer.lastX;
+        pointer.x = p.x;
+        pointer.y = p.y;
+        if (state.step === 'shave' && pointer.down) {
+          handleKnifeShave(p.x, p.y);
+        } else if (state.step === 'season' && pointer.down) {
+          if (p.y > getLayout().playY + 40 && Math.abs(dx) > 6 && Math.abs(p.x - getLayout().cx) > getLayout().w * 0.25) {
+            state.brocheAngle += dx * 0.025;
+          }
+        }
+        pointer.lastX = p.x;
+        pointer.lastY = p.y;
+      });
+
+      function releasePointer(e) {
+        if (e.pointerId !== pointer.id) return;
+        pointer.id = null;
+        pointer.down = false;
+        pointer.activeSlider = null;
+        state.knifePos.active = false;
+        state.lastKnifeY = null;
+      }
+
+      canvas.addEventListener('pointerup', releasePointer);
+      canvas.addEventListener('pointercancel', releasePointer);
+      canvas.addEventListener('lostpointercapture', releasePointer);
+
+      // ---- Clavier ----
+      const PREVENT_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' ']);
+
+      window.addEventListener('keydown', (e) => {
+        if (PREVENT_KEYS.has(e.key)) e.preventDefault();
+        audio.unlock();
+        const onButton = Boolean(e.target && typeof e.target.closest === 'function' && e.target.closest('button'));
+
+        if (!e.repeat && (e.key === 'p' || e.key === 'P' || e.key === 'Escape')) {
+          if (state.phase === 'playing' || state.phase === 'paused') togglePause();
+          return;
+        }
+        if (!e.repeat && (e.key === 'm' || e.key === 'M')) {
+          audio.toggleMute();
+          syncMuteUi();
+          return;
+        }
+        if (!e.repeat && !onButton && (e.key === 'Enter' || e.key === ' ')) {
+          if (state.phase === 'start') { startGame(); return; }
+          if (state.phase === 'gameover' && performance.now() >= state.replayReadyAt) { startGame(); return; }
+          if (state.phase === 'paused' && e.key === 'Enter') { resumeGame(); return; }
+          if (state.phase === 'playing') {
+            if (state.step === 'spit') {
+              if (state.spitDoneBanner) goToStep('season');
+              else dropSpitSlab();
+            } else if (state.step === 'cook') {
+              if (!state.burnerOn) { state.burnerOn = true; audio.playIgnite(); }
+              else if (avgCook() >= 0.35) { state.cookScorePct = computeCookQuality(); addScore(state.cookScorePct * 3); goToStep('shave'); }
+            } else if (state.step === 'shave') {
+              if (state.shaveProgress >= 0.72) goToStep('build');
+              else {
+                const L = getLayout();
+                const G = getSpitGeom(L, { shiftX: 0, scale: 0.92, baseFrac: 0.87 });
+                state.lastKnifeY = G.baseY - G.totalH * 0.6;
+                handleKnifeShave(G.x, G.baseY - G.totalH * 0.25);
+              }
+            } else if (state.step === 'toast') {
+              finishToast();
+            } else if (state.step === 'result') {
+              nextClientOrFinish();
+            }
+          }
+        }
+        if (state.phase === 'playing' && !e.repeat) {
+          if (state.step === 'spit') {
+            const num = parseInt(e.key, 10);
+            if (num >= 1 && num <= 4) { state.selectedMeat = MEAT_LIST[num - 1]; audio.playClick(); }
+          } else if (state.step === 'season') {
+            const num = parseInt(e.key, 10);
+            if (num >= 1 && num <= 5) { state.selectedSpice = SPICES[num - 1].id; audio.playClick(); }
+          } else if (state.step === 'cook') {
+            if (e.key === 'ArrowUp') { state.heatPower = Math.min(1, state.heatPower + 0.15); audio.playClick(); }
+            if (e.key === 'ArrowDown') { state.heatPower = Math.max(0.25, state.heatPower - 0.15); audio.playClick(); }
+          }
+        }
+      });
+
+      btnMute.addEventListener('click', () => {
+        audio.toggleMute();
+        syncMuteUi();
+      });
+      btnPause.addEventListener('click', () => {
+        audio.unlock();
+        togglePause();
+      });
+      btnStart.addEventListener('click', startGame);
+      btnResume.addEventListener('click', resumeGame);
+      btnRestartPause.addEventListener('click', startGame);
+      btnReplay.addEventListener('click', () => {
+        if (performance.now() < state.replayReadyAt) return;
+        startGame();
+      });
+
+      syncMuteUi();
+      syncHud();
+      setPhase('start');
+      resizeCanvas();
+    })();
+  </script>
+</body>
+</html>

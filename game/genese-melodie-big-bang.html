@@ -1,0 +1,2945 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>GENÈSE — Mélodie du Big Bang</title>
+  <style>
+    :root {
+      --bg: #050814;
+      --bg-frame: #020309;
+      --hud-bg: rgba(9, 14, 30, 0.92);
+      --surface: #131c36;
+      --surface-elevated: rgba(13, 19, 38, 0.94);
+      --border: rgba(148, 163, 184, 0.24);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #fbbf24;
+      --accent-2: #38bdf8;
+      --accent-ink: #1e1302;
+      --danger: #fb7185;
+      --good: #34d399;
+      --radius: 16px;
+      --tap-min: 44px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background: var(--bg-frame);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-text-size-adjust: 100%;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: none;
+    }
+
+    #app {
+      width: 100%;
+      max-width: 480px;
+      height: 100vh;
+      height: 100dvh;
+      margin: 0 auto;
+      padding: 0 var(--safe-right) var(--safe-bottom) var(--safe-left);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--bg);
+      position: relative;
+    }
+
+    @media (min-width: 520px) {
+      #app {
+        border-left: 1px solid var(--border);
+        border-right: 1px solid var(--border);
+        box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72);
+      }
+    }
+
+    #hud {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: calc(8px + var(--safe-top)) 10px 8px;
+      background: var(--hud-bg);
+      border-bottom: 1px solid var(--border);
+      z-index: 5;
+    }
+
+    .hud-stats {
+      display: flex;
+      align-items: center;
+      gap: clamp(10px, 3vw, 16px);
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .stat {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.1;
+      min-width: 0;
+    }
+
+    .stat-label {
+      font-size: 0.6rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .stat-value {
+      font-size: clamp(0.9rem, 3.8vw, 1.05rem);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .energy-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 64px;
+      max-width: 86px;
+      flex: 1 1 64px;
+    }
+
+    .energy-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    .energy-bar {
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.22);
+      overflow: hidden;
+    }
+
+    .energy-fill {
+      height: 100%;
+      width: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #38bdf8, #fbbf24);
+      transition: width 120ms ease, background 180ms ease;
+    }
+
+    .energy-fill.is-low {
+      background: linear-gradient(90deg, #f43f5e, #fb923c);
+    }
+
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    button {
+      font: inherit;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      min-width: var(--tap-min);
+      min-height: var(--tap-min);
+      padding: 0 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: transform 80ms ease, opacity 120ms ease, filter 80ms ease, border-color 120ms ease;
+    }
+
+    button:active:not(:disabled),
+    button.is-pressed:not(:disabled) {
+      transform: scale(0.95);
+      filter: brightness(1.16);
+    }
+
+    button:disabled { opacity: 0.42; cursor: not-allowed; }
+    .btn-icon { padding: 0; font-size: 1.08rem; }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #fde68a 0%, #fbbf24 55%, #f59e0b 100%);
+      color: var(--accent-ink);
+      border-color: transparent;
+      font-weight: 800;
+      padding: 0 26px;
+      box-shadow: 0 8px 24px rgba(251, 191, 36, 0.28);
+    }
+
+    .btn-secondary {
+      background: rgba(56, 189, 248, 0.14);
+      border-color: rgba(56, 189, 248, 0.42);
+      color: #e0f2fe;
+      font-weight: 600;
+    }
+
+    .btn-subtle {
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--muted);
+      font-size: 0.85rem;
+      min-height: 44px;
+    }
+
+    #stage {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 0;
+      min-width: 0;
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    #game-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+    }
+
+    #free-bar {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 6px;
+      background: rgba(9, 14, 30, 0.78);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      z-index: 6;
+      max-width: calc(100% - 20px);
+    }
+
+    #free-bar[hidden] { display: none; }
+
+    .free-pill {
+      min-height: 36px;
+      min-width: 44px;
+      padding: 0 10px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      background: transparent;
+      border-color: transparent;
+      color: var(--muted);
+    }
+
+    .free-pill.is-active {
+      background: rgba(251, 191, 36, 0.2);
+      border-color: rgba(251, 191, 36, 0.55);
+      color: #fef3c7;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(4, 6, 16, 0.72);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      z-index: 10;
+    }
+
+    .overlay[hidden] { display: none; }
+
+    .card {
+      width: 100%;
+      max-width: 340px;
+      max-height: 100%;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+      background: var(--surface-elevated);
+      border: 1px solid rgba(251, 191, 36, 0.24);
+      border-radius: var(--radius);
+      padding: 20px 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 12px;
+      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.6);
+    }
+
+    .title-eyebrow {
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.22em;
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .card h1 {
+      margin: 0;
+      font-size: 1.75rem;
+      line-height: 1.1;
+      letter-spacing: 0.04em;
+      background: linear-gradient(120deg, #fff7ed 0%, #fde68a 42%, #7dd3fc 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .card h2 {
+      margin: 0;
+      font-size: 1.35rem;
+      line-height: 1.2;
+    }
+
+    .card p {
+      margin: 0;
+      font-size: 0.87rem;
+      line-height: 1.45;
+      color: var(--muted);
+    }
+
+    .lanes-legend {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      padding: 8px;
+      background: rgba(5, 8, 20, 0.55);
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .legend-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      font-size: 0.65rem;
+      color: var(--muted);
+    }
+
+    .legend-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 999px;
+      box-shadow: 0 0 10px currentColor;
+    }
+
+    .best-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(251, 191, 36, 0.12);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #fde68a;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .summary-row {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      padding: 10px;
+      background: rgba(5, 8, 20, 0.6);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    .summary-grid-4 {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      padding: 8px;
+      background: rgba(5, 8, 20, 0.45);
+      border-radius: 10px;
+    }
+
+    .rank-badge {
+      width: 64px;
+      height: 64px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.7rem;
+      font-weight: 900;
+      color: #fef3c7;
+      background: radial-gradient(circle at 35% 30%, rgba(251, 191, 36, 0.55), rgba(56, 189, 248, 0.25));
+      border: 2px solid rgba(251, 191, 36, 0.72);
+      box-shadow: 0 0 28px rgba(251, 191, 36, 0.35);
+    }
+
+    .era-tag {
+      font-size: 0.75rem;
+      color: #bae6fd;
+      letter-spacing: 0.04em;
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+      width: 100%;
+    }
+
+    .card-actions > button {
+      flex: 1 1 auto;
+      min-width: 112px;
+    }
+
+    .cal-box {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 12px;
+      background: rgba(5, 8, 20, 0.62);
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .cal-value {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: #fde68a;
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: #fbbf24;
+      min-height: 36px;
+      cursor: pointer;
+    }
+
+    .cal-pulse {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      margin: 2px auto;
+      background: radial-gradient(circle, #fef3c7, #38bdf8);
+      opacity: 0.35;
+      transform: scale(0.85);
+      transition: transform 60ms ease, opacity 60ms ease;
+    }
+
+    .cal-pulse.is-beat {
+      opacity: 1;
+      transform: scale(1.22);
+      box-shadow: 0 0 24px rgba(251, 191, 36, 0.8);
+    }
+
+    .hint-small {
+      font-size: 0.72rem !important;
+      color: #64748b !important;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <header id="hud">
+      <div class="hud-stats">
+        <div class="stat">
+          <span class="stat-label">Score</span>
+          <span class="stat-value" id="hud-score" aria-live="polite">0</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Combo</span>
+          <span class="stat-value" id="hud-combo">×0</span>
+        </div>
+        <div class="energy-wrap">
+          <div class="energy-top">
+            <span class="stat-label">Stabilité</span>
+            <span class="stat-label" id="hud-energy-val">100%</span>
+          </div>
+          <div class="energy-bar" role="progressbar" aria-label="Stabilité cosmique" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" id="hud-energy-bar">
+            <div class="energy-fill" id="hud-energy-fill"></div>
+          </div>
+        </div>
+      </div>
+      <div class="hud-actions">
+        <button type="button" id="btn-mute" class="btn-icon" aria-label="Couper ou activer le son" aria-pressed="false">🔊</button>
+        <button type="button" id="btn-pause" class="btn-icon" aria-label="Mettre en pause" disabled>⏸</button>
+      </div>
+    </header>
+
+    <main id="stage">
+      <canvas id="game-canvas" aria-label="Zone de jeu musicale Genèse"></canvas>
+
+      <div id="free-bar" hidden aria-label="Choisir l'ère musicale">
+        <button type="button" class="free-pill is-active" data-free-era="0">I</button>
+        <button type="button" class="free-pill" data-free-era="1">II</button>
+        <button type="button" class="free-pill" data-free-era="2">III</button>
+        <button type="button" class="free-pill" data-free-era="3">IV</button>
+        <button type="button" class="free-pill" data-free-era="4">V</button>
+      </div>
+
+      <section id="overlay-start" class="overlay">
+        <div class="card">
+          <span class="title-eyebrow">Big Bang → Symphonie</span>
+          <h1>GENÈSE</h1>
+          <p>Frappez les ondes cosmiques sur l'anneau d'harmonie pour éveiller la mélodie de l'univers à travers 5 ères.</p>
+          <div class="best-badge" id="start-best-badge">Record : <span id="start-best">0</span></div>
+          <div class="lanes-legend" aria-hidden="true">
+            <div class="legend-item">
+              <span class="legend-dot" style="background:#fb7185;color:#fb7185"></span>
+              <span>Matière</span>
+            </div>
+            <div class="legend-item">
+              <span class="legend-dot" style="background:#fbbf24;color:#fbbf24"></span>
+              <span>Chaleur</span>
+            </div>
+            <div class="legend-item">
+              <span class="legend-dot" style="background:#38bdf8;color:#38bdf8"></span>
+              <span>Lumière</span>
+            </div>
+            <div class="legend-item">
+              <span class="legend-dot" style="background:#a78bfa;color:#a78bfa"></span>
+              <span>Éther</span>
+            </div>
+          </div>
+          <div class="card-actions">
+            <button type="button" id="btn-start" class="btn-primary">Jouer</button>
+            <button type="button" id="btn-free" class="btn-secondary">Mode libre</button>
+          </div>
+          <button type="button" id="btn-cal-open" class="btn-subtle">⚙ Calibrer la latence (<span id="start-offset">0 ms</span>)</button>
+          <p class="hint-small">Multi-touch sur l'écran · Clavier : D / F / J / K ou flèches</p>
+        </div>
+      </section>
+
+      <section id="overlay-pause" class="overlay" hidden>
+        <div class="card">
+          <h2 id="pause-title">Pause</h2>
+          <p id="pause-subtitle">Le temps cosmique est suspendu.</p>
+          <div class="card-actions">
+            <button type="button" id="btn-resume" class="btn-primary">Reprendre</button>
+            <button type="button" id="btn-restart-pause">Recommencer</button>
+          </div>
+          <div class="card-actions">
+            <button type="button" id="btn-cal-pause" class="btn-subtle">⚙ Latence (<span id="pause-offset">0 ms</span>)</button>
+            <button type="button" id="btn-menu-pause" class="btn-subtle">Menu</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="overlay-calibration" class="overlay" hidden>
+        <div class="card">
+          <h2>Calibrage audio</h2>
+          <p>Ajustez le décalage si les notes paraissent en avance ou en retard par rapport au son.</p>
+          <div class="cal-box">
+            <div class="cal-pulse" id="cal-pulse"></div>
+            <div class="cal-value" id="cal-value">0 ms</div>
+            <input type="range" id="cal-slider" min="-150" max="150" step="5" value="0" aria-label="Décalage audio en millisecondes">
+            <button type="button" id="btn-cal-tap" class="btn-secondary">Taper sur le rythme</button>
+          </div>
+          <div class="card-actions">
+            <button type="button" id="btn-cal-reset" class="btn-subtle">0 ms</button>
+            <button type="button" id="btn-cal-done" class="btn-primary">Valider</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="overlay-gameover" class="overlay" hidden>
+        <div class="card">
+          <div class="rank-badge" id="final-rank">S</div>
+          <h2 id="final-title">Univers Harmonisé</h2>
+          <div class="era-tag" id="final-era">Ère V · Symphonie</div>
+          <div class="summary-row">
+            <div class="stat">
+              <span class="stat-label">Score</span>
+              <span class="stat-value" id="final-score">0</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Record</span>
+              <span class="stat-value" id="final-best">0</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Précision</span>
+              <span class="stat-value" id="final-acc">100%</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Combo max</span>
+              <span class="stat-value" id="final-combo">0</span>
+            </div>
+          </div>
+          <div class="summary-grid-4">
+            <div class="stat">
+              <span class="stat-label" style="color:#fde68a">Parf.</span>
+              <span class="stat-value" id="cnt-perfect">0</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label" style="color:#7dd3fc">Bien</span>
+              <span class="stat-value" id="cnt-great">0</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label" style="color:#6ee7b7">OK</span>
+              <span class="stat-value" id="cnt-good">0</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label" style="color:#fda4af">Raté</span>
+              <span class="stat-value" id="cnt-miss">0</span>
+            </div>
+          </div>
+          <div class="card-actions">
+            <button type="button" id="btn-replay" class="btn-primary">Rejouer</button>
+            <button type="button" id="btn-end-free" class="btn-secondary">Mode libre</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const CONFIG = {
+        storagePrefix: 'genese_melodie_bigbang_v1',
+        maxDt: 0.05,
+        maxDpr: 2,
+        replayCooldownMs: 400,
+        leadInSec: 2.35,
+        travelTimeSec: 1.72,
+        perfectMs: 48,
+        greatMs: 98,
+        goodMs: 152,
+        missMs: 175,
+        lookaheadSec: 0.14,
+        schedulerIntervalMs: 25
+      };
+
+      const BEST_KEY = `${CONFIG.storagePrefix}_best`;
+      const MUTE_KEY = `${CONFIG.storagePrefix}_muted`;
+      const OFFSET_KEY = `${CONFIG.storagePrefix}_offset`;
+
+      const LANES = [
+        { color: '#fb7185', glow: 'rgba(251, 113, 133, 0.55)', soft: '#fecdd3', key: 'D', symbol: '◆', name: 'Matière' },
+        { color: '#fbbf24', glow: 'rgba(251, 191, 36, 0.55)', soft: '#fde68a', key: 'F', symbol: '●', name: 'Chaleur' },
+        { color: '#38bdf8', glow: 'rgba(56, 189, 248, 0.55)', soft: '#bae6fd', key: 'J', symbol: '▲', name: 'Lumière' },
+        { color: '#a78bfa', glow: 'rgba(167, 139, 250, 0.55)', soft: '#ddd6fe', key: 'K', symbol: '✦', name: 'Éther' }
+      ];
+
+      // 5 astrophysical & musical eras composing the birth of the universe
+      const ERAS = [
+        {
+          id: 0, roman: 'I', name: 'Singularité', timeLabel: 't = 0',
+          bpm: 84, bars: 8, filterBase: 480, bgTop: '#060512', bgMid: '#120a28', bgBot: '#04050e',
+          nebula: ['rgba(124, 58, 237, 0.20)', 'rgba(244, 114, 182, 0.10)', 'rgba(56, 189, 248, 0.08)']
+        },
+        {
+          id: 1, roman: 'II', name: 'Inflation', timeLabel: '10⁻³⁶ s',
+          bpm: 98, bars: 8, filterBase: 760, bgTop: '#160721', bgMid: '#2a0f2e', bgBot: '#070614',
+          nebula: ['rgba(251, 113, 133, 0.24)', 'rgba(251, 191, 36, 0.18)', 'rgba(168, 85, 247, 0.18)']
+        },
+        {
+          id: 2, roman: 'III', name: 'Premiers Atomes', timeLabel: '380 000 ans',
+          bpm: 110, bars: 10, filterBase: 1150, bgTop: '#07142b', bgMid: '#102a4e', bgBot: '#050814',
+          nebula: ['rgba(56, 189, 248, 0.26)', 'rgba(251, 191, 36, 0.16)', 'rgba(99, 102, 241, 0.22)']
+        },
+        {
+          id: 3, roman: 'IV', name: 'Naissance des Étoiles', timeLabel: '200 M ans',
+          bpm: 122, bars: 12, filterBase: 1580, bgTop: '#0c1535', bgMid: '#1d2d5e', bgBot: '#050714',
+          nebula: ['rgba(251, 191, 36, 0.26)', 'rgba(56, 189, 248, 0.26)', 'rgba(167, 139, 250, 0.24)']
+        },
+        {
+          id: 4, roman: 'V', name: 'Symphonie Cosmique', timeLabel: '13,8 Ga',
+          bpm: 128, bars: 12, filterBase: 2200, bgTop: '#111638', bgMid: '#26215c', bgBot: '#06081a',
+          nebula: ['rgba(253, 224, 71, 0.28)', 'rgba(244, 114, 182, 0.24)', 'rgba(56, 189, 248, 0.28)']
+        }
+      ];
+
+      // MIDI helper
+      function midiToFreq(midi) {
+        return 440 * Math.pow(2, (midi - 69) / 12);
+      }
+
+      // Lush cosmic chord progressions (MIDI pitches)
+      const CHORD_BANK = {
+        Dm9:   { root: 38, bass: [38, 45], pad: [50, 57, 60, 64], melody: [62, 65, 69, 76] },
+        Bbmaj7:{ root: 34, bass: [34, 41], pad: [46, 53, 57, 62], melody: [62, 65, 69, 74] },
+        Fmaj7: { root: 41, bass: [41, 48], pad: [53, 57, 60, 64], melody: [65, 69, 72, 76] },
+        C6:    { root: 36, bass: [36, 43], pad: [48, 55, 57, 60], melody: [60, 64, 67, 72] },
+        Am7:   { root: 45, bass: [45, 52], pad: [52, 57, 60, 64], melody: [64, 67, 72, 76] },
+        Gm9:   { root: 43, bass: [43, 50], pad: [50, 55, 58, 62], melody: [62, 65, 69, 74] },
+        A7sus: { root: 45, bass: [45, 52], pad: [52, 57, 62, 64], melody: [62, 64, 69, 74] },
+        Dmaj9: { root: 38, bass: [38, 45], pad: [50, 54, 57, 61, 64], melody: [66, 69, 73, 76] }
+      };
+
+      const ERA_PROGRESSIONS = [
+        ['Dm9', 'Dm9', 'Bbmaj7', 'Dm9', 'Dm9', 'Fmaj7', 'C6', 'A7sus'],
+        ['Dm9', 'Bbmaj7', 'Fmaj7', 'C6', 'Dm9', 'Bbmaj7', 'Gm9', 'A7sus'],
+        ['Dm9', 'C6', 'Bbmaj7', 'A7sus', 'Fmaj7', 'C6', 'Dm9', 'Bbmaj7', 'Gm9', 'A7sus'],
+        ['Fmaj7', 'C6', 'Dm9', 'Bbmaj7', 'Fmaj7', 'C6', 'Am7', 'Bbmaj7', 'Dm9', 'Fmaj7', 'Gm9', 'A7sus'],
+        ['Bbmaj7', 'C6', 'Dm9', 'Fmaj7', 'Bbmaj7', 'C6', 'Am7', 'Dm9', 'Fmaj7', 'C6', 'Bbmaj7', 'Dmaj9']
+      ];
+
+      function safeGet(key, fallback) {
+        try {
+          const val = window.localStorage.getItem(key);
+          return val === null ? fallback : val;
+        } catch {
+          return fallback;
+        }
+      }
+
+      function safeSet(key, value) {
+        try { window.localStorage.setItem(key, String(value)); } catch {}
+      }
+
+      function loadBestScore() {
+        const parsed = parseInt(safeGet(BEST_KEY, '0'), 10);
+        return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+      }
+
+      function loadOffsetMs() {
+        const parsed = parseInt(safeGet(OFFSET_KEY, '0'), 10);
+        if (!Number.isFinite(parsed)) return 0;
+        return Math.max(-150, Math.min(150, Math.round(parsed / 5) * 5));
+      }
+
+      // Deterministic pseudo-random for rich, repeatable cosmic charts & visuals
+      function mulberry32(seed) {
+        let a = seed >>> 0;
+        return () => {
+          a |= 0;
+          a = (a + 0x6D2B79F5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      function lerp(a, b, t) { return a + (b - a) * t; }
+      function clamp(v, min, max) { return v < min ? min : (v > max ? max : v); }
+
+      function hexToRgb(hex) {
+        const n = parseInt(hex.slice(1), 16);
+        return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+      }
+
+      function lerpHex(hexA, hexB, t) {
+        const a = hexToRgb(hexA);
+        const b = hexToRgb(hexB);
+        return `rgb(${Math.round(lerp(a[0], b[0], t))},${Math.round(lerp(a[1], b[1], t))},${Math.round(lerp(a[2], b[2], t))})`;
+      }
+
+      // ------------------------------------------------------------------
+      // Web Audio Procedural Cosmic Engine (Lookahead scheduler + Reverb)
+      // ------------------------------------------------------------------
+      const audio = (() => {
+        const AudioCtor = window.AudioContext || window.webkitAudioContext;
+        let ctx = null;
+        let master = null;
+        let comp = null;
+        let reverb = null;
+        let reverbSend = null;
+        let padFilter = null;
+        let noiseBuffer = null;
+        let muted = safeGet(MUTE_KEY, '0') === '1';
+
+        function createNoiseBuffer(ac) {
+          const len = Math.floor(ac.sampleRate * 1.2);
+          const buf = ac.createBuffer(1, len, ac.sampleRate);
+          const data = buf.getChannelData(0);
+          for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+          return buf;
+        }
+
+        function createReverbImpulse(ac) {
+          const len = Math.floor(ac.sampleRate * 1.85);
+          const buf = ac.createBuffer(2, len, ac.sampleRate);
+          for (let ch = 0; ch < 2; ch++) {
+            const data = buf.getChannelData(ch);
+            let prev = 0;
+            for (let i = 0; i < len; i++) {
+              const t = i / len;
+              const env = Math.pow(1 - t, 2.55) * (i < 420 ? i / 420 : 1);
+              const white = Math.random() * 2 - 1;
+              prev = prev * 0.42 + white * 0.58;
+              data[i] = prev * env * 0.45;
+            }
+          }
+          return buf;
+        }
+
+        function ensure() {
+          if (!AudioCtor) return null;
+          if (!ctx) {
+            try {
+              ctx = new AudioCtor();
+              comp = ctx.createDynamicsCompressor();
+              comp.threshold.value = -14;
+              comp.knee.value = 18;
+              comp.ratio.value = 5;
+              comp.attack.value = 0.008;
+              comp.release.value = 0.16;
+
+              master = ctx.createGain();
+              master.gain.value = muted ? 0.0001 : 0.85;
+
+              padFilter = ctx.createBiquadFilter();
+              padFilter.type = 'lowpass';
+              padFilter.frequency.value = 950;
+              padFilter.Q.value = 1.1;
+
+              reverb = ctx.createConvolver();
+              reverb.buffer = createReverbImpulse(ctx);
+              reverbSend = ctx.createGain();
+              reverbSend.gain.value = 0.34;
+
+              noiseBuffer = createNoiseBuffer(ctx);
+
+              padFilter.connect(comp);
+              padFilter.connect(reverbSend);
+              reverbSend.connect(reverb);
+              reverb.connect(comp);
+              comp.connect(master);
+              master.connect(ctx.destination);
+            } catch {
+              return null;
+            }
+          }
+          return ctx;
+        }
+
+        function unlock() {
+          const ac = ensure();
+          if (ac && ac.state !== 'running') {
+            try {
+              const p = ac.resume();
+              if (p && typeof p.catch === 'function') p.catch(() => {});
+            } catch {}
+          }
+          return ac;
+        }
+
+        function getTime() {
+          return ctx && ctx.state === 'running' ? ctx.currentTime : null;
+        }
+
+        function isMuted() { return muted; }
+
+        function setMasterActive(active) {
+          if (!ctx || !master) return;
+          try {
+            const target = muted || !active ? 0.0001 : 0.85;
+            master.gain.cancelScheduledValues(ctx.currentTime);
+            master.gain.setTargetAtTime(target, ctx.currentTime, active ? 0.025 : 0.015);
+          } catch {}
+        }
+
+        function setPadCutoff(freq) {
+          if (!ctx || !padFilter) return;
+          try {
+            padFilter.frequency.setTargetAtTime(clamp(freq, 220, 4200), ctx.currentTime, 0.08);
+          } catch {}
+        }
+
+        function toggleMute() {
+          muted = !muted;
+          safeSet(MUTE_KEY, muted ? '1' : '0');
+          if (!muted) unlock();
+          setMasterActive(true);
+          return muted;
+        }
+
+        // Cosmic instruments
+        function playBigBang(at) {
+          const ac = ensure();
+          if (!ac || ac.state !== 'running' || muted) return;
+          const t = at !== undefined ? Math.max(ac.currentTime, at) : ac.currentTime;
+          try {
+            // Sub boom drop
+            const sub = ac.createOscillator();
+            const subG = ac.createGain();
+            sub.type = 'sine';
+            sub.frequency.setValueAtTime(160, t);
+            sub.frequency.exponentialRampToValueAtTime(32, t + 1.35);
+            subG.gain.setValueAtTime(0.0001, t);
+            subG.gain.linearRampToValueAtTime(0.45, t + 0.025);
+            subG.gain.exponentialRampToValueAtTime(0.0001, t + 1.85);
+            sub.connect(subG);
+            subG.connect(comp);
+            sub.start(t);
+            sub.stop(t + 1.9);
+
+            // Shockwave noise bloom
+            const src = ac.createBufferSource();
+            src.buffer = noiseBuffer;
+            const flt = ac.createBiquadFilter();
+            flt.type = 'bandpass';
+            flt.frequency.setValueAtTime(240, t);
+            flt.frequency.exponentialRampToValueAtTime(3600, t + 0.35);
+            flt.frequency.exponentialRampToValueAtTime(180, t + 1.8);
+            flt.Q.value = 0.8;
+            const ng = ac.createGain();
+            ng.gain.setValueAtTime(0.0001, t);
+            ng.gain.linearRampToValueAtTime(0.24, t + 0.04);
+            ng.gain.exponentialRampToValueAtTime(0.0001, t + 1.9);
+            src.connect(flt);
+            flt.connect(ng);
+            ng.connect(reverbSend);
+            ng.connect(comp);
+            src.start(t);
+            src.stop(t + 1.95);
+
+            // Shimmering D chord bloom
+            [50, 57, 62, 69, 76].forEach((m, idx) => {
+              const osc = ac.createOscillator();
+              const og = ac.createGain();
+              osc.type = idx % 2 === 0 ? 'sine' : 'triangle';
+              osc.frequency.setValueAtTime(midiToFreq(m), t + idx * 0.025);
+              og.gain.setValueAtTime(0.0001, t + idx * 0.025);
+              og.gain.linearRampToValueAtTime(0.065, t + idx * 0.025 + 0.08);
+              og.gain.exponentialRampToValueAtTime(0.0001, t + 2.2);
+              osc.connect(og);
+              og.connect(reverbSend);
+              osc.start(t + idx * 0.025);
+              osc.stop(t + 2.25);
+            });
+          } catch {}
+        }
+
+        function playRisingSweep(durationSec) {
+          const ac = ensure();
+          if (!ac || ac.state !== 'running' || muted) return;
+          const t = ac.currentTime;
+          try {
+            const osc = ac.createOscillator();
+            const g = ac.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(55, t);
+            osc.frequency.exponentialRampToValueAtTime(220, t + durationSec);
+            const flt = ac.createBiquadFilter();
+            flt.type = 'lowpass';
+            flt.frequency.setValueAtTime(160, t);
+            flt.frequency.exponentialRampToValueAtTime(2200, t + durationSec);
+            g.gain.setValueAtTime(0.0001, t);
+            g.gain.linearRampToValueAtTime(0.14, t + durationSec * 0.92);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + durationSec + 0.05);
+            osc.connect(flt);
+            flt.connect(g);
+            g.connect(reverbSend);
+            g.connect(comp);
+            osc.start(t);
+            osc.stop(t + durationSec + 0.08);
+          } catch {}
+        }
+
+        function playKick(at, vel = 0.28) {
+          const ac = ensure();
+          if (!ac || ac.state !== 'running' || muted) return;
+          const t = Math.max(ac.currentTime, at);
+          try {
+            const osc = ac.createOscillator();
+            const g = ac.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(132, t);
+            osc.frequency.exponentialRampToValueAtTime(38, t + 0.14);
+            g.gain.setValueAtTime(vel, t);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + 0.24);
+            osc.connect(g);
+            g.connect(comp);
+            osc.start(t);
+            osc.stop(t + 0.25);
+          } catch {}
+        }
+
+        function playSnare(at, vel = 0.12) {
+          const ac = ensure();
+          if (!ac || ac.state !== 'running' || muted) return;
+          const t = Math.max(ac.currentTime, at);
+          try {
+            const src = ac.createBufferSource();
+            src.buffer = noiseBuffer;
+            const flt = ac.createBiquadFilter();
+            flt.type = 'bandpass';
+            flt.frequency.value = 1850;
+            flt.Q.value = 1.1;
+            const g = ac.createGain();
+            g.gain.setValueAtTime(vel, t);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
+            src.connect(flt);
+            flt.connect(g);
+            g.connect(comp);
+            g.connect(reverbSend);
+            src.start(t);
+            src.stop(t + 0.16);
+
+            const body = ac.createOscillator();
+            const bg = ac.createGain();
+            body.type = 'triangle';
+            body.frequency.setValueAtTime(210, t);
+            body.frequency.exponentialRampToValueAtTime(110, t + 0.08);
+            bg.gain.setValueAtTime(vel * 0.75, t);
+            bg.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+            body.connect(bg);
+            bg.connect(comp);
+            body.start(t);
+            body.stop(t + 0.1);
+          } catch {}
+        }
+
+        function playHat(at, vel = 0.05) {
+          const ac = ensure();
+          if (!ac || ac.state !== 'running' || muted) return;
+          const t = Math.max(ac.currentTime, at);
+          try {
+            const src = ac.createBufferSource();
+            src.buffer = noiseBuffer;
+            const flt = ac.createBiquadFilter();
+            flt.type = 'highpass';
+            flt.frequency.value = 7200;
+            const g = ac.createGain();
+            g.gain.setValueAtTime(vel, t);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + 0.045);
+            src.connect(flt);
+            flt.connect(g);
+            g.connect(comp);
+            src.start(t);
+            src.stop(t + 0.055);
+          } catch {}
+        }
+
+        function playPadChord(midiNotes, at, duration, vel = 0.042) {
+          const ac = ensure();
+          if (!ac || ac.state !== 'running' || muted) return;
+          const t = Math.max(ac.currentTime, at);
+          try {
+            for (const m of midiNotes) {
+              const f = midiToFreq(m);
+              for (const det of [-5.5, 5.5]) {
+                const osc = ac.createOscillator();
+                const g = ac.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(f, t);
+                osc.detune.setValueAtTime(det, t);
+                g.gain.setValueAtTime(0.0001, t);
+                g.gain.linearRampToValueAtTime(vel, t + Math.min(0.28, duration * 0.22));
+                g.gain.setValueAtTime(vel * 0.85, t + Math.max(0.3, duration * 0.72));
+                g.gain.exponentialRampToValueAtTime(0.0001, t + duration + 0.25);
+                osc.connect(g);
+                g.connect(padFilter);
+                osc.start(t);
+                osc.stop(t + duration + 0.3);
+              }
+            }
+          } catch {}
+        }
+
+        function playBass(midi, at, duration, vel = 0.14) {
+          const ac = ensure();
+          if (!ac || ac.state !== 'running' || muted) return;
+          const t = Math.max(ac.currentTime, at);
+          try {
+            const osc = ac.createOscillator();
+            const sub = ac.createOscillator();
+            const flt = ac.createBiquadFilter();
+            const g = ac.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(midiToFreq(midi), t);
+            sub.type = 'sine';
+            sub.frequency.setValueAtTime(midiToFreq(midi - 12), t);
+            flt.type = 'lowpass';
+            flt.frequency.setValueAtTime(420, t);
+            flt.frequency.exponentialRampToValueAtTime(160, t + Math.min(0.4, duration));
+            g.gain.setValueAtTime(0.0001, t);
+            g.gain.linearRampToValueAtTime(vel, t + 0.015);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + duration + 0.08);
+            osc.connect(flt);
+            sub.connect(g);
+            flt.connect(g);
+            g.connect(comp);
+            osc.start(t);
+            sub.start(t);
+            osc.stop(t + duration + 0.1);
+            sub.stop(t + duration + 0.1);
+          } catch {}
+        }
+
+        function playArp(midi, at, duration = 0.28, vel = 0.048) {
+          const ac = ensure();
+          if (!ac || ac.state !== 'running' || muted) return;
+          const t = Math.max(ac.currentTime, at);
+          try {
+            const osc = ac.createOscillator();
+            const g = ac.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(midiToFreq(midi), t);
+            g.gain.setValueAtTime(0.0001, t);
+            g.gain.linearRampToValueAtTime(vel, t + 0.008);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+            osc.connect(g);
+            g.connect(reverbSend);
+            g.connect(comp);
+            osc.start(t);
+            osc.stop(t + duration + 0.03);
+          } catch {}
+        }
+
+        // Player-triggered crystalline melody note
+        function playStarNote(midi, laneIdx, quality = 'perfect', duration = 0.42) {
+          const ac = ensure();
+          if (!ac || ac.state !== 'running' || muted) return;
+          const t = ac.currentTime;
+          try {
+            const f = midiToFreq(midi);
+            const vol = quality === 'perfect' ? 0.16 : (quality === 'great' ? 0.13 : (quality === 'good' ? 0.095 : 0.045));
+            const osc1 = ac.createOscillator();
+            const osc2 = ac.createOscillator();
+            const g = ac.createGain();
+
+            osc1.type = laneIdx <= 1 ? 'triangle' : 'sine';
+            osc2.type = 'sine';
+            osc1.frequency.setValueAtTime(f, t);
+            osc2.frequency.setValueAtTime(f * 2, t);
+
+            const og2 = ac.createGain();
+            og2.gain.value = laneIdx === 0 ? 0.18 : 0.3;
+
+            g.gain.setValueAtTime(0.0001, t);
+            g.gain.linearRampToValueAtTime(vol, t + 0.007);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+
+            osc1.connect(g);
+            osc2.connect(og2);
+            og2.connect(g);
+            g.connect(comp);
+            g.connect(reverbSend);
+
+            osc1.start(t);
+            osc2.start(t);
+            osc1.stop(t + duration + 0.03);
+            osc2.stop(t + duration + 0.03);
+          } catch {}
+        }
+
+        function playMissThud() {
+          const ac = ensure();
+          if (!ac || ac.state !== 'running' || muted) return;
+          const t = ac.currentTime;
+          try {
+            const osc = ac.createOscillator();
+            const g = ac.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(118, t);
+            osc.frequency.exponentialRampToValueAtTime(52, t + 0.16);
+            const flt = ac.createBiquadFilter();
+            flt.type = 'lowpass';
+            flt.frequency.value = 260;
+            g.gain.setValueAtTime(0.09, t);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+            osc.connect(flt);
+            flt.connect(g);
+            g.connect(comp);
+            osc.start(t);
+            osc.stop(t + 0.2);
+          } catch {}
+        }
+
+        function playCalibrationTick(strong = false) {
+          const ac = ensure();
+          if (!ac || ac.state !== 'running' || muted) return;
+          const t = ac.currentTime;
+          try {
+            const osc = ac.createOscillator();
+            const g = ac.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(strong ? 880 : 660, t);
+            g.gain.setValueAtTime(0.0001, t);
+            g.gain.linearRampToValueAtTime(strong ? 0.16 : 0.11, t + 0.004);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + 0.08);
+            osc.connect(g);
+            g.connect(comp);
+            osc.start(t);
+            osc.stop(t + 0.1);
+          } catch {}
+        }
+
+        return {
+          unlock, getTime, isMuted, toggleMute, setMasterActive, setPadCutoff,
+          playBigBang, playRisingSweep, playKick, playSnare, playHat,
+          playPadChord, playBass, playArp, playStarNote, playMissThud, playCalibrationTick
+        };
+      })();
+
+      // ------------------------------------------------------------------
+      // Deterministic Cosmic Chart & Backing Track Builder
+      // ------------------------------------------------------------------
+      function buildCosmicChart() {
+        const rand = mulberry32(20261230);
+        const notes = [];
+        const events = [];
+        const beats = [];
+        const eraStarts = [];
+
+        let curTime = 0;
+        let globalBar = 0;
+        let noteId = 1;
+
+        function ensureLaneGap(lane, time, minGap = 0.14) {
+          for (let i = notes.length - 1; i >= 0; i--) {
+            if (notes[i].lane !== lane) continue;
+            const nEnd = notes[i].time + (notes[i].holdDur || 0);
+            if (Math.abs(time - nEnd) < minGap) return false;
+            if (time - notes[i].time > 1.2) break;
+          }
+          return true;
+        }
+
+        function addNote(lane, time, midi, holdDur = 0, chord = false, eraId = 0) {
+          if (!ensureLaneGap(lane, time, 0.135)) return;
+          notes.push({
+            id: noteId++,
+            lane,
+            time,
+            midi,
+            holdDur,
+            chord,
+            eraId,
+            state: 'pending', // 'pending' | 'holding' | 'hit' | 'missed'
+            holdProgress: 0,
+            holdTickTimer: 0,
+            lastPitchPlay: 0
+          });
+        }
+
+        for (let eIdx = 0; eIdx < ERAS.length; eIdx++) {
+          const era = ERAS[eIdx];
+          const beatSec = 60 / era.bpm;
+          const barSec = beatSec * 4;
+          const prog = ERA_PROGRESSIONS[eIdx];
+          eraStarts.push({ eraId: eIdx, time: curTime, bar: globalBar, bpm: era.bpm });
+
+          for (let b = 0; b < era.bars; b++) {
+            const barStart = curTime;
+            const chordName = prog[b % prog.length];
+            const ch = CHORD_BANK[chordName];
+            const isEraEnd = b === era.bars - 1;
+            const isFinalBar = eIdx === ERAS.length - 1 && isEraEnd;
+
+            // Beat grid lines
+            for (let q = 0; q < 4; q++) {
+              beats.push({
+                time: barStart + q * beatSec,
+                isBar: q === 0,
+                eraId: eIdx,
+                barInEra: b
+              });
+            }
+
+            // Backing harmonic pad (always lush!)
+            events.push({
+              time: barStart,
+              type: 'pad',
+              eraId: eIdx,
+              midiNotes: ch.pad,
+              dur: isFinalBar ? barSec * 1.45 : barSec * 0.96,
+              vel: 0.028 + eIdx * 0.0055,
+              cutoff: era.filterBase
+            });
+
+            // Era-layered backing arrangement
+            if (eIdx === 0) {
+              // Singularité: sparse deep pulse + delicate cosmic ticks
+              events.push({ time: barStart, type: 'bass', midi: ch.bass[0], dur: barSec * 0.85, vel: 0.13 });
+              if (b >= 2) events.push({ time: barStart, type: 'kick', vel: 0.19 });
+              if (b >= 4) events.push({ time: barStart + 2 * beatSec, type: 'kick', vel: 0.15 });
+              events.push({ time: barStart + 1.5 * beatSec, type: 'arp', midi: ch.melody[2], dur: 0.65, vel: 0.04 });
+              if (b >= 4) events.push({ time: barStart + 3 * beatSec, type: 'arp', midi: ch.melody[3], dur: 0.55, vel: 0.036 });
+            } else if (eIdx === 1) {
+              // Inflation: warm heartbeat + awakening arpeggios
+              for (let q = 0; q < 4; q++) {
+                const qt = barStart + q * beatSec;
+                if (q === 0 || q === 2) events.push({ time: qt, type: 'kick', vel: 0.24 });
+                if (q === 2 && b >= 2) events.push({ time: qt, type: 'snare', vel: 0.08 });
+                events.push({ time: qt, type: 'bass', midi: q < 2 ? ch.bass[0] : ch.bass[1], dur: beatSec * 0.92, vel: 0.12 });
+                events.push({ time: qt + beatSec * 0.5, type: 'arp', midi: ch.melody[q % 4], dur: beatSec * 0.65, vel: 0.036 });
+              }
+            } else if (eIdx === 2) {
+              // Premiers Atomes: crisp drums + glowing pulse
+              for (let q = 0; q < 4; q++) {
+                const qt = barStart + q * beatSec;
+                events.push({ time: qt, type: 'kick', vel: q === 0 ? 0.28 : 0.22 });
+                if (q === 1 || q === 3) events.push({ time: qt, type: 'snare', vel: 0.105 });
+                events.push({ time: qt + beatSec * 0.5, type: 'hat', vel: 0.045 });
+                events.push({ time: qt, type: 'bass', midi: q % 2 === 0 ? ch.bass[0] : ch.bass[1], dur: beatSec * 0.88, vel: 0.13 });
+                events.push({ time: qt, type: 'arp', midi: ch.melody[q % 4], dur: beatSec * 0.52, vel: 0.032 });
+                events.push({ time: qt + beatSec * 0.5, type: 'arp', midi: ch.melody[(q + 2) % 4] + 12, dur: beatSec * 0.35, vel: 0.022 });
+              }
+            } else {
+              // Étoiles & Symphonie: full radiant cosmic orchestra!
+              for (let q = 0; q < 4; q++) {
+                const qt = barStart + q * beatSec;
+                events.push({ time: qt, type: 'kick', vel: eIdx === 4 ? 0.31 : 0.27 });
+                if (q === 1 || q === 3) events.push({ time: qt, type: 'snare', vel: eIdx === 4 ? 0.13 : 0.115 });
+                events.push({ time: qt, type: 'hat', vel: 0.03 });
+                events.push({ time: qt + beatSec * 0.5, type: 'hat', vel: eIdx === 4 ? 0.06 : 0.05 });
+                events.push({ time: qt, type: 'bass', midi: q < 2 ? ch.bass[0] : ch.bass[1], dur: beatSec * 0.48, vel: 0.15 });
+                events.push({ time: qt + beatSec * 0.5, type: 'bass', midi: (q < 2 ? ch.bass[0] : ch.bass[1]) + 12, dur: beatSec * 0.42, vel: 0.095 });
+                events.push({ time: qt, type: 'arp', midi: ch.melody[q % 4], dur: beatSec * 0.44, vel: 0.036 });
+                events.push({ time: qt + beatSec * 0.5, type: 'arp', midi: ch.melody[(q + 1) % 4] + 12, dur: beatSec * 0.3, vel: 0.028 });
+              }
+            }
+
+            // Playable notes! Hand-crafted melodic patterns per era
+            if (isFinalBar) {
+              // Grand heroic finale chord hold!
+              addNote(0, barStart, ch.melody[0], beatSec * 2.8, true, eIdx);
+              addNote(3, barStart, ch.melody[3], beatSec * 2.8, true, eIdx);
+              events.push({ time: barStart, type: 'bigbang', vel: 0.9 });
+            } else if (eIdx === 0) {
+              // Gentle single cosmic orbs introducing all 4 lanes
+              const patternLanes = [1, 2, 0, 3, 2, 1, 3, 0];
+              const l1 = patternLanes[b % patternLanes.length];
+              addNote(l1, barStart, ch.melody[l1], 0, false, eIdx);
+              if (b >= 3) {
+                const l2 = (l1 + 1 + Math.floor(rand() * 2)) % 4;
+                addNote(l2, barStart + 2 * beatSec, ch.melody[l2], 0, false, eIdx);
+              }
+            } else if (eIdx === 1) {
+              // Flowing arcs + first gentle hold comets
+              if (b % 4 === 3) {
+                addNote(b % 2 === 1 ? 1 : 2, barStart, ch.melody[1], beatSec * 1.5, false, eIdx);
+                addNote(3, barStart + 2 * beatSec, ch.melody[3], 0, false, eIdx);
+              } else {
+                const lanesSeq = b % 2 === 0 ? [0, 1, 2, 3] : [3, 2, 1, 0];
+                for (let q = 0; q < 4; q++) {
+                  if (q === 3 && b < 2) continue;
+                  addNote(lanesSeq[q], barStart + q * beatSec, ch.melody[lanesSeq[q]], 0, false, eIdx);
+                }
+              }
+            } else if (eIdx === 2) {
+              // Call-and-response + holds + first Fusion chords!
+              if (b % 4 === 0) {
+                addNote(0, barStart, ch.melody[0], 0, true, eIdx);
+                addNote(2, barStart, ch.melody[2], 0, true, eIdx);
+              } else {
+                addNote(b % 4, barStart, ch.melody[b % 4], 0, false, eIdx);
+              }
+              addNote(1, barStart + beatSec, ch.melody[1], 0, false, eIdx);
+              addNote(2, barStart + 2 * beatSec, ch.melody[2], b % 3 === 1 ? beatSec * 0.9 : 0, false, eIdx);
+              if (b % 3 !== 1) {
+                addNote(3, barStart + 2.5 * beatSec, ch.melody[3], 0, false, eIdx);
+                addNote(1, barStart + 3 * beatSec, ch.melody[1], 0, false, eIdx);
+              } else {
+                addNote(0, barStart + 3.5 * beatSec, ch.melody[0], 0, false, eIdx);
+              }
+            } else if (eIdx === 3) {
+              // Starlight cascades, offbeat spark notes & dramatic holds
+              const mode = b % 4;
+              if (mode === 0) {
+                addNote(0, barStart, ch.melody[0], 0, true, eIdx);
+                addNote(3, barStart, ch.melody[3], 0, true, eIdx);
+                addNote(1, barStart + beatSec, ch.melody[1], 0, false, eIdx);
+                addNote(2, barStart + 1.5 * beatSec, ch.melody[2], 0, false, eIdx);
+                addNote(1, barStart + 2 * beatSec, ch.melody[1], beatSec * 0.85, false, eIdx);
+                addNote(3, barStart + 3 * beatSec, ch.melody[3], 0, false, eIdx);
+              } else if (mode === 1) {
+                const wave = [0, 1, 2, 3, 2, 1];
+                const times = [0, 0.5, 1, 2, 2.5, 3];
+                wave.forEach((ln, idx) => {
+                  addNote(ln, barStart + times[idx] * beatSec, ch.melody[ln], 0, false, eIdx);
+                });
+              } else if (mode === 2) {
+                addNote(1, barStart, ch.melody[1], 0, true, eIdx);
+                addNote(2, barStart, ch.melody[2], 0, true, eIdx);
+                addNote(0, barStart + beatSec, ch.melody[0], 0, false, eIdx);
+                addNote(3, barStart + 2 * beatSec, ch.melody[3], 0, false, eIdx);
+                addNote(2, barStart + 2.5 * beatSec, ch.melody[2], 0, false, eIdx);
+                addNote(1, barStart + 3 * beatSec, ch.melody[1], 0, false, eIdx);
+                addNote(0, barStart + 3.5 * beatSec, ch.melody[0], 0, false, eIdx);
+              } else {
+                addNote(3, barStart, ch.melody[3], beatSec * 0.9, false, eIdx);
+                addNote(2, barStart + beatSec, ch.melody[2], 0, false, eIdx);
+                addNote(0, barStart + 2 * beatSec, ch.melody[0], 0, true, eIdx);
+                addNote(2, barStart + 2 * beatSec, ch.melody[2], 0, true, eIdx);
+                addNote(1, barStart + 3 * beatSec, ch.melody[1], 0, false, eIdx);
+              }
+            } else {
+              // Symphonie Cosmique climax! Rich, joyful, exhilarating, fair for thumbs
+              const mode = b % 4;
+              if (mode === 0) {
+                addNote(0, barStart, ch.melody[0], 0, true, eIdx);
+                addNote(3, barStart, ch.melody[3], 0, true, eIdx);
+                addNote(2, barStart + 0.5 * beatSec, ch.melody[2], 0, false, eIdx);
+                addNote(1, barStart + beatSec, ch.melody[1], 0, false, eIdx);
+                addNote(2, barStart + 1.5 * beatSec, ch.melody[2], 0, false, eIdx);
+                addNote(1, barStart + 2 * beatSec, ch.melody[1], 0, true, eIdx);
+                addNote(3, barStart + 2 * beatSec, ch.melody[3], 0, true, eIdx);
+                addNote(0, barStart + 3 * beatSec, ch.melody[0], 0, false, eIdx);
+                addNote(2, barStart + 3.5 * beatSec, ch.melody[2], 0, false, eIdx);
+              } else if (mode === 1) {
+                const run = [3, 2, 1, 0, 1, 2, 3];
+                const offs = [0, 0.5, 1, 1.5, 2, 2.5, 3];
+                run.forEach((ln, idx) => {
+                  addNote(ln, barStart + offs[idx] * beatSec, ch.melody[ln] + (idx === 6 ? 12 : 0), 0, false, eIdx);
+                });
+              } else if (mode === 2) {
+                addNote(0, barStart, ch.melody[0], beatSec * 0.9, true, eIdx);
+                addNote(2, barStart, ch.melody[2], beatSec * 0.9, true, eIdx);
+                addNote(1, barStart + 1.5 * beatSec, ch.melody[1], 0, false, eIdx);
+                addNote(3, barStart + 2 * beatSec, ch.melody[3], 0, true, eIdx);
+                addNote(1, barStart + 2 * beatSec, ch.melody[1], 0, true, eIdx);
+                addNote(2, barStart + 3 * beatSec, ch.melody[2], 0, false, eIdx);
+                addNote(3, barStart + 3.5 * beatSec, ch.melody[3], 0, false, eIdx);
+              } else {
+                addNote(0, barStart, ch.melody[0], 0, false, eIdx);
+                addNote(1, barStart + 0.5 * beatSec, ch.melody[1], 0, false, eIdx);
+                addNote(2, barStart + beatSec, ch.melody[2], 0, false, eIdx);
+                addNote(3, barStart + 1.5 * beatSec, ch.melody[3], 0, false, eIdx);
+                addNote(1, barStart + 2 * beatSec, ch.melody[1], 0, true, eIdx);
+                addNote(2, barStart + 2 * beatSec, ch.melody[2], 0, true, eIdx);
+                addNote(0, barStart + 3 * beatSec, ch.melody[0], 0, true, eIdx);
+                addNote(3, barStart + 3 * beatSec, ch.melody[3], 0, true, eIdx);
+              }
+            }
+
+            curTime += barSec;
+            globalBar++;
+          }
+        }
+
+        notes.sort((a, b) => a.time - b.time || a.lane - b.lane);
+        events.sort((a, b) => a.time - b.time);
+
+        return { notes, events, beats, eraStarts, totalDuration: curTime + 2.6 };
+      }
+
+      // ------------------------------------------------------------------
+      // DOM References
+      // ------------------------------------------------------------------
+      const stage = document.getElementById('stage');
+      const canvas = document.getElementById('game-canvas');
+      const ctx = canvas.getContext('2d');
+
+      const hudScore = document.getElementById('hud-score');
+      const hudCombo = document.getElementById('hud-combo');
+      const hudEnergyVal = document.getElementById('hud-energy-val');
+      const hudEnergyFill = document.getElementById('hud-energy-fill');
+      const hudEnergyBar = document.getElementById('hud-energy-bar');
+      const btnMute = document.getElementById('btn-mute');
+      const btnPause = document.getElementById('btn-pause');
+
+      const freeBar = document.getElementById('free-bar');
+      const freePills = document.querySelectorAll('#free-bar .free-pill');
+
+      const overlayStart = document.getElementById('overlay-start');
+      const overlayPause = document.getElementById('overlay-pause');
+      const overlayCal = document.getElementById('overlay-calibration');
+      const overlayGameover = document.getElementById('overlay-gameover');
+
+      const startBestEl = document.getElementById('start-best');
+      const startOffsetEl = document.getElementById('start-offset');
+      const pauseOffsetEl = document.getElementById('pause-offset');
+      const pauseTitleEl = document.getElementById('pause-title');
+      const pauseSubtitleEl = document.getElementById('pause-subtitle');
+
+      const calPulse = document.getElementById('cal-pulse');
+      const calValue = document.getElementById('cal-value');
+      const calSlider = document.getElementById('cal-slider');
+
+      const finalRankEl = document.getElementById('final-rank');
+      const finalTitleEl = document.getElementById('final-title');
+      const finalEraEl = document.getElementById('final-era');
+      const finalScoreEl = document.getElementById('final-score');
+      const finalBestEl = document.getElementById('final-best');
+      const finalAccEl = document.getElementById('final-acc');
+      const finalComboEl = document.getElementById('final-combo');
+      const cntPerfectEl = document.getElementById('cnt-perfect');
+      const cntGreatEl = document.getElementById('cnt-great');
+      const cntGoodEl = document.getElementById('cnt-good');
+      const cntMissEl = document.getElementById('cnt-miss');
+
+      const btnStart = document.getElementById('btn-start');
+      const btnFree = document.getElementById('btn-free');
+      const btnCalOpen = document.getElementById('btn-cal-open');
+      const btnResume = document.getElementById('btn-resume');
+      const btnRestartPause = document.getElementById('btn-restart-pause');
+      const btnCalPause = document.getElementById('btn-cal-pause');
+      const btnMenuPause = document.getElementById('btn-menu-pause');
+      const btnCalTap = document.getElementById('btn-cal-tap');
+      const btnCalReset = document.getElementById('btn-cal-reset');
+      const btnCalDone = document.getElementById('btn-cal-done');
+      const btnReplay = document.getElementById('btn-replay');
+      const btnEndFree = document.getElementById('btn-end-free');
+
+      // ------------------------------------------------------------------
+      // Visual Starfield & Pooled Effects
+      // ------------------------------------------------------------------
+      const STARS = Array.from({ length: 130 }, (_, i) => {
+        const r = mulberry32(i * 9973 + 17);
+        return {
+          angle: r() * Math.PI * 2,
+          dist: 0.06 + r() * 0.94,
+          size: 0.7 + r() * 1.9,
+          speed: 0.015 + r() * 0.08,
+          twinkle: r() * Math.PI * 2,
+          hue: i % 5 === 0 ? '#fde68a' : (i % 7 === 0 ? '#bae6fd' : '#f8fafc')
+        };
+      });
+
+      const particles = [];
+      const shockwaves = [];
+      const floatTexts = [];
+      const laneFlashes = [0, 0, 0, 0];
+      const laneActiveIds = [new Set(), new Set(), new Set(), new Set()];
+      const laneKeysDown = [false, false, false, false];
+      const pointerLaneMap = new Map();
+
+      function spawnBurst(x, y, color, count = 14, speedMin = 60, speedMax = 210) {
+        for (let i = 0; i < count; i++) {
+          if (particles.length >= 190) particles.shift();
+          const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5;
+          const sp = lerp(speedMin, speedMax, Math.random());
+          particles.push({
+            x, y,
+            vx: Math.cos(ang) * sp,
+            vy: Math.sin(ang) * sp,
+            life: 0,
+            maxLife: 0.35 + Math.random() * 0.38,
+            size: 2 + Math.random() * 3.2,
+            color
+          });
+        }
+      }
+
+      function spawnShockwave(x, y, color, maxR = 140, width = 3) {
+        if (shockwaves.length >= 16) shockwaves.shift();
+        shockwaves.push({ x, y, r: 10, maxR, color, width, life: 0, maxLife: 0.6 });
+      }
+
+      function spawnFloatText(x, y, text, color) {
+        if (floatTexts.length >= 14) floatTexts.shift();
+        floatTexts.push({ x, y, text, color, life: 0, maxLife: 0.62 });
+      }
+
+      // ------------------------------------------------------------------
+      // Game State
+      // ------------------------------------------------------------------
+      const state = {
+        phase: 'start', // 'start' | 'playing' | 'free' | 'paused' | 'calibrating' | 'gameover'
+        prevPhaseBeforeCal: 'start',
+        pausedFromMode: 'playing',
+        score: 0,
+        bestScore: loadBestScore(),
+        offsetMs: loadOffsetMs(),
+        combo: 0,
+        maxCombo: 0,
+        energy: 100,
+        counts: { perfect: 0, great: 0, good: 0, miss: 0 },
+        currentEra: 0,
+        displayEraBlend: 0,
+        eraBanner: null, // { text, sub, life }
+        beatPulse: 0,
+        flashAlpha: 0,
+        bigBangFired: false,
+        victory: false,
+        elapsed: 0,
+        songTime: -CONFIG.leadInSec,
+        clockMode: 'audio', // 'audio' | 'wall'
+        songStartCtxTime: 0,
+        songStartWallSec: 0,
+        pauseStartedCtxTime: 0,
+        pauseStartedWallSec: 0,
+        chart: null,
+        nextEventIdx: 0,
+        nextBeatIdx: 0,
+        freeEra: 0,
+        freeBeatTimer: 0,
+        freeChordIdx: 0,
+        shakeTime: 0,
+        shakeAmp: 0,
+        replayReadyAt: 0,
+        viewW: 1,
+        viewH: 1,
+        dpr: 1,
+        calBeatTimer: 0,
+        calLastBeatWall: 0,
+        calSamples: []
+      };
+
+      let rafId = 0;
+      let schedTimerId = 0;
+      let lastTime = 0;
+      let replayTimerId = 0;
+
+      // Layout geometry helper (responsive for 360px phones to 480px frames)
+      function getGeom() {
+        const w = state.viewW;
+        const h = state.viewH;
+        const originY = h * 0.165;
+        const hitY = h * 0.815;
+        const topSpread = Math.min(w * 0.28, 128);
+        const botSpread = Math.min(w * 0.94, 430);
+        return { w, h, cx: w * 0.5, originY, hitY, topSpread, botSpread };
+      }
+
+      function lanePoint(laneIdx, progress, g) {
+        const p = clamp(progress, -0.15, 1.35);
+        const ease = p <= 0 ? p : Math.pow(p, 1.48);
+        const y = lerp(g.originY, g.hitY, ease);
+        const spread = lerp(g.topSpread, g.botSpread, ease);
+        const u = (laneIdx + 0.5) / 4 - 0.5;
+        const x = g.cx + u * spread;
+        const scale = lerp(0.28, 1.0, Math.max(0, ease));
+        return { x, y, scale, spread };
+      }
+
+      function laneFromClientX(localX) {
+        const idx = Math.floor((localX / Math.max(1, state.viewW)) * 4);
+        return clamp(idx, 0, 3);
+      }
+
+      // ------------------------------------------------------------------
+      // HUD & UI Helpers
+      // ------------------------------------------------------------------
+      function formatOffset(ms) {
+        return `${ms > 0 ? '+' : ''}${ms} ms`;
+      }
+
+      function syncMuteUi() {
+        const muted = audio.isMuted();
+        btnMute.textContent = muted ? '🔇' : '🔊';
+        btnMute.setAttribute('aria-pressed', String(muted));
+      }
+
+      function syncOffsetUi() {
+        const txt = formatOffset(state.offsetMs);
+        startOffsetEl.textContent = txt;
+        pauseOffsetEl.textContent = txt;
+        calValue.textContent = txt;
+        calSlider.value = String(state.offsetMs);
+      }
+
+      function syncHud() {
+        hudScore.textContent = state.phase === 'free' ? 'LIBRE' : String(state.score);
+        hudCombo.textContent = state.phase === 'free' ? ERAS[state.freeEra].roman : `×${state.combo}`;
+        const eVal = Math.round(clamp(state.energy, 0, 100));
+        hudEnergyVal.textContent = `${eVal}%`;
+        hudEnergyFill.style.width = `${eVal}%`;
+        hudEnergyFill.classList.toggle('is-low', eVal < 30);
+        hudEnergyBar.setAttribute('aria-valuenow', String(eVal));
+        startBestEl.textContent = String(state.bestScore);
+      }
+
+      function setPhase(nextPhase) {
+        state.phase = nextPhase;
+        overlayStart.hidden = nextPhase !== 'start';
+        overlayPause.hidden = nextPhase !== 'paused';
+        overlayCal.hidden = nextPhase !== 'calibrating';
+        overlayGameover.hidden = nextPhase !== 'gameover';
+        freeBar.hidden = nextPhase !== 'free';
+
+        const pausable = nextPhase === 'playing' || nextPhase === 'free' || nextPhase === 'paused';
+        btnPause.disabled = !pausable;
+        btnPause.textContent = nextPhase === 'paused' ? '▶' : '⏸';
+        btnPause.setAttribute('aria-label', nextPhase === 'paused' ? 'Reprendre la partie' : 'Mettre en pause');
+      }
+
+      function triggerShake(amp = 5, duration = 0.14) {
+        state.shakeAmp = Math.max(state.shakeAmp, amp);
+        state.shakeTime = Math.max(state.shakeTime, duration);
+      }
+
+      function vibrate(ms = 14) {
+        try { if (navigator.vibrate) navigator.vibrate(ms); } catch {}
+      }
+
+      function getMultiplier() {
+        if (state.combo >= 50) return 4;
+        if (state.combo >= 25) return 3;
+        if (state.combo >= 10) return 2;
+        return 1;
+      }
+
+      function addScore(points) {
+        state.score += Math.round(points);
+        if (state.score > state.bestScore) {
+          state.bestScore = state.score;
+          safeSet(BEST_KEY, state.bestScore);
+        }
+        syncHud();
+      }
+
+      function calcAccuracy() {
+        const c = state.counts;
+        const total = c.perfect + c.great + c.good + c.miss;
+        if (total === 0) return 100;
+        const weighted = c.perfect * 1 + c.great * 0.72 + c.good * 0.4;
+        return Math.round((weighted / total) * 100);
+      }
+
+      function calcRank(acc, victory) {
+        if (!victory) return 'C';
+        if (acc >= 96 && state.counts.miss === 0) return 'S+';
+        if (acc >= 92) return 'S';
+        if (acc >= 82) return 'A';
+        if (acc >= 68) return 'B';
+        return 'C';
+      }
+
+      function clearInputs() {
+        pointerLaneMap.clear();
+        for (let i = 0; i < 4; i++) {
+          laneActiveIds[i].clear();
+          laneKeysDown[i] = false;
+        }
+      }
+
+      function isLaneHeld(laneIdx) {
+        return laneActiveIds[laneIdx].size > 0 || laneKeysDown[laneIdx];
+      }
+
+      // ------------------------------------------------------------------
+      // Lookahead Audio Scheduler
+      // ------------------------------------------------------------------
+      function stopScheduler() {
+        if (schedTimerId) {
+          window.clearInterval(schedTimerId);
+          schedTimerId = 0;
+        }
+      }
+
+      function readSongTime() {
+        const acTime = audio.getTime();
+        if (state.clockMode === 'audio' && acTime !== null) {
+          return (acTime - state.songStartCtxTime) - (state.offsetMs / 1000);
+        }
+        return ((performance.now() / 1000) - state.songStartWallSec) - (state.offsetMs / 1000);
+      }
+
+      function scheduleAhead() {
+        if (state.phase !== 'playing' || !state.chart) return;
+        const acTime = audio.getTime();
+        const rawSongTime = acTime !== null && state.clockMode === 'audio'
+          ? (acTime - state.songStartCtxTime)
+          : ((performance.now() / 1000) - state.songStartWallSec);
+
+        // Schedule backing events with exact AudioContext timestamps
+        const events = state.chart.events;
+        while (state.nextEventIdx < events.length) {
+          const ev = events[state.nextEventIdx];
+          if (ev.time > rawSongTime + CONFIG.lookaheadSec) break;
+          state.nextEventIdx++;
+
+          // Skip stale events (e.g. after tab switch)
+          if (ev.time < rawSongTime - 0.12) continue;
+          const targetAt = acTime !== null && state.clockMode === 'audio'
+            ? (state.songStartCtxTime + ev.time)
+            : acTime;
+          if (targetAt === null) continue;
+
+          if (ev.type === 'pad') {
+            audio.setPadCutoff(ev.cutoff * (0.45 + 0.55 * (state.energy / 100)));
+            audio.playPadChord(ev.midiNotes, targetAt, ev.dur, ev.vel);
+          } else if (ev.type === 'bass') {
+            audio.playBass(ev.midi, targetAt, ev.dur, ev.vel);
+          } else if (ev.type === 'kick') {
+            audio.playKick(targetAt, ev.vel);
+          } else if (ev.type === 'snare') {
+            audio.playSnare(targetAt, ev.vel);
+          } else if (ev.type === 'hat') {
+            audio.playHat(targetAt, ev.vel);
+          } else if (ev.type === 'arp') {
+            audio.playArp(ev.midi, targetAt, ev.dur, ev.vel);
+          } else if (ev.type === 'bigbang') {
+            audio.playBigBang(targetAt);
+          }
+        }
+      }
+
+      function startScheduler() {
+        stopScheduler();
+        schedTimerId = window.setInterval(scheduleAhead, CONFIG.schedulerIntervalMs);
+      }
+
+      // ------------------------------------------------------------------
+      // Loop & Lifecycle
+      // ------------------------------------------------------------------
+      function stopLoop() {
+        if (rafId) {
+          window.cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+        lastTime = 0;
+      }
+
+      function startLoop() {
+        stopLoop();
+        rafId = window.requestAnimationFrame(loop);
+      }
+
+      function startGame() {
+        audio.unlock();
+        audio.setMasterActive(true);
+        window.clearTimeout(replayTimerId);
+        state.replayReadyAt = 0;
+        btnReplay.disabled = false;
+
+        state.chart = buildCosmicChart();
+        state.score = 0;
+        state.combo = 0;
+        state.maxCombo = 0;
+        state.energy = 100;
+        state.counts = { perfect: 0, great: 0, good: 0, miss: 0 };
+        state.currentEra = 0;
+        state.displayEraBlend = 0;
+        state.eraBanner = { text: 'BIG BANG', sub: 'Éveil de la singularité', life: 2.2 };
+        state.beatPulse = 0;
+        state.flashAlpha = 0;
+        state.bigBangFired = false;
+        state.victory = false;
+        state.elapsed = 0;
+        state.nextEventIdx = 0;
+        state.nextBeatIdx = 0;
+        state.shakeTime = 0;
+        state.shakeAmp = 0;
+        particles.length = 0;
+        shockwaves.length = 0;
+        floatTexts.length = 0;
+        laneFlashes.fill(0);
+        clearInputs();
+
+        const acTime = audio.getTime();
+        const wallNow = performance.now() / 1000;
+        if (acTime !== null) {
+          state.clockMode = 'audio';
+          state.songStartCtxTime = acTime + CONFIG.leadInSec;
+          state.songStartWallSec = wallNow + CONFIG.leadInSec;
+        } else {
+          state.clockMode = 'wall';
+          state.songStartWallSec = wallNow + CONFIG.leadInSec;
+        }
+        state.songTime = -CONFIG.leadInSec;
+
+        audio.playRisingSweep(CONFIG.leadInSec * 0.56);
+
+        syncHud();
+        setPhase('playing');
+        startScheduler();
+        render();
+        startLoop();
+      }
+
+      function startFreeMode() {
+        audio.unlock();
+        audio.setMasterActive(true);
+        clearInputs();
+        particles.length = 0;
+        shockwaves.length = 0;
+        floatTexts.length = 0;
+        laneFlashes.fill(0);
+        state.freeBeatTimer = 0;
+        state.freeChordIdx = 0;
+        state.elapsed = 0;
+        state.eraBanner = { text: 'MODE LIBRE', sub: 'Touchez les 4 cordes cosmiques', life: 2.4 };
+        syncFreePills();
+        setPhase('free');
+        syncHud();
+        render();
+        startLoop();
+      }
+
+      function syncFreePills() {
+        freePills.forEach((pill) => {
+          const id = parseInt(pill.dataset.freeEra, 10);
+          pill.classList.toggle('is-active', id === state.freeEra);
+        });
+      }
+
+      function pauseGame() {
+        if (state.phase !== 'playing' && state.phase !== 'free') return;
+        state.pausedFromMode = state.phase;
+        stopScheduler();
+        stopLoop();
+        clearInputs();
+        const acTime = audio.getTime();
+        state.pauseStartedCtxTime = acTime !== null ? acTime : 0;
+        state.pauseStartedWallSec = performance.now() / 1000;
+        audio.setMasterActive(false);
+        pauseTitleEl.textContent = state.pausedFromMode === 'free' ? 'Mode libre' : 'Pause';
+        pauseSubtitleEl.textContent = state.pausedFromMode === 'free' ? 'Expérimentation suspendue.' : 'Le temps cosmique est suspendu.';
+        setPhase('paused');
+        syncOffsetUi();
+      }
+
+      function resumeGame() {
+        if (state.phase !== 'paused') return;
+        audio.unlock();
+        audio.setMasterActive(true);
+        if (state.pausedFromMode === 'playing') {
+          const acTime = audio.getTime();
+          const wallNow = performance.now() / 1000;
+          if (state.clockMode === 'audio' && acTime !== null && state.pauseStartedCtxTime > 0) {
+            state.songStartCtxTime += (acTime - state.pauseStartedCtxTime);
+          }
+          state.songStartWallSec += (wallNow - state.pauseStartedWallSec);
+          setPhase('playing');
+          startScheduler();
+        } else {
+          setPhase('free');
+        }
+        startLoop();
+      }
+
+      function togglePause() {
+        if (state.phase === 'playing' || state.phase === 'free') pauseGame();
+        else if (state.phase === 'paused') resumeGame();
+      }
+
+      function returnToMenu() {
+        stopScheduler();
+        stopLoop();
+        clearInputs();
+        audio.setMasterActive(true);
+        state.currentEra = 0;
+        state.displayEraBlend = 0;
+        setPhase('start');
+        syncHud();
+        syncOffsetUi();
+        render();
+      }
+
+      function openCalibration(fromPhase) {
+        audio.unlock();
+        audio.setMasterActive(true);
+        state.prevPhaseBeforeCal = fromPhase;
+        state.calBeatTimer = 0;
+        state.calLastBeatWall = performance.now() / 1000;
+        state.calSamples = [];
+        syncOffsetUi();
+        setPhase('calibrating');
+        startLoop();
+      }
+
+      function closeCalibration() {
+        const back = state.prevPhaseBeforeCal;
+        if (back === 'paused') {
+          audio.setMasterActive(false);
+          stopLoop();
+        }
+        setPhase(back);
+        syncOffsetUi();
+        render();
+      }
+
+      function endGame(victory) {
+        if (state.phase === 'gameover') return;
+        stopScheduler();
+        stopLoop();
+        clearInputs();
+        state.victory = victory;
+
+        if (state.score > state.bestScore) {
+          state.bestScore = state.score;
+          safeSet(BEST_KEY, state.bestScore);
+        }
+
+        const acc = calcAccuracy();
+        const rank = calcRank(acc, victory);
+        const era = ERAS[state.currentEra] || ERAS[0];
+
+        finalRankEl.textContent = rank;
+        finalTitleEl.textContent = victory ? 'Univers Harmonisé' : 'Effondrement Cosmique';
+        finalEraEl.textContent = `Ère ${era.roman} · ${era.name} (${era.timeLabel})`;
+        finalScoreEl.textContent = String(state.score);
+        finalBestEl.textContent = String(state.bestScore);
+        finalAccEl.textContent = `${acc}%`;
+        finalComboEl.textContent = String(state.maxCombo);
+        cntPerfectEl.textContent = String(state.counts.perfect);
+        cntGreatEl.textContent = String(state.counts.great);
+        cntGoodEl.textContent = String(state.counts.good);
+        cntMissEl.textContent = String(state.counts.miss);
+        syncHud();
+        setPhase('gameover');
+
+        btnReplay.disabled = true;
+        state.replayReadyAt = performance.now() + CONFIG.replayCooldownMs;
+        window.clearTimeout(replayTimerId);
+        replayTimerId = window.setTimeout(() => {
+          btnReplay.disabled = false;
+        }, CONFIG.replayCooldownMs);
+
+        if (victory) {
+          audio.playBigBang();
+        } else {
+          audio.playMissThud();
+          vibrate(45);
+        }
+      }
+
+      // ------------------------------------------------------------------
+      // Gameplay Hit Detection
+      // ------------------------------------------------------------------
+      function triggerLaneHit(laneIdx) {
+        laneFlashes[laneIdx] = 1.0;
+        const g = getGeom();
+        const pt = lanePoint(laneIdx, 1.0, g);
+        const lane = LANES[laneIdx];
+
+        if (state.phase === 'free') {
+          const prog = ERA_PROGRESSIONS[state.freeEra];
+          const ch = CHORD_BANK[prog[state.freeChordIdx % prog.length]];
+          const midi = ch.melody[laneIdx] + (state.freeEra >= 3 && Math.random() < 0.35 ? 12 : 0);
+          audio.playStarNote(midi, laneIdx, 'perfect', 0.65);
+          spawnBurst(pt.x, pt.y, lane.color, 18, 60, 210);
+          spawnShockwave(g.cx, g.originY, lane.color, Math.min(g.w, g.h) * 0.42, 2.5);
+          state.beatPulse = Math.max(state.beatPulse, 0.55);
+          vibrate(10);
+          return;
+        }
+
+        if (state.phase !== 'playing' || !state.chart) return;
+
+        // Find closest pending note in this lane within hit window
+        const notes = state.chart.notes;
+        let bestNote = null;
+        let bestAbs = Infinity;
+        for (let i = 0; i < notes.length; i++) {
+          const n = notes[i];
+          if (n.lane !== laneIdx || n.state !== 'pending') continue;
+          const dtMs = (n.time - state.songTime) * 1000;
+          const absMs = Math.abs(dtMs);
+          if (absMs <= CONFIG.goodMs && absMs < bestAbs) {
+            bestAbs = absMs;
+            bestNote = n;
+          }
+          if (n.time - state.songTime > 0.25) break;
+        }
+
+        if (!bestNote) {
+          // Gentle non-punishing ambient harmonic sparkle
+          const eraProg = ERA_PROGRESSIONS[state.currentEra] || ERA_PROGRESSIONS[0];
+          const ch = CHORD_BANK[eraProg[0]];
+          audio.playStarNote(ch.melody[laneIdx], laneIdx, 'soft', 0.22);
+          spawnBurst(pt.x, pt.y, lane.soft, 5, 30, 80);
+          return;
+        }
+
+        let label = 'OK';
+        let labelColor = '#6ee7b7';
+        let quality = 'good';
+        let basePts = 100;
+        let energyDelta = 0.6;
+
+        if (bestAbs <= CONFIG.perfectMs) {
+          label = 'PARFAIT';
+          labelColor = '#fde68a';
+          quality = 'perfect';
+          basePts = 300;
+          energyDelta = 2.1;
+          state.counts.perfect++;
+          vibrate(12);
+        } else if (bestAbs <= CONFIG.greatMs) {
+          label = 'BIEN';
+          labelColor = '#7dd3fc';
+          quality = 'great';
+          basePts = 200;
+          energyDelta = 1.2;
+          state.counts.great++;
+          vibrate(8);
+        } else {
+          state.counts.good++;
+        }
+
+        state.combo++;
+        if (state.combo > state.maxCombo) state.maxCombo = state.combo;
+        state.energy = clamp(state.energy + energyDelta, 0, 100);
+
+        const mult = getMultiplier();
+        addScore(basePts * mult);
+
+        if (bestNote.holdDur > 0.08) {
+          bestNote.state = 'holding';
+          bestNote.holdProgress = 0;
+          bestNote.holdTickTimer = 0;
+        } else {
+          bestNote.state = 'hit';
+        }
+
+        audio.playStarNote(bestNote.midi, laneIdx, quality, bestNote.holdDur > 0 ? bestNote.holdDur + 0.35 : 0.45);
+        spawnBurst(pt.x, pt.y, bestNote.chord ? '#fde68a' : lane.color, quality === 'perfect' ? 20 : 12, 70, 220);
+        spawnShockwave(pt.x, pt.y, bestNote.chord ? '#fde68a' : lane.color, quality === 'perfect' ? 105 : 75, 2.5);
+        if (bestNote.chord) {
+          spawnShockwave(g.cx, g.originY, '#fde68a', g.w * 0.55, 2);
+          state.beatPulse = Math.max(state.beatPulse, 0.72);
+        }
+        spawnFloatText(pt.x, pt.y - 34, label, labelColor);
+      }
+
+      function registerMiss(note, reasonText = 'RATÉ') {
+        if (note.state === 'missed' || note.state === 'hit') return;
+        note.state = 'missed';
+        state.combo = 0;
+        state.counts.miss++;
+        state.energy = clamp(state.energy - 9.5, 0, 100);
+
+        const g = getGeom();
+        const pt = lanePoint(note.lane, 1.0, g);
+        spawnFloatText(pt.x, pt.y - 30, reasonText, '#fda4af');
+        triggerShake(5.5, 0.16);
+        audio.playMissThud();
+        audio.setPadCutoff(340);
+        vibrate(28);
+        syncHud();
+
+        if (state.energy <= 0) {
+          endGame(false);
+        }
+      }
+
+      // ------------------------------------------------------------------
+      // Update Simulation
+      // ------------------------------------------------------------------
+      function updateParticlesAndFx(dt) {
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.life += dt;
+          if (p.life >= p.maxLife) {
+            particles.splice(i, 1);
+            continue;
+          }
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vx *= Math.pow(0.28, dt);
+          p.vy *= Math.pow(0.28, dt);
+        }
+
+        for (let i = shockwaves.length - 1; i >= 0; i--) {
+          const s = shockwaves[i];
+          s.life += dt;
+          if (s.life >= s.maxLife) {
+            shockwaves.splice(i, 1);
+            continue;
+          }
+          s.r = lerp(12, s.maxR, 1 - Math.pow(1 - s.life / s.maxLife, 2.2));
+        }
+
+        for (let i = floatTexts.length - 1; i >= 0; i--) {
+          const f = floatTexts[i];
+          f.life += dt;
+          if (f.life >= f.maxLife) {
+            floatTexts.splice(i, 1);
+            continue;
+          }
+          f.y -= 42 * dt;
+        }
+
+        for (let i = 0; i < 4; i++) {
+          laneFlashes[i] = Math.max(0, laneFlashes[i] - dt * 4.5);
+        }
+
+        if (state.shakeTime > 0) {
+          state.shakeTime = Math.max(0, state.shakeTime - dt);
+          if (state.shakeTime === 0) state.shakeAmp = 0;
+        }
+        state.beatPulse = Math.max(0, state.beatPulse - dt * 3.1);
+        state.flashAlpha = Math.max(0, state.flashAlpha - dt * 1.45);
+        if (state.eraBanner) {
+          state.eraBanner.life -= dt;
+          if (state.eraBanner.life <= 0) state.eraBanner = null;
+        }
+      }
+
+      function update(dt) {
+        state.elapsed += dt;
+        updateParticlesAndFx(dt);
+
+        if (state.phase === 'calibrating') {
+          const calPeriod = 0.6; // 100 BPM calibration pulse
+          state.calBeatTimer += dt;
+          if (state.calBeatTimer >= calPeriod) {
+            state.calBeatTimer -= calPeriod;
+            state.calLastBeatWall = performance.now() / 1000;
+            audio.playCalibrationTick(true);
+            calPulse.classList.add('is-beat');
+            window.setTimeout(() => calPulse.classList.remove('is-beat'), 110);
+          }
+          return;
+        }
+
+        if (state.phase === 'free') {
+          const era = ERAS[state.freeEra];
+          state.displayEraBlend = lerp(state.displayEraBlend, state.freeEra, clamp(dt * 2.5, 0, 1));
+          state.freeBeatTimer += dt;
+          const barSec = (60 / era.bpm) * 4;
+          if (state.freeBeatTimer >= barSec || (state.freeBeatTimer > 0 && state.freeChordIdx === 0 && state.elapsed < 0.1)) {
+            if (state.freeBeatTimer >= barSec) state.freeBeatTimer %= barSec;
+            const prog = ERA_PROGRESSIONS[state.freeEra];
+            const ch = CHORD_BANK[prog[state.freeChordIdx % prog.length]];
+            state.freeChordIdx++;
+            audio.setPadCutoff(era.filterBase);
+            audio.playPadChord(ch.pad, audio.getTime() || 0, barSec * 0.98, 0.032 + state.freeEra * 0.004);
+            audio.playBass(ch.bass[0], audio.getTime() || 0, barSec * 0.6, 0.1);
+            state.beatPulse = Math.max(state.beatPulse, 0.45);
+          }
+          return;
+        }
+
+        if (state.phase !== 'playing' || !state.chart) return;
+
+        // If AudioContext transitions to running after start, smoothly resync
+        const acTime = audio.getTime();
+        if (state.clockMode === 'wall' && acTime !== null) {
+          state.clockMode = 'audio';
+          state.songStartCtxTime = acTime - (performance.now() / 1000 - state.songStartWallSec);
+        }
+
+        state.songTime = readSongTime();
+
+        // Trigger the Big Bang visual & audio burst when lead-in crosses -0.95s!
+        if (!state.bigBangFired && state.songTime >= -0.95) {
+          state.bigBangFired = true;
+          const g = getGeom();
+          state.flashAlpha = 0.85;
+          triggerShake(9, 0.42);
+          spawnShockwave(g.cx, g.originY, '#fef3c7', Math.max(g.w, g.h) * 0.95, 5);
+          spawnShockwave(g.cx, g.originY, '#38bdf8', Math.max(g.w, g.h) * 0.65, 3);
+          spawnBurst(g.cx, g.originY, '#fde68a', 46, 120, 420);
+          spawnBurst(g.cx, g.originY, '#38bdf8', 32, 90, 320);
+          spawnBurst(g.cx, g.originY, '#fb7185', 22, 70, 260);
+          audio.playBigBang();
+          vibrate(45);
+        }
+
+        // Update current era smoothly
+        const starts = state.chart.eraStarts;
+        let activeEra = 0;
+        for (let i = 0; i < starts.length; i++) {
+          if (state.songTime >= starts[i].time) activeEra = starts[i].eraId;
+        }
+        if (activeEra !== state.currentEra) {
+          state.currentEra = activeEra;
+          const er = ERAS[activeEra];
+          state.eraBanner = { text: `ÈRE ${er.roman} · ${er.name.toUpperCase()}`, sub: `${er.timeLabel} · ${er.bpm} BPM`, life: 2.3 };
+          const g = getGeom();
+          spawnShockwave(g.cx, g.originY, '#fde68a', g.w * 0.72, 3.2);
+          state.beatPulse = 0.9;
+        }
+        state.displayEraBlend = lerp(state.displayEraBlend, state.currentEra, clamp(dt * 1.8, 0, 1));
+
+        // Beat pulses
+        const beats = state.chart.beats;
+        while (state.nextBeatIdx < beats.length && beats[state.nextBeatIdx].time <= state.songTime) {
+          const b = beats[state.nextBeatIdx];
+          state.beatPulse = Math.max(state.beatPulse, b.isBar ? 0.65 : 0.34);
+          state.nextBeatIdx++;
+        }
+
+        // Update hold notes & check late misses
+        const missSec = CONFIG.missMs / 1000;
+        const notes = state.chart.notes;
+        const g = getGeom();
+        for (let i = 0; i < notes.length; i++) {
+          const n = notes[i];
+          if (n.state === 'pending') {
+            if (state.songTime - n.time > missSec) {
+              registerMiss(n, 'RATÉ');
+              if (state.phase !== 'playing') return;
+            }
+          } else if (n.state === 'holding') {
+            const held = isLaneHeld(n.lane);
+            const endTime = n.time + n.holdDur;
+            if (state.songTime >= endTime) {
+              n.state = 'hit';
+              addScore(120 * getMultiplier());
+              const pt = lanePoint(n.lane, 1.0, g);
+              spawnBurst(pt.x, pt.y, '#fde68a', 14, 60, 180);
+            } else if (held) {
+              n.holdProgress = clamp((state.songTime - n.time) / n.holdDur, 0, 1);
+              n.holdTickTimer += dt;
+              if (n.holdTickTimer >= 0.085) {
+                n.holdTickTimer = 0;
+                addScore(20 * getMultiplier());
+                const pt = lanePoint(n.lane, 1.0, g);
+                spawnBurst(pt.x, pt.y, LANES[n.lane].color, 2, 40, 120);
+              }
+            } else if (state.songTime < endTime - 0.16) {
+              // Released too early — mild completion drop, break hold softly without harsh double-punish
+              n.state = 'hit';
+            }
+          }
+        }
+
+        // Check song completion
+        if (state.songTime >= state.chart.totalDuration) {
+          endGame(true);
+        }
+      }
+
+      // ------------------------------------------------------------------
+      // Rich Cosmic Canvas Rendering
+      // ------------------------------------------------------------------
+      function render() {
+        const g = getGeom();
+        const { w, h, cx, originY, hitY } = g;
+
+        const eraA = Math.floor(clamp(state.displayEraBlend, 0, ERAS.length - 1));
+        const eraB = Math.min(ERAS.length - 1, eraA + 1);
+        const eraT = state.displayEraBlend - eraA;
+
+        // Paint full background BEFORE screen shake to eliminate blank edge flashes
+        const bgGrad = ctx.createLinearGradient(0, 0, 0, h);
+        bgGrad.addColorStop(0, lerpHex(ERAS[eraA].bgTop, ERAS[eraB].bgTop, eraT));
+        bgGrad.addColorStop(0.45, lerpHex(ERAS[eraA].bgMid, ERAS[eraB].bgMid, eraT));
+        bgGrad.addColorStop(1, lerpHex(ERAS[eraA].bgBot, ERAS[eraB].bgBot, eraT));
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.save();
+        if (state.shakeTime > 0) {
+          ctx.translate(
+            (Math.random() * 2 - 1) * state.shakeAmp,
+            (Math.random() * 2 - 1) * state.shakeAmp
+          );
+        }
+
+        // Nebula clouds breathing around the singularity
+        const activeNeb = ERAS[eraA].nebula;
+        const nebScale = 0.8 + state.displayEraBlend * 0.24 + state.beatPulse * 0.08;
+        for (let i = 0; i < 3; i++) {
+          const ang = state.elapsed * (0.09 + i * 0.03) + i * 2.1;
+          const nx = cx + Math.cos(ang) * (24 + i * 28);
+          const ny = originY + Math.sin(ang * 0.8) * (12 + i * 16);
+          const nr = (150 + i * 75) * nebScale;
+          const ng = ctx.createRadialGradient(nx, ny, 4, nx, ny, nr);
+          ng.addColorStop(0, activeNeb[i]);
+          ng.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = ng;
+          ctx.fillRect(0, 0, w, h);
+        }
+
+        // Expanding / spiraling starfield
+        const starFactor = state.phase === 'playing' && state.songTime < -0.95
+          ? clamp(1 - (state.songTime + CONFIG.leadInSec) / (CONFIG.leadInSec - 0.95), 0.12, 1)
+          : 1;
+        const swirlRate = 0.02 + state.displayEraBlend * 0.022;
+        const maxRad = Math.hypot(w, h) * 0.85;
+        for (let i = 0; i < STARS.length; i++) {
+          const st = STARS[i];
+          const progressDist = ((st.dist + state.elapsed * st.speed * 0.35) % 1) * starFactor;
+          const ang = st.angle + state.elapsed * swirlRate;
+          const sx = cx + Math.cos(ang) * progressDist * maxRad;
+          const sy = originY + Math.sin(ang) * progressDist * maxRad * 0.85;
+          if (sx < -6 || sx > w + 6 || sy < -6 || sy > h + 6) continue;
+          const alpha = (0.35 + 0.55 * (0.5 + 0.5 * Math.sin(state.elapsed * 2.8 + st.twinkle))) * (0.3 + 0.7 * progressDist);
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = st.hue;
+          ctx.beginPath();
+          ctx.arc(sx, sy, st.size * (0.65 + state.displayEraBlend * 0.08), 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        // Rotating spiral galaxy arms (unfold clearly from Era III onward!)
+        if (state.displayEraBlend > 0.6) {
+          const armAlpha = clamp((state.displayEraBlend - 0.6) * 0.2, 0, 0.35);
+          ctx.save();
+          ctx.translate(cx, originY);
+          ctx.rotate(state.elapsed * 0.16);
+          ctx.scale(1, 0.56);
+          for (let arm = 0; arm < 3; arm++) {
+            ctx.beginPath();
+            for (let t = 0; t < 28; t++) {
+              const r = t * 6.4;
+              const a = (arm * Math.PI * 2) / 3 + t * 0.24;
+              const px = Math.cos(a) * r;
+              const py = Math.sin(a) * r;
+              if (t === 0) ctx.moveTo(px, py);
+              else ctx.lineTo(px, py);
+            }
+            ctx.strokeStyle = arm === 0
+              ? `rgba(253, 224, 71, ${armAlpha})`
+              : (arm === 1 ? `rgba(56, 189, 248, ${armAlpha})` : `rgba(192, 132, 252, ${armAlpha})`);
+            ctx.lineWidth = 4 + state.beatPulse * 4;
+            ctx.lineCap = 'round';
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // Cosmic Singularity core at top center
+        const compressing = state.phase === 'playing' && state.songTime < -0.95;
+        const coreBase = compressing
+          ? lerp(44, 14, clamp((state.songTime + CONFIG.leadInSec) / (CONFIG.leadInSec - 0.95), 0, 1))
+          : (24 + state.displayEraBlend * 5 + state.beatPulse * 14);
+        const coreGrad = ctx.createRadialGradient(cx, originY, 1, cx, originY, coreBase * 2.7);
+        coreGrad.addColorStop(0, 'rgba(255, 251, 235, 1)');
+        coreGrad.addColorStop(0.24, 'rgba(251, 191, 36, 0.85)');
+        coreGrad.addColorStop(0.55, 'rgba(56, 189, 248, 0.28)');
+        coreGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = coreGrad;
+        ctx.beginPath();
+        ctx.arc(cx, originY, coreBase * 2.7, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Supernova multiplier ring around singularity
+        if (state.phase === 'playing' && getMultiplier() >= 2) {
+          const mult = getMultiplier();
+          ctx.strokeStyle = mult === 4 ? 'rgba(253, 224, 71, 0.72)' : (mult === 3 ? 'rgba(56, 189, 248, 0.6)' : 'rgba(167, 139, 250, 0.45)');
+          ctx.lineWidth = 2 + mult * 0.6;
+          ctx.beginPath();
+          ctx.arc(cx, originY, coreBase * (1.25 + state.beatPulse * 0.2), 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // Highway / 4 radiant perspective chord lanes
+        const edgeLeftTop = cx - g.topSpread * 0.5;
+        const edgeRightTop = cx + g.topSpread * 0.5;
+        const edgeLeftBot = cx - g.botSpread * 0.5;
+        const edgeRightBot = cx + g.botSpread * 0.5;
+
+        const hwGrad = ctx.createLinearGradient(0, originY, 0, hitY + 50);
+        hwGrad.addColorStop(0, 'rgba(15, 23, 42, 0.08)');
+        hwGrad.addColorStop(0.55, 'rgba(9, 14, 34, 0.52)');
+        hwGrad.addColorStop(1, 'rgba(9, 14, 34, 0.76)');
+        ctx.fillStyle = hwGrad;
+        ctx.beginPath();
+        ctx.moveTo(edgeLeftTop, originY);
+        ctx.lineTo(edgeRightTop, originY);
+        ctx.lineTo(edgeRightBot + 16, hitY + 60);
+        ctx.lineTo(edgeLeftBot - 16, hitY + 60);
+        ctx.closePath();
+        ctx.fill();
+
+        // Highlight active lane beams when touched/pressed
+        for (let i = 0; i < 4; i++) {
+          const intensity = Math.max(laneFlashes[i], isLaneHeld(i) ? 0.62 : 0);
+          if (intensity <= 0.01) continue;
+          const t0 = edgeLeftTop + (g.topSpread * i) / 4;
+          const t1 = edgeLeftTop + (g.topSpread * (i + 1)) / 4;
+          const b0 = edgeLeftBot + (g.botSpread * i) / 4;
+          const b1 = edgeLeftBot + (g.botSpread * (i + 1)) / 4;
+          const lg = ctx.createLinearGradient(0, hitY, 0, originY);
+          lg.addColorStop(0, LANES[i].glow.replace('0.55', String((intensity * 0.48).toFixed(2))));
+          lg.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = lg;
+          ctx.beginPath();
+          ctx.moveTo(t0, originY);
+          ctx.lineTo(t1, originY);
+          ctx.lineTo(b1, hitY + 18);
+          ctx.lineTo(b0, hitY + 18);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // Lane divider strings
+        for (let i = 0; i <= 4; i++) {
+          const tx = edgeLeftTop + (g.topSpread * i) / 4;
+          const bx = edgeLeftBot + (g.botSpread * i) / 4;
+          ctx.strokeStyle = i === 0 || i === 4 ? 'rgba(251, 191, 36, 0.34)' : 'rgba(148, 163, 184, 0.22)';
+          ctx.lineWidth = i === 0 || i === 4 ? 1.8 : 1;
+          ctx.beginPath();
+          ctx.moveTo(tx, originY);
+          ctx.lineTo(bx, hitY + 46);
+          ctx.stroke();
+        }
+
+        // Horizontal beat lines & notes (playing mode)
+        if (state.phase === 'playing' && state.chart) {
+          const travel = CONFIG.travelTimeSec;
+          const beats = state.chart.beats;
+          for (let i = 0; i < beats.length; i++) {
+            const b = beats[i];
+            const dtBeat = b.time - state.songTime;
+            if (dtBeat > travel || dtBeat < -0.18) continue;
+            const prog = 1 - dtBeat / travel;
+            const pL = lanePoint(0, prog, g);
+            const y = pL.y;
+            const xL = cx - pL.spread * 0.5;
+            const xR = cx + pL.spread * 0.5;
+            ctx.strokeStyle = b.isBar
+              ? `rgba(253, 224, 71, ${(0.22 + 0.35 * prog).toFixed(2)})`
+              : `rgba(148, 163, 184, ${(0.08 + 0.14 * prog).toFixed(2)})`;
+            ctx.lineWidth = b.isBar ? 2 : 1;
+            ctx.beginPath();
+            ctx.moveTo(xL, y);
+            ctx.lineTo(xR, y);
+            ctx.stroke();
+          }
+
+          // Chord connector arcs (Fusion!)
+          const notes = state.chart.notes;
+          const chordGroups = new Map();
+          for (let i = 0; i < notes.length; i++) {
+            const n = notes[i];
+            if (!n.chord || n.state === 'hit' || n.state === 'missed') continue;
+            const dtNote = n.time - state.songTime;
+            if (dtNote > travel || dtNote < -0.22) continue;
+            const key = Math.round(n.time * 100);
+            if (!chordGroups.has(key)) chordGroups.set(key, []);
+            chordGroups.get(key).push(n);
+          }
+          chordGroups.forEach((grp) => {
+            if (grp.length < 2) return;
+            grp.sort((a, b) => a.lane - b.lane);
+            const prog = 1 - (grp[0].time - state.songTime) / travel;
+            const pA = lanePoint(grp[0].lane, prog, g);
+            const pB = lanePoint(grp[grp.length - 1].lane, prog, g);
+            ctx.strokeStyle = 'rgba(253, 224, 71, 0.7)';
+            ctx.lineWidth = Math.max(1.5, 4.5 * pA.scale);
+            ctx.beginPath();
+            ctx.moveTo(pA.x, pA.y);
+            ctx.lineTo(pB.x, pB.y);
+            ctx.stroke();
+          });
+
+          // Hold ribbons & glowing orb notes
+          for (let i = 0; i < notes.length; i++) {
+            const n = notes[i];
+            if (n.state === 'hit' || n.state === 'missed') continue;
+            const dtStart = n.time - state.songTime;
+            const dtEnd = (n.time + n.holdDur) - state.songTime;
+            if (dtStart > travel || dtEnd < -0.22) continue;
+
+            const lane = LANES[n.lane];
+            const headProg = n.state === 'holding' ? 1.0 : clamp(1 - dtStart / travel, 0, 1.2);
+            const tailProg = n.holdDur > 0 ? clamp(1 - dtEnd / travel, 0, 1.0) : headProg;
+
+            if (n.holdDur > 0.05) {
+              const pH = lanePoint(n.lane, headProg, g);
+              const pT = lanePoint(n.lane, tailProg, g);
+              const hw = Math.max(6, 17 * pH.scale);
+              const tw = Math.max(4, 14 * pT.scale);
+              ctx.fillStyle = n.state === 'holding' ? 'rgba(253, 224, 71, 0.62)' : lane.glow;
+              ctx.beginPath();
+              ctx.moveTo(pT.x - tw, pT.y);
+              ctx.lineTo(pT.x + tw, pT.y);
+              ctx.lineTo(pH.x + hw, pH.y);
+              ctx.lineTo(pH.x - hw, pH.y);
+              ctx.closePath();
+              ctx.fill();
+
+              // Center luminous thread
+              ctx.strokeStyle = '#fffbeb';
+              ctx.lineWidth = Math.max(1.5, 3 * pH.scale);
+              ctx.beginPath();
+              ctx.moveTo(pT.x, pT.y);
+              ctx.lineTo(pH.x, pH.y);
+              ctx.stroke();
+            }
+
+            const pt = lanePoint(n.lane, headProg, g);
+            const r = Math.max(6, (n.chord ? 22 : 19) * pt.scale);
+
+            // Outer glow
+            const ng = ctx.createRadialGradient(pt.x, pt.y, r * 0.2, pt.x, pt.y, r * 2.1);
+            ng.addColorStop(0, n.chord ? '#fef3c7' : lane.soft);
+            ng.addColorStop(0.45, lane.color);
+            ng.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = ng;
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, r * 2.1, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Crisp orb core
+            ctx.fillStyle = '#fffdf7';
+            ctx.strokeStyle = n.chord ? '#fbbf24' : lane.color;
+            ctx.lineWidth = Math.max(1.5, 3 * pt.scale);
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, r * 0.68, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          }
+        }
+
+        // Judgment Line & 4 Touchable Harmonic Pads
+        ctx.strokeStyle = `rgba(253, 224, 71, ${(0.35 + state.beatPulse * 0.35).toFixed(2)})`;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(edgeLeftBot - 8, hitY);
+        ctx.lineTo(edgeRightBot + 8, hitY);
+        ctx.stroke();
+
+        const padW = g.botSpread / 4;
+        const padR = Math.min(28, padW * 0.34);
+        const showKeys = window.matchMedia && window.matchMedia('(pointer: fine)').matches;
+
+        for (let i = 0; i < 4; i++) {
+          const pt = lanePoint(i, 1.0, g);
+          const pressed = isLaneHeld(i) || laneFlashes[i] > 0.2;
+          const lane = LANES[i];
+
+          ctx.save();
+          ctx.translate(pt.x, pt.y);
+          if (pressed) ctx.scale(1.12, 1.12);
+
+          // Pad glow
+          const pg = ctx.createRadialGradient(0, 0, padR * 0.2, 0, 0, padR * (pressed ? 1.85 : 1.3));
+          pg.addColorStop(0, pressed ? lane.soft : lane.glow);
+          pg.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = pg;
+          ctx.beginPath();
+          ctx.arc(0, 0, padR * (pressed ? 1.85 : 1.3), 0, Math.PI * 2);
+          ctx.fill();
+
+          // Pad ring
+          ctx.fillStyle = pressed ? lane.color : 'rgba(9, 14, 34, 0.85)';
+          ctx.strokeStyle = pressed ? '#fffbeb' : lane.color;
+          ctx.lineWidth = pressed ? 3 : 2.2;
+          ctx.beginPath();
+          ctx.arc(0, 0, padR, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = pressed ? '#090e22' : lane.soft;
+          ctx.font = `700 ${Math.round(padR * 0.65)}px system-ui, sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(lane.symbol, 0, 1);
+
+          if (showKeys) {
+            ctx.fillStyle = 'rgba(226, 232, 240, 0.6)';
+            ctx.font = '600 11px system-ui, sans-serif';
+            ctx.fillText(lane.key, 0, padR + 18);
+          }
+          ctx.restore();
+        }
+
+        // Shockwaves
+        for (let i = 0; i < shockwaves.length; i++) {
+          const s = shockwaves[i];
+          const a = (1 - s.life / s.maxLife) * 0.72;
+          ctx.strokeStyle = s.color;
+          ctx.globalAlpha = a;
+          ctx.lineWidth = s.width * (1 - s.life / s.maxLife * 0.5);
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+
+        // Particles
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          const a = 1 - p.life / p.maxLife;
+          ctx.globalAlpha = a;
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size * (0.4 + 0.6 * a), 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        // Era progress strip (playing mode)
+        if (state.phase === 'playing' && state.chart) {
+          const pct = clamp(state.songTime / state.chart.totalDuration, 0, 1);
+          const barW = w * 0.62;
+          const bx = cx - barW * 0.5;
+          const by = 12;
+          ctx.fillStyle = 'rgba(148, 163, 184, 0.22)';
+          ctx.fillRect(bx, by, barW, 3);
+          ctx.fillStyle = '#fbbf24';
+          ctx.fillRect(bx, by, barW * pct, 3);
+
+          const era = ERAS[state.currentEra];
+          ctx.fillStyle = 'rgba(226, 232, 240, 0.72)';
+          ctx.font = '600 10px system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'top';
+          ctx.fillText(`ÈRE ${era.roman} · ${era.name.toUpperCase()}  (${era.timeLabel})`, cx, by + 7);
+        }
+
+        // Era transition banner
+        if (state.eraBanner) {
+          const alpha = clamp(Math.min(state.eraBanner.life * 2, (2.35 - state.eraBanner.life) * 3.5 + 0.2), 0, 1);
+          ctx.globalAlpha = alpha;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillStyle = '#fef3c7';
+          ctx.font = `800 ${clamp(w * 0.055, 16, 23)}px system-ui, sans-serif`;
+          ctx.fillText(state.eraBanner.text, cx, h * 0.34);
+          ctx.fillStyle = '#bae6fd';
+          ctx.font = '600 12px system-ui, sans-serif';
+          ctx.fillText(state.eraBanner.sub, cx, h * 0.34 + 22);
+          ctx.globalAlpha = 1;
+        }
+
+        // Floating judgment texts
+        for (let i = 0; i < floatTexts.length; i++) {
+          const f = floatTexts[i];
+          ctx.globalAlpha = 1 - f.life / f.maxLife;
+          ctx.fillStyle = f.color;
+          ctx.font = '800 13px system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(f.text, f.x, f.y);
+        }
+        ctx.globalAlpha = 1;
+
+        // Low-stability cosmic collapse vignette
+        if (state.phase === 'playing' && state.energy < 32) {
+          const danger = (1 - state.energy / 32) * (0.28 + 0.14 * Math.sin(state.elapsed * 9));
+          const vg = ctx.createRadialGradient(cx, h * 0.5, w * 0.25, cx, h * 0.5, h * 0.72);
+          vg.addColorStop(0, 'rgba(0,0,0,0)');
+          vg.addColorStop(1, `rgba(244, 63, 94, ${danger.toFixed(3)})`);
+          ctx.fillStyle = vg;
+          ctx.fillRect(0, 0, w, h);
+        }
+
+        // Big Bang soft flash
+        if (state.flashAlpha > 0.01) {
+          ctx.fillStyle = `rgba(255, 250, 230, ${(state.flashAlpha * 0.65).toFixed(3)})`;
+          ctx.fillRect(0, 0, w, h);
+        }
+
+        ctx.restore();
+      }
+
+      function loop(now) {
+        if (state.phase !== 'playing' && state.phase !== 'free' && state.phase !== 'calibrating') {
+          rafId = 0;
+          return;
+        }
+        if (lastTime === 0) lastTime = now;
+        const dt = Math.min(Math.max((now - lastTime) / 1000, 0), CONFIG.maxDt);
+        lastTime = now;
+        update(dt);
+        render();
+        rafId = window.requestAnimationFrame(loop);
+      }
+
+      function resizeCanvas() {
+        const rect = stage.getBoundingClientRect();
+        const nextW = Math.max(1, Math.floor(rect.width));
+        const nextH = Math.max(1, Math.floor(rect.height));
+        const nextDpr = Math.min(window.devicePixelRatio || 1, CONFIG.maxDpr);
+        const targetW = Math.round(nextW * nextDpr);
+        const targetH = Math.round(nextH * nextDpr);
+
+        state.viewW = nextW;
+        state.viewH = nextH;
+        state.dpr = nextDpr;
+
+        if (canvas.width !== targetW || canvas.height !== targetH) {
+          canvas.width = targetW;
+          canvas.height = targetH;
+        }
+        ctx.setTransform(nextDpr, 0, 0, nextDpr, 0, 0);
+        render();
+      }
+
+      if (typeof window.ResizeObserver === 'function') {
+        new window.ResizeObserver(resizeCanvas).observe(stage);
+      }
+      window.addEventListener('resize', resizeCanvas);
+      window.addEventListener('orientationchange', resizeCanvas);
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden && (state.phase === 'playing' || state.phase === 'free')) pauseGame();
+        else lastTime = 0;
+      });
+
+      window.addEventListener('blur', () => {
+        clearInputs();
+        if (state.phase === 'playing' || state.phase === 'free') pauseGame();
+        else lastTime = 0;
+      });
+
+      stage.addEventListener('contextmenu', (e) => e.preventDefault());
+
+      // Multi-touch Pointer Events isolated per pointerId (chords & holds!)
+      canvas.addEventListener('pointerdown', (e) => {
+        audio.unlock();
+        if (state.phase !== 'playing' && state.phase !== 'free') return;
+        const rect = canvas.getBoundingClientRect();
+        const lx = e.clientX - rect.left;
+        const laneIdx = laneFromClientX(lx);
+        pointerLaneMap.set(e.pointerId, laneIdx);
+        laneActiveIds[laneIdx].add(e.pointerId);
+        try { canvas.setPointerCapture?.(e.pointerId); } catch {}
+        triggerLaneHit(laneIdx);
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!pointerLaneMap.has(e.pointerId)) return;
+        if (state.phase !== 'free') return; // Slide-to-harp only in free mode so chords stay rock solid!
+        const rect = canvas.getBoundingClientRect();
+        const nextLane = laneFromClientX(e.clientX - rect.left);
+        const prevLane = pointerLaneMap.get(e.pointerId);
+        if (nextLane !== prevLane) {
+          laneActiveIds[prevLane].delete(e.pointerId);
+          laneActiveIds[nextLane].add(e.pointerId);
+          pointerLaneMap.set(e.pointerId, nextLane);
+          triggerLaneHit(nextLane);
+        }
+      });
+
+      function releaseCanvasPointer(e) {
+        if (!pointerLaneMap.has(e.pointerId)) return;
+        const laneIdx = pointerLaneMap.get(e.pointerId);
+        pointerLaneMap.delete(e.pointerId);
+        laneActiveIds[laneIdx].delete(e.pointerId);
+      }
+
+      canvas.addEventListener('pointerup', releaseCanvasPointer);
+      canvas.addEventListener('pointercancel', releaseCanvasPointer);
+      canvas.addEventListener('lostpointercapture', releaseCanvasPointer);
+
+      // Keyboard controls (D/F/J/K identical on AZERTY & QWERTY, plus Arrows & 1/2/3/4)
+      const KEY_TO_LANE = {
+        'd': 0, 'D': 0, 'ArrowLeft': 0, '1': 0,
+        'f': 1, 'F': 1, 'ArrowDown': 1, '2': 1,
+        'j': 2, 'J': 2, 'ArrowUp': 2, '3': 2,
+        'k': 3, 'K': 3, 'ArrowRight': 3, '4': 3
+      };
+      const PREVENT_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' ']);
+
+      window.addEventListener('keydown', (e) => {
+        if (PREVENT_KEYS.has(e.key)) e.preventDefault();
+        audio.unlock();
+        const onButton = Boolean(e.target && typeof e.target.closest === 'function' && e.target.closest('button'));
+
+        if (!e.repeat && (e.key === 'p' || e.key === 'P' || e.key === 'Escape')) {
+          if (state.phase === 'calibrating') { closeCalibration(); return; }
+          if (state.phase === 'playing' || state.phase === 'free' || state.phase === 'paused') { togglePause(); return; }
+        }
+        if (!e.repeat && (e.key === 'm' || e.key === 'M')) {
+          audio.toggleMute();
+          syncMuteUi();
+          return;
+        }
+        if (!e.repeat && !onButton && (e.key === 'Enter' || e.key === ' ')) {
+          if (state.phase === 'start') { startGame(); return; }
+          if (state.phase === 'gameover' && performance.now() >= state.replayReadyAt) { startGame(); return; }
+          if (state.phase === 'paused' && e.key === 'Enter') { resumeGame(); return; }
+        }
+
+        if (!e.repeat && e.key in KEY_TO_LANE && (state.phase === 'playing' || state.phase === 'free')) {
+          const laneIdx = KEY_TO_LANE[e.key];
+          if (!laneKeysDown[laneIdx]) {
+            laneKeysDown[laneIdx] = true;
+            triggerLaneHit(laneIdx);
+          }
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        if (e.key in KEY_TO_LANE) {
+          laneKeysDown[KEY_TO_LANE[e.key]] = false;
+        }
+      });
+
+      // UI Events
+      btnMute.addEventListener('click', () => {
+        audio.toggleMute();
+        syncMuteUi();
+      });
+      btnPause.addEventListener('click', () => {
+        audio.unlock();
+        togglePause();
+      });
+      btnStart.addEventListener('click', startGame);
+      btnFree.addEventListener('click', startFreeMode);
+      btnEndFree.addEventListener('click', startFreeMode);
+      btnResume.addEventListener('click', resumeGame);
+      btnRestartPause.addEventListener('click', () => {
+        if (state.pausedFromMode === 'free') startFreeMode();
+        else startGame();
+      });
+      btnMenuPause.addEventListener('click', returnToMenu);
+      btnReplay.addEventListener('click', () => {
+        if (performance.now() < state.replayReadyAt) return;
+        startGame();
+      });
+
+      freePills.forEach((pill) => {
+        pill.addEventListener('click', (e) => {
+          e.stopPropagation();
+          audio.unlock();
+          state.freeEra = clamp(parseInt(pill.dataset.freeEra, 10) || 0, 0, ERAS.length - 1);
+          state.freeBeatTimer = 0;
+          const eraNew = ERAS[state.freeEra];
+          const barSecNew = (60 / eraNew.bpm) * 4;
+          const chNew = CHORD_BANK[ERA_PROGRESSIONS[state.freeEra][0]];
+          audio.setPadCutoff(eraNew.filterBase);
+          audio.playPadChord(chNew.pad, audio.getTime() || 0, barSecNew * 0.96, 0.032 + state.freeEra * 0.004);
+          audio.playBass(chNew.bass[0], audio.getTime() || 0, barSecNew * 0.55, 0.1);
+          state.eraBanner = {
+            text: `ÈRE ${ERAS[state.freeEra].roman} · ${ERAS[state.freeEra].name.toUpperCase()}`,
+            sub: ERAS[state.freeEra].timeLabel,
+            life: 1.8
+          };
+          syncFreePills();
+          syncHud();
+        });
+      });
+
+      // Calibration Controls
+      btnCalOpen.addEventListener('click', () => openCalibration('start'));
+      btnCalPause.addEventListener('click', () => openCalibration('paused'));
+      btnCalDone.addEventListener('click', closeCalibration);
+      btnCalReset.addEventListener('click', () => {
+        state.offsetMs = 0;
+        state.calSamples = [];
+        safeSet(OFFSET_KEY, 0);
+        syncOffsetUi();
+      });
+      calSlider.addEventListener('input', () => {
+        state.offsetMs = parseInt(calSlider.value, 10) || 0;
+        safeSet(OFFSET_KEY, state.offsetMs);
+        syncOffsetUi();
+      });
+      btnCalTap.addEventListener('click', () => {
+        audio.unlock();
+        const now = performance.now() / 1000;
+        let delta = now - state.calLastBeatWall;
+        if (delta > 0.3) delta -= 0.6;
+        const ms = clamp(Math.round((delta * 1000) / 5) * 5, -150, 150);
+        state.calSamples.push(ms);
+        if (state.calSamples.length > 6) state.calSamples.shift();
+        const avg = state.calSamples.reduce((a, b) => a + b, 0) / state.calSamples.length;
+        state.offsetMs = Math.round(avg / 5) * 5;
+        safeSet(OFFSET_KEY, state.offsetMs);
+        syncOffsetUi();
+        audio.playCalibrationTick(false);
+      });
+
+      syncMuteUi();
+      syncOffsetUi();
+      syncHud();
+      setPhase('start');
+      resizeCanvas();
+    })();
+  </script>
+</body>
+</html>

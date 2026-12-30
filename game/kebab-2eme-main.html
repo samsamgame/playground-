@@ -1,0 +1,2843 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Kebab d'Occaz' — Achat &amp; Shop 2e Main</title>
+  <style>
+    :root {
+      --bg: #18101c;
+      --bg-frame: #0c0710;
+      --hud-bg: #231528;
+      --surface: #2d1c34;
+      --surface-soft: #3a2442;
+      --surface-elevated: rgba(34, 21, 39, 0.96);
+      --border: rgba(251, 191, 36, 0.22);
+      --border-subtle: rgba(248, 250, 252, 0.14);
+      --text: #fef3c7;
+      --text-body: #f5ede6;
+      --muted: #cbb6d6;
+      --accent: #f97316;
+      --accent-2: #fbbf24;
+      --accent-ink: #270e02;
+      --good: #22c55e;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+      --radius: 14px;
+      --tap-min: 44px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background: var(--bg-frame);
+      color: var(--text-body);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-text-size-adjust: 100%;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: none;
+    }
+
+    #app {
+      width: 100%;
+      max-width: 480px;
+      height: 100vh;
+      height: 100dvh;
+      margin: 0 auto;
+      padding: 0 var(--safe-right) var(--safe-bottom) var(--safe-left);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--bg);
+    }
+
+    @media (min-width: 520px) {
+      #app {
+        border-left: 1px solid var(--border);
+        border-right: 1px solid var(--border);
+        box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+      }
+    }
+
+    #hud {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: calc(7px + var(--safe-top)) 10px 7px;
+      background: linear-gradient(180deg, #2b1831 0%, var(--hud-bg) 100%);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .hud-stats {
+      display: flex;
+      align-items: center;
+      gap: clamp(8px, 3vw, 15px);
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .stat {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.1;
+      min-width: 0;
+    }
+
+    .stat-label {
+      font-size: 0.6rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .stat-value {
+      font-size: clamp(0.88rem, 3.8vw, 1.02rem);
+      font-weight: 800;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .stat-value.is-cash { color: #fde047; }
+    .stat-value.is-lives { letter-spacing: -1px; font-size: clamp(0.82rem, 3.4vw, 0.96rem); }
+
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    button {
+      font: inherit;
+      color: var(--text-body);
+      background: var(--surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      min-width: var(--tap-min);
+      min-height: var(--tap-min);
+      padding: 0 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: transform 80ms ease, opacity 120ms ease, filter 80ms ease, border-color 120ms ease;
+    }
+
+    button:active:not(:disabled),
+    button.is-pressed:not(:disabled) {
+      transform: scale(0.95);
+      filter: brightness(1.16);
+    }
+
+    button:disabled { opacity: 0.42; cursor: not-allowed; }
+    .btn-icon { padding: 0; font-size: 1.08rem; }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent-2) 0%, var(--accent) 100%);
+      color: var(--accent-ink);
+      border-color: transparent;
+      font-weight: 800;
+      padding: 0 18px;
+      box-shadow: 0 4px 14px rgba(249, 115, 22, 0.35);
+    }
+
+    .btn-good {
+      background: linear-gradient(135deg, #4ade80 0%, #16a34a 100%);
+      color: #052e16;
+      border-color: transparent;
+      font-weight: 800;
+    }
+
+    .btn-warn {
+      background: rgba(245, 158, 11, 0.16);
+      border-color: rgba(251, 191, 36, 0.55);
+      color: #fde68a;
+      font-weight: 700;
+    }
+
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: rgba(255, 255, 255, 0.16);
+      color: var(--text-body);
+    }
+
+    #stage {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 0;
+      min-width: 0;
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    #game-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      background: rgba(12, 7, 16, 0.72);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      z-index: 10;
+    }
+
+    .overlay.is-panel {
+      align-items: flex-end;
+      background: rgba(12, 7, 16, 0.45);
+      backdrop-filter: blur(2px);
+      -webkit-backdrop-filter: blur(2px);
+      padding: 10px 10px 10px;
+    }
+
+    .overlay[hidden] { display: none; }
+
+    .card {
+      width: 100%;
+      max-width: 340px;
+      max-height: 100%;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 11px;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.55);
+    }
+
+    .card.is-drawer {
+      max-width: 440px;
+      max-height: 82%;
+      padding: 12px;
+      text-align: left;
+      align-items: stretch;
+      gap: 9px;
+    }
+
+    .card h1 {
+      margin: 0;
+      font-size: 1.5rem;
+      line-height: 1.15;
+      color: var(--text);
+      text-shadow: 0 0 18px rgba(249, 115, 22, 0.45);
+    }
+
+    .card h2 {
+      margin: 0;
+      font-size: 1.18rem;
+      line-height: 1.2;
+      color: var(--text);
+    }
+
+    .card p {
+      margin: 0;
+      font-size: 0.88rem;
+      line-height: 1.4;
+      color: var(--muted);
+    }
+
+    .badge-title {
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #fed7aa;
+      background: rgba(249, 115, 22, 0.2);
+      border: 1px solid rgba(249, 115, 22, 0.45);
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+
+    .rules-list {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      text-align: left;
+      font-size: 0.8rem;
+      color: var(--text-body);
+      background: rgba(12, 7, 16, 0.42);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 10px 11px;
+    }
+
+    .rules-list div { line-height: 1.3; }
+
+    .drawer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1px solid var(--border-subtle);
+      padding-bottom: 8px;
+      position: sticky;
+      top: 0;
+      background: var(--surface-elevated);
+      z-index: 2;
+    }
+
+    .drawer-sub {
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+
+    .drawer-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .item-card {
+      background: rgba(20, 12, 24, 0.82);
+      border: 1px solid var(--border-subtle);
+      border-radius: 11px;
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .item-card.is-owned {
+      border-color: rgba(34, 197, 94, 0.42);
+    }
+
+    .item-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .item-title {
+      font-size: 0.86rem;
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1.2;
+    }
+
+    .item-meta {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-top: 2px;
+      line-height: 1.25;
+    }
+
+    .item-price {
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: #fde047;
+      white-space: nowrap;
+      text-align: right;
+    }
+
+    .item-price small {
+      display: block;
+      font-size: 0.65rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .fresh-bar-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.72rem;
+      color: var(--text-body);
+    }
+
+    .fresh-track {
+      flex: 1 1 auto;
+      height: 7px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .fresh-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 180ms ease;
+    }
+
+    .item-actions {
+      display: flex;
+      gap: 7px;
+    }
+
+    .item-actions button {
+      flex: 1 1 auto;
+      min-height: 44px;
+      font-size: 0.78rem;
+      padding: 0 8px;
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 0.72rem;
+      color: var(--muted);
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .summary-row {
+      width: 100%;
+      display: flex;
+      justify-content: space-around;
+      gap: 10px;
+      padding: 10px 8px;
+      background: rgba(12, 7, 16, 0.55);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+      width: 100%;
+    }
+
+    .toast {
+      position: absolute;
+      left: 50%;
+      top: 48px;
+      transform: translateX(-50%);
+      background: rgba(24, 16, 28, 0.94);
+      border: 1px solid var(--accent-2);
+      color: var(--text);
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      white-space: nowrap;
+      max-width: calc(100% - 24px);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      pointer-events: none;
+      z-index: 15;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+    }
+
+    .toast[hidden] { display: none; }
+
+    #controls {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: stretch;
+      justify-content: space-between;
+      gap: 7px;
+      padding: 8px 9px;
+      background: linear-gradient(0deg, #1a0f1f 0%, var(--hud-bg) 100%);
+      border-top: 1px solid var(--border);
+    }
+
+    #controls[hidden] { display: none; }
+
+    .ctrl-bar {
+      display: flex;
+      width: 100%;
+      gap: 7px;
+    }
+
+    .ctrl-bar[hidden] { display: none; }
+
+    .ctrl-btn {
+      flex: 1 1 0;
+      min-width: 0;
+      min-height: 52px;
+      padding: 4px 6px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      flex-direction: column;
+      line-height: 1.15;
+      gap: 2px;
+      touch-action: none;
+    }
+
+    .ctrl-btn small {
+      font-size: 0.65rem;
+      font-weight: 700;
+      opacity: 0.85;
+      white-space: nowrap;
+    }
+
+    .ctrl-btn.is-active {
+      border-color: var(--accent-2);
+      background: var(--surface-soft);
+      box-shadow: inset 0 0 0 1px rgba(251, 191, 36, 0.45);
+    }
+
+    .ctrl-btn.is-pulse {
+      animation: softPulse 1.5s infinite;
+    }
+
+    @keyframes softPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.45); }
+      50% { box-shadow: 0 0 0 5px rgba(251, 191, 36, 0); }
+    }
+
+    .sauce-btn {
+      flex: 1 1 0;
+      min-width: 0;
+      min-height: 54px;
+      padding: 4px 3px;
+      font-size: 0.72rem;
+      font-weight: 900;
+      flex-direction: column;
+      gap: 2px;
+      border-width: 2px;
+      touch-action: none;
+    }
+
+    .sauce-btn .sauce-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(0, 0, 0, 0.25);
+    }
+
+    .sauce-btn[data-sauce="blanche"] {
+      background: #f8fafc;
+      color: #0f172a;
+      border-color: #cbd5e1;
+    }
+    .sauce-btn[data-sauce="blanche"] .sauce-dot { background: radial-gradient(circle at 35% 35%, #fff, #cbd5e1); }
+
+    .sauce-btn[data-sauce="algerienne"] {
+      background: #fb923c;
+      color: #431407;
+      border-color: #fdba74;
+    }
+    .sauce-btn[data-sauce="algerienne"] .sauce-dot { background: #ea580c; }
+
+    .sauce-btn[data-sauce="samourai"] {
+      background: #fb7185;
+      color: #4c0519;
+      border-color: #fda4af;
+    }
+    .sauce-btn[data-sauce="samourai"] .sauce-dot { background: #e11d48; }
+
+    .sauce-btn[data-sauce="harissa"] {
+      background: #dc2626;
+      color: #fef2f2;
+      border-color: #f87171;
+    }
+    .sauce-btn[data-sauce="harissa"] .sauce-dot { background: #7f1d1d; }
+
+    .sauce-btn.is-hint {
+      transform: translateY(-3px);
+      box-shadow: 0 0 0 3px #fde047, 0 6px 16px rgba(253, 224, 71, 0.45);
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <header id="hud">
+      <div class="hud-stats">
+        <div class="stat">
+          <span class="stat-label">Caisse</span>
+          <span class="stat-value is-cash" id="hud-cash" aria-live="polite">32 €</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">CA / Record</span>
+          <span class="stat-value" id="hud-score">0 € / 0 €</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Hygiène</span>
+          <span class="stat-value is-lives" id="hud-lives" aria-live="polite">❤️❤️❤️</span>
+        </div>
+      </div>
+      <div class="hud-actions">
+        <button type="button" id="btn-mute" class="btn-icon" aria-label="Couper ou activer le son" aria-pressed="false">🔊</button>
+        <button type="button" id="btn-pause" class="btn-icon" aria-label="Mettre en pause" disabled>⏸</button>
+      </div>
+    </header>
+
+    <main id="stage">
+      <canvas id="game-canvas" aria-label="Comptoir du shop Kebab d'Occaz'"></canvas>
+      <div id="toast" class="toast" hidden></div>
+
+      <!-- Écran d'accueil -->
+      <section id="overlay-start" class="overlay">
+        <div class="card">
+          <span class="badge-title">Édition Brocante &amp; Neon</span>
+          <h1>Kebab d'Occaz'</h1>
+          <p>Achète des kebabs de 2ème main à prix cassé, retape ton snack d'occasion, réchauffe au panini, sauce et encaisse !</p>
+          <div class="rules-list">
+            <div><strong>1. 🛒 Occaz :</strong> Repère les lots d'hier, négocie (-25 %) et fais ton stock.</div>
+            <div><strong>2. 🔧 Shop :</strong> Achète néon, grill, ventilo, friteuse &amp; boule disco 2e main.</div>
+            <div><strong>3. 🔥 Rush :</strong> Tape le grill en zone dorée, puis appuie sur la sauce demandée !</div>
+          </div>
+          <button type="button" id="btn-start" class="btn-primary">Ouvrir le Shop</button>
+        </div>
+      </section>
+
+      <!-- Panneau Marché Kebab 2e Main -->
+      <section id="overlay-market" class="overlay is-panel" hidden>
+        <div class="card is-drawer">
+          <div class="drawer-header">
+            <div>
+              <h2>🛒 Marché 2e Main</h2>
+              <div class="drawer-sub" id="market-stock-info">Stock : 2 kebabs</div>
+            </div>
+            <button type="button" id="btn-close-market" class="btn-icon btn-ghost" aria-label="Fermer le marché">✕</button>
+          </div>
+          <div class="pill-row">
+            <span>Annonces du quartier</span>
+            <button type="button" id="btn-refresh-market" class="btn-warn" style="min-height:44px; padding:0 10px; font-size:0.75rem;">🔄 Actualiser (2 €)</button>
+          </div>
+          <div id="market-list" class="drawer-list"></div>
+        </div>
+      </section>
+
+      <!-- Panneau Création & Matos Shop 2e Main -->
+      <section id="overlay-shop" class="overlay is-panel" hidden>
+        <div class="card is-drawer">
+          <div class="drawer-header">
+            <div>
+              <h2>🔧 Matos Shop 2e Main</h2>
+              <div class="drawer-sub" id="shop-level-info">Stand de rue · Nv 0</div>
+            </div>
+            <button type="button" id="btn-close-shop" class="btn-icon btn-ghost" aria-label="Fermer la boutique matos">✕</button>
+          </div>
+          <div class="drawer-sub">Chaque équipement améliore instantanément ton local en direct !</div>
+          <div id="shop-list" class="drawer-list"></div>
+        </div>
+      </section>
+
+      <!-- Bilan de journée -->
+      <section id="overlay-dayend" class="overlay" hidden>
+        <div class="card">
+          <span class="badge-title" id="dayend-badge">Fin de service</span>
+          <h2 id="dayend-title">Jour 1 terminé !</h2>
+          <div class="summary-row">
+            <div class="stat">
+              <span class="stat-label">Vendus</span>
+              <span class="stat-value" id="dayend-sold">0</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Recettes</span>
+              <span class="stat-value is-cash" id="dayend-earned">0 €</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Loyer</span>
+              <span class="stat-value" id="dayend-rent">0 €</span>
+            </div>
+          </div>
+          <p id="dayend-note">Stock restant refroidi cette nuit (-10 % fraîcheur). Passe au marché avant de rouvrir !</p>
+          <button type="button" id="btn-next-day" class="btn-primary">Préparer le Jour 2</button>
+        </div>
+      </section>
+
+      <!-- Pause -->
+      <section id="overlay-pause" class="overlay" hidden>
+        <div class="card">
+          <h2>Pause</h2>
+          <p>Les clients patientent devant le rideau.</p>
+          <div class="card-actions">
+            <button type="button" id="btn-resume" class="btn-primary">Reprendre</button>
+            <button type="button" id="btn-restart-pause">Recommencer</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Game Over -->
+      <section id="overlay-gameover" class="overlay" hidden>
+        <div class="card">
+          <span class="badge-title">Rideau fermé</span>
+          <h2 id="gameover-title">Contrôle fatal !</h2>
+          <p id="gameover-reason">L'inspecteur a fermé ton snack d'occasion.</p>
+          <div class="summary-row">
+            <div class="stat">
+              <span class="stat-label">CA Total</span>
+              <span class="stat-value is-cash" id="final-score">0 €</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Record</span>
+              <span class="stat-value" id="final-best">0 €</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Jours</span>
+              <span class="stat-value" id="final-days">1</span>
+            </div>
+          </div>
+          <button type="button" id="btn-replay" class="btn-primary">Rejouer</button>
+        </div>
+      </section>
+    </main>
+
+    <footer id="controls" aria-label="Commandes tactiles" hidden>
+      <!-- Barre mode Préparation (Occaz + Matos + Ouvrir) -->
+      <div id="controls-prep" class="ctrl-bar">
+        <button type="button" id="tab-market" class="ctrl-btn" data-tab="market" aria-label="Marché des kebabs d'occasion">
+          <span>🛒 Occaz</span>
+          <small id="tab-market-sub">3 lots</small>
+        </button>
+        <button type="button" id="tab-shop" class="ctrl-btn" data-tab="shop" aria-label="Équipement du shop 2e main">
+          <span>🔧 Shop</span>
+          <small id="tab-shop-sub">Matos</small>
+        </button>
+        <button type="button" id="btn-open-rush" class="ctrl-btn btn-primary" aria-label="Ouvrir le service client">
+          <span>🔥 Ouvrir</span>
+          <small id="btn-open-sub">Jour 1</small>
+        </button>
+      </div>
+
+      <!-- Barre mode Service Rush (4 Sauces tactiles) -->
+      <div id="controls-rush" class="ctrl-bar" hidden>
+        <button type="button" class="sauce-btn" data-sauce="blanche" aria-label="Sauce Blanche">
+          <span class="sauce-dot"></span>
+          <span>Blanche</span>
+        </button>
+        <button type="button" class="sauce-btn" data-sauce="algerienne" aria-label="Sauce Algérienne">
+          <span class="sauce-dot"></span>
+          <span>Algér.</span>
+        </button>
+        <button type="button" class="sauce-btn" data-sauce="samourai" aria-label="Sauce Samouraï">
+          <span class="sauce-dot"></span>
+          <span>Samou.</span>
+        </button>
+        <button type="button" class="sauce-btn" data-sauce="harissa" aria-label="Sauce Harissa">
+          <span class="sauce-dot"></span>
+          <span>Harissa</span>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const CONFIG = {
+        storagePrefix: 'kebab_2eme_main_v1',
+        maxDt: 0.05,
+        maxDpr: 2,
+        replayCooldownMs: 400,
+        startingLives: 3,
+        startingCash: 32,
+        refreshCost: 2,
+        emergencyCost: 4,
+        maxStock: 18
+      };
+
+      const BEST_KEY = `${CONFIG.storagePrefix}_best`;
+      const MUTE_KEY = `${CONFIG.storagePrefix}_muted`;
+
+      function safeGet(key, fallback) {
+        try {
+          const val = window.localStorage.getItem(key);
+          return val === null ? fallback : val;
+        } catch {
+          return fallback;
+        }
+      }
+
+      function safeSet(key, value) {
+        try {
+          window.localStorage.setItem(key, String(value));
+        } catch {}
+      }
+
+      function loadBestScore() {
+        const parsed = parseInt(safeGet(BEST_KEY, '0'), 10);
+        return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+      }
+
+      function clamp(v, min, max) {
+        return v < min ? min : v > max ? max : v;
+      }
+
+      function rand(min, max) {
+        return min + Math.random() * (max - min);
+      }
+
+      function pick(arr) {
+        return arr[Math.floor(Math.random() * arr.length)];
+      }
+
+      function freshColor(pct) {
+        if (pct >= 68) return '#22c55e';
+        if (pct >= 42) return '#f59e0b';
+        return '#ef4444';
+      }
+
+      // --- Audio Web API procédural ---
+      const audio = (() => {
+        const AudioCtor = window.AudioContext || window.webkitAudioContext;
+        let ctx = null;
+        let noiseBuffer = null;
+        let muted = safeGet(MUTE_KEY, '0') === '1';
+
+        function ensure() {
+          if (!AudioCtor) return null;
+          if (!ctx) {
+            try { ctx = new AudioCtor(); } catch { return null; }
+          }
+          return ctx;
+        }
+
+        function ensureNoise(ac) {
+          if (noiseBuffer) return noiseBuffer;
+          const length = Math.floor(ac.sampleRate * 0.45);
+          const buf = ac.createBuffer(1, length, ac.sampleRate);
+          const data = buf.getChannelData(0);
+          for (let i = 0; i < length; i++) data[i] = Math.random() * 2 - 1;
+          noiseBuffer = buf;
+          return buf;
+        }
+
+        function unlock() {
+          const ac = ensure();
+          if (ac && ac.state !== 'running') {
+            try {
+              const p = ac.resume();
+              if (p && typeof p.catch === 'function') p.catch(() => {});
+            } catch {}
+          }
+        }
+
+        function isMuted() { return muted; }
+
+        function toggleMute() {
+          muted = !muted;
+          safeSet(MUTE_KEY, muted ? '1' : '0');
+          if (!muted) unlock();
+          return muted;
+        }
+
+        function playTone({ freq = 440, endFreq = null, duration = 0.09, type = 'triangle', volume = 0.09, delay = 0 } = {}) {
+          if (muted) return;
+          const ac = ensure();
+          if (!ac || ac.state !== 'running') return;
+          try {
+            const now = ac.currentTime + delay;
+            const osc = ac.createOscillator();
+            const gain = ac.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, now);
+            if (endFreq !== null) {
+              osc.frequency.exponentialRampToValueAtTime(Math.max(25, endFreq), now + duration);
+            }
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.linearRampToValueAtTime(volume, now + 0.01);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+            osc.connect(gain);
+            gain.connect(ac.destination);
+            osc.start(now);
+            osc.stop(now + duration + 0.015);
+          } catch {}
+        }
+
+        function playSizzle(duration = 0.22, volume = 0.06) {
+          if (muted) return;
+          const ac = ensure();
+          if (!ac || ac.state !== 'running') return;
+          try {
+            const src = ac.createBufferSource();
+            src.buffer = ensureNoise(ac);
+            const filter = ac.createBiquadFilter();
+            filter.type = 'bandpass';
+            filter.frequency.value = 3200;
+            filter.Q.value = 1.2;
+            const gain = ac.createGain();
+            const now = ac.currentTime;
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.linearRampToValueAtTime(volume, now + 0.025);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+            src.connect(filter);
+            filter.connect(gain);
+            gain.connect(ac.destination);
+            src.start(now);
+            src.stop(now + duration + 0.02);
+          } catch {}
+        }
+
+        function playCash() {
+          playTone({ freq: 880, duration: 0.07, type: 'sine', volume: 0.09, delay: 0 });
+          playTone({ freq: 1320, duration: 0.14, type: 'triangle', volume: 0.09, delay: 0.06 });
+        }
+
+        function playPerfect() {
+          playSizzle(0.2, 0.055);
+          playTone({ freq: 587, duration: 0.08, type: 'triangle', volume: 0.09, delay: 0 });
+          playTone({ freq: 880, duration: 0.12, type: 'triangle', volume: 0.09, delay: 0.055 });
+        }
+
+        function playSquirt() {
+          playTone({ freq: 340, endFreq: 760, duration: 0.08, type: 'sine', volume: 0.07 });
+        }
+
+        function playBad() {
+          playTone({ freq: 210, endFreq: 105, duration: 0.22, type: 'sawtooth', volume: 0.075 });
+        }
+
+        return { unlock, isMuted, toggleMute, playTone, playSizzle, playCash, playPerfect, playSquirt, playBad };
+      })();
+
+      // --- Données du jeu ---
+      const SAUCES = [
+        { id: 'blanche', label: 'Blanche', short: 'Blanche', color: '#f8fafc', dark: '#cbd5e1', ink: '#0f172a' },
+        { id: 'algerienne', label: 'Algérienne', short: 'Algér.', color: '#fb923c', dark: '#ea580c', ink: '#431407' },
+        { id: 'samourai', label: 'Samouraï', short: 'Samou.', color: '#fb7185', dark: '#e11d48', ink: '#4c0519' },
+        { id: 'harissa', label: 'Harissa', short: 'Harissa', color: '#dc2626', dark: '#991b1b', ink: '#fef2f2' }
+      ];
+
+      const LISTING_TEMPLATES = [
+        { name: "Galette d'hier (propre)", note: "Juste un angle tiède, top sur panini.", minQ: 2, maxQ: 4, minF: 44, maxF: 68, unitPrice: 2.3 },
+        { name: "Kebab 'Erreur livreur'", note: "Jamais croqué, posé 20 min devant la porte.", minQ: 1, maxQ: 2, minF: 64, maxF: 84, unitPrice: 3.7 },
+        { name: "Maxi Pain 'Ex-buffet'", note: "Reste de fête de quartier, bonne odeur.", minQ: 3, maxQ: 5, minF: 36, maxF: 58, unitPrice: 1.9 },
+        { name: "Dürüm 'Oublié au frais'", note: "Un peu compact mais viable avec sauce !", minQ: 2, maxQ: 3, minF: 52, maxF: 74, unitPrice: 2.6 },
+        { name: "Kebab 'Recond. Grade A'", note: "Réemballé alu neuf, presque brillant.", minQ: 1, maxQ: 3, minF: 70, maxF: 90, unitPrice: 4.1 },
+        { name: "Assiette 'Fin de service'", note: "Beaucoup de viande, salade fatiguée.", minQ: 2, maxQ: 4, minF: 40, maxF: 64, unitPrice: 2.4 },
+        { name: "Pain rond 'Presque neuf'", note: "A servi seulement pour une photo Insta.", minQ: 1, maxQ: 2, minF: 74, maxF: 92, unitPrice: 4.3 },
+        { name: "Lot 'Brocante nocturne'", note: "Prix sacrifié, vite chauffer !", minQ: 3, maxQ: 4, minF: 32, maxF: 54, unitPrice: 1.7 },
+        { name: "Double viande 'Surplus'", note: "Gros format, idéal client pressé.", minQ: 2, maxQ: 3, minF: 56, maxF: 78, unitPrice: 3.2 },
+        { name: "Tacos-Kebab 'Déclassé'", note: "Pliage douteux, goût validé.", minQ: 1, maxQ: 3, minF: 50, maxF: 72, unitPrice: 2.8 }
+      ];
+
+      const SELLERS = [
+        'Kamel_13', 'TontonBroc', 'SnackDépôt', 'MomoChaud',
+        'Zoé_Occaz', 'BrocanteFood', 'NadiaExpress', 'ChezHakim', 'LeBonPain'
+      ];
+
+      const UPGRADES_DEF = [
+        { id: 'neon', icon: '💡', name: 'Néon « OUVERT » (occaz)', origin: 'Ex-vidéoclub', desc: 'Répare les lettres et ajoute +1,5 € de pourboire/client.', baseCost: 12, step: 11, max: 3 },
+        { id: 'grill', icon: '🔥', name: 'Grill Panini brocante', origin: 'Cordon refait', desc: 'Élargit la zone dorée et +10 % fraîcheur à la chauffe.', baseCost: 16, step: 14, max: 3 },
+        { id: 'chaises', icon: '🪑', name: 'Chaises en plastique', origin: 'Terrasse dépareillée', desc: '+4 s de patience client pendant le rush.', baseCost: 14, step: 12, max: 3 },
+        { id: 'sauce', icon: '🧴', name: 'Distrib. Sauce XL', origin: 'Brocante pro', desc: '+2 € par bonne sauce appliquée.', baseCost: 18, step: 15, max: 3 },
+        { id: 'ventilo', icon: '💨', name: 'Ventilo & Spray Fraîcheur', origin: 'Ex-coiffeur', desc: 'Débloque le Spray (+18 % fraîcheur) + freine la perte de nuit.', baseCost: 22, step: 18, max: 3 },
+        { id: 'broche', icon: '🥩', name: 'Broche « Ex-Resto »', origin: 'Moteur révisé', desc: 'Ajoute +2 kebabs frais auto à chaque début de jour.', baseCost: 28, step: 22, max: 3 },
+        { id: 'friteuse', icon: '🍟', name: 'Friteuse réparée', origin: 'Panier un peu tordu', desc: 'Sert des frites auto (+3,5 € par vente réussie).', baseCost: 32, step: 26, max: 3 },
+        { id: 'disco', icon: '🪩', name: 'Boule à facettes rétro', origin: 'Dépôt-vente 90s', desc: 'Attire plus de VIP & multiplie les pourboires !', baseCost: 44, step: 34, max: 3 }
+      ];
+
+      const CUSTOMER_NAMES = ['Yanis', 'Inès', 'Marco', 'Lina', 'Sofiane', 'Clara', 'Nabil', 'Léa', 'Théo', 'Salma', 'Karim', 'Chloé'];
+      const SKINS = ['#f3c6a5', '#d9a07b', '#a86b44', '#f7d7c4', '#7a4b2c'];
+      const HAIRS = ['#1e1b2e', '#4b2c20', '#92400e', '#0f172a', '#6b7280', '#b45309'];
+      const JACKETS = ['#3b82f6', '#10b981', '#8b5cf6', '#ef4444', '#f59e0b', '#ec4899', '#14b8a6', '#6366f1'];
+
+      // --- Références DOM ---
+      const stage = document.getElementById('stage');
+      const canvas = document.getElementById('game-canvas');
+      const ctx = canvas.getContext('2d');
+      const controlsEl = document.getElementById('controls');
+      const controlsPrep = document.getElementById('controls-prep');
+      const controlsRush = document.getElementById('controls-rush');
+      const toastEl = document.getElementById('toast');
+
+      const hudCash = document.getElementById('hud-cash');
+      const hudScore = document.getElementById('hud-score');
+      const hudLives = document.getElementById('hud-lives');
+      const btnMute = document.getElementById('btn-mute');
+      const btnPause = document.getElementById('btn-pause');
+
+      const overlayStart = document.getElementById('overlay-start');
+      const overlayMarket = document.getElementById('overlay-market');
+      const overlayShop = document.getElementById('overlay-shop');
+      const overlayDayend = document.getElementById('overlay-dayend');
+      const overlayPause = document.getElementById('overlay-pause');
+      const overlayGameover = document.getElementById('overlay-gameover');
+
+      const marketList = document.getElementById('market-list');
+      const marketStockInfo = document.getElementById('market-stock-info');
+      const shopList = document.getElementById('shop-list');
+      const shopLevelInfo = document.getElementById('shop-level-info');
+
+      const tabMarket = document.getElementById('tab-market');
+      const tabMarketSub = document.getElementById('tab-market-sub');
+      const tabShop = document.getElementById('tab-shop');
+      const tabShopSub = document.getElementById('tab-shop-sub');
+      const btnOpenRush = document.getElementById('btn-open-rush');
+      const btnOpenSub = document.getElementById('btn-open-sub');
+      const btnRefreshMarket = document.getElementById('btn-refresh-market');
+      const btnCloseMarket = document.getElementById('btn-close-market');
+      const btnCloseShop = document.getElementById('btn-close-shop');
+      const sauceButtons = document.querySelectorAll('#controls-rush [data-sauce]');
+
+      const dayendBadge = document.getElementById('dayend-badge');
+      const dayendTitle = document.getElementById('dayend-title');
+      const dayendSold = document.getElementById('dayend-sold');
+      const dayendEarned = document.getElementById('dayend-earned');
+      const dayendRent = document.getElementById('dayend-rent');
+      const dayendNote = document.getElementById('dayend-note');
+      const btnNextDay = document.getElementById('btn-next-day');
+
+      const gameoverTitle = document.getElementById('gameover-title');
+      const gameoverReason = document.getElementById('gameover-reason');
+      const finalScoreEl = document.getElementById('final-score');
+      const finalBestEl = document.getElementById('final-best');
+      const finalDaysEl = document.getElementById('final-days');
+
+      const btnStart = document.getElementById('btn-start');
+      const btnResume = document.getElementById('btn-resume');
+      const btnRestartPause = document.getElementById('btn-restart-pause');
+      const btnReplay = document.getElementById('btn-replay');
+
+      // --- État global du jeu ---
+      const state = {
+        phase: 'start', // 'start' | 'prep' | 'rush' | 'dayend' | 'paused' | 'gameover'
+        prevActivePhase: 'prep',
+        activePanel: null, // null | 'market' | 'shop'
+        cash: CONFIG.startingCash,
+        score: 0, // CA cumulé
+        bestScore: loadBestScore(),
+        lives: CONFIG.startingLives,
+        day: 1,
+        combo: 0,
+        elapsed: 0,
+        shakeTime: 0,
+        shakeAmp: 0,
+        replayReadyAt: 0,
+        viewW: 1,
+        viewH: 1,
+        dpr: 1,
+
+        stock: [],
+        listings: [],
+        upgrades: {
+          neon: 0, grill: 0, chaises: 0, sauce: 0,
+          ventilo: 0, broche: 0, friteuse: 0, disco: 0
+        },
+
+        // Rush state
+        clientsTotal: 5,
+        clientsServed: 0,
+        clientsDone: 0,
+        dayEarned: 0,
+        customer: null,
+        grill: null,
+        sauceAnim: null,
+        spitSpin: 0,
+        spitBoost: 0,
+        spitSlices: 0,
+        flashAlpha: 0,
+        flashColor: '#ef4444',
+        passerby: { x: -40, active: false, timer: 2.5, speed: 55, jacket: '#38bdf8' },
+
+        particles: [],
+        floats: [],
+        steamTimer: 0
+      };
+
+      // Zones interactives calculées lors du rendu pour Pointer Events
+      const hitboxes = {
+        grill: { x: 0, y: 0, w: 0, h: 0 },
+        spit: { x: 0, y: 0, w: 0, h: 0 },
+        spray: { x: 0, y: 0, w: 0, h: 0, active: false },
+        trash: { x: 0, y: 0, w: 0, h: 0, active: false },
+        emergency: { x: 0, y: 0, w: 0, h: 0, active: false }
+      };
+
+      let rafId = 0;
+      let lastTime = 0;
+      let replayTimerId = 0;
+      let toastTimerId = 0;
+      let listingIdCounter = 1;
+
+      function formatEuro(v) {
+        const rounded = Math.round(v * 2) / 2;
+        return Number.isInteger(rounded) ? `${rounded} €` : `${rounded.toFixed(1).replace('.', ',')} €`;
+      }
+
+      function upgradeCost(def) {
+        const lvl = state.upgrades[def.id] || 0;
+        return def.baseCost + lvl * def.step;
+      }
+
+      function totalShopLevel() {
+        return Object.values(state.upgrades).reduce((a, b) => a + b, 0);
+      }
+
+      function shopTitle(lvl) {
+        if (lvl === 0) return 'Stand de rue';
+        if (lvl < 4) return 'Kiosque de quartier';
+        if (lvl < 8) return 'Snack Néon Populaire';
+        if (lvl < 14) return 'Spot de Nuit Culte';
+        return 'Palais 2e Main Légendaire';
+      }
+
+      function dayRent(dayNum) {
+        if (dayNum <= 1) return 0;
+        return 6 + (dayNum - 2) * 5;
+      }
+
+      function showToast(msg, duration = 1800) {
+        toastEl.textContent = msg;
+        toastEl.hidden = false;
+        window.clearTimeout(toastTimerId);
+        toastTimerId = window.setTimeout(() => {
+          toastEl.hidden = true;
+        }, duration);
+      }
+
+      function syncMuteUi() {
+        const muted = audio.isMuted();
+        btnMute.textContent = muted ? '🔇' : '🔊';
+        btnMute.setAttribute('aria-pressed', String(muted));
+      }
+
+      function syncHud() {
+        hudCash.textContent = formatEuro(state.cash);
+        hudScore.textContent = `${formatEuro(state.score)} / ${formatEuro(state.bestScore)}`;
+        let hearts = '';
+        for (let i = 0; i < CONFIG.startingLives; i++) {
+          hearts += i < state.lives ? '❤️' : '🖤';
+        }
+        hudLives.textContent = hearts;
+
+        tabMarketSub.textContent = state.listings.length > 0 ? `${state.listings.length} lots` : 'Vide';
+        tabShopSub.textContent = `Nv ${totalShopLevel()}`;
+        btnOpenSub.textContent = `Jour ${state.day} · ${state.stock.length} st.`;
+        tabMarket.classList.toggle('is-active', state.activePanel === 'market');
+        tabShop.classList.toggle('is-active', state.activePanel === 'shop');
+        tabMarket.classList.toggle('is-pulse', state.phase === 'prep' && state.stock.length <= 1 && !state.activePanel);
+        btnOpenRush.classList.toggle('is-pulse', state.phase === 'prep' && state.stock.length >= 2 && !state.activePanel);
+        marketStockInfo.textContent = `Stock : ${state.stock.length}/${CONFIG.maxStock} kebabs · Caisse : ${formatEuro(state.cash)}`;
+        const lvl = totalShopLevel();
+        shopLevelInfo.textContent = `${shopTitle(lvl)} · Nv ${lvl}`;
+
+        // Surligner la sauce demandée si le kebab est prêt
+        const hintSauce = (state.phase === 'rush' && state.customer && state.grill && state.grill.stage === 'sauced_wait')
+          ? state.customer.sauce.id
+          : null;
+        sauceButtons.forEach((btn) => {
+          const isMatch = hintSauce === btn.dataset.sauce;
+          btn.classList.toggle('is-hint', isMatch);
+        });
+      }
+
+      function syncOverlays() {
+        overlayStart.hidden = state.phase !== 'start';
+        overlayPause.hidden = state.phase !== 'paused';
+        overlayDayend.hidden = state.phase !== 'dayend';
+        overlayGameover.hidden = state.phase !== 'gameover';
+        overlayMarket.hidden = !(state.phase === 'prep' && state.activePanel === 'market');
+        overlayShop.hidden = !(state.phase === 'prep' && state.activePanel === 'shop');
+
+        const showControls = state.phase === 'prep' || state.phase === 'rush';
+        controlsEl.hidden = !showControls;
+        controlsPrep.hidden = state.phase !== 'prep';
+        controlsRush.hidden = state.phase !== 'rush';
+
+        const canPause = state.phase === 'prep' || state.phase === 'rush' || state.phase === 'paused';
+        btnPause.disabled = !canPause;
+        btnPause.textContent = state.phase === 'paused' ? '▶' : '⏸';
+        btnPause.setAttribute('aria-label', state.phase === 'paused' ? 'Reprendre la partie' : 'Mettre en pause');
+      }
+
+      function setPhase(nextPhase) {
+        if (nextPhase !== 'paused') state.prevActivePhase = nextPhase;
+        state.phase = nextPhase;
+        if (nextPhase !== 'prep') state.activePanel = null;
+        syncOverlays();
+        syncHud();
+      }
+
+      function triggerShake(amp = 5, duration = 0.14) {
+        state.shakeAmp = Math.max(state.shakeAmp, amp);
+        state.shakeTime = Math.max(state.shakeTime, duration);
+      }
+
+      function vibrate(ms = 20) {
+        try { if (navigator.vibrate) navigator.vibrate(ms); } catch {}
+      }
+
+      function addScore(points) {
+        state.score = Math.round((state.score + points) * 2) / 2;
+        if (state.score > state.bestScore) {
+          state.bestScore = state.score;
+          safeSet(BEST_KEY, state.bestScore);
+        }
+        syncHud();
+      }
+
+      function addCash(amount) {
+        state.cash = Math.round((state.cash + amount) * 2) / 2;
+        syncHud();
+      }
+
+      function addParticles(x, y, count, color, speedMin = 40, speedMax = 140, size = 3.5) {
+        for (let i = 0; i < count; i++) {
+          const ang = rand(0, Math.PI * 2);
+          const spd = rand(speedMin, speedMax);
+          state.particles.push({
+            x, y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - rand(25, 80),
+            life: 0,
+            maxLife: rand(0.35, 0.72),
+            size: rand(size * 0.6, size * 1.4),
+            color,
+            gravity: 240
+          });
+        }
+      }
+
+      function addFloatText(x, y, text, color = '#fde047', size = 16) {
+        state.floats.push({
+          x, y,
+          vy: -48,
+          text,
+          color,
+          size,
+          life: 0,
+          maxLife: 1.05
+        });
+      }
+
+      // --- Marché d'occasion ---
+      function generateListings() {
+        const pool = [...LISTING_TEMPLATES].sort(() => Math.random() - 0.5);
+        const picks = pool.slice(0, 3);
+        state.listings = picks.map((tpl) => {
+          const qty = Math.floor(rand(tpl.minQ, tpl.maxQ + 0.99));
+          const fresh = Math.round(rand(tpl.minF, tpl.maxF));
+          const rawPrice = Math.max(2, Math.round(qty * tpl.unitPrice + rand(-0.6, 1.0)));
+          return {
+            id: listingIdCounter++,
+            name: tpl.name,
+            note: tpl.note,
+            seller: pick(SELLERS),
+            qty,
+            fresh,
+            price: rawPrice,
+            origPrice: rawPrice,
+            negStatus: 'ready', // 'ready' | 'ok' | 'counter' | 'nope'
+            bought: false
+          };
+        });
+        renderMarketDom();
+        syncHud();
+      }
+
+      function renderMarketDom() {
+        marketList.innerHTML = '';
+        if (state.listings.length === 0) {
+          const empty = document.createElement('p');
+          empty.style.textAlign = 'center';
+          empty.textContent = 'Plus d’annonces dispo ! Actualise pour 2 €.';
+          marketList.appendChild(empty);
+          return;
+        }
+        state.listings.forEach((item) => {
+          const card = document.createElement('div');
+          card.className = 'item-card';
+          if (item.bought) card.style.opacity = '0.45';
+
+          const top = document.createElement('div');
+          top.className = 'item-top';
+          const info = document.createElement('div');
+          info.innerHTML = `<div class="item-title">${item.name} <span style="color:#fde68a">×${item.qty}</span></div>
+            <div class="item-meta">Vendeur : ${item.seller} — ${item.note}</div>`;
+          const price = document.createElement('div');
+          price.className = 'item-price';
+          const unit = (item.price / item.qty).toFixed(1).replace('.', ',');
+          price.innerHTML = `${item.price} €<small>${unit} €/p</small>`;
+          top.append(info, price);
+
+          const bar = document.createElement('div');
+          bar.className = 'fresh-bar-wrap';
+          const statusTag = item.negStatus === 'ok' ? ' · Négocié !' : item.negStatus === 'counter' ? ' · Contre-offre' : item.negStatus === 'nope' ? ' · Vendeur vexé' : '';
+          bar.innerHTML = `<span>Fraîcheur ${item.fresh}%${statusTag}</span>
+            <div class="fresh-track"><div class="fresh-fill" style="width:${item.fresh}%; background:${freshColor(item.fresh)};"></div></div>`;
+
+          const actions = document.createElement('div');
+          actions.className = 'item-actions';
+
+          const btnNeg = document.createElement('button');
+          btnNeg.type = 'button';
+          btnNeg.className = 'btn-warn';
+          btnNeg.textContent = item.negStatus === 'ready' ? '💬 Négocier -25%' : 'Négocié';
+          btnNeg.disabled = item.bought || item.negStatus !== 'ready';
+          btnNeg.addEventListener('click', () => negotiateListing(item));
+
+          const btnBuy = document.createElement('button');
+          btnBuy.type = 'button';
+          btnBuy.className = 'btn-primary';
+          btnBuy.textContent = item.bought ? 'Acheté ✓' : `Acheter (${item.price} €)`;
+          btnBuy.disabled = item.bought || state.cash < item.price || state.stock.length + item.qty > CONFIG.maxStock;
+          btnBuy.addEventListener('click', () => buyListing(item));
+
+          actions.append(btnNeg, btnBuy);
+          card.append(top, bar, actions);
+          marketList.appendChild(card);
+        });
+        btnRefreshMarket.disabled = state.cash < CONFIG.refreshCost;
+      }
+
+      function negotiateListing(item) {
+        audio.unlock();
+        if (item.bought || item.negStatus !== 'ready') return;
+        const r = Math.random();
+        if (r < 0.62) {
+          item.price = Math.max(1, Math.round(item.origPrice * 0.75));
+          item.negStatus = 'ok';
+          audio.playTone({ freq: 520, endFreq: 780, duration: 0.1, type: 'triangle', volume: 0.08 });
+          showToast(`${item.seller} : « Vas-y chef, ${item.price} € ! »`);
+        } else if (r < 0.87) {
+          item.price = Math.max(1, Math.round(item.origPrice * 0.9));
+          item.negStatus = 'counter';
+          audio.playTone({ freq: 380, endFreq: 420, duration: 0.11, type: 'square', volume: 0.045 });
+          showToast(`${item.seller} : « Plutôt ${item.price} €, dernier prix ! »`);
+        } else {
+          item.price = Math.round(item.origPrice * 1.15);
+          item.negStatus = 'nope';
+          audio.playBad();
+          showToast(`${item.seller} : « Tu abuses ! Maintenant ${item.price} €. »`);
+        }
+        renderMarketDom();
+      }
+
+      function buyListing(item) {
+        audio.unlock();
+        if (item.bought) return;
+        if (state.cash < item.price) {
+          showToast('Pas assez dans la caisse !');
+          audio.playBad();
+          return;
+        }
+        if (state.stock.length + item.qty > CONFIG.maxStock) {
+          showToast(`Stock plein (max ${CONFIG.maxStock}) !`);
+          audio.playBad();
+          return;
+        }
+        addCash(-item.price);
+        item.bought = true;
+        const shortName = item.name.length > 18 ? item.name.slice(0, 17) + '…' : item.name;
+        for (let i = 0; i < item.qty; i++) {
+          state.stock.push({
+            name: shortName,
+            fresh: clamp(Math.round(item.fresh + rand(-4, 4)), 25, 96),
+            buyCost: Math.round((item.price / item.qty) * 10) / 10
+          });
+        }
+        audio.playCash();
+        vibrate(18);
+        addParticles(state.viewW * 0.27, state.viewH * 0.56, 12, '#fde047', 40, 120, 3);
+        addFloatText(state.viewW * 0.27, state.viewH * 0.52, `+${item.qty} stock`, '#4ade80', 16);
+        showToast(`+${item.qty} kebabs d’occaz’ ajoutés au stock !`);
+        renderMarketDom();
+        syncHud();
+      }
+
+      // --- Boutique Équipement 2e Main ---
+      function renderShopDom() {
+        shopList.innerHTML = '';
+        UPGRADES_DEF.forEach((def) => {
+          const lvl = state.upgrades[def.id] || 0;
+          const maxed = lvl >= def.max;
+          const cost = upgradeCost(def);
+
+          const card = document.createElement('div');
+          card.className = 'item-card' + (lvl > 0 ? ' is-owned' : '');
+
+          const top = document.createElement('div');
+          top.className = 'item-top';
+          const info = document.createElement('div');
+          info.innerHTML = `<div class="item-title">${def.icon} ${def.name} <span style="color:#4ade80">Nv ${lvl}/${def.max}</span></div>
+            <div class="item-meta">Origine : ${def.origin} — ${def.desc}</div>`;
+          const price = document.createElement('div');
+          price.className = 'item-price';
+          price.innerHTML = maxed ? `<span style="color:#4ade80">MAX</span>` : `${cost} €<small>Occaz’</small>`;
+          top.append(info, price);
+
+          const btnBuy = document.createElement('button');
+          btnBuy.type = 'button';
+          btnBuy.className = maxed ? 'btn-good' : 'btn-primary';
+          btnBuy.style.minHeight = '44px';
+          btnBuy.textContent = maxed ? 'Installé au max ✓' : `Installer (${cost} €)`;
+          btnBuy.disabled = maxed || state.cash < cost;
+          btnBuy.addEventListener('click', () => buyUpgrade(def));
+
+          card.append(top, btnBuy);
+          shopList.appendChild(card);
+        });
+      }
+
+      function buyUpgrade(def) {
+        audio.unlock();
+        const lvl = state.upgrades[def.id] || 0;
+        const cost = upgradeCost(def);
+        if (lvl >= def.max || state.cash < cost) return;
+
+        addCash(-cost);
+        state.upgrades[def.id] = lvl + 1;
+        audio.playPerfect();
+        triggerShake(4, 0.14);
+        vibrate(25);
+        addParticles(state.viewW * 0.5, state.viewH * 0.25, 22, '#fde047', 60, 180, 4);
+        addFloatText(state.viewW * 0.5, state.viewH * 0.24, `${def.icon} Installé !`, '#fde047', 18);
+        showToast(`${def.icon} ${def.name} monté Nv ${state.upgrades[def.id]} !`);
+        renderShopDom();
+        syncHud();
+      }
+
+      // --- Gestion Rush & Clients ---
+      function spawnNextCustomer() {
+        if (state.clientsDone >= state.clientsTotal) {
+          finishDay();
+          return;
+        }
+        const sauce = pick(SAUCES);
+        const rType = Math.random();
+        const vipChance = 0.14 + state.upgrades.disco * 0.08;
+        let kind = 'normal';
+        if (state.day >= 2 && state.clientsDone === Math.floor(state.clientsTotal / 2) && rType < 0.28) {
+          kind = 'inspector';
+        } else if (rType < vipChance) {
+          kind = 'vip';
+        }
+
+        const basePatience = (kind === 'vip' ? 13 : kind === 'inspector' ? 15 : 15) + state.upgrades.chaises * 4 - Math.min(3.5, (state.day - 1) * 0.55);
+        const minFresh = kind === 'inspector' ? 68 : kind === 'vip' ? 62 : 42;
+        const offerBase = kind === 'vip' ? 12 : kind === 'inspector' ? 10 : 8;
+        const offer = offerBase + Math.min(5, state.day - 1);
+
+        state.customer = {
+          name: kind === 'inspector' ? 'Inspecteur' : kind === 'vip' ? 'VIP Food' : pick(CUSTOMER_NAMES),
+          kind,
+          sauce,
+          minFresh,
+          offer,
+          patience: Math.max(9, basePatience),
+          maxPatience: Math.max(9, basePatience),
+          enter: 0,
+          leaving: false,
+          leaveDir: 1,
+          mood: 'wait', // 'wait' | 'happy' | 'angry'
+          skin: pick(SKINS),
+          hair: pick(HAIRS),
+          jacket: kind === 'vip' ? '#eab308' : kind === 'inspector' ? '#475569' : pick(JACKETS),
+          hat: kind === 'inspector' ? 'cap' : (Math.random() < 0.45 ? 'beanie' : 'none')
+        };
+
+        loadGrillFromStock();
+        syncHud();
+      }
+
+      function loadGrillFromStock() {
+        if (state.stock.length === 0) {
+          state.grill = null;
+          return;
+        }
+        const kebab = state.stock.shift();
+        const speed = 0.85 + Math.min(0.65, (state.day - 1) * 0.11);
+        const zoneW = Math.min(0.36, 0.20 + state.upgrades.grill * 0.05);
+        const zoneCenter = rand(0.46, 0.62);
+        state.grill = {
+          kebab,
+          stage: 'heating', // 'heating' | 'sauced_wait' | 'burnt'
+          pos: 0.08,
+          dir: 1,
+          speed,
+          zoneMin: zoneCenter - zoneW * 0.5,
+          zoneMax: zoneCenter + zoneW * 0.5,
+          heatResult: 'none', // 'cold' | 'perfect' | 'burnt'
+          sprayed: false,
+          readyFresh: kebab.fresh
+        };
+        syncHud();
+      }
+
+      function startRush() {
+        audio.unlock();
+        if (state.phase !== 'prep') return;
+        state.activePanel = null;
+        state.clientsTotal = Math.min(12, 4 + state.day);
+        state.clientsServed = 0;
+        state.clientsDone = 0;
+        state.dayEarned = 0;
+        state.combo = 0;
+        state.sauceAnim = null;
+        setPhase('rush');
+        showToast(`Jour ${state.day} — C’est ouvert ! (${state.clientsTotal} clients)`);
+        audio.playTone({ freq: 440, endFreq: 660, duration: 0.18, type: 'triangle', volume: 0.08 });
+        spawnNextCustomer();
+      }
+
+      function stopGrill() {
+        if (state.phase !== 'rush' || !state.grill || state.grill.stage !== 'heating') return;
+        const g = state.grill;
+        const bonusFresh = state.upgrades.grill * 10;
+
+        if (g.pos >= g.zoneMin && g.pos <= g.zoneMax) {
+          g.heatResult = 'perfect';
+          g.stage = 'sauced_wait';
+          g.readyFresh = clamp(g.kebab.fresh + 28 + bonusFresh, 10, 100);
+          audio.playPerfect();
+          addParticles(hitboxes.grill.x + hitboxes.grill.w * 0.5, hitboxes.grill.y + 30, 16, '#fbbf24', 50, 160, 3.5);
+          addFloatText(hitboxes.grill.x + hitboxes.grill.w * 0.5, hitboxes.grill.y - 6, 'NICKEL ! +Fraîcheur', '#4ade80', 17);
+        } else if (g.pos < g.zoneMin) {
+          g.heatResult = 'cold';
+          g.stage = 'sauced_wait';
+          g.readyFresh = clamp(g.kebab.fresh + 8 + Math.floor(bonusFresh * 0.4), 5, 100);
+          audio.playSizzle(0.14, 0.04);
+          addFloatText(hitboxes.grill.x + hitboxes.grill.w * 0.5, hitboxes.grill.y - 6, 'Tiède…', '#93c5fd', 15);
+        } else {
+          g.heatResult = 'burnt';
+          g.stage = 'burnt';
+          g.readyFresh = Math.max(5, g.kebab.fresh - 25);
+          audio.playBad();
+          triggerShake(5, 0.15);
+          vibrate(25);
+          addParticles(hitboxes.grill.x + hitboxes.grill.w * 0.5, hitboxes.grill.y + 24, 18, '#52525b', 40, 130, 4.5);
+          addFloatText(hitboxes.grill.x + hitboxes.grill.w * 0.5, hitboxes.grill.y - 6, 'CRAMÉ ! Jette-le !', '#f87171', 16);
+        }
+        syncHud();
+      }
+
+      function useSpray() {
+        if (state.phase !== 'rush' || !state.grill || state.grill.sprayed) return;
+        if (state.upgrades.ventilo <= 0) return;
+        if (state.grill.stage !== 'sauced_wait' && state.grill.stage !== 'heating') return;
+        state.grill.sprayed = true;
+        const boost = 15 + state.upgrades.ventilo * 5;
+        state.grill.kebab.fresh = clamp(state.grill.kebab.fresh + boost, 0, 100);
+        state.grill.readyFresh = clamp(state.grill.readyFresh + boost, 0, 100);
+        audio.playSizzle(0.18, 0.04);
+        audio.playTone({ freq: 920, endFreq: 1240, duration: 0.09, type: 'sine', volume: 0.05 });
+        addParticles(hitboxes.grill.x + hitboxes.grill.w * 0.5, hitboxes.grill.y + 20, 16, '#5eead4', 40, 130, 3);
+        addFloatText(hitboxes.grill.x + hitboxes.grill.w * 0.5, hitboxes.grill.y - 16, `💨 +${boost}% Fraîcheur`, '#5eead4', 15);
+      }
+
+      function trashBurntKebab() {
+        if (state.phase !== 'rush' || !state.grill || state.grill.stage !== 'burnt') return;
+        audio.playTone({ freq: 240, endFreq: 120, duration: 0.12, type: 'triangle', volume: 0.07 });
+        addFloatText(hitboxes.trash.x + hitboxes.trash.w * 0.5, hitboxes.trash.y, 'Poubelle !', '#cbd5e1', 14);
+        loadGrillFromStock();
+      }
+
+      function buyEmergencyKebab() {
+        if (state.phase !== 'rush') return;
+        audio.unlock();
+        if (state.cash >= CONFIG.emergencyCost) {
+          addCash(-CONFIG.emergencyCost);
+          state.stock.push(
+            { name: 'Dépannage express', fresh: 62, buyCost: 2 },
+            { name: 'Dépannage express', fresh: 56, buyCost: 2 }
+          );
+          audio.playCash();
+          addFloatText(state.viewW * 0.5, state.viewH * 0.65, '+2 kebabs express !', '#4ade80', 16);
+        } else {
+          // Prêt symbolique anti-blocage
+          state.stock.push({ name: 'Restes du chef', fresh: 48, buyCost: 0 });
+          audio.playTone({ freq: 380, endFreq: 520, duration: 0.1, type: 'triangle', volume: 0.06 });
+          showToast('Caisse vide : 1 kebab de secours déniché !');
+        }
+        if (!state.grill) loadGrillFromStock();
+        syncHud();
+      }
+
+      function applySauceAndServe(sauceId) {
+        audio.unlock();
+        if (state.phase !== 'rush' || !state.customer || state.customer.leaving) return;
+        if (!state.grill) {
+          showToast('Stock vide ! Clique sur Dépannage.');
+          audio.playBad();
+          return;
+        }
+        if (state.grill.stage === 'heating') {
+          showToast('Tape d’abord le Grill pour réchauffer !');
+          audio.playTone({ freq: 300, duration: 0.06, type: 'triangle', volume: 0.06 });
+          return;
+        }
+        if (state.grill.stage === 'burnt') {
+          // Servir un kebab cramé = sanction
+          loseLife('Kebab cramé servi !', true);
+          return;
+        }
+
+        const c = state.customer;
+        const g = state.grill;
+        const sauceObj = SAUCES.find((s) => s.id === sauceId) || SAUCES[0];
+        state.sauceAnim = {
+          color: sauceObj.color,
+          t: 0,
+          maxT: 0.28,
+          fromX: state.viewW * 0.5,
+          fromY: state.viewH * 0.9,
+          toX: state.viewW * 0.58,
+          toY: state.viewH * 0.44
+        };
+
+        const rightSauce = sauceId === c.sauce.id;
+        const finalFresh = clamp(g.readyFresh + (rightSauce ? 10 : 0), 0, 100);
+        const spoiled = finalFresh < c.minFresh - 12;
+
+        if (spoiled) {
+          loseLife(c.kind === 'inspector' ? 'Échantillon pas assez frais !' : 'Kebab jugé douteux !', true);
+          return;
+        }
+
+        // Calcul du gain
+        let earned = c.offer;
+        if (g.heatResult === 'perfect') earned += 3;
+        else if (g.heatResult === 'cold') earned -= 1.5;
+
+        if (rightSauce) {
+          state.combo += 1;
+          earned += 2 + state.upgrades.sauce * 2;
+          if (state.combo >= 3) earned += 2;
+        } else {
+          state.combo = 0;
+          earned -= 2;
+        }
+
+        earned += state.upgrades.neon * 1.5;
+        if (state.upgrades.friteuse > 0) earned += 3.5 + (state.upgrades.friteuse - 1) * 1.5;
+        if (finalFresh >= 82) earned += 2;
+        if (state.upgrades.disco > 0) earned *= 1 + state.upgrades.disco * 0.15;
+
+        earned = Math.max(2, Math.round(earned * 2) / 2);
+
+        addCash(earned);
+        addScore(earned);
+        state.dayEarned = Math.round((state.dayEarned + earned) * 2) / 2;
+        state.clientsServed += 1;
+
+        audio.playSquirt();
+        window.setTimeout(() => audio.playCash(), 80);
+        vibrate(18);
+        addParticles(state.viewW * 0.58, state.viewH * 0.42, 16, rightSauce ? '#fde047' : '#fb923c', 55, 165, 3.8);
+        const comboTag = state.combo >= 3 ? ` ×${state.combo}` : '';
+        const msg = rightSauce ? `+${formatEuro(earned)}${comboTag} !` : `+${formatEuro(earned)} (mauvaise sauce)`;
+        addFloatText(state.viewW * 0.58, state.viewH * 0.30, msg, rightSauce ? '#fde047' : '#fdba74', rightSauce ? 20 : 15);
+
+        c.mood = 'happy';
+        c.leaving = true;
+        c.leaveDir = 1;
+        state.grill = null;
+        syncHud();
+      }
+
+      function loseLife(reasonText, advanceClient) {
+        state.lives = Math.max(0, state.lives - 1);
+        state.combo = 0;
+        state.flashAlpha = 0.42;
+        state.flashColor = '#ef4444';
+        triggerShake(9, 0.24);
+        vibrate(45);
+        audio.playBad();
+        addFloatText(state.viewW * 0.55, state.viewH * 0.35, `⚠️ ${reasonText}`, '#fca5a5', 15);
+        syncHud();
+
+        if (state.lives <= 0) {
+          endGame('Contrôle fatal !', reasonText);
+          return;
+        }
+        if (advanceClient && state.customer) {
+          state.customer.mood = 'angry';
+          state.customer.leaving = true;
+          state.customer.leaveDir = -1;
+          state.grill = null;
+        }
+      }
+
+      function finishDay() {
+        const rent = dayRent(state.day);
+        const ventiloShield = state.upgrades.ventilo * 2;
+        const decay = Math.max(3, 10 - ventiloShield);
+        let note = `Stock refroidi cette nuit (-${decay} % fraîcheur).`;
+
+        if (rent > 0) {
+          if (state.cash >= rent) {
+            addCash(-rent);
+          } else {
+            // Pas assez pour le loyer
+            if (state.stock.length === 0) {
+              endGame('Faillite !', `Loyer de ${rent} € impayé et stock vide.`);
+              return;
+            }
+            state.cash = 0;
+            state.lives = Math.max(0, state.lives - 1);
+            note = `Loyer partiel payé (-1 ❤️) ! Vend ton stock vite !`;
+            syncHud();
+            if (state.lives <= 0) {
+              endGame('Expulsé !', 'Loyer impayé : le propriétaire a baissé le rideau.');
+              return;
+            }
+          }
+        }
+
+        // Dégradation nocturne + bonus broche
+        state.stock.forEach((k) => {
+          k.fresh = Math.max(18, Math.round(k.fresh - decay));
+        });
+        if (state.upgrades.broche > 0) {
+          const added = Math.min(CONFIG.maxStock - state.stock.length, state.upgrades.broche * 2);
+          for (let i = 0; i < added; i++) {
+            state.stock.push({ name: 'Broche maison', fresh: 80, buyCost: 0 });
+          }
+          if (added > 0) note += ` +${added} kebabs maison grâce à ta broche !`;
+        }
+
+        dayendBadge.textContent = `Fin de service · Jour ${state.day}`;
+        dayendTitle.textContent = `Jour ${state.day} terminé !`;
+        dayendSold.textContent = `${state.clientsServed}/${state.clientsTotal}`;
+        dayendEarned.textContent = formatEuro(state.dayEarned);
+        dayendRent.textContent = rent > 0 ? `-${rent} €` : 'Offert';
+        dayendNote.textContent = note;
+        btnNextDay.textContent = `Préparer le Jour ${state.day + 1}`;
+        setPhase('dayend');
+        audio.playCash();
+      }
+
+      function goToNextDay() {
+        audio.unlock();
+        state.day += 1;
+        state.customer = null;
+        state.grill = null;
+        generateListings();
+        setPhase('prep');
+        openPanel('market');
+      }
+
+      function openPanel(name) {
+        audio.unlock();
+        if (state.phase !== 'prep') return;
+        if (state.activePanel === name) {
+          state.activePanel = null;
+        } else {
+          state.activePanel = name;
+          if (name === 'market') renderMarketDom();
+          if (name === 'shop') renderShopDom();
+        }
+        syncOverlays();
+        syncHud();
+      }
+
+      // --- Cycle de vie standard ---
+      function stopLoop() {
+        if (rafId) {
+          window.cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+        lastTime = 0;
+      }
+
+      function startLoop() {
+        stopLoop();
+        rafId = window.requestAnimationFrame(loop);
+      }
+
+      function startGame() {
+        audio.unlock();
+        window.clearTimeout(replayTimerId);
+        state.replayReadyAt = 0;
+        btnReplay.disabled = false;
+
+        state.cash = CONFIG.startingCash;
+        state.score = 0;
+        state.lives = CONFIG.startingLives;
+        state.day = 1;
+        state.combo = 0;
+        state.elapsed = 0;
+        state.shakeTime = 0;
+        state.shakeAmp = 0;
+        state.flashAlpha = 0;
+        state.particles = [];
+        state.floats = [];
+        state.customer = null;
+        state.grill = null;
+        state.sauceAnim = null;
+        state.activePanel = null;
+
+        state.upgrades = {
+          neon: 0, grill: 0, chaises: 0, sauce: 0,
+          ventilo: 0, broche: 0, friteuse: 0, disco: 0
+        };
+        state.stock = [
+          { name: "Kebab d'hier", fresh: 62, buyCost: 2 },
+          { name: 'Galette service', fresh: 56, buyCost: 2 }
+        ];
+
+        generateListings();
+        setPhase('prep');
+        showToast('2 kebabs offerts + 32 € ! Visite 🛒 Occaz ou 🔥 Ouvre !', 2600);
+        render();
+        startLoop();
+      }
+
+      function pauseGame() {
+        if (state.phase !== 'prep' && state.phase !== 'rush') return;
+        stopLoop();
+        setPhase('paused');
+      }
+
+      function resumeGame() {
+        if (state.phase !== 'paused') return;
+        audio.unlock();
+        setPhase(state.prevActivePhase || 'prep');
+        startLoop();
+      }
+
+      function togglePause() {
+        if (state.phase === 'prep' || state.phase === 'rush') pauseGame();
+        else if (state.phase === 'paused') resumeGame();
+      }
+
+      function endGame(title = 'Partie terminée', reason = 'Le snack ferme ses portes.') {
+        if (state.phase === 'gameover') return;
+        stopLoop();
+        if (state.score > state.bestScore) {
+          state.bestScore = state.score;
+          safeSet(BEST_KEY, state.bestScore);
+        }
+        gameoverTitle.textContent = title;
+        gameoverReason.textContent = reason;
+        finalScoreEl.textContent = formatEuro(state.score);
+        finalBestEl.textContent = formatEuro(state.bestScore);
+        finalDaysEl.textContent = String(state.day);
+        setPhase('gameover');
+
+        btnReplay.disabled = true;
+        state.replayReadyAt = performance.now() + CONFIG.replayCooldownMs;
+        window.clearTimeout(replayTimerId);
+        replayTimerId = window.setTimeout(() => {
+          btnReplay.disabled = false;
+        }, CONFIG.replayCooldownMs);
+
+        audio.playBad();
+        vibrate(50);
+      }
+
+      // --- Update Simulation ---
+      function update(dt) {
+        state.elapsed += dt;
+        const spitSpeed = 1.4 + state.upgrades.broche * 0.55 + state.spitBoost;
+        state.spitSpin += dt * spitSpeed;
+        state.spitBoost = Math.max(0, state.spitBoost - dt * 5);
+
+        if (state.shakeTime > 0) {
+          state.shakeTime = Math.max(0, state.shakeTime - dt);
+          if (state.shakeTime === 0) state.shakeAmp = 0;
+        }
+        if (state.flashAlpha > 0) {
+          state.flashAlpha = Math.max(0, state.flashAlpha - dt * 1.4);
+        }
+
+        // Vapeur de broche
+        state.steamTimer -= dt;
+        if (state.steamTimer <= 0) {
+          state.steamTimer = 0.22;
+          const sx = state.viewW * 0.20 + rand(-14, 14);
+          const sy = state.viewH * 0.30 + rand(-10, 12);
+          state.particles.push({
+            x: sx, y: sy,
+            vx: rand(-8, 12), vy: rand(-34, -18),
+            life: 0, maxLife: rand(0.9, 1.45),
+            size: rand(5, 11),
+            color: 'rgba(255, 244, 224, 0.22)',
+            gravity: -12
+          });
+        }
+
+        // Passant d'ambiance en mode prépa/start
+        if (state.phase === 'prep' || state.phase === 'start') {
+          if (!state.passerby.active) {
+            state.passerby.timer -= dt;
+            if (state.passerby.timer <= 0) {
+              state.passerby.active = true;
+              state.passerby.x = -36;
+              state.passerby.speed = rand(46, 78);
+              state.passerby.jacket = pick(JACKETS);
+            }
+          } else {
+            state.passerby.x += state.passerby.speed * dt;
+            if (state.passerby.x > state.viewW + 40) {
+              state.passerby.active = false;
+              state.passerby.timer = rand(1.8, 4.2);
+            }
+          }
+        }
+
+        // Animation de sauce
+        if (state.sauceAnim) {
+          state.sauceAnim.t += dt;
+          if (state.sauceAnim.t >= state.sauceAnim.maxT) state.sauceAnim = null;
+        }
+
+        // Rush logic
+        if (state.phase === 'rush' && state.customer) {
+          const c = state.customer;
+          if (!c.leaving) {
+            c.enter = Math.min(1, c.enter + dt * 3.8);
+            c.patience = Math.max(0, c.patience - dt);
+            if (c.patience <= 0) {
+              loseLife(`${c.name} est parti furieux !`, true);
+            }
+          } else {
+            c.enter -= dt * 3.2;
+            if (c.enter <= 0) {
+              state.clientsDone += 1;
+              state.customer = null;
+              spawnNextCustomer();
+            }
+          }
+        }
+
+        // Oscillateur du grill panini
+        if (state.phase === 'rush' && state.grill && state.grill.stage === 'heating') {
+          const g = state.grill;
+          g.pos += g.dir * g.speed * dt;
+          if (g.pos >= 1) { g.pos = 1; g.dir = -1; }
+          if (g.pos <= 0) { g.pos = 0; g.dir = 1; }
+        }
+
+        // Particules & textes flottants
+        for (let i = state.particles.length - 1; i >= 0; i--) {
+          const p = state.particles[i];
+          p.life += dt;
+          if (p.life >= p.maxLife) {
+            state.particles.splice(i, 1);
+            continue;
+          }
+          p.vy += p.gravity * dt;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+        }
+        for (let i = state.floats.length - 1; i >= 0; i--) {
+          const f = state.floats[i];
+          f.life += dt;
+          if (f.life >= f.maxLife) {
+            state.floats.splice(i, 1);
+            continue;
+          }
+          f.y += f.vy * dt;
+        }
+      }
+
+      // --- Dessin Canvas 2D ---
+      function roundRect(x, y, w, h, r) {
+        const rr = Math.min(r, w * 0.5, h * 0.5);
+        ctx.beginPath();
+        ctx.moveTo(x + rr, y);
+        ctx.arcTo(x + w, y, x + w, y + h, rr);
+        ctx.arcTo(x + w, y + h, x, y + h, rr);
+        ctx.arcTo(x, y + h, x, y, rr);
+        ctx.arcTo(x, y, x + w, y, rr);
+        ctx.closePath();
+      }
+
+      function drawKebabWrap(cx, cy, scale, freshPct, heatResult = 'none') {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.scale(scale, scale);
+
+        // Papier alu bas
+        ctx.fillStyle = '#cbd5e1';
+        roundRect(-24, 0, 48, 30, 8);
+        ctx.fill();
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillRect(-16, 4, 4, 24);
+        ctx.fillRect(6, 4, 3, 24);
+
+        // Galette / pain
+        const breadColor = heatResult === 'burnt'
+          ? '#27272a'
+          : heatResult === 'perfect'
+            ? '#d97706'
+            : '#e8c18b';
+        ctx.fillStyle = breadColor;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 26, 17, 0, Math.PI, Math.PI * 2);
+        ctx.lineTo(26, 4);
+        ctx.lineTo(-26, 4);
+        ctx.closePath();
+        ctx.fill();
+
+        // Garniture (salade, tomates, viande)
+        ctx.fillStyle = heatResult === 'burnt' ? '#18181b' : '#4ade80';
+        ctx.beginPath();
+        ctx.ellipse(-9, -4, 9, 5, -0.2, 0, Math.PI * 2);
+        ctx.ellipse(10, -5, 9, 5, 0.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = heatResult === 'burnt' ? '#27272a' : '#ef4444';
+        ctx.beginPath();
+        ctx.arc(-3, -7, 4.5, 0, Math.PI * 2);
+        ctx.arc(6, -2, 4, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = heatResult === 'burnt' ? '#09090b' : (freshPct > 60 ? '#78350f' : '#574338');
+        for (let i = -2; i <= 2; i++) {
+          roundRect(i * 7 - 4, -10 + (Math.abs(i) % 2) * 3, 8, 6, 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function drawCustomer(c, baseX, baseY, s) {
+        ctx.save();
+        const slideOffset = (1 - c.enter) * (c.leaveDir >= 0 ? 110 : -110);
+        const bob = Math.sin(state.elapsed * 5.2) * 2.5;
+        ctx.translate(baseX + slideOffset, baseY + bob);
+        ctx.scale(s, s);
+
+        // Épaules / veste
+        ctx.fillStyle = c.jacket;
+        roundRect(-26, -32, 52, 44, 14);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(0,0,0,0.18)';
+        roundRect(-5, -32, 10, 44, 4);
+        ctx.fill();
+
+        // Tête
+        ctx.fillStyle = c.skin;
+        ctx.beginPath();
+        ctx.arc(0, -54, 21, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Cheveux / bonnet / casquette
+        if (c.hat === 'beanie') {
+          ctx.fillStyle = '#ea580c';
+          ctx.beginPath();
+          ctx.arc(0, -61, 21.5, Math.PI, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#fb923c';
+          roundRect(-22, -64, 44, 8, 4);
+          ctx.fill();
+        } else if (c.hat === 'cap') {
+          ctx.fillStyle = '#1e293b';
+          ctx.beginPath();
+          ctx.arc(0, -62, 21.5, Math.PI, Math.PI * 2);
+          ctx.fill();
+          ctx.fillRect(-16, -63, 38, 6);
+        } else {
+          ctx.fillStyle = c.hair;
+          ctx.beginPath();
+          ctx.arc(0, -59, 20.5, Math.PI * 1.02, Math.PI * 1.98);
+          ctx.fill();
+        }
+
+        // Yeux / lunettes VIP
+        if (c.kind === 'vip') {
+          ctx.fillStyle = '#0f172a';
+          roundRect(-15, -59, 13, 8, 3);
+          ctx.fill();
+          roundRect(2, -59, 13, 8, 3);
+          ctx.fill();
+          ctx.fillRect(-2, -56, 4, 2);
+          ctx.fillStyle = 'rgba(253,224,71,0.6)';
+          ctx.fillRect(-12, -58, 4, 3);
+          ctx.fillRect(5, -58, 4, 3);
+        } else {
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath();
+          ctx.arc(-7, -54, 2.6, 0, Math.PI * 2);
+          ctx.arc(7, -54, 2.6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Bouche
+        ctx.strokeStyle = '#3b1d14';
+        ctx.lineWidth = 2.4;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        if (c.mood === 'happy') {
+          ctx.arc(0, -47, 7, 0.1 * Math.PI, 0.9 * Math.PI);
+        } else if (c.mood === 'angry' || c.patience / c.maxPatience < 0.3) {
+          ctx.arc(0, -41, 6, 1.15 * Math.PI, 1.85 * Math.PI);
+        } else {
+          ctx.moveTo(-5, -45);
+          ctx.lineTo(5, -45);
+        }
+        ctx.stroke();
+
+        // Badge Inspecteur
+        if (c.kind === 'inspector') {
+          ctx.fillStyle = '#f8fafc';
+          roundRect(14, -24, 18, 22, 3);
+          ctx.fill();
+          ctx.fillStyle = '#ef4444';
+          ctx.fillRect(17, -18, 12, 3);
+          ctx.fillRect(17, -12, 9, 2);
+        }
+        ctx.restore();
+      }
+
+      function render() {
+        const w = state.viewW;
+        const h = state.viewH;
+        const counterY = h * 0.55;
+        const counterH = Math.max(28, h * 0.055);
+        const workY = counterY + counterH;
+
+        // 1. Fond peint AVANT toute secousse pour éviter les bandes vides
+        const bgGrad = ctx.createLinearGradient(0, 0, 0, h);
+        bgGrad.addColorStop(0, '#1e1224');
+        bgGrad.addColorStop(0.55, '#2b182e');
+        bgGrad.addColorStop(1, '#150d18');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.save();
+        if (state.shakeTime > 0) {
+          ctx.translate(
+            (Math.random() * 2 - 1) * state.shakeAmp,
+            (Math.random() * 2 - 1) * state.shakeAmp
+          );
+        }
+
+        // 2. Carrelage mural snack
+        const tile = Math.max(26, Math.min(36, w * 0.085));
+        for (let y = 0; y < counterY; y += tile) {
+          for (let x = 0; x < w; x += tile) {
+            const alt = ((Math.floor(x / tile) + Math.floor(y / tile)) % 2) === 0;
+            ctx.fillStyle = alt ? 'rgba(255,255,255,0.025)' : 'rgba(0,0,0,0.08)';
+            ctx.fillRect(x, y, tile - 1, tile - 1);
+          }
+        }
+
+        // Faisceaux boule disco (si installée)
+        if (state.upgrades.disco > 0) {
+          const beamCount = 3 + state.upgrades.disco;
+          for (let i = 0; i < beamCount; i++) {
+            const ang = state.elapsed * (0.9 + i * 0.14) + i * 1.4;
+            const bx = w * 0.5 + Math.cos(ang) * w * 0.42;
+            const colors = ['rgba(244,114,182,0.12)', 'rgba(56,189,248,0.12)', 'rgba(250,204,21,0.12)', 'rgba(74,222,128,0.11)'];
+            ctx.fillStyle = colors[i % colors.length];
+            ctx.beginPath();
+            ctx.moveTo(w * 0.5, h * 0.08);
+            ctx.lineTo(bx - 32, counterY);
+            ctx.lineTo(bx + 32, counterY);
+            ctx.closePath();
+            ctx.fill();
+          }
+          // Boule elle-même
+          ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+          ctx.beginPath();
+          ctx.moveTo(w * 0.84, 0);
+          ctx.lineTo(w * 0.84, h * 0.11);
+          ctx.stroke();
+          const dg = ctx.createRadialGradient(w * 0.835, h * 0.125, 2, w * 0.84, h * 0.13, 16);
+          dg.addColorStop(0, '#ffffff');
+          dg.addColorStop(0.5, '#cbd5e1');
+          dg.addColorStop(1, '#475569');
+          ctx.fillStyle = dg;
+          ctx.beginPath();
+          ctx.arc(w * 0.84, h * 0.13, 15, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 3. Néon « KEBAB 2e MAIN »
+        const neonLvl = state.upgrades.neon;
+        const flicker = neonLvl === 0 ? (Math.sin(state.elapsed * 19) > -0.78 ? 1 : 0.35) : 1;
+        const neonW = Math.min(w * 0.66, 260);
+        const neonH = 38;
+        const neonX = (w - neonW) * 0.5;
+        const neonY = Math.max(46, h * 0.095);
+
+        ctx.save();
+        ctx.fillStyle = '#120a16';
+        roundRect(neonX, neonY, neonW, neonH, 10);
+        ctx.fill();
+        ctx.strokeStyle = neonLvl > 0 ? `rgba(251, 191, 36, ${0.75 + 0.25 * Math.sin(state.elapsed * 3)})` : `rgba(249, 115, 22, ${0.55 * flicker})`;
+        ctx.lineWidth = neonLvl >= 2 ? 3 : 2;
+        ctx.stroke();
+        ctx.font = `900 ${Math.round(Math.min(18, neonW * 0.075))}px system-ui, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.shadowColor = neonLvl > 0 ? '#fbbf24' : '#f97316';
+        ctx.shadowBlur = neonLvl > 0 ? 14 + neonLvl * 3 : 8 * flicker;
+        ctx.fillStyle = neonLvl > 0 ? '#fef08a' : `rgba(255, 180, 120, ${flicker})`;
+        ctx.fillText(neonLvl >= 2 ? '★ KEBAB 2e MAIN ★' : 'KEBAB 2e MAIN', w * 0.5, neonY + neonH * 0.52);
+        ctx.restore();
+
+        // 4. Ventilo mural (si installé)
+        if (state.upgrades.ventilo > 0) {
+          const fx = w * 0.14;
+          const fy = neonY + 19;
+          ctx.save();
+          ctx.translate(fx, fy);
+          ctx.fillStyle = '#1e293b';
+          ctx.beginPath();
+          ctx.arc(0, 0, 16, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.rotate(state.elapsed * (4 + state.upgrades.ventilo * 2));
+          ctx.fillStyle = '#5eead4';
+          for (let i = 0; i < 4; i++) {
+            ctx.rotate(Math.PI * 0.5);
+            roundRect(-3, -13, 6, 11, 3);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        // 5. Fenêtre service & client
+        const winX = w * 0.36;
+        const winW = w * 0.56;
+        const winY = h * 0.21;
+        const winH = counterY - winY;
+        const skyGrad = ctx.createLinearGradient(0, winY, 0, counterY);
+        skyGrad.addColorStop(0, '#0f172a');
+        skyGrad.addColorStop(1, '#312e81');
+        ctx.fillStyle = skyGrad;
+        roundRect(winX, winY, winW, winH + 6, 14);
+        ctx.fill();
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        // Silhouettes urbaines nuit
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+        ctx.fillRect(winX + 10, counterY - 46, 28, 46);
+        ctx.fillRect(winX + 46, counterY - 62, 34, 62);
+        ctx.fillRect(winX + 92, counterY - 38, 40, 38);
+        ctx.fillStyle = 'rgba(253, 224, 71, 0.5)';
+        ctx.fillRect(winX + 54, counterY - 50, 5, 5);
+        ctx.fillRect(winX + 66, counterY - 36, 5, 5);
+        ctx.fillRect(winX + 106, counterY - 26, 6, 6);
+
+        // Chaises plastique (si installées)
+        if (state.upgrades.chaises > 0) {
+          ctx.fillStyle = '#e2e8f0';
+          ctx.fillRect(winX + winW - 28, counterY - 18, 18, 5);
+          ctx.fillRect(winX + winW - 26, counterY - 14, 3, 14);
+          ctx.fillRect(winX + winW - 14, counterY - 14, 3, 14);
+          ctx.fillRect(winX + winW - 13, counterY - 32, 3, 16);
+        }
+
+        // Clip inside window for characters
+        ctx.save();
+        roundRect(winX + 2, winY + 2, winW - 4, winH - 2, 12);
+        ctx.clip();
+
+        if ((state.phase === 'prep' || state.phase === 'start') && state.passerby.active) {
+          ctx.fillStyle = state.passerby.jacket;
+          ctx.beginPath();
+          ctx.arc(state.passerby.x, counterY - 32, 11, 0, Math.PI * 2);
+          ctx.fill();
+          roundRect(state.passerby.x - 13, counterY - 20, 26, 26, 8);
+          ctx.fill();
+        }
+
+        if (state.phase === 'rush' && state.customer) {
+          drawCustomer(state.customer, winX + winW * 0.44, counterY + 2, Math.min(1.05, Math.max(0.8, h / 690)));
+        }
+        ctx.restore();
+
+        // Bulle de commande du client + jauge de patience
+        if (state.phase === 'rush' && state.customer && !state.customer.leaving) {
+          const c = state.customer;
+          const bW = Math.min(138, winW * 0.56);
+          const bH = 60;
+          const bX = winX + winW - bW - 6;
+          const bY = winY + 10;
+
+          ctx.fillStyle = '#fffbeb';
+          roundRect(bX, bY, bW, bH, 12);
+          ctx.fill();
+          ctx.strokeStyle = c.kind === 'vip' ? '#eab308' : c.kind === 'inspector' ? '#ef4444' : '#cbd5e1';
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+
+          ctx.fillStyle = '#1e293b';
+          ctx.font = '800 11px system-ui, sans-serif';
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'top';
+          ctx.fillText(c.kind === 'vip' ? '⭐ VIP Food' : c.kind === 'inspector' ? '📋 Inspecteur' : c.name, bX + 8, bY + 6);
+
+          // pastille sauce
+          ctx.fillStyle = c.sauce.color;
+          ctx.strokeStyle = 'rgba(0,0,0,0.35)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(bX + 16, bY + 34, 8, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#0f172a';
+          ctx.font = '800 11px system-ui, sans-serif';
+          ctx.fillText(c.sauce.short, bX + 29, bY + 28);
+
+          ctx.fillStyle = '#15803d';
+          ctx.font = '900 11px system-ui, sans-serif';
+          ctx.textAlign = 'right';
+          ctx.fillText(`${c.offer}€+`, bX + bW - 8, bY + 6);
+          ctx.fillStyle = '#475569';
+          ctx.font = '700 9.5px system-ui, sans-serif';
+          ctx.fillText(`Min ${c.minFresh}%`, bX + bW - 8, bY + 44);
+
+          // Barre de patience en bas de la fenêtre
+          const pct = clamp(c.patience / c.maxPatience, 0, 1);
+          ctx.fillStyle = 'rgba(0,0,0,0.5)';
+          roundRect(winX + 10, counterY - 12, winW - 20, 7, 4);
+          ctx.fill();
+          ctx.fillStyle = pct > 0.5 ? '#22c55e' : pct > 0.25 ? '#f59e0b' : '#ef4444';
+          roundRect(winX + 10, counterY - 12, (winW - 20) * pct, 7, 4);
+          ctx.fill();
+        }
+
+        // 6. Broche Kebab tournante (gauche)
+        const spitX = w * 0.19;
+        const spitTop = h * 0.23;
+        const spitBot = counterY - 4;
+        const spitH = Math.max(70, spitBot - spitTop);
+        const spitR = (24 + state.upgrades.broche * 4) * (w < 360 ? 0.85 : 1);
+        hitboxes.spit = { x: spitX - spitR - 14, y: spitTop, w: spitR * 2 + 28, h: spitH };
+
+        // Résistance chauffante rouge-orange
+        ctx.fillStyle = 'rgba(249, 115, 22, 0.25)';
+        ctx.fillRect(spitX - spitR - 9, spitTop + 10, 6, spitH - 22);
+        ctx.fillStyle = '#fb923c';
+        ctx.fillRect(spitX - spitR - 7, spitTop + 14, 2.5, spitH - 30);
+
+        // Axe métal
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillRect(spitX - 3, spitTop - 10, 6, spitH + 14);
+        // Coupelle bas
+        ctx.fillStyle = '#cbd5e1';
+        roundRect(spitX - spitR - 8, spitBot - 10, (spitR + 8) * 2, 10, 5);
+        ctx.fill();
+
+        // Couches de viande rotative
+        const layers = 8;
+        for (let i = 0; i < layers; i++) {
+          const t = i / (layers - 1);
+          const ly = spitTop + 10 + t * (spitH - 26);
+          const lw = spitR * (1.05 - Math.abs(t - 0.35) * 0.52);
+          const wobble = Math.sin(state.spitSpin + i * 0.7) * 2.5;
+          ctx.fillStyle = i % 2 === 0 ? '#78350f' : '#92400e';
+          roundRect(spitX - lw + wobble * 0.3, ly, lw * 2, 11, 5);
+          ctx.fill();
+          ctx.fillStyle = '#d97706';
+          ctx.fillRect(spitX - lw * 0.4 + Math.sin(state.spitSpin + i) * lw * 0.4, ly + 2, 9, 6);
+        }
+
+        // 7. Comptoir inox
+        const cntGrad = ctx.createLinearGradient(0, counterY, 0, counterY + counterH);
+        cntGrad.addColorStop(0, '#e2e8f0');
+        cntGrad.addColorStop(0.25, '#94a3b8');
+        cntGrad.addColorStop(1, '#475569');
+        ctx.fillStyle = cntGrad;
+        ctx.fillRect(0, counterY, w, counterH);
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(0, counterY + counterH - 4, w, 4);
+
+        // Friteuse sur le comptoir (si installée)
+        if (state.upgrades.friteuse > 0) {
+          const frX = w * 0.85;
+          const frY = counterY - 18;
+          ctx.fillStyle = '#cbd5e1';
+          roundRect(frX - 18, frY, 36, 20, 4);
+          ctx.fill();
+          ctx.fillStyle = '#facc15';
+          for (let i = -2; i <= 2; i++) {
+            ctx.fillRect(frX + i * 5 - 1.5, frY - 11 + Math.abs(i), 3, 12);
+          }
+        }
+
+        // Distrib. sauce XL sur le comptoir
+        if (state.upgrades.sauce > 0) {
+          SAUCES.forEach((s, idx) => {
+            const bx = w * 0.38 + idx * 14;
+            ctx.fillStyle = s.color;
+            roundRect(bx, counterY - 16, 9, 17, 3);
+            ctx.fill();
+          });
+        }
+
+        // Pile de kebabs en stock posée à gauche du comptoir
+        const showStock = Math.min(state.stock.length, 4);
+        for (let i = 0; i < showStock; i++) {
+          drawKebabWrap(w * 0.14 + i * 16, counterY + 6, 0.56, state.stock[i].fresh);
+        }
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '800 11px system-ui, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`Stock : ${state.stock.length}`, 12, counterY + counterH * 0.52);
+
+        // 8. Zone Travail / Grill Panini
+        const workH = h - workY;
+        const gW = Math.min(w - 28, 336);
+        const gH = Math.min(138, Math.max(98, workH * 0.68));
+        const gX = (w - gW) * 0.5;
+        const gY = workY + Math.max(12, (workH - gH) * 0.44);
+        hitboxes.grill = { x: gX, y: gY, w: gW, h: gH };
+        hitboxes.spray.active = false;
+        hitboxes.trash.active = false;
+        hitboxes.emergency.active = false;
+
+        // Plateau inox grill panini
+        ctx.fillStyle = '#1f2937';
+        roundRect(gX, gY, gW, gH, 16);
+        ctx.fill();
+        ctx.strokeStyle = state.upgrades.grill > 0 ? '#f59e0b' : 'rgba(255,255,255,0.22)';
+        ctx.lineWidth = state.upgrades.grill > 0 ? 3 : 2;
+        ctx.stroke();
+
+        // Lignes de plaque chauffante
+        ctx.strokeStyle = 'rgba(251, 146, 60, 0.18)';
+        ctx.lineWidth = 4;
+        for (let i = 1; i <= 4; i++) {
+          const ly = gY + 14 + i * 12;
+          if (ly < gY + gH - 42) {
+            ctx.beginPath();
+            ctx.moveTo(gX + 20, ly);
+            ctx.lineTo(gX + gW - 20, ly);
+            ctx.stroke();
+          }
+        }
+
+        if (state.phase === 'rush') {
+          if (state.grill) {
+            const g = state.grill;
+            // Kebab en train de griller
+            drawKebabWrap(w * 0.5, gY + gH * 0.36, 1.15, g.stage === 'heating' ? g.kebab.fresh : g.readyFresh, g.heatResult);
+
+            // Étiquette fraîcheur kebab courant
+            const dispFresh = g.stage === 'heating' ? g.kebab.fresh : g.readyFresh;
+            ctx.fillStyle = '#0f172a';
+            roundRect(gX + 10, gY + 8, 108, 22, 7);
+            ctx.fill();
+            ctx.fillStyle = freshColor(dispFresh);
+            ctx.font = '800 11px system-ui, sans-serif';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(`Fraîcheur ${dispFresh}%`, gX + 18, gY + 19);
+
+            // Bouton Spray (si ventilo acheté)
+            if (state.upgrades.ventilo > 0 && !g.sprayed && g.stage !== 'burnt') {
+              const sW = 86;
+              const sH = 30;
+              const sX = gX + gW - sW - 10;
+              const sY = gY + 6;
+              hitboxes.spray = { x: sX, y: sY, w: sW, h: sH, active: true };
+              ctx.fillStyle = '#0d9488';
+              roundRect(sX, sY, sW, sH, 9);
+              ctx.fill();
+              ctx.strokeStyle = '#5eead4';
+              ctx.lineWidth = 1.5;
+              ctx.stroke();
+              ctx.fillStyle = '#f0fdfa';
+              ctx.font = '800 11px system-ui, sans-serif';
+              ctx.textAlign = 'center';
+              ctx.fillText('💨 Spray', sX + sW * 0.5, sY + sH * 0.52);
+            }
+
+            // Barre de chauffe / Consigne
+            const bX = gX + 16;
+            const bY = gY + gH - 36;
+            const bW = gW - 32;
+            const bH = 22;
+
+            if (g.stage === 'heating') {
+              // Fond tiède / cramé
+              ctx.fillStyle = '#3b82f6';
+              roundRect(bX, bY, bW, bH, 8);
+              ctx.fill();
+              ctx.fillStyle = '#ef4444';
+              roundRect(bX + bW * g.zoneMax, bY, bW * (1 - g.zoneMax), bH, 6);
+              ctx.fill();
+              // Zone dorée parfaite
+              ctx.fillStyle = '#22c55e';
+              ctx.fillRect(bX + bW * g.zoneMin, bY, bW * (g.zoneMax - g.zoneMin), bH);
+              // Curseur
+              const cx = bX + g.pos * bW;
+              ctx.fillStyle = '#ffffff';
+              roundRect(cx - 5, bY - 4, 10, bH + 8, 4);
+              ctx.fill();
+              ctx.strokeStyle = '#0f172a';
+              ctx.lineWidth = 2;
+              ctx.stroke();
+
+              ctx.fillStyle = '#fde68a';
+              ctx.font = '800 12px system-ui, sans-serif';
+              ctx.textAlign = 'center';
+              ctx.fillText('▼ TAPE POUR GRILLER EN ZONE VERTE ▼', w * 0.5, gY - 12);
+            } else if (g.stage === 'sauced_wait') {
+              ctx.fillStyle = 'rgba(251, 191, 36, 0.2)';
+              roundRect(bX, bY, bW, bH + 2, 8);
+              ctx.fill();
+              ctx.fillStyle = '#fef08a';
+              ctx.font = '900 12px system-ui, sans-serif';
+              ctx.textAlign = 'center';
+              ctx.fillText(
+                state.customer ? `CHOISIS LA SAUCE : ${state.customer.sauce.label.toUpperCase()} ↓` : 'CHOISIS LA SAUCE ↓',
+                w * 0.5, bY + bH * 0.56
+              );
+            } else if (g.stage === 'burnt') {
+              const tW = Math.min(180, bW);
+              const tX = (w - tW) * 0.5;
+              const tY = bY - 6;
+              hitboxes.trash = { x: tX, y: tY, w: tW, h: 32, active: true };
+              ctx.fillStyle = '#b91c1c';
+              roundRect(tX, tY, tW, 32, 10);
+              ctx.fill();
+              ctx.strokeStyle = '#fca5a5';
+              ctx.lineWidth = 2;
+              ctx.stroke();
+              ctx.fillStyle = '#fef2f2';
+              ctx.font = '900 12.5px system-ui, sans-serif';
+              ctx.textAlign = 'center';
+              ctx.fillText('🗑️ Jeter le kebab cramé', w * 0.5, tY + 17);
+            }
+          } else if (state.stock.length === 0) {
+            // RUPTURE DE STOCK — Dépannage Express
+            const eW = Math.min(gW - 32, 244);
+            const eH = 54;
+            const eX = (w - eW) * 0.5;
+            const eY = gY + (gH - eH) * 0.5;
+            hitboxes.emergency = { x: eX, y: eY, w: eW, h: eH, active: true };
+            ctx.fillStyle = '#f59e0b';
+            roundRect(eX, eY, eW, eH, 12);
+            ctx.fill();
+            ctx.fillStyle = '#270e02';
+            ctx.font = '900 14px system-ui, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('🛵 Dépannage Express', w * 0.5, eY + 19);
+            ctx.font = '700 11.5px system-ui, sans-serif';
+            ctx.fillText(
+              state.cash >= CONFIG.emergencyCost ? `- ${CONFIG.emergencyCost} € → +2 kebabs` : '1 kebab de secours gratuit',
+              w * 0.5, eY + 38
+            );
+          }
+        } else {
+          // Prépa / Start idle look
+          ctx.fillStyle = 'rgba(254, 243, 199, 0.9)';
+          ctx.font = '900 14px system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(state.stock.length > 0 ? 'Grill Panini chaud & prêt !' : 'Stock vide — va sur 🛒 Occaz !', w * 0.5, gY + gH * 0.38);
+          ctx.fillStyle = '#cbb6d6';
+          ctx.font = '600 11.5px system-ui, sans-serif';
+          ctx.fillText(`${shopTitle(totalShopLevel())} · Nv ${totalShopLevel()}`, w * 0.5, gY + gH * 0.64);
+        }
+
+        // 9. Animation jet de sauce
+        if (state.sauceAnim) {
+          const a = state.sauceAnim;
+          const p = clamp(a.t / a.maxT, 0, 1);
+          const sx = a.fromX + (a.toX - a.fromX) * p;
+          const sy = a.fromY + (a.toY - a.fromY) * p - Math.sin(p * Math.PI) * 65;
+          ctx.fillStyle = a.color;
+          ctx.beginPath();
+          ctx.arc(sx, sy, 10 - p * 4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 10. Ruban de statut supérieur sur le Canvas
+        ctx.fillStyle = 'rgba(18, 10, 22, 0.8)';
+        roundRect(8, 8, w - 16, 28, 9);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.25)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        ctx.font = '800 11px system-ui, sans-serif';
+        ctx.textBaseline = 'middle';
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#fde047';
+        ctx.fillText(`JOUR ${state.day}`, 18, 22);
+
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#f8fafc';
+        if (state.phase === 'rush') {
+          ctx.fillText(`Client ${Math.min(state.clientsTotal, state.clientsDone + 1)}/${state.clientsTotal}${state.combo >= 2 ? ` · 🔥×${state.combo}` : ''}`, w * 0.5, 22);
+        } else {
+          ctx.fillText(`PRÉPA · Loyer : ${dayRent(state.day) > 0 ? dayRent(state.day) + ' €' : 'Offert'}`, w * 0.5, 22);
+        }
+
+        ctx.textAlign = 'right';
+        ctx.fillStyle = state.stock.length <= 1 ? '#fb923c' : '#86efac';
+        ctx.fillText(`Stock ${state.stock.length}`, w - 18, 22);
+
+        // 11. Particules & textes flottants
+        for (const p of state.particles) {
+          const alpha = Math.max(0, 1 - p.life / p.maxLife);
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        for (const f of state.floats) {
+          const alpha = Math.max(0, 1 - f.life / f.maxLife);
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.font = `900 ${f.size}px system-ui, sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.strokeStyle = 'rgba(12, 7, 16, 0.9)';
+          ctx.lineWidth = 4;
+          ctx.strokeText(f.text, f.x, f.y);
+          ctx.fillStyle = f.color;
+          ctx.fillText(f.text, f.x, f.y);
+          ctx.restore();
+        }
+
+        // Flash de sanction
+        if (state.flashAlpha > 0) {
+          ctx.fillStyle = state.flashColor;
+          ctx.globalAlpha = state.flashAlpha;
+          ctx.fillRect(-12, -12, w + 24, h + 24);
+          ctx.globalAlpha = 1;
+        }
+
+        ctx.restore();
+      }
+
+      function loop(now) {
+        if (state.phase === 'paused' || state.phase === 'gameover') {
+          rafId = 0;
+          return;
+        }
+        if (lastTime === 0) lastTime = now;
+        const dt = Math.min(Math.max((now - lastTime) / 1000, 0), CONFIG.maxDt);
+        lastTime = now;
+        update(dt);
+        render();
+        rafId = window.requestAnimationFrame(loop);
+      }
+
+      function resizeCanvas() {
+        const rect = stage.getBoundingClientRect();
+        const nextW = Math.max(1, Math.floor(rect.width));
+        const nextH = Math.max(1, Math.floor(rect.height));
+        const nextDpr = Math.min(window.devicePixelRatio || 1, CONFIG.maxDpr);
+        const targetW = Math.round(nextW * nextDpr);
+        const targetH = Math.round(nextH * nextDpr);
+
+        state.viewW = nextW;
+        state.viewH = nextH;
+        state.dpr = nextDpr;
+
+        if (canvas.width !== targetW || canvas.height !== targetH) {
+          canvas.width = targetW;
+          canvas.height = targetH;
+        }
+        ctx.setTransform(nextDpr, 0, 0, nextDpr, 0, 0);
+        render();
+      }
+
+      if (typeof window.ResizeObserver === 'function') {
+        new window.ResizeObserver(resizeCanvas).observe(stage);
+      }
+      window.addEventListener('resize', resizeCanvas);
+      window.addEventListener('orientationchange', resizeCanvas);
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden && (state.phase === 'rush' || state.phase === 'prep')) pauseGame();
+        else lastTime = 0;
+      });
+
+      window.addEventListener('blur', () => {
+        if (state.phase === 'rush') pauseGame();
+        else lastTime = 0;
+      });
+
+      const preventContextMenu = (e) => e.preventDefault();
+      stage.addEventListener('contextmenu', preventContextMenu);
+      controlsEl.addEventListener('contextmenu', preventContextMenu);
+
+      // --- Interactions Pointer sur le Canvas ---
+      function hitTest(box, x, y) {
+        return x >= box.x && x <= box.x + box.w && y >= box.y && y <= box.y + box.h;
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        audio.unlock();
+        if (state.phase !== 'rush' && state.phase !== 'prep') return;
+        const rect = canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+
+        // Interaction ludique : couper la broche !
+        if (hitTest(hitboxes.spit, x, y)) {
+          state.spitBoost = 4.5;
+          state.spitSlices += 1;
+          audio.playSizzle(0.11, 0.04);
+          addParticles(x, y, 7, '#d97706', 35, 110, 2.8);
+          if (state.spitSlices % 15 === 0 && state.stock.length < CONFIG.maxStock) {
+            state.stock.push({ name: 'Tranche bonus', fresh: 76, buyCost: 0 });
+            addFloatText(x, y - 10, '+1 Tranche bonus !', '#4ade80', 14);
+            syncHud();
+          }
+          return;
+        }
+
+        if (state.phase !== 'rush') return;
+
+        if (hitboxes.spray.active && hitTest(hitboxes.spray, x, y)) {
+          useSpray();
+          return;
+        }
+        if (hitboxes.trash.active && hitTest(hitboxes.trash, x, y)) {
+          trashBurntKebab();
+          return;
+        }
+        if (hitboxes.emergency.active && hitTest(hitboxes.emergency, x, y)) {
+          buyEmergencyKebab();
+          return;
+        }
+        if (state.grill && state.grill.stage === 'heating' && y >= state.viewH * 0.56) {
+          stopGrill();
+        }
+      });
+
+      // --- Boutons tactiles multi-touch (isolated by pointerId) ---
+      function bindTouchPressFeedback(btn, handler) {
+        const ids = new Set();
+        btn.addEventListener('pointerdown', (e) => {
+          audio.unlock();
+          ids.add(e.pointerId);
+          btn.classList.add('is-pressed');
+          try { btn.setPointerCapture?.(e.pointerId); } catch {}
+          if (handler) handler(e);
+        });
+        const release = (e) => {
+          if (!ids.delete(e.pointerId)) return;
+          if (ids.size === 0) btn.classList.remove('is-pressed');
+        };
+        btn.addEventListener('pointerup', release);
+        btn.addEventListener('pointercancel', release);
+        btn.addEventListener('lostpointercapture', release);
+      }
+
+      sauceButtons.forEach((btn) => {
+        bindTouchPressFeedback(btn, (e) => {
+          e.preventDefault();
+          applySauceAndServe(btn.dataset.sauce);
+        });
+      });
+
+      // Boutons UI classiques
+      btnMute.addEventListener('click', () => {
+        audio.toggleMute();
+        syncMuteUi();
+      });
+      btnPause.addEventListener('click', () => {
+        audio.unlock();
+        togglePause();
+      });
+      btnStart.addEventListener('click', startGame);
+      btnResume.addEventListener('click', resumeGame);
+      btnRestartPause.addEventListener('click', startGame);
+      btnNextDay.addEventListener('click', goToNextDay);
+      btnReplay.addEventListener('click', () => {
+        if (performance.now() < state.replayReadyAt) return;
+        startGame();
+      });
+
+      tabMarket.addEventListener('click', () => openPanel('market'));
+      tabShop.addEventListener('click', () => openPanel('shop'));
+      btnOpenRush.addEventListener('click', startRush);
+      btnCloseMarket.addEventListener('click', () => { state.activePanel = null; syncOverlays(); syncHud(); });
+      btnCloseShop.addEventListener('click', () => { state.activePanel = null; syncOverlays(); syncHud(); });
+
+      overlayMarket.addEventListener('click', (e) => {
+        if (e.target === overlayMarket) { state.activePanel = null; syncOverlays(); syncHud(); }
+      });
+      overlayShop.addEventListener('click', (e) => {
+        if (e.target === overlayShop) { state.activePanel = null; syncOverlays(); syncHud(); }
+      });
+
+      btnRefreshMarket.addEventListener('click', () => {
+        audio.unlock();
+        if (state.cash < CONFIG.refreshCost) {
+          showToast('Il faut 2 € pour actualiser !');
+          audio.playBad();
+          return;
+        }
+        addCash(-CONFIG.refreshCost);
+        generateListings();
+        audio.playTone({ freq: 520, endFreq: 680, duration: 0.08, type: 'triangle', volume: 0.06 });
+      });
+
+      // Clavier
+      window.addEventListener('keydown', (e) => {
+        if (e.key === ' ') e.preventDefault();
+        audio.unlock();
+        const onButton = Boolean(e.target && typeof e.target.closest === 'function' && e.target.closest('button'));
+
+        if (!e.repeat && (e.key === 'p' || e.key === 'P' || e.key === 'Escape')) {
+          if (state.activePanel && state.phase === 'prep') {
+            state.activePanel = null;
+            syncOverlays();
+            syncHud();
+            return;
+          }
+          if (state.phase === 'rush' || state.phase === 'prep' || state.phase === 'paused') togglePause();
+          return;
+        }
+        if (!e.repeat && (e.key === 'm' || e.key === 'M')) {
+          audio.toggleMute();
+          syncMuteUi();
+          return;
+        }
+        if (!e.repeat && !onButton && (e.key === 'Enter' || e.key === ' ')) {
+          if (state.phase === 'start') { startGame(); return; }
+          if (state.phase === 'gameover' && performance.now() >= state.replayReadyAt) { startGame(); return; }
+          if (state.phase === 'paused' && e.key === 'Enter') { resumeGame(); return; }
+          if (state.phase === 'dayend') { goToNextDay(); return; }
+          if (state.phase === 'rush') {
+            if (state.grill && state.grill.stage === 'heating') stopGrill();
+            else if (state.grill && state.grill.stage === 'burnt') trashBurntKebab();
+            else if (!state.grill && state.stock.length === 0) buyEmergencyKebab();
+            return;
+          }
+        }
+        if (!e.repeat && state.phase === 'rush') {
+          if (e.key === '1') applySauceAndServe('blanche');
+          if (e.key === '2') applySauceAndServe('algerienne');
+          if (e.key === '3') applySauceAndServe('samourai');
+          if (e.key === '4') applySauceAndServe('harissa');
+          if (e.key === 's' || e.key === 'S') useSpray();
+        }
+      });
+
+      syncMuteUi();
+      syncHud();
+      setPhase('start');
+      resizeCanvas();
+      startLoop();
+    })();
+  </script>
+</body>
+</html>

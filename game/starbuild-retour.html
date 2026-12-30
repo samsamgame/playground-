@@ -1,0 +1,2869 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>STARBUILD — Décollage &amp; Retour</title>
+  <style>
+    :root {
+      --bg: #070d1c;
+      --bg-frame: #03060e;
+      --hud-bg: rgba(11, 18, 36, 0.94);
+      --surface: #121c35;
+      --surface-elevated: rgba(15, 23, 42, 0.94);
+      --border: rgba(148, 163, 184, 0.22);
+      --border-strong: rgba(56, 189, 248, 0.65);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-ink: #082f49;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --radius: 14px;
+      --tap-min: 44px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background: var(--bg-frame);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-text-size-adjust: 100%;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: none;
+    }
+
+    #app {
+      width: 100%;
+      max-width: 480px;
+      height: 100vh;
+      height: 100dvh;
+      margin: 0 auto;
+      padding: 0 var(--safe-right) var(--safe-bottom) var(--safe-left);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--bg);
+    }
+
+    @media (min-width: 520px) {
+      #app {
+        border-left: 1px solid var(--border);
+        border-right: 1px solid var(--border);
+        box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+      }
+    }
+
+    #hud {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: calc(7px + var(--safe-top)) 10px 7px;
+      background: var(--hud-bg);
+      border-bottom: 1px solid var(--border);
+      z-index: 5;
+    }
+
+    .hud-stats {
+      display: flex;
+      align-items: center;
+      gap: clamp(10px, 3.2vw, 18px);
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .stat {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.12;
+      min-width: 0;
+    }
+
+    .stat-label {
+      font-size: 0.6rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .stat-value {
+      font-size: clamp(0.9rem, 3.8vw, 1.05rem);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    button {
+      font: inherit;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      min-width: var(--tap-min);
+      min-height: var(--tap-min);
+      padding: 0 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: transform 80ms ease, opacity 120ms ease, filter 80ms ease, border-color 120ms ease, background 120ms ease;
+    }
+
+    button:active:not(:disabled),
+    button.is-pressed:not(:disabled) {
+      transform: scale(0.95);
+      filter: brightness(1.16);
+    }
+
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-icon { padding: 0; font-size: 1.08rem; }
+
+    .btn-primary {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: transparent;
+      font-weight: 800;
+      padding: 0 20px;
+    }
+
+    .btn-launch {
+      width: 100%;
+      min-height: 46px;
+      background: linear-gradient(135deg, #38bdf8, #0ea5e9);
+      color: #042033;
+      border: none;
+      font-weight: 800;
+      font-size: 0.96rem;
+      letter-spacing: 0.03em;
+      box-shadow: 0 4px 18px rgba(56, 189, 248, 0.35);
+    }
+
+    .btn-launch.btn-invalid {
+      background: rgba(239, 68, 68, 0.18);
+      border: 1px solid rgba(239, 68, 68, 0.55);
+      color: #fca5a5;
+      box-shadow: none;
+    }
+
+    #stage {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 0;
+      min-width: 0;
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    #game-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+    }
+
+    /* Panneau Hangar / Assemblage ancré en bas du stage */
+    #build-ui {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      max-height: 55%;
+      display: flex;
+      flex-direction: column;
+      background: rgba(9, 15, 30, 0.92);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-top: 1px solid rgba(56, 189, 248, 0.32);
+      border-top-left-radius: 16px;
+      border-top-right-radius: 16px;
+      padding: 8px 10px 10px;
+      gap: 7px;
+      z-index: 6;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+    }
+
+    #build-ui[hidden] { display: none; }
+
+    .build-mission-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .mission-nav-btn {
+      min-width: 44px;
+      min-height: 36px;
+      height: 36px;
+      padding: 0;
+      font-size: 0.9rem;
+      border-radius: 8px;
+      background: rgba(30, 41, 59, 0.72);
+    }
+
+    .mission-info {
+      flex: 1 1 auto;
+      text-align: center;
+      min-width: 0;
+    }
+
+    .mission-title {
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .mission-sub {
+      font-size: 0.66rem;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .specs-row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 5px;
+    }
+
+    .spec-chip {
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 4px 5px;
+      text-align: center;
+      line-height: 1.15;
+    }
+
+    .spec-chip .k {
+      display: block;
+      font-size: 0.56rem;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .spec-chip .v {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+
+    .spec-chip.ok .v { color: var(--ok); }
+    .spec-chip.warn .v { color: var(--warn); }
+    .spec-chip.bad { border-color: rgba(239, 68, 68, 0.65); }
+    .spec-chip.bad .v { color: #f87171; }
+
+    .part-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 5px;
+    }
+
+    .tab-btn {
+      min-height: 44px;
+      min-width: 0;
+      padding: 2px 4px;
+      font-size: 0.69rem;
+      font-weight: 700;
+      border-radius: 9px;
+      background: rgba(15, 23, 42, 0.78);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .tab-btn.active {
+      color: var(--accent);
+      border-color: var(--border-strong);
+      background: rgba(56, 189, 248, 0.14);
+    }
+
+    .part-options {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .part-card {
+      min-height: 62px;
+      min-width: 0;
+      padding: 6px 5px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 2px;
+    }
+
+    .part-card.selected {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.16);
+      box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.35);
+    }
+
+    .part-name {
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1.1;
+    }
+
+    .part-meta {
+      font-size: 0.61rem;
+      color: var(--muted);
+      line-height: 1.15;
+    }
+
+    .part-cost {
+      font-size: 0.64rem;
+      font-weight: 700;
+      color: #fde68a;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(5, 8, 17, 0.62);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      z-index: 12;
+    }
+
+    .overlay[hidden] { display: none; }
+
+    .card {
+      width: 100%;
+      max-width: 318px;
+      max-height: 100%;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+      background: var(--surface-elevated);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      border-radius: var(--radius);
+      padding: 18px 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 11px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+    }
+
+    .card h1, .card h2 {
+      margin: 0;
+      font-size: 1.32rem;
+      line-height: 1.2;
+      letter-spacing: 0.01em;
+    }
+
+    .brand-tag {
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--accent);
+      font-weight: 800;
+    }
+
+    .card p {
+      margin: 0;
+      font-size: 0.85rem;
+      line-height: 1.4;
+      color: var(--muted);
+    }
+
+    .summary-row {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      padding: 9px 10px;
+      background: rgba(7, 13, 28, 0.68);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 10px;
+    }
+
+    .breakdown-list {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding: 8px 10px;
+      background: rgba(7, 13, 28, 0.68);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 10px;
+      font-size: 0.78rem;
+    }
+
+    .bd-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bd-row strong { color: var(--text); }
+    .bd-row.total {
+      border-top: 1px solid rgba(148, 163, 184, 0.22);
+      padding-top: 5px;
+      margin-top: 2px;
+      font-size: 0.86rem;
+      color: var(--text);
+      font-weight: 800;
+    }
+    .bd-row.good strong { color: var(--ok); }
+    .bd-row.bad strong { color: #f87171; }
+
+    .result-badge {
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+    .result-badge.ok {
+      background: rgba(34, 197, 94, 0.2);
+      border: 1px solid rgba(34, 197, 94, 0.5);
+      color: #86efac;
+    }
+    .result-badge.fail {
+      background: rgba(239, 68, 68, 0.2);
+      border: 1px solid rgba(239, 68, 68, 0.55);
+      color: #fca5a5;
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+      width: 100%;
+    }
+    .card-actions button { flex: 1 1 120px; }
+
+    #controls {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 10px 10px;
+      background: var(--hud-bg);
+      border-top: 1px solid var(--border);
+      z-index: 5;
+    }
+
+    #controls[hidden] { display: none; }
+    .ctrl-group { display: flex; gap: 8px; }
+    .ctrl-btn {
+      min-width: 58px;
+      min-height: 54px;
+      font-weight: 800;
+      font-size: 0.92rem;
+      touch-action: none;
+      border-radius: 12px;
+    }
+    .ctrl-btn-half {
+      min-width: 62px;
+      background: rgba(245, 158, 11, 0.18);
+      border-color: rgba(245, 158, 11, 0.45);
+      color: #fde68a;
+    }
+    .ctrl-btn-thrust {
+      min-width: 88px;
+      background: linear-gradient(135deg, #f97316, #ea580c);
+      border-color: rgba(251, 146, 60, 0.8);
+      color: #fff7ed;
+      font-size: 0.86rem;
+      letter-spacing: 0.03em;
+      box-shadow: 0 0 18px rgba(249, 115, 22, 0.35);
+    }
+    .ctrl-btn-thrust.is-pressed {
+      background: linear-gradient(135deg, #fbbf24, #f97316);
+      color: #1c1917;
+    }
+
+    .tips-inline {
+      font-size: 0.72rem;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <header id="hud">
+      <div class="hud-stats">
+        <div class="stat">
+          <span class="stat-label">Score</span>
+          <span class="stat-value" id="hud-score" aria-live="polite">0</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Record</span>
+          <span class="stat-value" id="hud-best">0</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Flotte</span>
+          <span class="stat-value" id="hud-lives">3</span>
+        </div>
+      </div>
+      <div class="hud-actions">
+        <button type="button" id="btn-mute" class="btn-icon" aria-label="Couper ou activer le son" aria-pressed="false">🔊</button>
+        <button type="button" id="btn-pause" class="btn-icon" aria-label="Mettre en pause" disabled>⏸</button>
+      </div>
+    </header>
+
+    <main id="stage">
+      <canvas id="game-canvas" aria-label="Zone de jeu STARBUILD"></canvas>
+
+      <!-- Atelier de construction en bas de l'écran -->
+      <section id="build-ui" aria-label="Atelier de construction de fusée" hidden>
+        <div class="build-mission-bar">
+          <button type="button" id="btn-prev-mission" class="mission-nav-btn" aria-label="Mission précédente">◀</button>
+          <div class="mission-info">
+            <div class="mission-title" id="mission-title">Niv. 1 · Sol LZ-1</div>
+            <div class="mission-sub" id="mission-sub">Orbite 100 km · Vent calme · Prime +120</div>
+          </div>
+          <button type="button" id="btn-next-mission" class="mission-nav-btn" aria-label="Mission suivante">▶</button>
+        </div>
+
+        <div class="specs-row">
+          <div class="spec-chip ok" id="chip-twr"><span class="k">Poids/Pouss.</span><span class="v" id="val-twr">1.47</span></div>
+          <div class="spec-chip"><span class="k">Carburant</span><span class="v" id="val-fuel">195</span></div>
+          <div class="spec-chip"><span class="k">Impact Max</span><span class="v" id="val-tol">20 m/s</span></div>
+          <div class="spec-chip"><span class="k">Coût Fusée</span><span class="v" id="val-cost">49 M$</span></div>
+        </div>
+
+        <div class="part-tabs" role="tablist" aria-label="Catégories de pièces">
+          <button type="button" class="tab-btn active" data-tab="payload" role="tab" aria-selected="true">Charge</button>
+          <button type="button" class="tab-btn" data-tab="tank" role="tab" aria-selected="false">Réservoir</button>
+          <button type="button" class="tab-btn" data-tab="engine" role="tab" aria-selected="false">Moteurs</button>
+          <button type="button" class="tab-btn" data-tab="kit" role="tab" aria-selected="false">Retour</button>
+        </div>
+
+        <div class="part-options" id="part-options"></div>
+
+        <button type="button" id="btn-launch" class="btn-launch">🚀 DÉCOLLAGE</button>
+      </section>
+
+      <section id="overlay-start" class="overlay">
+        <div class="card">
+          <div class="brand-tag">Starbase · Atelier Spatial</div>
+          <h1>STARBUILD</h1>
+          <p>Assemblez votre fusée réutilisable, lancez la charge en orbite, puis ramenez le premier étage intact sur la zone LZ-1, la barge ou la tour Mechazilla.</p>
+          <div class="tips-inline">Tactile ou clavier : ◀ / ▶ incliner · 50% doux · GAZ poussée max</div>
+          <button type="button" id="btn-start" class="btn-primary">Ouvrir l'atelier</button>
+        </div>
+      </section>
+
+      <section id="overlay-pause" class="overlay" hidden>
+        <div class="card">
+          <h2>Pause</h2>
+          <p>La mission est suspendue.</p>
+          <div class="card-actions">
+            <button type="button" id="btn-resume" class="btn-primary">Reprendre</button>
+            <button type="button" id="btn-hangar-pause">Atelier</button>
+            <button type="button" id="btn-restart-pause">Recommencer</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="overlay-result" class="overlay" hidden>
+        <div class="card">
+          <div class="result-badge ok" id="res-badge">Succès</div>
+          <h2 id="res-title">Atterrissage réussi !</h2>
+          <p id="res-reason">Booster récupéré intact sur la cible.</p>
+          <div class="breakdown-list" id="res-breakdown"></div>
+          <div class="card-actions">
+            <button type="button" id="btn-res-hangar">Atelier</button>
+            <button type="button" id="btn-res-next" class="btn-primary">Mission suiv.</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="overlay-gameover" class="overlay" hidden>
+        <div class="card">
+          <div class="result-badge fail">Flotte épuisée</div>
+          <h2>Fin de campagne</h2>
+          <p id="go-reason">Tous vos boosters ont subi un RUD.</p>
+          <div class="summary-row">
+            <div class="stat">
+              <span class="stat-label">Score</span>
+              <span class="stat-value" id="final-score">0</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Record</span>
+              <span class="stat-value" id="final-best">0</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Atterrissages</span>
+              <span class="stat-value" id="final-landings">0</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Max Niveau</span>
+              <span class="stat-value" id="final-mission">Niv. 1</span>
+            </div>
+          </div>
+          <button type="button" id="btn-replay" class="btn-primary">Rejouer</button>
+        </div>
+      </section>
+    </main>
+
+    <footer id="controls" aria-label="Contrôles de vol" hidden>
+      <div class="ctrl-group">
+        <button type="button" class="ctrl-btn" data-control="left" aria-label="Incliner à gauche">◀</button>
+        <button type="button" class="ctrl-btn" data-control="right" aria-label="Incliner à droite">▶</button>
+      </div>
+      <div class="ctrl-group">
+        <button type="button" class="ctrl-btn ctrl-btn-half" data-control="half" aria-label="Poussée 50 pour cent">50%</button>
+        <button type="button" class="ctrl-btn ctrl-btn-thrust" data-control="thrust" aria-label="Poussée maximale">🔥 GAZ</button>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const CONFIG = {
+        storagePrefix: 'starbuild_retour_v1',
+        maxDt: 0.05,
+        maxDpr: 2,
+        replayCooldownMs: 400,
+        startingLives: 3,
+        gravity: 14.0,
+        fuelMassPerUnit: 0.14,
+        minTwr: 1.15
+      };
+
+      const BEST_KEY = `${CONFIG.storagePrefix}_best`;
+      const MUTE_KEY = `${CONFIG.storagePrefix}_muted`;
+
+      // Catalogue de pièces (inspiré Falcon / Starship)
+      const PARTS = {
+        payload: [
+          { id: 'starlink', name: 'Coiffe Starlink', meta: 'Léger · +80', cost: 14, dry: 6, bonus: 80, h: 20, w: 13, drag: 0.9 },
+          { id: 'crew', name: 'Capsule Crew', meta: 'Habité · +160', cost: 28, dry: 12, bonus: 160, h: 23, w: 15, drag: 1.0 },
+          { id: 'starship', name: 'Starship Inox', meta: 'Lourd · +280', cost: 52, dry: 20, bonus: 280, h: 33, w: 18, drag: 1.15 }
+        ],
+        tank: [
+          { id: 'compact', name: 'Compact', meta: 'Carb 135', cost: 11, dry: 10, fuel: 135, h: 26, w: 13 },
+          { id: 'standard', name: 'Falcon F9', meta: 'Carb 195', cost: 22, dry: 15, fuel: 195, h: 34, w: 15 },
+          { id: 'superheavy', name: 'Super Heavy', meta: 'Carb 275', cost: 36, dry: 24, fuel: 275, h: 42, w: 18 }
+        ],
+        engine: [
+          { id: 'merlin3', name: '3× Merlin', meta: 'Précis · 1220', cost: 14, dry: 7, thrust: 1220, burn: 9.8, nozzles: 3, plume: '#fb923c', core: '#fef3c7' },
+          { id: 'merlin9', name: '9× Merlin', meta: 'Puiss. · 1900', cost: 25, dry: 12, thrust: 1900, burn: 13.5, nozzles: 5, plume: '#f59e0b', core: '#fffbeb' },
+          { id: 'raptor', name: 'Raptor V2', meta: 'Méthalox · 2680', cost: 40, dry: 15, thrust: 2680, burn: 15.0, nozzles: 7, plume: '#38bdf8', core: '#f0f9ff' }
+        ],
+        kit: [
+          { id: 'basic', name: 'Ailerons Base', meta: 'Tol. 20 m/s', cost: 8, dry: 4, drag: 1.0, torque: 2.5, stab: 1.2, tol: 20, maxAngleDeg: 13, span: 1.45 },
+          { id: 'titanium', name: 'Grilles Titane', meta: 'Tol. 24 m/s', cost: 17, dry: 6, drag: 1.45, torque: 3.3, stab: 1.9, tol: 24, maxAngleDeg: 15, span: 1.6 },
+          { id: 'pro', name: 'Kit Mechazilla', meta: 'Tol. 29 m/s', cost: 28, dry: 8, drag: 1.75, torque: 4.1, stab: 2.7, tol: 29, maxAngleDeg: 18, span: 1.75 }
+        ]
+      };
+
+      const BASE_MISSIONS = [
+        { name: 'Sol LZ-1', desc: 'Orbite 100 km · Vent calme', targetAlt: 440, orbitKm: 100, padType: 'land', padW: 66, padX: 0, wind: 0, sepX: 36, payout: 120 },
+        { name: 'Barge ASOG', desc: 'Orbite 120 km · Houle & vent', targetAlt: 480, orbitKm: 120, padType: 'barge', padW: 58, padX: 70, wind: 3.0, sepX: 20, payout: 190 },
+        { name: 'Tour Mechazilla', desc: 'Orbite 140 km · Attrape baguettes', targetAlt: 510, orbitKm: 140, padType: 'tower', padW: 46, padX: 0, wind: 2.0, sepX: -52, payout: 270 },
+        { name: 'Barge Tempête', desc: 'Orbite 165 km · Fort vent', targetAlt: 540, orbitKm: 165, padType: 'barge', padW: 52, padX: -82, wind: 5.2, sepX: -18, payout: 360 },
+        { name: 'Mechazilla Pro', desc: 'Orbite 200 km · Rentrée vive', targetAlt: 580, orbitKm: 200, padType: 'tower', padW: 42, padX: 0, wind: 4.2, sepX: 66, payout: 480 }
+      ];
+
+      function getMission(idx) {
+        const base = BASE_MISSIONS[idx % BASE_MISSIONS.length];
+        const loop = Math.floor(idx / BASE_MISSIONS.length);
+        return {
+          idx,
+          level: idx + 1,
+          name: loop > 0 ? `${base.name} +${loop}` : base.name,
+          desc: loop > 0 ? `${base.desc} · Vent renforcé` : base.desc,
+          targetAlt: Math.min(680, base.targetAlt + loop * 25),
+          orbitKm: base.orbitKm + loop * 20,
+          padType: base.padType,
+          padW: Math.max(36, base.padW - loop * 3),
+          padX: base.padX,
+          wind: base.wind + loop * 1.1,
+          sepX: base.sepX,
+          payout: base.payout + loop * 110
+        };
+      }
+
+      function safeGet(key, fallback) {
+        try {
+          const val = window.localStorage.getItem(key);
+          return val === null ? fallback : val;
+        } catch {
+          return fallback;
+        }
+      }
+
+      function safeSet(key, value) {
+        try {
+          window.localStorage.setItem(key, String(value));
+        } catch {}
+      }
+
+      function loadBestScore() {
+        const parsed = parseInt(safeGet(BEST_KEY, '0'), 10);
+        return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+      }
+
+      // Audio procédural Web Audio API (roar moteur continu + SFX + gestion iOS suspended/interrupted)
+      const audio = (() => {
+        const AudioCtor = window.AudioContext || window.webkitAudioContext;
+        let ctx = null;
+        let muted = safeGet(MUTE_KEY, '0') === '1';
+        let engineGain = null;
+        let engineFilter = null;
+        let engineReady = false;
+        let lastRcsTime = 0;
+
+        function ensure() {
+          if (!AudioCtor) return null;
+          if (!ctx) {
+            try { ctx = new AudioCtor(); } catch { return null; }
+          }
+          if (!engineReady && ctx) {
+            try {
+              const len = ctx.sampleRate * 1.5;
+              const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+              const data = buf.getChannelData(0);
+              let last = 0;
+              for (let i = 0; i < len; i++) {
+                const white = Math.random() * 2 - 1;
+                data[i] = (last + 0.04 * white) / 1.04;
+                last = data[i];
+              }
+              const src = ctx.createBufferSource();
+              src.buffer = buf;
+              src.loop = true;
+              engineFilter = ctx.createBiquadFilter();
+              engineFilter.type = 'lowpass';
+              engineFilter.frequency.value = 240;
+              engineGain = ctx.createGain();
+              engineGain.gain.value = 0;
+              src.connect(engineFilter);
+              engineFilter.connect(engineGain);
+              engineGain.connect(ctx.destination);
+              src.start();
+              engineReady = true;
+            } catch {}
+          }
+          return ctx;
+        }
+
+        function unlock() {
+          const ac = ensure();
+          if (ac && ac.state !== 'running') {
+            try {
+              const p = ac.resume();
+              if (p && typeof p.catch === 'function') p.catch(() => {});
+            } catch {}
+          }
+        }
+
+        function isMuted() { return muted; }
+
+        function setEngine(throttle) {
+          if (!engineReady || !engineGain || !engineFilter || !ctx) return;
+          const now = ctx.currentTime;
+          const active = !muted && ctx.state === 'running' && throttle > 0.02;
+          try {
+            engineGain.gain.setTargetAtTime(active ? Math.min(0.28, throttle * 0.25) : 0, now, 0.045);
+            engineFilter.frequency.setTargetAtTime(160 + throttle * 640, now, 0.06);
+          } catch {}
+        }
+
+        function toggleMute() {
+          muted = !muted;
+          safeSet(MUTE_KEY, muted ? '1' : '0');
+          if (muted) setEngine(0);
+          else unlock();
+          return muted;
+        }
+
+        function playTone({ freq = 440, endFreq = null, duration = 0.09, type = 'triangle', volume = 0.09, delay = 0 } = {}) {
+          if (muted) return;
+          const ac = ensure();
+          if (!ac || ac.state !== 'running') return;
+          try {
+            const now = ac.currentTime + delay;
+            const osc = ac.createOscillator();
+            const gain = ac.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, now);
+            if (endFreq !== null) {
+              osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
+            }
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.linearRampToValueAtTime(volume, now + 0.01);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+            osc.connect(gain);
+            gain.connect(ac.destination);
+            osc.start(now);
+            osc.stop(now + duration + 0.02);
+          } catch {}
+        }
+
+        function playBurst(duration = 0.5, cutoff = 420, volume = 0.22) {
+          if (muted) return;
+          const ac = ensure();
+          if (!ac || ac.state !== 'running') return;
+          try {
+            const len = Math.max(256, Math.floor(ac.sampleRate * duration));
+            const buf = ac.createBuffer(1, len, ac.sampleRate);
+            const data = buf.getChannelData(0);
+            for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+            const src = ac.createBufferSource();
+            src.buffer = buf;
+            const filter = ac.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(cutoff, ac.currentTime);
+            filter.frequency.exponentialRampToValueAtTime(60, ac.currentTime + duration);
+            const gain = ac.createGain();
+            gain.gain.setValueAtTime(volume, ac.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + duration);
+            src.connect(filter);
+            filter.connect(gain);
+            gain.connect(ac.destination);
+            src.start();
+          } catch {}
+        }
+
+        function playRcs() {
+          if (muted) return;
+          const ac = ensure();
+          if (!ac || ac.state !== 'running') return;
+          if (ac.currentTime - lastRcsTime < 0.09) return;
+          lastRcsTime = ac.currentTime;
+          playBurst(0.07, 2600, 0.035);
+        }
+
+        function playSuccess() {
+          playTone({ freq: 523.25, duration: 0.14, type: 'triangle', volume: 0.09, delay: 0 });
+          playTone({ freq: 659.25, duration: 0.14, type: 'triangle', volume: 0.09, delay: 0.09 });
+          playTone({ freq: 783.99, duration: 0.16, type: 'triangle', volume: 0.09, delay: 0.18 });
+          playTone({ freq: 1046.5, duration: 0.34, type: 'sine', volume: 0.11, delay: 0.27 });
+        }
+
+        function playExplosion() {
+          playBurst(0.85, 520, 0.32);
+          playTone({ freq: 120, endFreq: 28, duration: 0.65, type: 'sawtooth', volume: 0.14 });
+        }
+
+        return { unlock, isMuted, toggleMute, playTone, playBurst, playRcs, playSuccess, playExplosion, setEngine };
+      })();
+
+      // DOM refs
+      const stage = document.getElementById('stage');
+      const canvas = document.getElementById('game-canvas');
+      const ctx = canvas.getContext('2d');
+      const controlsEl = document.getElementById('controls');
+      const buildUi = document.getElementById('build-ui');
+
+      const hudScore = document.getElementById('hud-score');
+      const hudBest = document.getElementById('hud-best');
+      const hudLives = document.getElementById('hud-lives');
+      const btnMute = document.getElementById('btn-mute');
+      const btnPause = document.getElementById('btn-pause');
+
+      const overlayStart = document.getElementById('overlay-start');
+      const overlayPause = document.getElementById('overlay-pause');
+      const overlayResult = document.getElementById('overlay-result');
+      const overlayGameover = document.getElementById('overlay-gameover');
+
+      const missionTitleEl = document.getElementById('mission-title');
+      const missionSubEl = document.getElementById('mission-sub');
+      const btnPrevMission = document.getElementById('btn-prev-mission');
+      const btnNextMission = document.getElementById('btn-next-mission');
+      const chipTwr = document.getElementById('chip-twr');
+      const valTwr = document.getElementById('val-twr');
+      const valFuel = document.getElementById('val-fuel');
+      const valTol = document.getElementById('val-tol');
+      const valCost = document.getElementById('val-cost');
+      const tabButtons = document.querySelectorAll('.tab-btn');
+      const partOptionsEl = document.getElementById('part-options');
+      const btnLaunch = document.getElementById('btn-launch');
+
+      const resBadge = document.getElementById('res-badge');
+      const resTitle = document.getElementById('res-title');
+      const resReason = document.getElementById('res-reason');
+      const resBreakdown = document.getElementById('res-breakdown');
+      const btnResHangar = document.getElementById('btn-res-hangar');
+      const btnResNext = document.getElementById('btn-res-next');
+
+      const goReasonEl = document.getElementById('go-reason');
+      const finalScoreEl = document.getElementById('final-score');
+      const finalBestEl = document.getElementById('final-best');
+      const finalLandingsEl = document.getElementById('final-landings');
+      const finalMissionEl = document.getElementById('final-mission');
+
+      const btnStart = document.getElementById('btn-start');
+      const btnResume = document.getElementById('btn-resume');
+      const btnHangarPause = document.getElementById('btn-hangar-pause');
+      const btnRestartPause = document.getElementById('btn-restart-pause');
+      const btnReplay = document.getElementById('btn-replay');
+      const controlButtons = document.querySelectorAll('#controls [data-control]');
+
+      // État global du jeu (strictement interne au module)
+      const state = {
+        phase: 'start', // 'start' | 'build' | 'countdown' | 'ascent' | 'sep' | 'descent' | 'landed' | 'crashed' | 'paused' | 'gameover'
+        prevPhase: 'build',
+        score: 0,
+        bestScore: loadBestScore(),
+        lives: CONFIG.startingLives,
+        landings: 0,
+        missionIdx: 0,
+        maxMission: 1,
+        selectedTab: 'payload',
+        build: { payload: 0, tank: 1, engine: 0, kit: 0 }, // Défaut équilibré: Starlink + Falcon F9 + 3x Merlin + Base
+        pulsePart: null,
+        pulseTime: 0,
+        elapsed: 0,
+        phaseTimer: 0,
+        shakeTime: 0,
+        shakeAmp: 0,
+        flashAlpha: 0,
+        replayReadyAt: 0,
+        viewW: 1,
+        viewH: 1,
+        dpr: 1,
+        windCurrent: 0,
+        bannerText: '',
+        bannerColor: '#38bdf8',
+        bannerTimer: 0,
+        lastCountdownStep: 4,
+        payloadDelivered: false,
+        ringBonus: 0
+      };
+
+      const input = {
+        left: false,
+        right: false,
+        half: false,
+        thrust: false
+      };
+
+      // Données de vol
+      const rocket = {
+        x: 0,
+        y: 0,
+        vx: 0,
+        vy: 0,
+        angle: 0,
+        angVel: 0,
+        throttle: 0,
+        fuel: 100,
+        fuelMax: 100,
+        legsOpen: 0, // 0 fermé -> 1 déployé
+        legsPlayed: false,
+        chopsticks: 0, // 0 ouvert -> 1 fermé (Mechazilla)
+        engineHeat: 0,
+        stageSeparated: false,
+        caught: false,
+        onPad: true
+      };
+
+      const upperStage = {
+        active: false,
+        x: 0,
+        y: 0,
+        vx: 0,
+        vy: 0,
+        angle: 0,
+        alpha: 1
+      };
+
+      const cam = { x: 0, y: 40, scale: 2.8 };
+
+      let particles = [];
+      let debris = [];
+      let rings = [];
+      const stars = [];
+      const clouds = [];
+
+      const controlBindings = [];
+      let rafId = 0;
+      let lastTime = 0;
+      let replayTimerId = 0;
+
+      // Génération décor procédural
+      function initBackdrop() {
+        stars.length = 0;
+        for (let i = 0; i < 85; i++) {
+          stars.push({
+            x: Math.random(),
+            y: Math.random() * 0.85,
+            r: 0.7 + Math.random() * 1.4,
+            tw: Math.random() * Math.PI * 2,
+            sp: 0.6 + Math.random() * 1.6
+          });
+        }
+        clouds.length = 0;
+        for (let i = 0; i < 9; i++) {
+          clouds.push({
+            x: (Math.random() - 0.5) * 900,
+            y: 75 + i * 38 + Math.random() * 20,
+            w: 65 + Math.random() * 90,
+            h: 16 + Math.random() * 18,
+            sp: 4 + Math.random() * 6
+          });
+        }
+      }
+
+      function getParts() {
+        return {
+          payload: PARTS.payload[state.build.payload],
+          tank: PARTS.tank[state.build.tank],
+          engine: PARTS.engine[state.build.engine],
+          kit: PARTS.kit[state.build.kit]
+        };
+      }
+
+      function computeSpecs() {
+        const p = getParts();
+        const dryFull = p.payload.dry + p.tank.dry + p.engine.dry + p.kit.dry;
+        const dryBooster = p.tank.dry + p.engine.dry + p.kit.dry;
+        const fullMass = dryFull + p.tank.fuel * CONFIG.fuelMassPerUnit;
+        const twr = p.engine.thrust / (fullMass * CONFIG.gravity);
+        const cost = p.payload.cost + p.tank.cost + p.engine.cost + p.kit.cost;
+        const boosterCost = p.tank.cost + p.engine.cost + p.kit.cost;
+        return {
+          ...p,
+          dryFull,
+          dryBooster,
+          fullMass,
+          twr,
+          cost,
+          boosterCost,
+          canLaunch: twr >= CONFIG.minTwr,
+          boosterH: p.tank.h + 10 // tank + jupe moteurs
+        };
+      }
+
+      function isFlightPhase(ph) {
+        return ph === 'countdown' || ph === 'ascent' || ph === 'sep' || ph === 'descent';
+      }
+
+      function syncMuteUi() {
+        const muted = audio.isMuted();
+        btnMute.textContent = muted ? '🔇' : '🔊';
+        btnMute.setAttribute('aria-pressed', String(muted));
+      }
+
+      function syncHud() {
+        hudScore.textContent = String(state.score);
+        hudBest.textContent = String(state.bestScore);
+        hudLives.textContent = String(state.lives);
+      }
+
+      function setPhase(nextPhase) {
+        state.phase = nextPhase;
+        overlayStart.hidden = nextPhase !== 'start';
+        overlayPause.hidden = nextPhase !== 'paused';
+        overlayResult.hidden = nextPhase !== 'landed' && nextPhase !== 'crashed';
+        overlayGameover.hidden = nextPhase !== 'gameover';
+        buildUi.hidden = nextPhase !== 'build';
+        controlsEl.hidden = !isFlightPhase(nextPhase);
+        const canPause = isFlightPhase(nextPhase) || nextPhase === 'paused';
+        btnPause.disabled = !canPause;
+        btnPause.textContent = nextPhase === 'paused' ? '▶' : '⏸';
+        btnPause.setAttribute('aria-label', nextPhase === 'paused' ? 'Reprendre la partie' : 'Mettre en pause');
+
+        if (!isFlightPhase(nextPhase)) {
+          audio.setEngine(0);
+          clearInputs();
+        }
+      }
+
+      function showBanner(text, color = '#38bdf8', duration = 1.6) {
+        state.bannerText = text;
+        state.bannerColor = color;
+        state.bannerTimer = duration;
+      }
+
+      function stopLoop() {
+        if (rafId) {
+          window.cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+        lastTime = 0;
+      }
+
+      function startLoop() {
+        stopLoop();
+        rafId = window.requestAnimationFrame(loop);
+      }
+
+      function clearInputs() {
+        input.left = false;
+        input.right = false;
+        input.half = false;
+        input.thrust = false;
+        for (const binding of controlBindings) {
+          binding.ids.clear();
+          binding.btn.classList.remove('is-pressed');
+        }
+      }
+
+      function triggerShake(amp = 5, duration = 0.16) {
+        state.shakeAmp = Math.max(state.shakeAmp, amp);
+        state.shakeTime = Math.max(state.shakeTime, duration);
+      }
+
+      function vibrate(ms = 20) {
+        try { if (navigator.vibrate) navigator.vibrate(ms); } catch {}
+      }
+
+      function addScore(points) {
+        state.score = Math.max(0, state.score + points);
+        if (state.score > state.bestScore) {
+          state.bestScore = state.score;
+          safeSet(BEST_KEY, state.bestScore);
+        }
+        syncHud();
+      }
+
+      // Mise à jour de l'interface Atelier (Hangar)
+      function renderBuildUi() {
+        const mission = getMission(state.missionIdx);
+        missionTitleEl.textContent = `Niv. ${mission.level} · ${mission.name}`;
+        missionSubEl.textContent = `${mission.desc} · Prime +${mission.payout}`;
+        btnPrevMission.disabled = state.missionIdx <= 0;
+
+        const specs = computeSpecs();
+        valTwr.textContent = specs.twr.toFixed(2);
+        chipTwr.className = 'spec-chip ' + (specs.twr >= 1.28 ? 'ok' : specs.twr >= CONFIG.minTwr ? 'warn' : 'bad');
+        valFuel.textContent = String(specs.tank.fuel);
+        valTol.textContent = `${specs.kit.tol} m/s`;
+        valCost.textContent = `${specs.cost} M$`;
+
+        if (specs.canLaunch) {
+          btnLaunch.disabled = false;
+          btnLaunch.classList.remove('btn-invalid');
+          btnLaunch.textContent = `🚀 DÉCOLLAGE — NIV. ${mission.level}`;
+        } else {
+          btnLaunch.disabled = true;
+          btnLaunch.classList.add('btn-invalid');
+          btnLaunch.textContent = '⚠ TWR < 1.15 · Moteurs trop faibles';
+        }
+
+        tabButtons.forEach((btn) => {
+          const active = btn.dataset.tab === state.selectedTab;
+          btn.classList.toggle('active', active);
+          btn.setAttribute('aria-selected', String(active));
+        });
+
+        const list = PARTS[state.selectedTab];
+        const currentIdx = state.build[state.selectedTab];
+        partOptionsEl.innerHTML = '';
+        list.forEach((part, idx) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'part-card' + (idx === currentIdx ? ' selected' : '');
+          b.innerHTML = `
+            <span class="part-name">${part.name}</span>
+            <span class="part-meta">${part.meta}</span>
+            <span class="part-cost">${part.cost} M$</span>
+          `;
+          b.addEventListener('click', () => {
+            audio.unlock();
+            state.build[state.selectedTab] = idx;
+            state.pulsePart = state.selectedTab;
+            state.pulseTime = 0.45;
+            audio.playTone({ freq: 480 + idx * 80, endFreq: 540 + idx * 80, duration: 0.06, type: 'triangle', volume: 0.06 });
+            resetRocketPreview();
+            renderBuildUi();
+          });
+          partOptionsEl.appendChild(b);
+        });
+      }
+
+      function resetRocketPreview() {
+        const specs = computeSpecs();
+        rocket.x = 0;
+        rocket.y = 0;
+        rocket.vx = 0;
+        rocket.vy = 0;
+        rocket.angle = 0;
+        rocket.angVel = 0;
+        rocket.throttle = 0;
+        rocket.fuel = specs.tank.fuel;
+        rocket.fuelMax = specs.tank.fuel;
+        rocket.legsOpen = 0;
+        rocket.legsPlayed = false;
+        rocket.chopsticks = 0;
+        rocket.engineHeat = 0;
+        rocket.stageSeparated = false;
+        rocket.caught = false;
+        rocket.onPad = true;
+        upperStage.active = false;
+        particles = [];
+        debris = [];
+        rings = [];
+      }
+
+      function openHangar() {
+        audio.unlock();
+        resetRocketPreview();
+        renderBuildUi();
+        setPhase('build');
+        startLoop();
+      }
+
+      function launchMission() {
+        audio.unlock();
+        const specs = computeSpecs();
+        if (!specs.canLaunch) return;
+
+        const mission = getMission(state.missionIdx);
+        resetRocketPreview();
+        state.payloadDelivered = false;
+        state.ringBonus = 0;
+        state.windCurrent = mission.wind === 0 ? 0 : (Math.random() > 0.5 ? 1 : -1) * (mission.wind * (0.65 + Math.random() * 0.5));
+        state.phaseTimer = 1.15; // Compte à rebours rapide T-3..1
+        state.lastCountdownStep = 4;
+        state.bannerTimer = 0;
+
+        // Anneaux de trajectoire pendant l'ascension
+        rings = [];
+        for (let i = 1; i <= 3; i++) {
+          const ry = mission.targetAlt * (0.24 * i + 0.05);
+          const rx = (i % 2 === 0 ? -1 : 1) * (14 + i * 7);
+          rings.push({ x: rx, y: ry, r: 22, hit: false });
+        }
+
+        // Caméra centrée décollage
+        cam.x = 0;
+        cam.y = 45;
+        cam.scale = Math.max(2.2, Math.min(3.5, state.viewW / 128));
+
+        setPhase('countdown');
+        startLoop();
+      }
+
+      function spawnParticle(x, y, vx, vy, size, life, color, kind = 'smoke', grow = 1.0) {
+        particles.push({ x, y, vx, vy, size, maxLife: life, life, color, kind, grow });
+      }
+
+      function emitExhaust(specs, strength) {
+        const bottomX = rocket.x - Math.sin(rocket.angle) * 2;
+        const bottomY = rocket.y - Math.cos(rocket.angle) * 2;
+        const dirX = Math.sin(rocket.angle);
+        const dirY = -Math.cos(rocket.angle);
+        const count = strength > 0.7 ? 3 : 2;
+        for (let i = 0; i < count; i++) {
+          const spread = (Math.random() - 0.5) * 0.28;
+          const speed = (48 + Math.random() * 44) * (0.65 + strength * 0.55);
+          const vx = rocket.vx + (dirX + spread) * speed;
+          const vy = rocket.vy + dirY * speed;
+          const isSmoke = Math.random() < 0.42;
+          spawnParticle(
+            bottomX + (Math.random() - 0.5) * specs.tank.w * 0.45,
+            bottomY,
+            vx,
+            vy,
+            isSmoke ? 4 + Math.random() * 4 : 2.5 + Math.random() * 3,
+            isSmoke ? 0.48 + Math.random() * 0.25 : 0.16 + Math.random() * 0.12,
+            isSmoke ? 'rgba(226, 232, 240, 0.65)' : (Math.random() < 0.45 ? specs.engine.core : specs.engine.plume),
+            isSmoke ? 'smoke' : 'flame',
+            isSmoke ? 2.4 : 0.6
+          );
+        }
+
+        // Effet de sol / nuage de vapeur / éclaboussure océan
+        if (rocket.y < 38 && Math.cos(rocket.angle) > 0.5) {
+          const mission = getMission(state.missionIdx);
+          const overWater = mission.padType === 'barge' && Math.abs(rocket.x - mission.padX) > mission.padW * 0.55;
+          const proximity = 1 - Math.max(0, rocket.y) / 38;
+          const n = Math.ceil(proximity * 2.5);
+          for (let i = 0; i < n; i++) {
+            const side = Math.random() > 0.5 ? 1 : -1;
+            spawnParticle(
+              rocket.x + (Math.random() - 0.5) * 8,
+              Math.max(0.5, 1.5),
+              side * (22 + Math.random() * 38) * (0.6 + strength * 0.6),
+              4 + Math.random() * 14,
+              4 + Math.random() * 6,
+              0.55 + Math.random() * 0.45,
+              overWater ? 'rgba(186, 230, 253, 0.65)' : 'rgba(226, 232, 240, 0.55)',
+              'steam',
+              2.6
+            );
+          }
+        }
+      }
+
+      function emitRcs(specs, side) {
+        // side: -1 = pousse nez gauche (jet sort à droite en haut), +1 = pousse nez droite (jet sort à gauche)
+        const topDist = specs.boosterH - 6;
+        const tx = rocket.x - Math.sin(rocket.angle) * topDist;
+        const ty = rocket.y + Math.cos(rocket.angle) * topDist;
+        const outDir = -side;
+        const cosA = Math.cos(rocket.angle);
+        const sinA = Math.sin(rocket.angle);
+        spawnParticle(
+          tx + cosA * outDir * (specs.tank.w * 0.52),
+          ty - sinA * outDir * (specs.tank.w * 0.52),
+          rocket.vx + cosA * outDir * (28 + Math.random() * 14),
+          rocket.vy - sinA * outDir * (28 + Math.random() * 14),
+          2.1 + Math.random() * 1.4,
+          0.22 + Math.random() * 0.12,
+          'rgba(241, 245, 249, 0.8)',
+          'steam',
+          2.0
+        );
+      }
+
+      function emitExplosion(x, y, specs) {
+        state.flashAlpha = 0.85;
+        triggerShake(13, 0.55);
+        vibrate(80);
+        audio.setEngine(0);
+        audio.playExplosion();
+
+        for (let i = 0; i < 42; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const sp = 14 + Math.random() * 88;
+          const hot = i < 20;
+          spawnParticle(
+            x + (Math.random() - 0.5) * 6,
+            y + 8 + (Math.random() - 0.5) * 8,
+            Math.cos(ang) * sp,
+            Math.sin(ang) * sp + 12,
+            hot ? 6 + Math.random() * 8 : 8 + Math.random() * 10,
+            hot ? 0.5 + Math.random() * 0.45 : 1.0 + Math.random() * 0.9,
+            hot ? (Math.random() < 0.4 ? '#fef08a' : '#f97316') : 'rgba(51, 65, 85, 0.85)',
+            hot ? 'flame' : 'smoke',
+            hot ? 1.5 : 2.3
+          );
+        }
+
+        debris = [];
+        for (let i = 0; i < 14; i++) {
+          const ang = Math.random() * Math.PI;
+          const sp = 24 + Math.random() * 68;
+          debris.push({
+            x,
+            y: y + 8 + Math.random() * (specs.boosterH * 0.5),
+            vx: Math.cos(ang) * sp * (Math.random() > 0.5 ? 1 : -1),
+            vy: 18 + Math.sin(ang) * sp * 0.9,
+            angle: Math.random() * Math.PI * 2,
+            spin: (Math.random() - 0.5) * 10,
+            w: 4 + Math.random() * 8,
+            h: 2 + Math.random() * 5,
+            color: i % 3 === 0 ? '#1e293b' : (i % 3 === 1 ? '#e2e8f0' : '#f97316')
+          });
+        }
+      }
+
+      function getPadPosition(mission) {
+        if (mission.padType === 'barge') {
+          return {
+            x: mission.padX + Math.sin(state.elapsed * 0.65) * 3.5,
+            y: Math.sin(state.elapsed * 1.45) * 1.2,
+            catchY: 0
+          };
+        }
+        if (mission.padType === 'tower') {
+          return { x: mission.padX, y: 0, catchY: 26 };
+        }
+        return { x: mission.padX, y: 0, catchY: 0 };
+      }
+
+      function finishMission(success, reason) {
+        const specs = computeSpecs();
+        const mission = getMission(state.missionIdx);
+        const pad = getPadPosition(mission);
+        const dist = Math.abs(rocket.x - pad.x);
+        const fuelPct = rocket.fuelMax > 0 ? Math.round((rocket.fuel / rocket.fuelMax) * 100) : 0;
+
+        const rows = [];
+        let roundTotal = 0;
+
+        if (state.payloadDelivered) {
+          const orbPts = mission.payout + specs.payload.bonus;
+          roundTotal += orbPts;
+          rows.push({ label: `Livraison ${specs.payload.name}`, val: `+${orbPts}`, cls: 'good' });
+        } else {
+          rows.push({ label: 'Livraison orbite', val: 'Échec', cls: 'bad' });
+        }
+
+        if (state.ringBonus > 0) {
+          roundTotal += state.ringBonus;
+          rows.push({ label: 'Trajectoire (anneaux)', val: `+${state.ringBonus}`, cls: 'good' });
+        }
+
+        if (success) {
+          state.landings += 1;
+          const refund = Math.round(specs.boosterCost * 1.45);
+          roundTotal += refund;
+          rows.push({ label: 'Booster réutilisé !', val: `+${refund}`, cls: 'good' });
+
+          const accRatio = Math.max(0, 1 - dist / (mission.padW * 0.52));
+          const accPts = Math.round(accRatio * 120);
+          if (accPts > 0) {
+            roundTotal += accPts;
+            rows.push({ label: `Précision (${dist.toFixed(1)} m)`, val: `+${accPts}`, cls: 'good' });
+          }
+
+          const fuelPts = fuelPct * 2;
+          if (fuelPts > 0) {
+            roundTotal += fuelPts;
+            rows.push({ label: `Réserve carb. (${fuelPct}%)`, val: `+${fuelPts}`, cls: 'good' });
+          }
+
+          if (rocket.caught) {
+            roundTotal += 100;
+            rows.push({ label: 'Prise Mechazilla !', val: '+100', cls: 'good' });
+          }
+
+          const netCost = Math.round(specs.cost * 0.35);
+          roundTotal = Math.max(20, roundTotal - netCost);
+          rows.push({ label: 'Entretien / ergols', val: `−${netCost}`, cls: '' });
+
+          addScore(roundTotal);
+          state.missionIdx += 1;
+          state.maxMission = Math.max(state.maxMission, state.missionIdx + 1);
+
+          resBadge.className = 'result-badge ok';
+          resBadge.textContent = rocket.caught ? 'Attrapé !' : (accRatio > 0.72 ? 'Parfait !' : 'Nominal');
+          resTitle.textContent = rocket.caught ? 'Pris par Mechazilla !' : 'Booster récupéré !';
+          resReason.textContent = reason;
+          btnResNext.textContent = `Mission ${state.missionIdx + 1}`;
+          audio.playSuccess();
+          setPhase('landed');
+        } else {
+          // RUD : perte d'un booster de la flotte
+          const lossPenalty = Math.round(specs.cost * 0.5);
+          roundTotal = Math.max(0, roundTotal - lossPenalty);
+          rows.push({ label: 'Perte booster (RUD)', val: `−${lossPenalty}`, cls: 'bad' });
+          addScore(roundTotal);
+
+          state.lives = Math.max(0, state.lives - 1);
+          syncHud();
+
+          if (state.lives <= 0) {
+            goReasonEl.textContent = reason;
+            finalScoreEl.textContent = String(state.score);
+            finalBestEl.textContent = String(state.bestScore);
+            finalLandingsEl.textContent = String(state.landings);
+            finalMissionEl.textContent = `Niv. ${state.maxMission}`;
+            setPhase('gameover');
+            btnReplay.disabled = true;
+            state.replayReadyAt = performance.now() + CONFIG.replayCooldownMs;
+            window.clearTimeout(replayTimerId);
+            replayTimerId = window.setTimeout(() => {
+              btnReplay.disabled = false;
+            }, CONFIG.replayCooldownMs);
+            return;
+          }
+
+          resBadge.className = 'result-badge fail';
+          resBadge.textContent = 'RUD';
+          resTitle.textContent = 'Désassemblage rapide !';
+          resReason.textContent = `${reason} (Flotte restante : ${state.lives})`;
+          btnResNext.textContent = 'Réessayer';
+          setPhase('crashed');
+        }
+
+        rows.push({ label: 'Total mission', val: `+${roundTotal}`, cls: 'total' });
+        resBreakdown.innerHTML = rows.map(r => `<div class="bd-row ${r.cls}"><span>${r.label}</span><strong>${r.val}</strong></div>`).join('');
+      }
+
+      function updateParticles(dt) {
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.life -= dt;
+          if (p.life <= 0) {
+            particles.splice(i, 1);
+            continue;
+          }
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          if (p.kind === 'smoke' || p.kind === 'steam') {
+            p.vx *= Math.pow(0.28, dt);
+            p.vy *= Math.pow(0.4, dt);
+            p.vy += 4 * dt;
+            p.x += state.windCurrent * 1.4 * dt;
+            p.size += p.grow * 6.5 * dt;
+          } else {
+            p.size = Math.max(0.5, p.size + (p.grow - 1) * 8 * dt);
+          }
+        }
+
+        for (let i = debris.length - 1; i >= 0; i--) {
+          const d = debris[i];
+          d.vy -= CONFIG.gravity * 0.9 * dt;
+          d.x += d.vx * dt;
+          d.y += d.vy * dt;
+          d.angle += d.spin * dt;
+          if (d.y < 0) {
+            d.y = 0;
+            d.vy = Math.abs(d.vy) * 0.3;
+            d.vx *= 0.65;
+            d.spin *= 0.5;
+          }
+        }
+      }
+
+      function updateAmbient(dt) {
+        // Vapeur cryogénique avant le décollage
+        if (state.phase === 'start' || state.phase === 'build' || state.phase === 'countdown') {
+          if (Math.random() < (state.phase === 'countdown' ? 0.65 : 0.25)) {
+            const specs = computeSpecs();
+            const vy = (Math.random() - 0.5) * 4;
+            const ventH = 12 + Math.random() * (specs.tank.h - 4);
+            const side = Math.random() > 0.5 ? 1 : -1;
+            spawnParticle(
+              side * (specs.tank.w * 0.52),
+              ventH,
+              side * (8 + Math.random() * 10),
+              vy,
+              2.2 + Math.random() * 2.5,
+              0.9 + Math.random() * 0.8,
+              'rgba(226, 232, 240, 0.42)',
+              'steam',
+              1.6
+            );
+          }
+        }
+
+        for (const c of clouds) {
+          c.x += (c.sp + state.windCurrent * 2.5) * dt;
+          if (c.x > 460) c.x = -460;
+          if (c.x < -460) c.x = 460;
+        }
+      }
+
+      function update(dt) {
+        state.elapsed += dt;
+        if (state.shakeTime > 0) {
+          state.shakeTime = Math.max(0, state.shakeTime - dt);
+          if (state.shakeTime === 0) state.shakeAmp = 0;
+        }
+        if (state.flashAlpha > 0) state.flashAlpha = Math.max(0, state.flashAlpha - dt * 1.9);
+        if (state.bannerTimer > 0) state.bannerTimer = Math.max(0, state.bannerTimer - dt);
+        if (state.pulseTime > 0) state.pulseTime = Math.max(0, state.pulseTime - dt);
+
+        updateAmbient(dt);
+        updateParticles(dt);
+
+        if (state.phase === 'start' || state.phase === 'build' || state.phase === 'landed' || state.phase === 'crashed' || state.phase === 'gameover') {
+          audio.setEngine(0);
+          return;
+        }
+
+        const specs = computeSpecs();
+        const mission = getMission(state.missionIdx);
+        const pad = getPadPosition(mission);
+
+        // 1. COMPTE À REBOURS
+        if (state.phase === 'countdown') {
+          state.phaseTimer -= dt;
+          const step = Math.ceil(state.phaseTimer / 0.35);
+          if (step < state.lastCountdownStep && step >= 1 && step <= 3) {
+            state.lastCountdownStep = step;
+            audio.playTone({ freq: 720, duration: 0.1, type: 'sine', volume: 0.08 });
+            showBanner(`T − ${step}`, '#fde68a', 0.45);
+          }
+          if (state.phaseTimer <= 0.28) {
+            rocket.throttle = 0.8;
+            emitExhaust(specs, 0.8);
+            audio.setEngine(0.8);
+          }
+          if (state.phaseTimer <= 0) {
+            state.phase = 'ascent';
+            rocket.onPad = false;
+            rocket.throttle = 1.0;
+            audio.playTone({ freq: 1180, endFreq: 1320, duration: 0.2, type: 'triangle', volume: 0.11 });
+            showBanner('DÉCOLLAGE !', '#22c55e', 1.2);
+            triggerShake(4, 0.25);
+          }
+          return;
+        }
+
+        // 2. ASCENSION (auto-poussée réglable + direction ◀ ▶ vers les anneaux)
+        if (state.phase === 'ascent') {
+          const steer = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+          const mass = specs.dryFull + rocket.fuel * CONFIG.fuelMassPerUnit;
+
+          // En ascension: plein gaz par défaut (ou 50% si le joueur maintient 50% pour économiser)
+          let targetTh = input.half ? 0.5 : (input.thrust ? 1.0 : 0.92);
+          if (rocket.fuel <= 0) targetTh = 0;
+          rocket.throttle = targetTh;
+
+          // Orientation douce et stable
+          const targetAngle = steer * 0.42;
+          rocket.angVel += (targetAngle - rocket.angle) * 14 * dt;
+          rocket.angVel *= Math.pow(0.08, dt);
+          rocket.angle += rocket.angVel * dt;
+          rocket.angle = Math.max(-0.7, Math.min(0.7, rocket.angle));
+
+          if (steer !== 0) {
+            emitRcs(specs, steer);
+            audio.playRcs();
+          }
+
+          let ax = state.windCurrent * 0.22;
+          let ay = -CONFIG.gravity;
+
+          if (rocket.throttle > 0 && rocket.fuel > 0) {
+            const thrustAccel = (specs.engine.thrust * rocket.throttle) / mass;
+            ax += Math.sin(rocket.angle) * thrustAccel;
+            ay += Math.cos(rocket.angle) * thrustAccel;
+            rocket.fuel = Math.max(0, rocket.fuel - specs.engine.burn * rocket.throttle * dt);
+            rocket.engineHeat = Math.min(1, rocket.engineHeat + dt * 0.25);
+            emitExhaust(specs, rocket.throttle);
+          } else {
+            rocket.engineHeat = Math.max(0, rocket.engineHeat - dt * 0.2);
+          }
+
+          // Traînée légère
+          const rho = Math.max(0.08, 1 - rocket.y / (mission.targetAlt * 1.1));
+          ax -= 0.001 * rho * rocket.vx * Math.abs(rocket.vx);
+          ay -= 0.001 * rho * rocket.vy * Math.abs(rocket.vy);
+
+          rocket.vx += ax * dt;
+          rocket.vy += ay * dt;
+          rocket.x += rocket.vx * dt;
+          rocket.y += rocket.vy * dt;
+          // Garde latérale raisonnable
+          rocket.x = Math.max(-140, Math.min(140, rocket.x));
+
+          audio.setEngine(rocket.throttle);
+
+          // Vérification anneaux bonus
+          for (const ring of rings) {
+            if (!ring.hit) {
+              const dx = rocket.x - ring.x;
+              const dy = (rocket.y + specs.boosterH * 0.5) - ring.y;
+              if (dx * dx + dy * dy <= (ring.r + 9) * (ring.r + 9)) {
+                ring.hit = true;
+                state.ringBonus += 35;
+                audio.playTone({ freq: 660, endFreq: 990, duration: 0.14, type: 'sine', volume: 0.08 });
+                showBanner('CORRIDOR +35', '#38bdf8', 0.9);
+              }
+            }
+          }
+
+          // Caméra suit la fusée
+          cam.x += (rocket.x * 0.55 - cam.x) * Math.min(1, dt * 4);
+          cam.y += (rocket.y + 38 - cam.y) * Math.min(1, dt * 5);
+          const baseScale = Math.max(1.9, Math.min(3.1, state.viewW / 145));
+          cam.scale += (baseScale - cam.scale) * Math.min(1, dt * 3);
+
+          // MECO atteint !
+          if (rocket.y >= mission.targetAlt) {
+            state.phase = 'sep';
+            state.phaseTimer = 1.45;
+            state.payloadDelivered = true;
+            rocket.stageSeparated = true;
+            rocket.throttle = 0;
+            audio.setEngine(0);
+            audio.playBurst(0.22, 900, 0.12);
+            audio.playTone({ freq: 380, endFreq: 210, duration: 0.25, type: 'triangle', volume: 0.09 });
+            triggerShake(4, 0.2);
+
+            // Détachement de la charge utile vers l'orbite
+            upperStage.active = true;
+            upperStage.x = rocket.x;
+            upperStage.y = rocket.y + specs.boosterH;
+            upperStage.vx = rocket.vx * 0.4 + (mission.sepX > 0 ? -10 : 10);
+            upperStage.vy = Math.max(60, rocket.vy + 30);
+            upperStage.angle = rocket.angle;
+            upperStage.alpha = 1;
+
+            // Impulsion de séparation / retour vers zone cible
+            rocket.vy = 14;
+            rocket.vx = (mission.padX + mission.sepX - rocket.x) * 0.55;
+            rocket.angle = (mission.sepX >= 0 ? -0.9 : 0.9);
+            rocket.angVel = 0;
+            showBanner('MECO · SÉPARATION !', '#fde68a', 1.5);
+            return;
+          }
+
+          // Si panne sèche avant orbite
+          if (rocket.fuel <= 0 && rocket.vy < -2) {
+            rocket.stageSeparated = false;
+            state.phase = 'descent';
+            showBanner('PANNE SÈCHE !', '#ef4444', 1.5);
+          }
+          return;
+        }
+
+        // 3. SÉPARATION & RETOURNEMENT (FLIP MANEUVER)
+        if (state.phase === 'sep') {
+          state.phaseTimer -= dt;
+          if (upperStage.active) {
+            upperStage.vy += 26 * dt;
+            upperStage.x += upperStage.vx * dt;
+            upperStage.y += upperStage.vy * dt;
+            upperStage.alpha = Math.max(0, state.phaseTimer / 1.45);
+          }
+
+          // Flip progressif du booster à la verticale
+          rocket.angle *= Math.pow(0.06, dt);
+          if (Math.random() < 0.45) emitRcs(specs, rocket.angle > 0 ? -1 : 1);
+
+          rocket.vy -= CONFIG.gravity * 0.3 * dt;
+          rocket.x += rocket.vx * dt;
+          rocket.y += rocket.vy * dt;
+
+          cam.x += (rocket.x * 0.6 + mission.padX * 0.4 - cam.x) * Math.min(1, dt * 3);
+          cam.y += (rocket.y - 10 - cam.y) * Math.min(1, dt * 3);
+
+          if (state.phaseTimer <= 0) {
+            state.phase = 'descent';
+            rocket.angle = 0;
+            rocket.angVel = 0;
+            upperStage.active = false;
+            showBanner('RETOUR · POSEZ LE BOOSTER !', '#38bdf8', 1.7);
+          }
+          return;
+        }
+
+        // 4. DESCENTE & ATTERRISSAGE MANUEL (SUICIDE BURN!)
+        if (state.phase === 'descent') {
+          const steer = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+          const mass = (rocket.stageSeparated ? specs.dryBooster : specs.dryFull) + rocket.fuel * CONFIG.fuelMassPerUnit;
+
+          // Commande gaz pure et réactive
+          let th = 0;
+          if (rocket.fuel > 0) {
+            if (input.thrust) th = 1.0;
+            else if (input.half) th = 0.5;
+          }
+          rocket.throttle = th;
+          audio.setEngine(th);
+
+          // Rotation & grilles de titane + assistance gyroscopique douce
+          if (steer !== 0) {
+            rocket.angVel += steer * specs.kit.torque * dt;
+            emitRcs(specs, steer);
+            audio.playRcs();
+          } else {
+            // Auto-stabilisation proportionnelle selon le kit de retour choisi
+            rocket.angVel += -rocket.angle * specs.kit.stab * 2.2 * dt;
+          }
+          rocket.angVel *= Math.pow(0.11, dt);
+          rocket.angle += rocket.angVel * dt;
+          rocket.angle = Math.max(-0.95, Math.min(0.95, rocket.angle));
+
+          let ax = state.windCurrent * 0.85;
+          let ay = -CONFIG.gravity;
+
+          // Freinage aérodynamique & portance des grilles de titane (plus dense près du sol)
+          const rho = Math.max(0.08, Math.min(1.0, (mission.targetAlt + 50 - rocket.y) / mission.targetAlt));
+          const dragK = 0.022 * specs.kit.drag * rho;
+          ax -= dragK * 0.25 * rocket.vx * Math.abs(rocket.vx) / mass;
+          if (rocket.vy < -4) {
+            ay += dragK * rocket.vy * rocket.vy / mass;
+            // Pilotage aérodynamique intuitif en chute libre avec les grilles
+            ax += steer * 10.5 * specs.kit.drag * rho;
+          } else if (rocket.vy > 0) {
+            ay -= 0.004 * rho * rocket.vy * rocket.vy / mass;
+          }
+
+          if (rocket.throttle > 0 && rocket.fuel > 0) {
+            const thrustAccel = (specs.engine.thrust * rocket.throttle) / mass;
+            ax += Math.sin(rocket.angle) * thrustAccel;
+            ay += Math.cos(rocket.angle) * thrustAccel;
+            rocket.fuel = Math.max(0, rocket.fuel - specs.engine.burn * rocket.throttle * dt);
+            rocket.engineHeat = Math.min(1, rocket.engineHeat + dt * 0.2);
+            emitExhaust(specs, rocket.throttle);
+          } else {
+            rocket.engineHeat = Math.max(0, rocket.engineHeat - dt * 0.12);
+          }
+
+          // Légère dérive latérale contrôlée en inclinant
+          rocket.vx += ax * dt;
+          rocket.vy += ay * dt;
+          rocket.x += rocket.vx * dt;
+          rocket.y += rocket.vy * dt;
+
+          // Déploiement automatique des pieds à 125m (pas sur Tour Mechazilla)
+          if (mission.padType !== 'tower' && rocket.y < 125 && rocket.vy < 5) {
+            if (!rocket.legsPlayed) {
+              rocket.legsPlayed = true;
+              audio.playBurst(0.14, 1400, 0.08);
+              showBanner('PIEDS DÉPLOYÉS', '#86efac', 0.9);
+            }
+            rocket.legsOpen = Math.min(1, rocket.legsOpen + dt * 2.2);
+          }
+
+          // Caméra intelligente : rapproche booster et cible à l'approche du sol
+          const approach = Math.max(0, Math.min(1, 1 - (rocket.y - 35) / 280));
+          const fitScaleBase = Math.max(2.0, Math.min(3.6, state.viewW / 128));
+          const distToPadX = Math.abs(rocket.x - pad.x);
+          const needScaleX = (state.viewW * 0.72) / Math.max(95, distToPadX + 55);
+          const targetScale = approach * Math.min(fitScaleBase, needScaleX) + (1 - approach) * Math.max(1.8, fitScaleBase * 0.65);
+
+          const midX = rocket.x * (1 - approach * 0.52) + pad.x * (approach * 0.52);
+          const viewHWorld = state.viewH / Math.max(1, targetScale);
+          const targetCamY = approach > 0.35
+            ? Math.max(viewHWorld * 0.38, rocket.y * 0.52 + 12)
+            : rocket.y - 26;
+
+          cam.scale += (targetScale - cam.scale) * Math.min(1, dt * 3.5);
+          cam.x += (midX - cam.x) * Math.min(1, dt * 4.5);
+          cam.y += (targetCamY - cam.y) * Math.min(1, dt * 4.5);
+
+          // Vérification Attrape Tour Mechazilla
+          const maxAngRad = specs.kit.maxAngleDeg * (Math.PI / 180);
+          if (mission.padType === 'tower') {
+            const alignedX = Math.abs(rocket.x - pad.x) <= mission.padW * 0.5;
+            const inCatchY = rocket.y <= pad.catchY + 8 && rocket.y >= pad.catchY - 12;
+            if (alignedX && inCatchY && rocket.vy <= 2 && Math.abs(rocket.vy) <= specs.kit.tol && Math.abs(rocket.vx) <= 13 && Math.abs(rocket.angle) <= maxAngRad) {
+              rocket.caught = true;
+              rocket.chopsticks = 1;
+              rocket.y = pad.catchY;
+              rocket.x = pad.x;
+              rocket.vx = 0;
+              rocket.vy = 0;
+              rocket.angle = 0;
+              rocket.throttle = 0;
+              audio.setEngine(0);
+              triggerShake(6, 0.25);
+              vibrate(35);
+              finishMission(true, `Capturé à ${pad.catchY} m par les bras Mechazilla !`);
+              return;
+            }
+            if (rocket.y < 140 && alignedX && rocket.y > pad.catchY) {
+              rocket.chopsticks = Math.max(0, 1 - (rocket.y - pad.catchY) / 140) * 0.35;
+            }
+          }
+
+          // Contact sol / barge
+          const groundY = mission.padType === 'barge' && Math.abs(rocket.x - pad.x) <= mission.padW * 0.55 ? pad.y : 0;
+          if (rocket.y <= groundY) {
+            rocket.y = groundY;
+            const impactVy = Math.abs(rocket.vy);
+            const impactVx = Math.abs(rocket.vx);
+            const tiltRad = Math.abs(rocket.angle);
+            const onPad = Math.abs(rocket.x - pad.x) <= mission.padW * 0.54;
+
+            rocket.throttle = 0;
+            audio.setEngine(0);
+
+            if (mission.padType === 'tower') {
+              emitExplosion(rocket.x, groundY, specs);
+              if (!onPad) finishMission(false, 'Hors de la zone de capture Mechazilla.');
+              else if (impactVy > specs.kit.tol) finishMission(false, `Vitesse verticale excessive (${impactVy.toFixed(1)} m/s).`);
+              else if (tiltRad > maxAngRad) finishMission(false, `Inclinaison excessive (${(tiltRad * 57.3).toFixed(0)}°).`);
+              else finishMission(false, 'Manqué les bras de capture Mechazilla.');
+              return;
+            }
+
+            if (onPad && impactVy <= specs.kit.tol && impactVx <= 15 && tiltRad <= maxAngRad) {
+              rocket.vx = 0;
+              rocket.vy = 0;
+              rocket.angle = 0;
+              rocket.onPad = true;
+              rocket.legsOpen = 1;
+              triggerShake(4, 0.22);
+              vibrate(30);
+              for (let i = 0; i < 16; i++) {
+                const side = i % 2 === 0 ? 1 : -1;
+                spawnParticle(rocket.x + side * (4 + Math.random() * 6), groundY + 1, side * (16 + Math.random() * 34), 3 + Math.random() * 10, 5 + Math.random() * 6, 0.9 + Math.random() * 0.5, 'rgba(226, 232, 240, 0.72)', 'steam', 2.4);
+              }
+              finishMission(true, `Posé à ${impactVy.toFixed(1)} m/s (limite ${specs.kit.tol} m/s).`);
+            } else {
+              emitExplosion(rocket.x, groundY, specs);
+              let reason = 'Crash à l\'atterrissage.';
+              if (!onPad) reason = mission.padType === 'barge' ? 'Hors de la barge ASOG : plouf en mer !' : 'Hors de la zone d\'atterrissage LZ-1.';
+              else if (impactVy > specs.kit.tol) reason = `Descente trop rapide : ${impactVy.toFixed(1)} m/s (max ${specs.kit.tol}).`;
+              else if (tiltRad > maxAngRad) reason = `Fusée trop inclinée : ${(tiltRad * 57.3).toFixed(0)}° !`;
+              else if (impactVx > 15) reason = `Dérive latérale trop forte : ${impactVx.toFixed(1)} m/s.`;
+              finishMission(false, reason);
+            }
+          }
+        }
+      }
+
+      // Utilitaires couleur & ciel dynamique
+      function lerp(a, b, t) { return a + (b - a) * Math.max(0, Math.min(1, t)); }
+      function lerpRgb(c1, c2, t) {
+        const k = Math.max(0, Math.min(1, t));
+        return `rgb(${Math.round(lerp(c1[0], c2[0], k))}, ${Math.round(lerp(c1[1], c2[1], k))}, ${Math.round(lerp(c1[2], c2[2], k))})`;
+      }
+
+      function worldToScreen(wx, wy, w, h) {
+        const sx = w * 0.5 + (wx - cam.x) * cam.scale;
+        const sy = h * 0.52 - (wy - cam.y) * cam.scale;
+        return { x: sx, y: sy };
+      }
+
+      function drawRocketSprite(specs, x, y, angle, scale, drawPayload, alpha = 1) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(angle);
+        ctx.globalAlpha = alpha;
+
+        const tw = specs.tank.w * scale;
+        const th = specs.tank.h * scale;
+        const skirtH = 10 * scale;
+        const bodyBot = -skirtH;
+
+        // Pieds d'atterrissage (dépliés selon legsOpen)
+        const curMission = getMission(state.missionIdx);
+        if ((state.phase === 'build' || state.phase === 'start' || curMission.padType !== 'tower')) {
+          const open = rocket.legsOpen;
+          const legLen = (specs.tank.h * 0.44 + 8) * scale;
+          const spreadAngle = lerp(0.08, 0.72 * specs.kit.span * 0.7, open);
+          ctx.strokeStyle = '#cbd5e1';
+          ctx.lineWidth = Math.max(1.8, 2.4 * scale);
+          ctx.lineCap = 'round';
+          for (const side of [-1, 1]) {
+            const pivotX = side * tw * 0.48;
+            const pivotY = -skirtH - 2 * scale;
+            const footX = pivotX + Math.sin(spreadAngle) * legLen * side;
+            const footY = pivotY + Math.cos(spreadAngle) * legLen * (open > 0.1 ? 0.68 : -0.92);
+            ctx.beginPath();
+            ctx.moveTo(pivotX, pivotY);
+            ctx.lineTo(footX, footY);
+            ctx.stroke();
+
+            // Vérin
+            if (open > 0.15) {
+              ctx.strokeStyle = '#64748b';
+              ctx.lineWidth = Math.max(1, 1.3 * scale);
+              ctx.beginPath();
+              ctx.moveTo(pivotX, pivotY - th * 0.25);
+              ctx.lineTo(lerp(pivotX, footX, 0.65), lerp(pivotY, footY, 0.65));
+              ctx.stroke();
+              ctx.strokeStyle = '#cbd5e1';
+              ctx.lineWidth = Math.max(1.8, 2.4 * scale);
+            }
+          }
+        }
+
+        // Flamme principale avec diamants de choc (Mach diamonds)
+        if (rocket.throttle > 0.03 && state.phase !== 'build' && state.phase !== 'start' && state.phase !== 'sep' && state.phase !== 'landed' && state.phase !== 'crashed') {
+          const fl = (22 + rocket.throttle * 42 + Math.sin(state.elapsed * 48) * 6) * scale;
+          const fw = tw * (0.48 + rocket.throttle * 0.25);
+          const fGrad = ctx.createLinearGradient(0, 0, 0, fl);
+          fGrad.addColorStop(0, specs.engine.core);
+          fGrad.addColorStop(0.35, specs.engine.plume);
+          fGrad.addColorStop(1, 'rgba(249, 115, 22, 0)');
+          ctx.fillStyle = fGrad;
+          ctx.beginPath();
+          ctx.moveTo(-fw, -1 * scale);
+          ctx.quadraticCurveTo(0, fl * 1.15, fw, -1 * scale);
+          ctx.closePath();
+          ctx.fill();
+
+          // Diamants de choc
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+          for (let d = 1; d <= 3; d++) {
+            const dy = (fl * 0.2 * d);
+            const dw = fw * (0.42 - d * 0.09);
+            ctx.beginPath();
+            ctx.moveTo(0, dy - dw);
+            ctx.lineTo(dw * 0.7, dy);
+            ctx.lineTo(0, dy + dw);
+            ctx.lineTo(-dw * 0.7, dy);
+            ctx.closePath();
+            ctx.fill();
+          }
+        }
+
+        // Tuyères moteurs (rougissent avec la chaleur)
+        const nNoz = specs.engine.nozzles;
+        for (let i = 0; i < nNoz; i++) {
+          const frac = nNoz === 1 ? 0 : (i / (nNoz - 1)) - 0.5;
+          const nx = frac * tw * 0.78;
+          const nw = Math.max(2.2, (tw * 0.24) / Math.max(1, nNoz * 0.22));
+          ctx.fillStyle = rocket.engineHeat > 0.25 ? lerpRgb([51, 65, 85], [249, 115, 22], rocket.engineHeat * 0.75) : '#334155';
+          ctx.beginPath();
+          ctx.moveTo(nx - nw * 0.35, -skirtH * 0.75);
+          ctx.lineTo(nx + nw * 0.35, -skirtH * 0.75);
+          ctx.lineTo(nx + nw * 0.55, 0);
+          ctx.lineTo(nx - nw * 0.55, 0);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // Jupe moteurs / baie thermique
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(-tw * 0.5, -skirtH, tw, skirtH * 0.45);
+
+        // Réservoir principal (shading cylindrique réaliste)
+        const isInox = specs.tank.id === 'superheavy';
+        const bodyGrad = ctx.createLinearGradient(-tw * 0.5, 0, tw * 0.5, 0);
+        if (isInox) {
+          bodyGrad.addColorStop(0, '#475569');
+          bodyGrad.addColorStop(0.28, '#e2e8f0');
+          bodyGrad.addColorStop(0.55, '#94a3b8');
+          bodyGrad.addColorStop(0.85, '#cbd5e1');
+          bodyGrad.addColorStop(1, '#334155');
+        } else {
+          bodyGrad.addColorStop(0, '#94a3b8');
+          bodyGrad.addColorStop(0.25, '#f8fafc');
+          bodyGrad.addColorStop(0.6, '#e2e8f0');
+          bodyGrad.addColorStop(1, '#64748b');
+        }
+        ctx.fillStyle = bodyGrad;
+        ctx.fillRect(-tw * 0.5, bodyBot - th, tw, th);
+
+        // Détails de soudure / bande noire SpaceX
+        ctx.fillStyle = isInox ? '#1e293b' : '#0f172a';
+        ctx.fillRect(-tw * 0.5, bodyBot - th, tw, 3.2 * scale);
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.25)';
+        ctx.fillRect(-tw * 0.5, bodyBot - th * 0.52, tw, 1.1 * scale);
+        ctx.fillRect(-tw * 0.1, bodyBot - th * 0.85, tw * 0.2, th * 0.45);
+
+        // Highlight de sélection dans l'atelier
+        if (state.phase === 'build' && state.pulseTime > 0 && state.pulsePart === 'tank') {
+          ctx.strokeStyle = `rgba(56, 189, 248, ${state.pulseTime * 2})`;
+          ctx.lineWidth = 2.5;
+          ctx.strokeRect(-tw * 0.56, bodyBot - th - 1, tw * 1.12, th + 2);
+        }
+        if (state.phase === 'build' && state.pulseTime > 0 && state.pulsePart === 'engine') {
+          ctx.strokeStyle = `rgba(249, 115, 22, ${state.pulseTime * 2})`;
+          ctx.lineWidth = 2.5;
+          ctx.strokeRect(-tw * 0.62, -skirtH - 2, tw * 1.24, skirtH + 5);
+        }
+
+        // Grilles de titane / ailerons (déflexion dynamique)
+        const finY = bodyBot - th + 5 * scale;
+        const finColor = specs.kit.id === 'basic' ? '#475569' : (specs.kit.id === 'titanium' ? '#94a3b8' : '#38bdf8');
+        const finTilt = ((input.right ? 1 : 0) - (input.left ? 1 : 0)) * 0.35;
+        for (const side of [-1, 1]) {
+          ctx.save();
+          ctx.translate(side * tw * 0.5, finY);
+          ctx.rotate(finTilt * side);
+          ctx.fillStyle = finColor;
+          const fw = (specs.kit.id === 'basic' ? 4.2 : specs.kit.id === 'titanium' ? 6 : 7.2) * scale;
+          const fh = 3.2 * scale;
+          ctx.fillRect(side === 1 ? 0 : -fw, -fh * 0.5, fw, fh);
+          // Motif grille
+          ctx.strokeStyle = 'rgba(15, 23, 42, 0.5)';
+          ctx.lineWidth = 0.8;
+          ctx.strokeRect(side === 1 ? 0 : -fw, -fh * 0.5, fw, fh);
+          ctx.restore();
+        }
+        if (state.phase === 'build' && state.pulseTime > 0 && state.pulsePart === 'kit') {
+          ctx.strokeStyle = `rgba(56, 189, 248, ${state.pulseTime * 2})`;
+          ctx.lineWidth = 2;
+          ctx.strokeRect(-tw * 0.95, finY - 5 * scale, tw * 1.9, 10 * scale);
+        }
+
+        // Charge utile (coiffe / capsule / Starship)
+        if (drawPayload) {
+          const pTop = bodyBot - th;
+          const pw = specs.payload.w * scale;
+          const ph = specs.payload.h * scale;
+          if (specs.payload.id === 'starlink') {
+            ctx.fillStyle = '#f8fafc';
+            ctx.beginPath();
+            ctx.moveTo(-pw * 0.5, pTop);
+            ctx.lineTo(-pw * 0.56, pTop - ph * 0.32);
+            ctx.quadraticCurveTo(0, pTop - ph * 1.25, pw * 0.56, pTop - ph * 0.32);
+            ctx.lineTo(pw * 0.5, pTop);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = '#64748b';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(0, pTop);
+            ctx.lineTo(0, pTop - ph * 0.9);
+            ctx.stroke();
+          } else if (specs.payload.id === 'crew') {
+            // Trunk
+            ctx.fillStyle = '#e2e8f0';
+            ctx.fillRect(-pw * 0.5, pTop - ph * 0.36, pw, ph * 0.36);
+            // Capsule Crew Dragon
+            ctx.fillStyle = '#f8fafc';
+            ctx.beginPath();
+            ctx.moveTo(-pw * 0.52, pTop - ph * 0.36);
+            ctx.quadraticCurveTo(-pw * 0.48, pTop - ph * 0.92, 0, pTop - ph * 1.02);
+            ctx.quadraticCurveTo(pw * 0.48, pTop - ph * 0.92, pw * 0.52, pTop - ph * 0.36);
+            ctx.closePath();
+            ctx.fill();
+            // Hublots noirs
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath();
+            ctx.arc(-pw * 0.16, pTop - ph * 0.62, 1.5 * scale, 0, Math.PI * 2);
+            ctx.arc(pw * 0.16, pTop - ph * 0.62, 1.5 * scale, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            // Starship Inox + tuiles noires + ailerons avant
+            const sGrad = ctx.createLinearGradient(-pw * 0.5, 0, pw * 0.5, 0);
+            sGrad.addColorStop(0, '#0f172a');
+            sGrad.addColorStop(0.28, '#1e293b');
+            sGrad.addColorStop(0.45, '#e2e8f0');
+            sGrad.addColorStop(0.85, '#94a3b8');
+            sGrad.addColorStop(1, '#334155');
+            ctx.fillStyle = sGrad;
+            ctx.beginPath();
+            ctx.moveTo(-pw * 0.5, pTop);
+            ctx.lineTo(-pw * 0.5, pTop - ph * 0.55);
+            ctx.quadraticCurveTo(0, pTop - ph * 1.25, pw * 0.5, pTop - ph * 0.55);
+            ctx.lineTo(pw * 0.5, pTop);
+            ctx.closePath();
+            ctx.fill();
+            // Ailerons avant/arrière Starship
+            ctx.fillStyle = '#1e293b';
+            ctx.beginPath();
+            ctx.moveTo(-pw * 0.46, pTop - ph * 0.62);
+            ctx.lineTo(-pw * 0.95, pTop - ph * 0.44);
+            ctx.lineTo(-pw * 0.46, pTop - ph * 0.36);
+            ctx.closePath();
+            ctx.fill();
+            ctx.beginPath();
+            ctx.moveTo(pw * 0.46, pTop - ph * 0.62);
+            ctx.lineTo(pw * 0.95, pTop - ph * 0.44);
+            ctx.lineTo(pw * 0.46, pTop - ph * 0.36);
+            ctx.closePath();
+            ctx.fill();
+          }
+          if (state.phase === 'build' && state.pulseTime > 0 && state.pulsePart === 'payload') {
+            ctx.strokeStyle = `rgba(56, 189, 248, ${state.pulseTime * 2})`;
+            ctx.lineWidth = 2;
+            ctx.strokeRect(-pw * 0.72, pTop - ph - 3, pw * 1.44, ph + 5);
+          }
+        } else {
+          // Anneau inter-étage sombre après séparation
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(-tw * 0.5, bodyBot - th - 2.5 * scale, tw, 3 * scale);
+        }
+
+        // Lueur plasma rentrée atmosphérique si chute rapide
+        if (state.phase === 'descent' && rocket.vy < -32 && rocket.y > 40) {
+          const intensity = Math.min(0.85, (Math.abs(rocket.vy) - 32) / 38);
+          const pGrad = ctx.createRadialGradient(0, 0, tw * 0.2, 0, 2 * scale, tw * 1.35);
+          pGrad.addColorStop(0, `rgba(251, 146, 60, ${intensity * 0.7})`);
+          pGrad.addColorStop(1, 'rgba(239, 68, 68, 0)');
+          ctx.fillStyle = pGrad;
+          ctx.beginPath();
+          ctx.arc(0, 0, tw * 1.35, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.restore();
+      }
+
+      function drawPadAndTower(mission, w, h) {
+        const specs = computeSpecs();
+        const isPreview = state.phase === 'start' || state.phase === 'build';
+        const pad = isPreview ? { x: 0, y: 0, catchY: 26 } : getPadPosition(mission);
+        const effPadType = isPreview ? 'land' : mission.padType;
+        const pScreen = worldToScreen(pad.x, pad.y, w, h);
+        const scale = cam.scale;
+        const groundScreenY = worldToScreen(0, 0, w, h).y;
+
+        // Sol ou Océan
+        if (groundScreenY < h + 80) {
+          if (effPadType === 'barge') {
+            // Océan profond avec vagues animées
+            const seaGrad = ctx.createLinearGradient(0, groundScreenY, 0, h);
+            seaGrad.addColorStop(0, '#0284c7');
+            seaGrad.addColorStop(0.3, '#0369a1');
+            seaGrad.addColorStop(1, '#0c4a6e');
+            ctx.fillStyle = seaGrad;
+            ctx.fillRect(0, groundScreenY, w, h - groundScreenY + 40);
+
+            ctx.strokeStyle = 'rgba(224, 242, 254, 0.35)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            for (let sx = 0; sx <= w; sx += 16) {
+              const wy = groundScreenY + Math.sin(sx * 0.04 + state.elapsed * 2.4) * 2.8;
+              if (sx === 0) ctx.moveTo(sx, wy);
+              else ctx.lineTo(sx, wy);
+            }
+            ctx.stroke();
+          } else {
+            // Béton / côte Boca Chica
+            const landGrad = ctx.createLinearGradient(0, groundScreenY, 0, h);
+            landGrad.addColorStop(0, '#1e293b');
+            landGrad.addColorStop(1, '#0b1120');
+            ctx.fillStyle = landGrad;
+            ctx.fillRect(0, groundScreenY, w, h - groundScreenY + 40);
+
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(0, groundScreenY);
+            ctx.lineTo(w, groundScreenY);
+            ctx.stroke();
+          }
+        }
+
+        // Tour Mechazilla / portique Starbase
+        const showTower = state.phase === 'build' || state.phase === 'start' || state.phase === 'countdown' || effPadType === 'tower';
+        const towerX = worldToScreen(pad.x - 24, 0, w, h).x;
+        if (showTower) {
+          const towerTopY = worldToScreen(0, Math.max(76, (effPadType === 'tower' ? 26 + specs.boosterH + 14 : 76)), w, h).y;
+          const tw = 9 * scale;
+          ctx.strokeStyle = '#64748b';
+          ctx.lineWidth = Math.max(1.5, 2.2 * scale * 0.38);
+          ctx.fillStyle = 'rgba(30, 41, 59, 0.65)';
+          ctx.fillRect(towerX - tw * 0.5, towerTopY, tw, Math.max(0, groundScreenY - towerTopY));
+          ctx.strokeRect(towerX - tw * 0.5, towerTopY, tw, Math.max(0, groundScreenY - towerTopY));
+
+          // Treillis diagonaux
+          ctx.beginPath();
+          const steps = 6;
+          for (let i = 0; i < steps; i++) {
+            const y1 = towerTopY + ((groundScreenY - towerTopY) * i) / steps;
+            const y2 = towerTopY + ((groundScreenY - towerTopY) * (i + 1)) / steps;
+            ctx.moveTo(towerX - tw * 0.5, y1);
+            ctx.lineTo(towerX + tw * 0.5, y2);
+            ctx.moveTo(towerX + tw * 0.5, y1);
+            ctx.lineTo(towerX - tw * 0.5, y2);
+          }
+          ctx.stroke();
+
+          // Feu rouge clignotant sommet tour
+          const blink = Math.sin(state.elapsed * 5) > 0;
+          ctx.fillStyle = blink ? '#ef4444' : '#7f1d1d';
+          ctx.beginPath();
+          ctx.arc(towerX, towerTopY - 3, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Bras Mechazilla ("Chopsticks") alignés sur les grilles titane du booster
+          if (effPadType === 'tower') {
+            const finCatchWorldY = pad.catchY + specs.boosterH - 6;
+            const armY = worldToScreen(pad.x, finCatchWorldY, w, h).y;
+            const baseCatchY = worldToScreen(pad.x, pad.catchY, w, h).y;
+            const armReach = (rocket.caught ? 27 : 31) * scale;
+            const isReady = state.phase === 'descent' && Math.abs(rocket.x - pad.x) <= mission.padW * 0.5;
+            // Bras supérieur + inférieur symbolisant la pince
+            ctx.fillStyle = rocket.caught ? '#22c55e' : (isReady ? '#4ade80' : '#94a3b8');
+            ctx.fillRect(towerX + tw * 0.35, armY - 2.4 * scale, armReach, 3.4 * scale);
+            ctx.fillStyle = rocket.caught ? '#16a34a' : '#64748b';
+            ctx.fillRect(towerX + tw * 0.35, armY + 1.8 * scale, armReach * 0.92, 1.8 * scale);
+            // Zone cible de la base du booster
+            ctx.strokeStyle = isReady ? 'rgba(34, 197, 94, 0.8)' : 'rgba(56, 189, 248, 0.45)';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([4, 4]);
+            ctx.strokeRect(pScreen.x - (mission.padW * scale) * 0.5, baseCatchY - 8 * scale, mission.padW * scale, 15 * scale);
+            ctx.setLineDash([]);
+          }
+        }
+
+        // Plateforme LZ-1 ou Barge ASOG
+        const pw = mission.padW * scale;
+        if (effPadType === 'barge') {
+          ctx.fillStyle = '#1e293b';
+          ctx.fillRect(pScreen.x - pw * 0.55, pScreen.y - 3, pw * 1.1, 12);
+          ctx.fillStyle = '#334155';
+          ctx.fillRect(pScreen.x - pw * 0.5, pScreen.y - 6, pw, 6);
+          ctx.fillStyle = '#fbbf24';
+          ctx.fillRect(pScreen.x - pw * 0.48, pScreen.y - 6, pw * 0.96, 2);
+          // Feux d'angle barge
+          ctx.fillStyle = Math.sin(state.elapsed * 6) > 0 ? '#22c55e' : '#38bdf8';
+          ctx.fillRect(pScreen.x - pw * 0.5, pScreen.y - 9, 4, 4);
+          ctx.fillRect(pScreen.x + pw * 0.5 - 4, pScreen.y - 9, 4, 4);
+        } else {
+          ctx.fillStyle = '#334155';
+          ctx.fillRect(pScreen.x - pw * 0.55, groundScreenY - 4, pw * 1.1, 7);
+          const aligned = state.phase === 'descent' && Math.abs(rocket.x - pad.x) <= mission.padW * 0.5;
+          ctx.fillStyle = aligned ? 'rgba(34, 197, 94, 0.85)' : 'rgba(56, 189, 248, 0.65)';
+          ctx.fillRect(pScreen.x - pw * 0.42, groundScreenY - 5, pw * 0.84, 3);
+        }
+
+        // Cible "X" / Label sous la plateforme
+        ctx.fillStyle = 'rgba(226, 232, 240, 0.82)';
+        ctx.font = '700 10px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(isPreview ? 'STARBASE · PAD A' : (effPadType === 'barge' ? 'BARGE ASOG' : (effPadType === 'tower' ? 'MECHAZILLA' : 'LZ-1')), pScreen.x, groundScreenY + 18);
+      }
+
+      function drawFlightHud(specs, mission, w, h) {
+        const pad = getPadPosition(mission);
+        const fuelPct = rocket.fuelMax > 0 ? rocket.fuel / rocket.fuelMax : 0;
+
+        // Barre télémétrie compacte gauche
+        ctx.save();
+        const boxX = 10;
+        const boxY = 10;
+        ctx.fillStyle = 'rgba(9, 15, 30, 0.72)';
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.roundRect ? ctx.roundRect(boxX, boxY, 108, 86, 10) : ctx.rect(boxX, boxY, 108, 86);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.textAlign = 'left';
+        ctx.font = '700 9px system-ui, sans-serif';
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillText('ALTITUDE', boxX + 8, boxY + 14);
+        ctx.fillText('VIT. V', boxX + 8, boxY + 38);
+        ctx.fillText('VIT. H', boxX + 8, boxY + 60);
+        ctx.fillText('CARB', boxX + 8, boxY + 78);
+
+        ctx.textAlign = 'right';
+        ctx.font = '800 11px system-ui, sans-serif';
+        ctx.fillStyle = '#f8fafc';
+        let altTxt;
+        if (state.phase === 'ascent' || state.phase === 'sep') {
+          const km = Math.min(mission.orbitKm, Math.round((rocket.y / mission.targetAlt) * mission.orbitKm));
+          altTxt = `${km} km`;
+        } else {
+          altTxt = `${Math.max(0, Math.round(rocket.y - pad.catchY))} m`;
+        }
+        ctx.fillText(altTxt, boxX + 100, boxY + 14);
+
+        const vyAbs = Math.abs(rocket.vy);
+        ctx.fillStyle = state.phase === 'descent' && rocket.vy < 0
+          ? (vyAbs <= specs.kit.tol ? '#4ade80' : vyAbs <= specs.kit.tol * 1.45 ? '#fbbf24' : '#f87171')
+          : '#f8fafc';
+        ctx.fillText(`${rocket.vy.toFixed(1)} m/s`, boxX + 100, boxY + 38);
+
+        ctx.fillStyle = Math.abs(rocket.vx) > 15 && state.phase === 'descent' ? '#fbbf24' : '#f8fafc';
+        ctx.fillText(`${rocket.vx.toFixed(1)} m/s`, boxX + 100, boxY + 60);
+
+        // Jauge carburant
+        const fx = boxX + 42;
+        const fy = boxY + 71;
+        const fw = 58;
+        ctx.fillStyle = 'rgba(30, 41, 59, 0.9)';
+        ctx.fillRect(fx, fy, fw, 7);
+        ctx.fillStyle = fuelPct > 0.28 ? '#38bdf8' : fuelPct > 0.12 ? '#f59e0b' : '#ef4444';
+        ctx.fillRect(fx, fy, fw * fuelPct, 7);
+
+        // Badge droit : Mission / Vent / Angle / Suicide Burn
+        const rx = w - 10;
+        ctx.fillStyle = 'rgba(9, 15, 30, 0.72)';
+        ctx.beginPath();
+        ctx.roundRect ? ctx.roundRect(rx - 96, boxY, 96, 56, 10) : ctx.rect(rx - 96, boxY, 96, 56);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.textAlign = 'center';
+        ctx.font = '700 9px system-ui, sans-serif';
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillText(`NIV. ${mission.level} · VENT`, rx - 48, boxY + 14);
+        ctx.font = '800 11px system-ui, sans-serif';
+        const windStr = Math.abs(state.windCurrent) < 0.2 ? 'CALME' : `${state.windCurrent > 0 ? '→' : '←'} ${Math.abs(state.windCurrent).toFixed(1)}`;
+        ctx.fillStyle = Math.abs(state.windCurrent) > 3.5 ? '#fbbf24' : '#e2e8f0';
+        ctx.fillText(windStr, rx - 48, boxY + 29);
+
+        const deg = Math.round(rocket.angle * 57.3);
+        ctx.fillStyle = Math.abs(deg) <= specs.kit.maxAngleDeg ? '#4ade80' : '#f87171';
+        ctx.fillText(`ANG ${deg}°`, rx - 48, boxY + 46);
+
+        // Indicateur de Suicide Burn pendant la descente
+        if (state.phase === 'descent' && rocket.vy < -6 && rocket.fuel > 0) {
+          const mass = (rocket.stageSeparated ? specs.dryBooster : specs.dryFull) + rocket.fuel * CONFIG.fuelMassPerUnit;
+          const netA = Math.max(4, specs.engine.thrust / mass - CONFIG.gravity);
+          const stopDist = (rocket.vy * rocket.vy) / (2 * netA);
+          const targetY = Math.max(0, rocket.y - pad.catchY);
+          if (stopDist >= targetY * 0.72) {
+            const pulse = 0.65 + Math.sin(state.elapsed * 18) * 0.35;
+            ctx.fillStyle = `rgba(239, 68, 68, ${pulse})`;
+            ctx.font = '900 13px system-ui, sans-serif';
+            ctx.fillText('🔥 FREINER !', w * 0.5, 114);
+          }
+        }
+
+        // Flèche directionnelle vers la cible si hors écran
+        const pScreen = worldToScreen(pad.x, pad.catchY, w, h);
+        if (state.phase === 'descent' && (pScreen.y > h - 10 || pScreen.x < 16 || pScreen.x > w - 16)) {
+          const distX = pad.x - rocket.x;
+          const bx = Math.max(38, Math.min(w - 38, pScreen.x));
+          const by = h - 22;
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.roundRect ? ctx.roundRect(bx - 34, by - 12, 68, 22, 8) : ctx.rect(bx - 34, by - 12, 68, 22);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#38bdf8';
+          ctx.font = '800 10px system-ui, sans-serif';
+          const arrow = distX > 6 ? '→' : distX < -6 ? '←' : '↓';
+          ctx.fillText(`${arrow} ${Math.abs(Math.round(distX))}m`, bx, by + 3);
+        }
+
+        // Bannière événements (MECO, DÉCOLLAGE, PIEDS...)
+        if (state.bannerTimer > 0 && state.bannerText) {
+          const alpha = Math.min(1, state.bannerTimer * 2);
+          ctx.globalAlpha = alpha;
+          ctx.font = '900 16px system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#020617';
+          ctx.fillText(state.bannerText, w * 0.5 + 1.5, h * 0.24 + 1.5);
+          ctx.fillStyle = state.bannerColor;
+          ctx.fillText(state.bannerText, w * 0.5, h * 0.24);
+          ctx.globalAlpha = 1;
+        }
+
+        ctx.restore();
+      }
+
+      function render() {
+        const w = state.viewW;
+        const h = state.viewH;
+        const specs = computeSpecs();
+        const mission = getMission(state.missionIdx);
+
+        // Facteur altitude pour interpoler le ciel (0 sol -> 1 orbite)
+        const altRatio = Math.max(0, Math.min(1, rocket.y / Math.max(1, mission.targetAlt)));
+
+        // Fond peint AVANT toute secousse (évite les bandes vides sur les bords)
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, h);
+        const topCol = lerpRgb([14, 34, 68], [3, 6, 15], altRatio * 1.15);
+        const botCol = lerpRgb([40, 88, 138], [10, 22, 46], altRatio * 1.1);
+        skyGrad.addColorStop(0, topCol);
+        skyGrad.addColorStop(1, botCol);
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, w, h);
+
+        // Étoiles scintillantes
+        const starVis = state.phase === 'build' || state.phase === 'start' ? 0.55 : lerp(0.18, 1.0, altRatio);
+        for (const s of stars) {
+          const a = starVis * (0.45 + 0.55 * Math.sin(state.elapsed * s.sp + s.tw));
+          ctx.fillStyle = `rgba(241, 245, 249, ${a})`;
+          ctx.beginPath();
+          ctx.arc(s.x * w, s.y * h, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Horizon terrestre lumineux à haute altitude
+        if (altRatio > 0.35 && isFlightPhase(state.phase)) {
+          const hazeY = h * (0.78 + altRatio * 0.25);
+          const hGrad = ctx.createRadialGradient(w * 0.5, hazeY + 260, 120, w * 0.5, hazeY + 260, 390);
+          hGrad.addColorStop(0, `rgba(56, 189, 248, ${altRatio * 0.38})`);
+          hGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+          ctx.fillStyle = hGrad;
+          ctx.fillRect(0, 0, w, h);
+        }
+
+        // Positionnement caméra spéciale en écran titre & atelier
+        if (state.phase === 'start') {
+          cam.x = 0;
+          cam.y = 22;
+          cam.scale = Math.max(2.3, Math.min(3.5, h / 215));
+        } else if (state.phase === 'build') {
+          // Garde la fusée entière parfaitement centrée au-dessus du panneau #build-ui
+          const uiH = buildUi.hidden ? 0 : buildUi.getBoundingClientRect().height;
+          const visibleH = Math.max(120, h - uiH);
+          const totalRocketH = specs.boosterH + specs.payload.h;
+          const idealScale = Math.min(3.7, Math.max(1.85, (visibleH * 0.62) / totalRocketH));
+          cam.scale = idealScale;
+          cam.x = 0;
+          // Place y=0 vers le bas de la zone visible au-dessus de l'atelier
+          const desiredPadScreenY = visibleH * 0.87;
+          cam.y = totalRocketH * 0.02 + ((desiredPadScreenY - h * 0.52) / cam.scale);
+        }
+
+        ctx.save();
+        if (state.shakeTime > 0) {
+          ctx.translate(
+            (Math.random() * 2 - 1) * state.shakeAmp,
+            (Math.random() * 2 - 1) * state.shakeAmp
+          );
+        }
+
+        // Nuages atmosphériques
+        for (const c of clouds) {
+          const cs = worldToScreen(c.x, c.y, w, h);
+          if (cs.y < -80 || cs.y > h + 80) continue;
+          const cw = c.w * cam.scale * 0.35;
+          const ch = c.h * cam.scale * 0.35;
+          ctx.fillStyle = `rgba(226, 232, 240, ${Math.max(0.05, 0.22 * (1 - altRatio * 0.85))})`;
+          ctx.beginPath();
+          ctx.ellipse(cs.x, cs.y, cw, ch, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Grille blueprint subtile derrière la fusée en mode Atelier
+        if (state.phase === 'build') {
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.08)';
+          ctx.lineWidth = 1;
+          const step = 28;
+          for (let gx = (w * 0.5) % step; gx < w; gx += step) {
+            ctx.beginPath();
+            ctx.moveTo(gx, 0);
+            ctx.lineTo(gx, h);
+            ctx.stroke();
+          }
+          for (let gy = 0; gy < h; gy += step) {
+            ctx.beginPath();
+            ctx.moveTo(0, gy);
+            ctx.lineTo(w, gy);
+            ctx.stroke();
+          }
+        }
+
+        // Anneaux de corridor pendant l'ascension
+        if (state.phase === 'ascent') {
+          for (const r of rings) {
+            if (r.hit) continue;
+            const rs = worldToScreen(r.x, r.y, w, h);
+            const rr = r.r * cam.scale;
+            ctx.strokeStyle = 'rgba(56, 189, 248, 0.72)';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.ellipse(rs.x, rs.y, rr, rr * 0.35, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.fillStyle = 'rgba(56, 189, 248, 0.14)';
+            ctx.fill();
+          }
+        }
+
+        // Pad & Tour
+        drawPadAndTower(mission, w, h);
+
+        // Trajectoire prédictive pointillée en descente
+        if (state.phase === 'descent' && rocket.y > 10 && rocket.vy < 10) {
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+          ctx.lineWidth = 1.6;
+          ctx.setLineDash([5, 6]);
+          ctx.beginPath();
+          let px = rocket.x;
+          let py = rocket.y;
+          let pvx = rocket.vx;
+          let pvy = rocket.vy;
+          const s0 = worldToScreen(px, py, w, h);
+          ctx.moveTo(s0.x, s0.y);
+          for (let i = 0; i < 16; i++) {
+            const stepDt = 0.25;
+            pvx += state.windCurrent * 0.85 * stepDt;
+            pvy -= CONFIG.gravity * stepDt;
+            px += pvx * stepDt;
+            py += pvy * stepDt;
+            if (py <= 0) { py = 0; const sn = worldToScreen(px, py, w, h); ctx.lineTo(sn.x, sn.y); break; }
+            const sn = worldToScreen(px, py, w, h);
+            ctx.lineTo(sn.x, sn.y);
+          }
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        // Charge utile / Étage supérieur qui file en orbite après MECO
+        if (upperStage.active) {
+          const us = worldToScreen(upperStage.x, upperStage.y, w, h);
+          ctx.save();
+          ctx.translate(us.x, us.y);
+          ctx.rotate(upperStage.angle);
+          ctx.globalAlpha = upperStage.alpha;
+          const pw = specs.payload.w * cam.scale;
+          const ph = specs.payload.h * cam.scale;
+          ctx.fillStyle = '#f8fafc';
+          ctx.beginPath();
+          ctx.moveTo(-pw * 0.5, 0);
+          ctx.quadraticCurveTo(0, -ph * 1.15, pw * 0.5, 0);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = '#38bdf8';
+          ctx.beginPath();
+          ctx.arc(0, 4 * cam.scale, 3.2 * cam.scale, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Fusée principale / Booster (masqué si explosé)
+        if (state.phase !== 'crashed' && state.phase !== 'gameover') {
+          const rs = worldToScreen(rocket.x, rocket.y, w, h);
+          drawRocketSprite(specs, rs.x, rs.y, rocket.angle, cam.scale, !rocket.stageSeparated, 1);
+        }
+
+        // Particules (vapeur, fumée, flammes)
+        for (const p of particles) {
+          const ps = worldToScreen(p.x, p.y, w, h);
+          const a = Math.max(0, p.life / p.maxLife);
+          ctx.globalAlpha = p.kind === 'flame' ? a : a * 0.62;
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(ps.x, ps.y, Math.max(1, p.size * cam.scale * 0.35), 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        // Débris explosion
+        for (const d of debris) {
+          const ds = worldToScreen(d.x, d.y, w, h);
+          ctx.save();
+          ctx.translate(ds.x, ds.y);
+          ctx.rotate(d.angle);
+          ctx.fillStyle = d.color;
+          ctx.fillRect(-d.w * 0.5, -d.h * 0.5, d.w, d.h);
+          ctx.restore();
+        }
+
+        ctx.restore();
+
+        // Flash blanc explosion
+        if (state.flashAlpha > 0) {
+          ctx.fillStyle = `rgba(255, 251, 235, ${state.flashAlpha})`;
+          ctx.fillRect(0, 0, w, h);
+        }
+
+        // HUD télémétrie en vol
+        if (isFlightPhase(state.phase)) {
+          drawFlightHud(specs, mission, w, h);
+        }
+      }
+
+      function pauseGame() {
+        if (!isFlightPhase(state.phase)) return;
+        state.prevPhase = state.phase;
+        stopLoop();
+        clearInputs();
+        audio.setEngine(0);
+        setPhase('paused');
+      }
+
+      function resumeGame() {
+        if (state.phase !== 'paused') return;
+        audio.unlock();
+        setPhase(state.prevPhase);
+        startLoop();
+      }
+
+      function togglePause() {
+        if (isFlightPhase(state.phase)) pauseGame();
+        else if (state.phase === 'paused') resumeGame();
+      }
+
+      function resetCampaign() {
+        audio.unlock();
+        window.clearTimeout(replayTimerId);
+        state.replayReadyAt = 0;
+        btnReplay.disabled = false;
+        state.score = 0;
+        state.lives = CONFIG.startingLives;
+        state.landings = 0;
+        state.missionIdx = 0;
+        state.maxMission = 1;
+        state.shakeTime = 0;
+        state.shakeAmp = 0;
+        syncHud();
+        openHangar();
+      }
+
+      function loop(now) {
+        if (state.phase === 'paused') {
+          rafId = 0;
+          return;
+        }
+        if (lastTime === 0) lastTime = now;
+        const dt = Math.min(Math.max((now - lastTime) / 1000, 0), CONFIG.maxDt);
+        lastTime = now;
+        update(dt);
+        render();
+        rafId = window.requestAnimationFrame(loop);
+      }
+
+      function resizeCanvas() {
+        const rect = stage.getBoundingClientRect();
+        const nextW = Math.max(1, Math.floor(rect.width));
+        const nextH = Math.max(1, Math.floor(rect.height));
+        const nextDpr = Math.min(window.devicePixelRatio || 1, CONFIG.maxDpr);
+        const targetW = Math.round(nextW * nextDpr);
+        const targetH = Math.round(nextH * nextDpr);
+
+        state.viewW = nextW;
+        state.viewH = nextH;
+        state.dpr = nextDpr;
+
+        if (canvas.width !== targetW || canvas.height !== targetH) {
+          canvas.width = targetW;
+          canvas.height = targetH;
+        }
+        ctx.setTransform(nextDpr, 0, 0, nextDpr, 0, 0);
+        render();
+      }
+
+      if (typeof window.ResizeObserver === 'function') {
+        new window.ResizeObserver(resizeCanvas).observe(stage);
+      }
+      window.addEventListener('resize', resizeCanvas);
+      window.addEventListener('orientationchange', resizeCanvas);
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+          audio.setEngine(0);
+          if (isFlightPhase(state.phase)) pauseGame();
+        } else {
+          lastTime = 0;
+        }
+      });
+
+      window.addEventListener('blur', () => {
+        clearInputs();
+        audio.setEngine(0);
+        if (isFlightPhase(state.phase)) pauseGame();
+        else lastTime = 0;
+      });
+
+      const preventContextMenu = (e) => e.preventDefault();
+      stage.addEventListener('contextmenu', preventContextMenu);
+      controlsEl.addEventListener('contextmenu', preventContextMenu);
+
+      // Contrôles tactiles multi-touch isolés par pointerId
+      controlButtons.forEach((btn) => {
+        const key = btn.dataset.control;
+        if (!key || !(key in input)) return;
+        const ids = new Set();
+        controlBindings.push({ btn, key, ids });
+
+        btn.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          audio.unlock();
+          ids.add(e.pointerId);
+          input[key] = true;
+          btn.classList.add('is-pressed');
+          try { btn.setPointerCapture?.(e.pointerId); } catch {}
+        });
+
+        const releaseCtrl = (e) => {
+          if (!ids.delete(e.pointerId)) return;
+          if (ids.size === 0) {
+            input[key] = false;
+            btn.classList.remove('is-pressed');
+          }
+        };
+
+        btn.addEventListener('pointerup', releaseCtrl);
+        btn.addEventListener('pointercancel', releaseCtrl);
+        btn.addEventListener('lostpointercapture', releaseCtrl);
+      });
+
+      const PREVENT_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' ']);
+
+      window.addEventListener('keydown', (e) => {
+        if (PREVENT_KEYS.has(e.key)) e.preventDefault();
+        audio.unlock();
+
+        const onButton = Boolean(e.target && typeof e.target.closest === 'function' && e.target.closest('button'));
+
+        if (!e.repeat && (e.key === 'p' || e.key === 'P' || e.key === 'Escape')) {
+          if (isFlightPhase(state.phase) || state.phase === 'paused') togglePause();
+          return;
+        }
+        if (!e.repeat && (e.key === 'm' || e.key === 'M')) {
+          audio.toggleMute();
+          syncMuteUi();
+          return;
+        }
+        if (!e.repeat && !onButton && (e.key === 'Enter' || e.key === ' ')) {
+          if (state.phase === 'start') { openHangar(); return; }
+          if (state.phase === 'build' && e.key === 'Enter') { launchMission(); return; }
+          if (state.phase === 'gameover' && performance.now() >= state.replayReadyAt) { resetCampaign(); return; }
+          if (state.phase === 'paused' && e.key === 'Enter') { resumeGame(); return; }
+        }
+
+        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') input.left = true;
+        if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') input.right = true;
+        if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W' || e.key === ' ') input.thrust = true;
+        if (e.key === 'Shift') input.half = true;
+      });
+
+      window.addEventListener('keyup', (e) => {
+        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') input.left = false;
+        if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') input.right = false;
+        if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W' || e.key === ' ') input.thrust = false;
+        if (e.key === 'Shift') input.half = false;
+      });
+
+      // Onglets et navigation missions Atelier
+      tabButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          audio.unlock();
+          state.selectedTab = btn.dataset.tab;
+          audio.playTone({ freq: 420, duration: 0.04, type: 'sine', volume: 0.05 });
+          renderBuildUi();
+        });
+      });
+
+      btnPrevMission.addEventListener('click', () => {
+        if (state.missionIdx > 0) {
+          state.missionIdx -= 1;
+          audio.unlock();
+          audio.playTone({ freq: 380, duration: 0.05, type: 'triangle', volume: 0.05 });
+          renderBuildUi();
+        }
+      });
+
+      btnNextMission.addEventListener('click', () => {
+        state.missionIdx += 1;
+        state.maxMission = Math.max(state.maxMission, state.missionIdx + 1);
+        audio.unlock();
+        audio.playTone({ freq: 520, duration: 0.05, type: 'triangle', volume: 0.05 });
+        renderBuildUi();
+      });
+
+      btnLaunch.addEventListener('click', launchMission);
+      btnMute.addEventListener('click', () => { audio.toggleMute(); syncMuteUi(); });
+      btnPause.addEventListener('click', () => { audio.unlock(); togglePause(); });
+      btnStart.addEventListener('click', openHangar);
+      btnResume.addEventListener('click', resumeGame);
+      btnHangarPause.addEventListener('click', openHangar);
+      btnRestartPause.addEventListener('click', resetCampaign);
+      btnResHangar.addEventListener('click', openHangar);
+      btnResNext.addEventListener('click', launchMission);
+      btnReplay.addEventListener('click', () => {
+        if (performance.now() < state.replayReadyAt) return;
+        resetCampaign();
+      });
+
+      // Démarrage initial
+      initBackdrop();
+      resetRocketPreview();
+      syncMuteUi();
+      syncHud();
+      setPhase('start');
+      resizeCanvas();
+      startLoop();
+    })();
+  </script>
+</body>
+</html>

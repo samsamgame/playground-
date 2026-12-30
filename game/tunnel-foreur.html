@@ -1,0 +1,2728 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Tunnel Foreur</title>
+  <style>
+    :root {
+      --bg: #140d0a;
+      --bg-frame: #080504;
+      --hud-bg: rgba(18, 12, 10, 0.96);
+      --surface: #251914;
+      --surface-elevated: rgba(28, 19, 15, 0.95);
+      --border: rgba(245, 179, 98, 0.22);
+      --text: #fef3e2;
+      --muted: #cbb499;
+      --accent: #f59e0b;
+      --accent-hot: #ef4444;
+      --accent-cryo: #38bdf8;
+      --accent-surge: #fbbf24;
+      --accent-ink: #1f1103;
+      --radius: 16px;
+      --tap-min: 44px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background: var(--bg-frame);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-text-size-adjust: 100%;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: none;
+    }
+
+    #app {
+      width: 100%;
+      max-width: 480px;
+      height: 100vh;
+      height: 100dvh;
+      margin: 0 auto;
+      padding: 0 var(--safe-right) var(--safe-bottom) var(--safe-left);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--bg);
+    }
+
+    @media (min-width: 520px) {
+      #app {
+        border-left: 1px solid var(--border);
+        border-right: 1px solid var(--border);
+        box-shadow: 0 24px 72px rgba(0, 0, 0, 0.72);
+      }
+    }
+
+    #hud {
+      flex: 0 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: calc(6px + var(--safe-top)) 10px 6px;
+      background: var(--hud-bg);
+      border-bottom: 1px solid var(--border);
+      z-index: 5;
+    }
+
+    .hud-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .hud-stats {
+      display: flex;
+      align-items: center;
+      gap: clamp(8px, 3vw, 15px);
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .stat {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.08;
+      min-width: 0;
+    }
+
+    .stat-label {
+      font-size: 0.6rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .stat-value {
+      font-size: clamp(0.9rem, 3.8vw, 1.05rem);
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .hull-pips {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      height: 18px;
+    }
+
+    .hull-pip {
+      width: 11px;
+      height: 11px;
+      border-radius: 3px;
+      transform: rotate(45deg);
+      background: #f59e0b;
+      box-shadow: 0 0 8px rgba(245, 158, 11, 0.55);
+      border: 1px solid rgba(255, 240, 200, 0.6);
+      transition: transform 160ms ease, opacity 160ms ease, background 160ms ease;
+    }
+
+    .hull-pip.lost {
+      background: rgba(120, 90, 75, 0.25);
+      border-color: rgba(160, 120, 100, 0.25);
+      box-shadow: none;
+      transform: rotate(45deg) scale(0.75);
+      opacity: 0.45;
+    }
+
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .hud-gauges {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .gauge-block {
+      flex: 1 1 50%;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .gauge-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 0.6rem;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--muted);
+      line-height: 1;
+    }
+
+    .gauge-head strong {
+      font-variant-numeric: tabular-nums;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .gauge-track {
+      position: relative;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+
+    .gauge-fill {
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 0%;
+      border-radius: 999px;
+      transition: width 70ms linear;
+    }
+
+    #heat-fill {
+      background: linear-gradient(90deg, #38bdf8 0%, #f59e0b 58%, #ef4444 100%);
+    }
+
+    #heat-fill.danger {
+      animation: heatPulse 260ms infinite alternate ease-in-out;
+    }
+
+    @keyframes heatPulse {
+      from { filter: brightness(1); }
+      to { filter: brightness(1.45); }
+    }
+
+    #btn-surge {
+      flex: 1 1 50%;
+      min-width: 0;
+      min-height: var(--tap-min);
+      padding: 2px 8px;
+      background: rgba(37, 25, 20, 0.72);
+      border: 1px solid rgba(245, 179, 98, 0.22);
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      justify-content: center;
+      gap: 3px;
+      color: var(--text);
+      touch-action: manipulation;
+    }
+
+    #btn-surge.ready {
+      border-color: rgba(251, 191, 36, 0.9);
+      background: rgba(245, 158, 11, 0.16);
+      box-shadow: 0 0 14px rgba(251, 191, 36, 0.25);
+    }
+
+    #btn-surge.active {
+      border-color: #fef08a;
+      background: rgba(251, 191, 36, 0.32);
+    }
+
+    #surge-fill {
+      background: linear-gradient(90deg, #0ea5e9 0%, #38bdf8 40%, #fbbf24 100%);
+    }
+
+    #btn-surge.ready #surge-fill {
+      background: linear-gradient(90deg, #f59e0b 0%, #fde047 100%);
+    }
+
+    button {
+      font: inherit;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      min-width: var(--tap-min);
+      min-height: var(--tap-min);
+      padding: 0 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: transform 80ms ease, opacity 120ms ease, filter 80ms ease;
+    }
+
+    button:active:not(:disabled),
+    button.is-pressed:not(:disabled) {
+      transform: scale(0.95);
+      filter: brightness(1.15);
+    }
+
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-icon { padding: 0; font-size: 1.05rem; }
+
+    .btn-primary {
+      background: linear-gradient(180deg, #fbbf24 0%, #ea580c 100%);
+      color: var(--accent-ink);
+      border-color: rgba(254, 240, 138, 0.65);
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      padding: 0 26px;
+      box-shadow: 0 6px 20px rgba(234, 88, 12, 0.38);
+    }
+
+    #stage {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 0;
+      min-width: 0;
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    #game-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(10, 6, 4, 0.72);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      z-index: 10;
+    }
+
+    .overlay[hidden] { display: none; }
+
+    .card {
+      width: 100%;
+      max-width: 316px;
+      max-height: 100%;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 12px;
+      box-shadow: 0 20px 48px rgba(0, 0, 0, 0.58);
+    }
+
+    .emblem {
+      width: 58px;
+      height: 58px;
+      display: block;
+    }
+
+    .card h1, .card h2 {
+      margin: 0;
+      font-size: 1.48rem;
+      line-height: 1.15;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      color: #fef3c7;
+    }
+
+    .card p {
+      margin: 0;
+      font-size: 0.87rem;
+      line-height: 1.4;
+      color: var(--muted);
+    }
+
+    .legend {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .legend-item {
+      background: rgba(12, 8, 6, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 10px;
+      padding: 8px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      font-size: 0.68rem;
+      color: var(--muted);
+      line-height: 1.18;
+    }
+
+    .legend-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+    }
+
+    .legend-dot.rock {
+      background: linear-gradient(135deg, #78716c, #292524);
+      border: 2px solid #a8a29e;
+      border-radius: 4px;
+      transform: rotate(16deg);
+    }
+
+    .legend-dot.gas {
+      background: radial-gradient(circle at 35% 35%, #d9f99d, #65a30d 55%, #dc2626 100%);
+      box-shadow: 0 0 8px rgba(163, 230, 53, 0.55);
+    }
+
+    .legend-dot.cryo {
+      background: linear-gradient(135deg, #e0f2fe, #0284c7);
+      border-radius: 3px;
+      transform: rotate(45deg) scale(0.85);
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.65);
+    }
+
+    .controls-hint {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(245, 158, 11, 0.1);
+      border: 1px solid rgba(245, 158, 11, 0.25);
+      font-size: 0.78rem;
+      color: #fde68a;
+      line-height: 1.38;
+    }
+
+    .summary-row {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      padding: 10px 6px;
+      background: rgba(10, 6, 4, 0.6);
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .cause-pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(239, 68, 68, 0.16);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+      width: 100%;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <header id="hud">
+      <div class="hud-top">
+        <div class="hud-stats">
+          <div class="stat">
+            <span class="stat-label">Profondeur</span>
+            <span class="stat-value" id="hud-depth">0 m</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Score</span>
+            <span class="stat-value" id="hud-score" aria-live="polite">0</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Record</span>
+            <span class="stat-value" id="hud-best">0</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Coque</span>
+            <div class="hull-pips" id="hud-hull" aria-label="Intégrité de la coque">
+              <span class="hull-pip"></span>
+              <span class="hull-pip"></span>
+              <span class="hull-pip"></span>
+            </div>
+          </div>
+        </div>
+        <div class="hud-actions">
+          <button type="button" id="btn-mute" class="btn-icon" aria-label="Couper ou activer le son" aria-pressed="false">🔊</button>
+          <button type="button" id="btn-pause" class="btn-icon" aria-label="Mettre en pause" disabled>⏸</button>
+        </div>
+      </div>
+
+      <div class="hud-gauges">
+        <div class="gauge-block">
+          <div class="gauge-head">
+            <span>Chaleur</span>
+            <strong id="heat-pct">12%</strong>
+          </div>
+          <div class="gauge-track" aria-hidden="true">
+            <div class="gauge-fill" id="heat-fill"></div>
+          </div>
+        </div>
+        <button type="button" id="btn-surge" aria-label="Activer la surpression brise-roche">
+          <div class="gauge-head">
+            <span id="surge-label">Surpression</span>
+            <strong id="surge-pct">100%</strong>
+          </div>
+          <div class="gauge-track" aria-hidden="true">
+            <div class="gauge-fill" id="surge-fill"></div>
+          </div>
+        </button>
+      </div>
+    </header>
+
+    <main id="stage">
+      <canvas id="game-canvas" aria-label="Zone de jeu Tunnel Foreur"></canvas>
+
+      <section id="overlay-start" class="overlay">
+        <div class="card">
+          <svg class="emblem" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="drillGrad" x1="16" y1="8" x2="48" y2="56" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#fde047"/>
+                <stop offset="0.55" stop-color="#f97316"/>
+                <stop offset="1" stop-color="#9a3412"/>
+              </linearGradient>
+            </defs>
+            <circle cx="32" cy="32" r="29" fill="rgba(245,158,11,0.12)" stroke="rgba(251,191,36,0.45)" stroke-width="2"/>
+            <path d="M18 14h28l-4 14H22L18 14z" fill="#fbbf24" stroke="#7c2d12" stroke-width="2"/>
+            <rect x="24" y="18" width="16" height="5" rx="2" fill="#38bdf8"/>
+            <path d="M22 28h20L32 54 22 28z" fill="url(#drillGrad)" stroke="#451a03" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M24 34l14 4M26 40l10 3M29 46l6 2" stroke="#fef08a" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+          <h1>Tunnel Foreur</h1>
+          <p>Plonge au cœur de la croûte terrestre, esquive les poches de gaz et traverse les cristaux pour refroidir la foreuse.</p>
+          <div class="legend">
+            <div class="legend-item">
+              <span class="legend-dot rock"></span>
+              <span><strong>Roche</strong><br>Briser ou éviter</span>
+            </div>
+            <div class="legend-item">
+              <span class="legend-dot gas"></span>
+              <span><strong>Gaz</strong><br>Explosif !</span>
+            </div>
+            <div class="legend-item">
+              <span class="legend-dot cryo"></span>
+              <span><strong>Cristaux</strong><br>Refroidit</span>
+            </div>
+          </div>
+          <div class="controls-hint">
+            <strong>Glisser</strong> gauche/droite pour orienter<br>
+            <strong>Double-tap</strong> pour Surpression brise-roche
+          </div>
+          <button type="button" id="btn-start" class="btn-primary">Lancer le forage</button>
+        </div>
+      </section>
+
+      <section id="overlay-pause" class="overlay" hidden>
+        <div class="card">
+          <h2>Forage suspendu</h2>
+          <p>La turbine tourne au ralenti.</p>
+          <div class="card-actions">
+            <button type="button" id="btn-resume" class="btn-primary">Reprendre</button>
+            <button type="button" id="btn-restart-pause">Recommencer</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="overlay-gameover" class="overlay" hidden>
+        <div class="card">
+          <h2>Foreuse perdue</h2>
+          <div class="cause-pill" id="gameover-cause">Coque détruite</div>
+          <div class="summary-row">
+            <div class="stat">
+              <span class="stat-label">Profondeur</span>
+              <span class="stat-value" id="final-depth">0 m</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Score</span>
+              <span class="stat-value" id="final-score">0</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Record</span>
+              <span class="stat-value" id="final-best">0</span>
+            </div>
+          </div>
+          <button type="button" id="btn-replay" class="btn-primary">Rejouer</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const CONFIG = {
+        storagePrefix: 'tunnel_foreur_v1',
+        maxDt: 0.05,
+        maxDpr: 2,
+        replayCooldownMs: 400,
+        startingHull: 3,
+        pixelsPerMeter: 14,
+        maxAngle: 0.86,
+        dragRangePx: 58,
+        surgeDuration: 1.65,
+        doubleTapMs: 320,
+        doubleTapDistPx: 64,
+        maxParticles: 240,
+        tunnelSampleStep: 11
+      };
+
+      const BEST_KEY = `${CONFIG.storagePrefix}_best`;
+      const MUTE_KEY = `${CONFIG.storagePrefix}_muted`;
+
+      // Geological biomes blending smoothly with depth
+      const BIOMES = [
+        { depth: 0,    name: 'CROÛTE SÉDIMENTAIRE', base: [56, 36, 24],  bandA: [78, 49, 31],  bandB: [42, 27, 19],  vein: [125, 79, 44],  tunnel: [18, 11, 8],  edge: [120, 74, 44] },
+        { depth: 320,  name: 'SCHISTE PROFOND',     base: [38, 42, 48],  bandA: [54, 59, 68],  bandB: [28, 31, 36],  vein: [96, 108, 122], tunnel: [11, 13, 16], edge: [92, 102, 116] },
+        { depth: 780,  name: 'BASALTE VOLCANIQUE',  base: [34, 24, 22],  bandA: [52, 33, 29],  bandB: [23, 16, 15],  vein: [148, 66, 34],  tunnel: [12, 8, 7],   edge: [130, 66, 38] },
+        { depth: 1350, name: 'FAILLE THERMIQUE',    base: [49, 20, 18],  bandA: [74, 30, 22],  bandB: [33, 13, 12],  vein: [204, 106, 36], tunnel: [14, 6, 6],   edge: [184, 86, 32] },
+        { depth: 2050, name: 'MANTEAU MAGMATIQUE',  base: [42, 14, 12],  bandA: [69, 21, 15],  bandB: [26, 9, 8],    vein: [248, 132, 38], tunnel: [12, 4, 4],   edge: [235, 112, 30] }
+      ];
+
+      function safeGet(key, fallback) {
+        try {
+          const val = window.localStorage.getItem(key);
+          return val === null ? fallback : val;
+        } catch {
+          return fallback;
+        }
+      }
+
+      function safeSet(key, value) {
+        try {
+          window.localStorage.setItem(key, String(value));
+        } catch {}
+      }
+
+      function loadBestScore() {
+        const parsed = parseInt(safeGet(BEST_KEY, '0'), 10);
+        return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+      }
+
+      function clamp(v, min, max) {
+        return v < min ? min : (v > max ? max : v);
+      }
+
+      function lerp(a, b, t) {
+        return a + (b - a) * t;
+      }
+
+      function lerpRgb(c1, c2, t) {
+        return [
+          Math.round(lerp(c1[0], c2[0], t)),
+          Math.round(lerp(c1[1], c2[1], t)),
+          Math.round(lerp(c1[2], c2[2], t))
+        ];
+      }
+
+      function rgbCss(c, alpha = 1) {
+        return alpha === 1 ? `rgb(${c[0]},${c[1]},${c[2]})` : `rgba(${c[0]},${c[1]},${c[2]},${alpha})`;
+      }
+
+      function getBiomeColors(depth) {
+        let i = 0;
+        while (i < BIOMES.length - 1 && depth >= BIOMES[i + 1].depth) i++;
+        if (i >= BIOMES.length - 1) return BIOMES[i];
+        const a = BIOMES[i];
+        const b = BIOMES[i + 1];
+        const span = Math.max(1, b.depth - a.depth);
+        const t = clamp((depth - a.depth) / span, 0, 1);
+        const s = t * t * (3 - 2 * t);
+        return {
+          name: b.name,
+          base: lerpRgb(a.base, b.base, s),
+          bandA: lerpRgb(a.bandA, b.bandA, s),
+          bandB: lerpRgb(a.bandB, b.bandB, s),
+          vein: lerpRgb(a.vein, b.vein, s),
+          tunnel: lerpRgb(a.tunnel, b.tunnel, s),
+          edge: lerpRgb(a.edge, b.edge, s)
+        };
+      }
+
+      function distToSegment(px, py, x1, y1, x2, y2) {
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const lenSq = dx * dx + dy * dy;
+        if (lenSq < 0.001) return Math.hypot(px - x1, py - y1);
+        const t = clamp(((px - x1) * dx + (py - y1) * dy) / lenSq, 0, 1);
+        return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+      }
+
+      // Procedural Web Audio engine (unlocked on user gesture, supports 'suspended' and 'interrupted')
+      const audio = (() => {
+        const AudioCtor = window.AudioContext || window.webkitAudioContext;
+        let ctx = null;
+        let muted = safeGet(MUTE_KEY, '0') === '1';
+        let noiseBuffer = null;
+        let drillOsc = null;
+        let drillNoiseSrc = null;
+        let drillFilter = null;
+        let drillGain = null;
+        let rumbleActive = false;
+
+        function ensure() {
+          if (!AudioCtor) return null;
+          if (!ctx) {
+            try { ctx = new AudioCtor(); } catch { return null; }
+          }
+          if (!noiseBuffer && ctx) {
+            try {
+              const len = ctx.sampleRate * 1.2;
+              const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+              const data = buf.getChannelData(0);
+              let last = 0;
+              for (let i = 0; i < len; i++) {
+                const white = Math.random() * 2 - 1;
+                last = (last + 0.04 * white) / 1.04;
+                data[i] = white * 0.45 + last * 1.8;
+              }
+              noiseBuffer = buf;
+            } catch {}
+          }
+          return ctx;
+        }
+
+        function unlock() {
+          const ac = ensure();
+          if (ac && ac.state !== 'running') {
+            try {
+              const p = ac.resume();
+              if (p && typeof p.catch === 'function') p.catch(() => {});
+            } catch {}
+          }
+        }
+
+        function isMuted() { return muted; }
+
+        function toggleMute() {
+          muted = !muted;
+          safeSet(MUTE_KEY, muted ? '1' : '0');
+          if (muted) stopDrillHum();
+          else unlock();
+          return muted;
+        }
+
+        function playTone({ freq = 440, endFreq = null, duration = 0.09, type = 'triangle', volume = 0.09 } = {}) {
+          if (muted) return;
+          const ac = ensure();
+          if (!ac || ac.state !== 'running') return;
+          try {
+            const now = ac.currentTime;
+            const osc = ac.createOscillator();
+            const gain = ac.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, now);
+            if (endFreq !== null) {
+              osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
+            }
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.linearRampToValueAtTime(volume, now + 0.01);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+            osc.connect(gain);
+            gain.connect(ac.destination);
+            osc.start(now);
+            osc.stop(now + duration + 0.02);
+          } catch {}
+        }
+
+        function playNoiseBurst({ duration = 0.25, freq = 600, q = 1.2, volume = 0.14, endFreq = null } = {}) {
+          if (muted) return;
+          const ac = ensure();
+          if (!ac || ac.state !== 'running' || !noiseBuffer) return;
+          try {
+            const now = ac.currentTime;
+            const src = ac.createBufferSource();
+            src.buffer = noiseBuffer;
+            const filter = ac.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(freq, now);
+            filter.Q.setValueAtTime(q, now);
+            if (endFreq !== null) {
+              filter.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), now + duration);
+            }
+            const gain = ac.createGain();
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.linearRampToValueAtTime(volume, now + 0.012);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+            src.connect(filter);
+            filter.connect(gain);
+            gain.connect(ac.destination);
+            src.start(now, Math.random() * 0.4, duration + 0.02);
+            src.stop(now + duration + 0.03);
+          } catch {}
+        }
+
+        function updateDrillHum(active, speedNorm, heatNorm, surging) {
+          if (!active || muted) {
+            stopDrillHum();
+            return;
+          }
+          const ac = ensure();
+          if (!ac || ac.state !== 'running' || !noiseBuffer) return;
+          if (!rumbleActive) {
+            try {
+              drillGain = ac.createGain();
+              drillGain.gain.setValueAtTime(0.0001, ac.currentTime);
+              drillFilter = ac.createBiquadFilter();
+              drillFilter.type = 'lowpass';
+              drillFilter.frequency.setValueAtTime(220, ac.currentTime);
+              drillFilter.Q.setValueAtTime(2.0, ac.currentTime);
+
+              drillNoiseSrc = ac.createBufferSource();
+              drillNoiseSrc.buffer = noiseBuffer;
+              drillNoiseSrc.loop = true;
+
+              drillOsc = ac.createOscillator();
+              drillOsc.type = 'sawtooth';
+              drillOsc.frequency.setValueAtTime(52, ac.currentTime);
+
+              const oscSubGain = ac.createGain();
+              oscSubGain.gain.setValueAtTime(0.24, ac.currentTime);
+
+              drillNoiseSrc.connect(drillFilter);
+              drillOsc.connect(oscSubGain);
+              oscSubGain.connect(drillFilter);
+              drillFilter.connect(drillGain);
+              drillGain.connect(ac.destination);
+
+              drillNoiseSrc.start();
+              drillOsc.start();
+              rumbleActive = true;
+            } catch {
+              rumbleActive = false;
+              return;
+            }
+          }
+          try {
+            const now = ac.currentTime;
+            const targetFreq = 48 + speedNorm * 42 + heatNorm * 24 + (surging ? 52 : 0);
+            const targetCut = 190 + speedNorm * 260 + heatNorm * 200 + (surging ? 680 : 0);
+            const targetVol = 0.038 + speedNorm * 0.02 + (surging ? 0.038 : 0);
+            drillOsc.frequency.setTargetAtTime(targetFreq, now, 0.06);
+            drillFilter.frequency.setTargetAtTime(targetCut, now, 0.06);
+            drillGain.gain.setTargetAtTime(targetVol, now, 0.08);
+          } catch {}
+        }
+
+        function stopDrillHum() {
+          if (!rumbleActive) return;
+          try {
+            if (drillNoiseSrc) drillNoiseSrc.stop();
+            if (drillOsc) drillOsc.stop();
+            if (drillGain) drillGain.disconnect();
+          } catch {}
+          drillOsc = null;
+          drillNoiseSrc = null;
+          drillFilter = null;
+          drillGain = null;
+          rumbleActive = false;
+        }
+
+        function playCrystal(combo = 1) {
+          const base = 540 + Math.min(combo, 8) * 65;
+          playTone({ freq: base, endFreq: base * 1.45, duration: 0.14, type: 'sine', volume: 0.095 });
+          playTone({ freq: base * 1.5, endFreq: base * 2.0, duration: 0.18, type: 'triangle', volume: 0.065 });
+          playNoiseBurst({ duration: 0.08, freq: 2400, q: 1.5, volume: 0.045 });
+        }
+
+        function playRockShatter() {
+          playNoiseBurst({ duration: 0.24, freq: 950, endFreq: 180, q: 0.9, volume: 0.16 });
+          playTone({ freq: 145, endFreq: 42, duration: 0.2, type: 'square', volume: 0.075 });
+        }
+
+        function playRockBump() {
+          playNoiseBurst({ duration: 0.16, freq: 520, endFreq: 160, q: 1.3, volume: 0.12 });
+          playTone({ freq: 118, endFreq: 48, duration: 0.15, type: 'sawtooth', volume: 0.08 });
+        }
+
+        function playExplosion() {
+          playTone({ freq: 145, endFreq: 24, duration: 0.48, type: 'sawtooth', volume: 0.15 });
+          playTone({ freq: 72, endFreq: 22, duration: 0.56, type: 'triangle', volume: 0.18 });
+          playNoiseBurst({ duration: 0.58, freq: 1200, endFreq: 95, q: 0.7, volume: 0.25 });
+        }
+
+        function playSurge() {
+          playTone({ freq: 110, endFreq: 440, duration: 0.24, type: 'sawtooth', volume: 0.095 });
+          playTone({ freq: 78, endFreq: 38, duration: 0.28, type: 'triangle', volume: 0.14 });
+          playNoiseBurst({ duration: 0.32, freq: 2200, endFreq: 420, q: 1.1, volume: 0.14 });
+        }
+
+        function playOverheat() {
+          playNoiseBurst({ duration: 0.6, freq: 2600, endFreq: 480, q: 1.8, volume: 0.19 });
+          playTone({ freq: 380, endFreq: 75, duration: 0.42, type: 'sawtooth', volume: 0.12 });
+        }
+
+        function playNearMiss() {
+          playTone({ freq: 420, endFreq: 980, duration: 0.09, type: 'sine', volume: 0.05 });
+          playNoiseBurst({ duration: 0.08, freq: 1900, endFreq: 900, q: 2, volume: 0.035 });
+        }
+
+        function playHeatTick() {
+          playTone({ freq: 740, endFreq: 520, duration: 0.055, type: 'square', volume: 0.025 });
+        }
+
+        return {
+          unlock, isMuted, toggleMute,
+          playTone, updateDrillHum, stopDrillHum,
+          playCrystal, playRockShatter, playRockBump,
+          playExplosion, playSurge, playOverheat, playNearMiss, playHeatTick
+        };
+      })();
+
+      // DOM elements
+      const stage = document.getElementById('stage');
+      const canvas = document.getElementById('game-canvas');
+      const ctx = canvas.getContext('2d');
+
+      const hudDepth = document.getElementById('hud-depth');
+      const hudScore = document.getElementById('hud-score');
+      const hudBest = document.getElementById('hud-best');
+      const hudHull = document.getElementById('hud-hull');
+      const hullPips = hudHull.querySelectorAll('.hull-pip');
+      const heatPctEl = document.getElementById('heat-pct');
+      const heatFillEl = document.getElementById('heat-fill');
+      const surgeBtn = document.getElementById('btn-surge');
+      const surgeLabelEl = document.getElementById('surge-label');
+      const surgePctEl = document.getElementById('surge-pct');
+      const surgeFillEl = document.getElementById('surge-fill');
+      const btnMute = document.getElementById('btn-mute');
+      const btnPause = document.getElementById('btn-pause');
+
+      const overlayStart = document.getElementById('overlay-start');
+      const overlayPause = document.getElementById('overlay-pause');
+      const overlayGameover = document.getElementById('overlay-gameover');
+      const gameoverCauseEl = document.getElementById('gameover-cause');
+      const finalDepthEl = document.getElementById('final-depth');
+      const finalScoreEl = document.getElementById('final-score');
+      const finalBestEl = document.getElementById('final-best');
+
+      const btnStart = document.getElementById('btn-start');
+      const btnResume = document.getElementById('btn-resume');
+      const btnRestartPause = document.getElementById('btn-restart-pause');
+      const btnReplay = document.getElementById('btn-replay');
+
+      // Procedural repeating rock grain tile for geological tactility
+      let rockPattern = null;
+      function buildRockPattern() {
+        const tile = document.createElement('canvas');
+        tile.width = 160;
+        tile.height = 160;
+        const tctx = tile.getContext('2d');
+        tctx.clearRect(0, 0, 160, 160);
+        for (let i = 0; i < 480; i++) {
+          const x = Math.random() * 160;
+          const y = Math.random() * 160;
+          const r = 0.7 + Math.random() * 2.1;
+          tctx.fillStyle = i % 3 === 0 ? 'rgba(255,230,200,0.045)' : 'rgba(0,0,0,0.14)';
+          tctx.fillRect(x, y, r, r * (0.6 + Math.random() * 0.7));
+        }
+        // Subtle angular rock fractures
+        tctx.strokeStyle = 'rgba(0,0,0,0.18)';
+        tctx.lineWidth = 1;
+        for (let i = 0; i < 16; i++) {
+          let sx = Math.random() * 160;
+          let sy = Math.random() * 160;
+          tctx.beginPath();
+          tctx.moveTo(sx, sy);
+          for (let s = 0; s < 3; s++) {
+            sx += (Math.random() - 0.5) * 32;
+            sy += 8 + Math.random() * 18;
+            tctx.lineTo(sx, sy);
+          }
+          tctx.stroke();
+        }
+        rockPattern = ctx.createPattern(tile, 'repeat');
+      }
+
+      const state = {
+        phase: 'start', // 'start' | 'playing' | 'paused' | 'gameover'
+        score: 0,
+        bonusScore: 0,
+        bestScore: loadBestScore(),
+        hull: CONFIG.startingHull,
+        depth: 0,
+        elapsed: 0,
+        biomeIndex: 0,
+        heat: 12,
+        surgeCharge: 100,
+        surgeTime: 0,
+        usedSurgeOnce: false,
+        boostTime: 0,
+        combo: 0,
+        comboTimer: 0,
+        invulnTime: 0,
+        hitStopTime: 0,
+        flashColor: null,
+        flashAlpha: 0,
+        shakeTime: 0,
+        shakeAmp: 0,
+        microRumble: 0,
+        heatTickTimer: 0,
+        replayReadyAt: 0,
+        cause: 'Coque détruite',
+        cameraY: 0,
+        viewW: 1,
+        viewH: 1,
+        dpr: 1,
+        nextSpawnY: 0,
+        safeX: 0,
+        lastTunnelY: -999
+      };
+
+      const drill = {
+        x: 0,
+        y: 0,
+        vx: 0,
+        speed: 200,
+        angle: 0,
+        angularVel: 0,
+        spin: 0,
+        radius: 17,
+        recoilY: 0,
+        wallScrape: 0
+      };
+
+      const input = {
+        pointerId: null,
+        pointerDown: false,
+        anchorX: 0,
+        startX: 0,
+        startY: 0,
+        startTime: 0,
+        maxMoveDist: 0,
+        currentX: 0,
+        currentY: 0,
+        steerTarget: 0,
+        lastTapTime: 0,
+        lastTapX: 0,
+        lastTapY: 0,
+        skipRecordTap: false,
+        left: false,
+        right: false,
+        keySteer: 0
+      };
+
+      let tunnel = [];
+      let boulders = [];
+      let gasPockets = [];
+      let crystalVeins = [];
+      let particles = [];
+      let shockwaves = [];
+      let floatTexts = [];
+      let pendingChains = [];
+      let backgroundCracks = [];
+
+      let rafId = 0;
+      let lastTime = 0;
+      let replayTimerId = 0;
+
+      function syncMuteUi() {
+        const muted = audio.isMuted();
+        btnMute.textContent = muted ? '🔇' : '🔊';
+        btnMute.setAttribute('aria-pressed', String(muted));
+      }
+
+      function syncHud() {
+        const totalScore = state.score;
+        hudDepth.textContent = `${Math.floor(state.depth)} m`;
+        hudScore.textContent = String(totalScore);
+        hudBest.textContent = String(state.bestScore);
+
+        for (let i = 0; i < hullPips.length; i++) {
+          hullPips[i].classList.toggle('lost', i >= state.hull);
+        }
+
+        const heatInt = Math.round(clamp(state.heat, 0, 100));
+        heatPctEl.textContent = `${heatInt}%`;
+        heatFillEl.style.width = `${heatInt}%`;
+        heatFillEl.classList.toggle('danger', heatInt >= 78);
+
+        if (state.surgeTime > 0) {
+          const pct = Math.round((state.surgeTime / CONFIG.surgeDuration) * 100);
+          surgeLabelEl.textContent = 'SURPRESSION';
+          surgePctEl.textContent = 'ACTIF';
+          surgeFillEl.style.width = `${pct}%`;
+          surgeBtn.classList.add('active');
+          surgeBtn.classList.remove('ready');
+        } else {
+          const chargeInt = Math.round(clamp(state.surgeCharge, 0, 100));
+          surgeLabelEl.textContent = chargeInt >= 100 ? 'Double-tap ⚡' : 'Surpression';
+          surgePctEl.textContent = `${chargeInt}%`;
+          surgeFillEl.style.width = `${chargeInt}%`;
+          surgeBtn.classList.remove('active');
+          surgeBtn.classList.toggle('ready', chargeInt >= 100);
+        }
+      }
+
+      function setPhase(nextPhase) {
+        state.phase = nextPhase;
+        overlayStart.hidden = nextPhase !== 'start';
+        overlayPause.hidden = nextPhase !== 'paused';
+        overlayGameover.hidden = nextPhase !== 'gameover';
+        btnPause.disabled = nextPhase !== 'playing' && nextPhase !== 'paused';
+        btnPause.textContent = nextPhase === 'paused' ? '▶' : '⏸';
+        btnPause.setAttribute('aria-label', nextPhase === 'paused' ? 'Reprendre la partie' : 'Mettre en pause');
+        if (nextPhase !== 'playing') audio.stopDrillHum();
+      }
+
+      function stopLoop() {
+        if (rafId) {
+          window.cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+        lastTime = 0;
+      }
+
+      function startLoop() {
+        stopLoop();
+        rafId = window.requestAnimationFrame(loop);
+      }
+
+      function clearInputs() {
+        input.pointerId = null;
+        input.pointerDown = false;
+        input.steerTarget = 0;
+        input.skipRecordTap = false;
+        input.left = false;
+        input.right = false;
+        input.keySteer = 0;
+      }
+
+      function triggerShake(amp = 6, duration = 0.16) {
+        state.shakeAmp = Math.max(state.shakeAmp, amp);
+        state.shakeTime = Math.max(state.shakeTime, duration);
+      }
+
+      function triggerFlash(color, alpha = 0.4) {
+        state.flashColor = color;
+        state.flashAlpha = Math.max(state.flashAlpha, alpha);
+      }
+
+      function vibrate(pattern = 22) {
+        try { if (navigator.vibrate) navigator.vibrate(pattern); } catch {}
+      }
+
+      function addBonusScore(points) {
+        state.bonusScore += points;
+        updateScoreFromDepth();
+      }
+
+      function updateScoreFromDepth() {
+        state.score = Math.floor(state.depth * 2) + state.bonusScore;
+        if (state.score > state.bestScore) {
+          state.bestScore = state.score;
+          safeSet(BEST_KEY, state.bestScore);
+        }
+      }
+
+      function spawnFloatText(x, y, text, color = '#fef08a', size = 15, life = 0.95) {
+        floatTexts.push({ x, y, text, color, size, life, maxLife: life, vy: -52 });
+      }
+
+      function spawnShockwave(x, y, maxRadius, color, width = 5, duration = 0.4) {
+        shockwaves.push({ x, y, r: 8, maxRadius, color, width, life: duration, maxLife: duration });
+      }
+
+      function pushParticle(p) {
+        if (particles.length >= CONFIG.maxParticles) {
+          particles.shift();
+        }
+        particles.push(p);
+      }
+
+      function spawnDebrisBurst(x, y, count, colorList, speedMin, speedMax, sizeMin, sizeMax, grav = 240, shape = 'poly') {
+        for (let i = 0; i < count; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = lerp(speedMin, speedMax, Math.random());
+          const sz = lerp(sizeMin, sizeMax, Math.random());
+          const life = 0.35 + Math.random() * 0.55;
+          pushParticle({
+            x, y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 45,
+            size: sz,
+            rot: Math.random() * Math.PI * 2,
+            vrot: (Math.random() - 0.5) * 14,
+            color: colorList[Math.floor(Math.random() * colorList.length)],
+            life, maxLife: life,
+            grav, shape
+          });
+        }
+      }
+
+      function spawnExplosionFx(x, y, radius) {
+        spawnShockwave(x, y, radius * 2.55, '#fb923c', 7, 0.46);
+        spawnShockwave(x, y, radius * 1.75, '#fef08a', 4, 0.28);
+        spawnDebrisBurst(x, y, 24, ['#fef08a', '#fb923c', '#ef4444', '#a3e635'], 95, 340, 3, 7, 130, 'circle');
+        spawnDebrisBurst(x, y, 16, ['#3a251c', '#1c120d', '#78350f'], 50, 175, 8, 17, 45, 'smoke');
+        spawnDebrisBurst(x, y, 14, ['#57534e', '#44403c', '#292524'], 110, 310, 4, 9, 320, 'poly');
+      }
+
+      function makeBoulderPoly(radius) {
+        const count = 7 + Math.floor(Math.random() * 3);
+        const pts = [];
+        for (let i = 0; i < count; i++) {
+          const a = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.25;
+          const r = radius * (0.76 + Math.random() * 0.34);
+          pts.push({ x: Math.cos(a) * r, y: Math.sin(a) * r });
+        }
+        return pts;
+      }
+
+      function spawnBoulder(x, y, radius) {
+        boulders.push({
+          x, y, radius,
+          pts: makeBoulderPoly(radius),
+          crackSeed: Math.random() * 100,
+          rot: Math.random() * Math.PI * 2,
+          hit: false,
+          shattered: false,
+          nearMissed: false
+        });
+      }
+
+      function spawnGasPocket(x, y, radius) {
+        gasPockets.push({
+          x, y, radius,
+          phase: Math.random() * Math.PI * 2,
+          bubbles: Array.from({ length: 5 }, () => ({
+            a: Math.random() * Math.PI * 2,
+            d: 0.2 + Math.random() * 0.52,
+            s: 2.5 + Math.random() * 4.5,
+            sp: 0.8 + Math.random() * 1.4
+          })),
+          exploded: false,
+          nearMissed: false
+        });
+      }
+
+      function spawnCrystalVein(x, y, angle, length) {
+        const half = length * 0.5;
+        const cos = Math.cos(angle);
+        const sin = Math.sin(angle);
+        const shards = [];
+        const num = Math.max(4, Math.floor(length / 17));
+        for (let i = 0; i < num; i++) {
+          const t = num === 1 ? 0 : (i / (num - 1)) * 2 - 1;
+          shards.push({
+            lx: cos * half * t,
+            ly: sin * half * t,
+            len: 10 + Math.random() * 13,
+            tilt: angle + Math.PI * 0.5 + (Math.random() - 0.5) * 0.9,
+            side: i % 2 === 0 ? 1 : -1,
+            w: 4.5 + Math.random() * 4
+          });
+        }
+        crystalVeins.push({
+          x1: x - cos * half,
+          y1: y - sin * half,
+          x2: x + cos * half,
+          y2: y + sin * half,
+          cx: x,
+          cy: y,
+          shards,
+          collected: false,
+          sparklePhase: Math.random() * Math.PI * 2
+        });
+      }
+
+      function spawnBackgroundCrack(y) {
+        const w = state.viewW;
+        const startX = Math.random() * w;
+        const pts = [{ x: startX, y }];
+        let cx = startX;
+        let cy = y;
+        const segs = 3 + Math.floor(Math.random() * 4);
+        for (let i = 0; i < segs; i++) {
+          cx += (Math.random() - 0.5) * 85;
+          cy += 22 + Math.random() * 38;
+          pts.push({ x: cx, y: cy });
+        }
+        backgroundCracks.push({ pts, alpha: 0.14 + Math.random() * 0.22, glow: state.depth > 650 && Math.random() < 0.45 });
+      }
+
+      function spawnRow(y) {
+        const w = state.viewW;
+        const margin = 42;
+        const depth = Math.max(0, y / CONFIG.pixelsPerMeter);
+        const diff = clamp(depth / 1600, 0, 1);
+
+        // Guaranteed winding safe corridor
+        const shift = (Math.random() - 0.5) * Math.min(180, w * 0.52);
+        state.safeX = clamp(state.safeX + shift, margin + 22, w - margin - 22);
+
+        const safeCorridorHalf = lerp(52, 40, diff);
+
+        // Occasional ambient crack
+        if (Math.random() < 0.48) spawnBackgroundCrack(y - 20);
+
+        // Crystal vein probability increases when engine heat climbs (fair dynamic cooling)
+        const heatBias = state.heat > 55 ? 0.18 : 0;
+        const crystalChance = clamp(0.27 + heatBias - diff * 0.04, 0.2, 0.46);
+        if (Math.random() < crystalChance) {
+          const cvX = clamp(state.safeX + (Math.random() - 0.5) * 110, 62, w - 62);
+          const cvAngle = (Math.random() - 0.5) * 0.95;
+          const cvLen = 68 + Math.random() * 48;
+          spawnCrystalVein(cvX, y, cvAngle, cvLen);
+          // Optional flanking gas to keep slicing crystals thrilling after 120m
+          if (depth > 120 && Math.random() < 0.42 + diff * 0.35) {
+            const side = cvX < w * 0.5 ? 1 : -1;
+            const gx = clamp(cvX + side * (95 + Math.random() * 45), margin, w - margin);
+            spawnGasPocket(gx, y + (Math.random() - 0.5) * 44, 24 + Math.random() * 11);
+          }
+          return;
+        }
+
+        // Standard hazard row: boulders and/or gas pockets
+        const patternRoll = Math.random();
+        if (patternRoll < 0.42) {
+          // Gas pocket slalom pair or single pocket offset from corridor
+          const count = w > 300 && depth > 180 && Math.random() < (0.32 + diff * 0.42) ? 2 : 1;
+          for (let i = 0; i < count; i++) {
+            const r = 24 + Math.random() * (11 + diff * 8);
+            let gx;
+            if (count === 2) {
+              gx = i === 0
+                ? clamp(state.safeX - safeCorridorHalf - r - 8 - Math.random() * 40, margin, w - margin)
+                : clamp(state.safeX + safeCorridorHalf + r + 8 + Math.random() * 40, margin, w - margin);
+              if (Math.abs(gx - state.safeX) < safeCorridorHalf + r * 0.72) continue;
+            } else {
+              const side = Math.random() < 0.5 ? -1 : 1;
+              gx = clamp(state.safeX + side * (safeCorridorHalf + r * 0.65 + Math.random() * 75), margin, w - margin);
+              if (Math.abs(gx - state.safeX) < safeCorridorHalf + r * 0.3) {
+                gx = side < 0 ? margin : w - margin;
+              }
+            }
+            spawnGasPocket(gx, y + (Math.random() - 0.5) * 34, r);
+          }
+        } else if (patternRoll < 0.78) {
+          // Hard rock boulder(s) — great targets to smash with Surpression!
+          const r = 22 + Math.random() * 14;
+          const bx = clamp(state.safeX + (Math.random() - 0.5) * 145, margin, w - margin);
+          spawnBoulder(bx, y, r);
+          if (Math.random() < 0.45 + diff * 0.35) {
+            const side = bx < w * 0.5 ? 1 : -1;
+            const secondX = clamp(bx + side * (r + 74 + Math.random() * 48), margin, w - margin);
+            if (Math.abs(secondX - bx) > r + 52) {
+              if (Math.random() < 0.52) {
+                spawnGasPocket(secondX, y + (Math.random() - 0.5) * 38, 22 + Math.random() * 10);
+              } else {
+                spawnBoulder(secondX, y + (Math.random() - 0.5) * 32, 18 + Math.random() * 12);
+              }
+            }
+          }
+        } else {
+          // High-speed gas + crystal risk/reward corridor
+          const side = Math.random() < 0.5 ? -1 : 1;
+          const r = 25 + Math.random() * 12;
+          const gx = clamp(state.safeX + side * (safeCorridorHalf + r * 0.55), margin, w - margin);
+          spawnGasPocket(gx, y, r);
+          const bx = clamp(state.safeX - side * (safeCorridorHalf + 26 + Math.random() * 35), margin, w - margin);
+          spawnBoulder(bx, y + 18, 20 + Math.random() * 11);
+        }
+      }
+
+      function populateWorldAhead() {
+        const horizon = drill.y + state.viewH * 1.15;
+        while (state.nextSpawnY < horizon) {
+          const depth = Math.max(0, state.nextSpawnY / CONFIG.pixelsPerMeter);
+          const diff = clamp(depth / 1800, 0, 1);
+          const spacing = lerp(168, 122, diff) + Math.random() * 44;
+          spawnRow(state.nextSpawnY);
+          state.nextSpawnY += spacing;
+        }
+      }
+
+      function resetEntities() {
+        const w = state.viewW;
+        drill.x = w * 0.5;
+        drill.y = 0;
+        drill.vx = 0;
+        drill.speed = 195;
+        drill.angle = 0;
+        drill.angularVel = 0;
+        drill.spin = 0;
+        drill.recoilY = 0;
+        drill.wallScrape = 0;
+
+        state.cameraY = drill.y - state.viewH * 0.31;
+        state.depth = 0;
+        state.bonusScore = 0;
+        state.score = 0;
+        state.biomeIndex = 0;
+        state.heat = 12;
+        state.surgeCharge = 100;
+        state.surgeTime = 0;
+        state.usedSurgeOnce = false;
+        state.boostTime = 0;
+        state.combo = 0;
+        state.comboTimer = 0;
+        state.invulnTime = 0;
+        state.hitStopTime = 0;
+        state.flashColor = null;
+        state.flashAlpha = 0;
+        state.microRumble = 0;
+        state.heatTickTimer = 0;
+        state.safeX = w * 0.5;
+        state.lastTunnelY = -999;
+
+        tunnel = [];
+        const topTy = -Math.max(420, Math.ceil(state.viewH * 0.6));
+        for (let ty = topTy; ty <= 0; ty += CONFIG.tunnelSampleStep) {
+          tunnel.push({ x: w * 0.5, y: ty, w: 46, heat: 0.1, surge: false });
+        }
+        state.lastTunnelY = 0;
+
+        boulders = [];
+        gasPockets = [];
+        crystalVeins = [];
+        particles = [];
+        shockwaves = [];
+        floatTexts = [];
+        pendingChains = [];
+        backgroundCracks = [];
+
+        // Handcrafted welcoming opening sequence (instant clarity in first 3 seconds!)
+        const crystalStartX = w * 0.5;
+        spawnCrystalVein(crystalStartX, 240, -0.22, 92);
+        spawnGasPocket(clamp(w * 0.24, 48, w - 48), 420, 26);
+        spawnBoulder(clamp(w * 0.72, 48, w - 48), 540, 26);
+        spawnGasPocket(clamp(w * 0.62, 48, w - 48), 710, 28);
+        spawnCrystalVein(clamp(w * 0.34, 65, w - 65), 760, 0.28, 86);
+        state.nextSpawnY = 900;
+        populateWorldAhead();
+      }
+
+      function activateSurge() {
+        if (state.phase !== 'playing') return;
+        if (state.surgeTime > 0 || state.surgeCharge < 100) {
+          // Subtle tactile refusal chirp when not ready
+          audio.playTone({ freq: 210, endFreq: 160, duration: 0.06, type: 'triangle', volume: 0.04 });
+          return;
+        }
+        state.surgeCharge = 0;
+        state.surgeTime = CONFIG.surgeDuration;
+        state.usedSurgeOnce = true;
+        drill.speed = Math.max(drill.speed * 1.38, 360);
+        triggerShake(9, 0.26);
+        triggerFlash('rgba(251, 191, 36, 1)', 0.28);
+        spawnShockwave(drill.x, drill.y + 8, 128, '#fde047', 6, 0.34);
+        spawnDebrisBurst(drill.x, drill.y + 16, 18, ['#fde047', '#fb923c', '#ffffff'], 90, 280, 2.5, 6, 90, 'circle');
+        spawnFloatText(drill.x, drill.y - 36, 'SURPRESSION !', '#fde047', 17, 0.85);
+        audio.playSurge();
+        vibrate([25, 18, 35]);
+        syncHud();
+      }
+
+      function detonateGasPocket(pocket, isChain = false) {
+        if (pocket.exploded) return;
+        pocket.exploded = true;
+        spawnExplosionFx(pocket.x, pocket.y, pocket.radius);
+        audio.playExplosion();
+        triggerShake(isChain ? 13 : 19, isChain ? 0.3 : 0.44);
+        triggerFlash('rgba(249, 115, 22, 1)', isChain ? 0.26 : 0.48);
+
+        // Chain nearby gas pockets dramatically
+        for (const other of gasPockets) {
+          if (other.exploded || other === pocket) continue;
+          const d = Math.hypot(other.x - pocket.x, other.y - pocket.y);
+          if (d < pocket.radius + other.radius + 95) {
+            pendingChains.push({ pocket: other, delay: 0.14 });
+          }
+        }
+        // Also crack nearby boulders caught in blast!
+        for (const b of boulders) {
+          if (b.shattered) continue;
+          if (Math.hypot(b.x - pocket.x, b.y - pocket.y) < pocket.radius + b.radius + 58) {
+            b.shattered = true;
+            spawnDebrisBurst(b.x, b.y, 12, ['#78716c', '#44403c', '#a8a29e'], 90, 260, 4, 9, 260, 'poly');
+          }
+        }
+
+        if (!isChain) {
+          state.hitStopTime = 0.082;
+          vibrate([55, 25, 75]);
+        }
+      }
+
+      function takeDamage(causeLabel, knockX = 0, heatDelta = 0, isOverheat = false) {
+        if (state.invulnTime > 0 && !isOverheat) return;
+        state.hull = Math.max(0, state.hull - 1);
+        state.combo = 0;
+        state.comboTimer = 0;
+        state.invulnTime = 1.6;
+        state.heat = clamp(isOverheat ? 40 : state.heat + heatDelta, 0, 99);
+        drill.vx += knockX;
+        drill.recoilY = 14;
+        drill.speed *= 0.48;
+        state.cause = causeLabel;
+
+        if (isOverheat) {
+          spawnExplosionFx(drill.x, drill.y, 44);
+          spawnShockwave(drill.x, drill.y, 170, '#e0f2fe', 7, 0.5);
+          spawnDebrisBurst(drill.x, drill.y, 26, ['#e2e8f0', '#94a3b8', '#fb923c', '#ef4444'], 100, 320, 4, 9, 80, 'smoke');
+          spawnFloatText(drill.x, drill.y - 44, 'SURCHAUFFE !', '#f87171', 18, 1.15);
+          audio.playOverheat();
+          triggerShake(20, 0.48);
+          triggerFlash('rgba(239, 68, 68, 1)', 0.55);
+          state.hitStopTime = 0.09;
+          vibrate([70, 30, 80]);
+          // Clear immediate hazards on emergency overheat blowout
+          for (const g of gasPockets) {
+            if (!g.exploded && Math.hypot(g.x - drill.x, g.y - drill.y) < 130) {
+              g.exploded = true;
+              spawnExplosionFx(g.x, g.y, g.radius);
+            }
+          }
+          for (const b of boulders) {
+            if (!b.shattered && Math.hypot(b.x - drill.x, b.y - drill.y) < 120) {
+              b.shattered = true;
+              spawnDebrisBurst(b.x, b.y, 10, ['#78716c', '#a8a29e'], 80, 240, 4, 8, 260, 'poly');
+            }
+          }
+        } else {
+          spawnFloatText(drill.x, drill.y - 40, 'BOOM ! -1 COQUE', '#fb923c', 17, 1.0);
+        }
+
+        syncHud();
+        if (state.hull <= 0) {
+          endGame();
+        }
+      }
+
+      function update(dt) {
+        state.elapsed += dt;
+
+        // Shake & flash always decay cleanly even during hit-stop
+        if (state.shakeTime > 0) {
+          state.shakeTime = Math.max(0, state.shakeTime - dt);
+          if (state.shakeTime === 0) state.shakeAmp = 0;
+        }
+        if (state.flashAlpha > 0) {
+          state.flashAlpha = Math.max(0, state.flashAlpha - dt * 1.9);
+        }
+
+        if (state.hitStopTime > 0) {
+          state.hitStopTime = Math.max(0, state.hitStopTime - dt);
+          return;
+        }
+
+        // Delayed chain gas detonations
+        for (let i = pendingChains.length - 1; i >= 0; i--) {
+          pendingChains[i].delay -= dt;
+          if (pendingChains[i].delay <= 0) {
+            const p = pendingChains[i].pocket;
+            pendingChains.splice(i, 1);
+            detonateGasPocket(p, true);
+          }
+        }
+
+        // Timers
+        if (state.invulnTime > 0) state.invulnTime = Math.max(0, state.invulnTime - dt);
+        if (state.boostTime > 0) state.boostTime = Math.max(0, state.boostTime - dt);
+        if (state.comboTimer > 0) {
+          state.comboTimer = Math.max(0, state.comboTimer - dt);
+          if (state.comboTimer === 0) state.combo = 0;
+        }
+
+        const surging = state.surgeTime > 0;
+        if (surging) {
+          state.surgeTime = Math.max(0, state.surgeTime - dt);
+          if (state.surgeTime === 0) {
+            // Brief venting puff on exit
+            spawnDebrisBurst(drill.x, drill.y - 6, 10, ['#e2e8f0', '#cbd5e1'], 40, 120, 4, 8, -30, 'smoke');
+            state.heat = Math.max(0, state.heat - 8);
+          }
+        } else {
+          state.surgeCharge = clamp(state.surgeCharge + dt * 9.5, 0, 100);
+        }
+
+        // Keyboard steering blends cleanly with touch drag
+        const kbDir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+        input.keySteer += (kbDir - input.keySteer) * clamp(dt * 10, 0, 1);
+        const steer = input.pointerDown ? input.steerTarget : input.keySteer;
+
+        // Angular spring-damper inertia (gives weighty physical feel)
+        const targetAngle = steer * CONFIG.maxAngle;
+        const stiffness = surging ? 34 : 26;
+        const damping = 7.4;
+        const angleAccel = (targetAngle - drill.angle) * stiffness - drill.angularVel * damping;
+        drill.angularVel += angleAccel * dt;
+        drill.angle = clamp(drill.angle + drill.angularVel * dt, -CONFIG.maxAngle * 1.12, CONFIG.maxAngle * 1.12);
+
+        // Descent velocity escalation
+        const diff = clamp(state.depth / 1800, 0, 1);
+        const targetBaseSpeed = 195 + Math.min(260, state.depth * 0.088);
+        const speedMult = surging ? 1.62 : (state.boostTime > 0 ? 1.15 : 1);
+        const desiredSpeed = targetBaseSpeed * speedMult;
+        drill.speed += (desiredSpeed - drill.speed) * clamp(dt * (surging ? 7 : 3.8), 0, 1);
+
+        // Coupled lateral velocity with drift inertia
+        const lateralSpeedTarget = Math.sin(drill.angle) * drill.speed * (surging ? 1.15 : 1.05);
+        drill.vx += (lateralSpeedTarget - drill.vx) * clamp(dt * 8.2, 0, 1);
+        const vy = Math.cos(drill.angle * 0.72) * drill.speed;
+
+        drill.x += drill.vx * dt;
+        drill.y += vy * dt;
+        drill.recoilY *= Math.pow(0.001, dt);
+        drill.spin += dt * (11 + drill.speed * 0.055 + (surging ? 16 : 0));
+
+        // Cavern edge wall clamping with scraping spark spray
+        const wallPad = 24;
+        drill.wallScrape = Math.max(0, drill.wallScrape - dt * 5);
+        if (drill.x < wallPad) {
+          drill.x = wallPad;
+          if (drill.vx < -40) {
+            drill.vx = Math.abs(drill.vx) * 0.45 + 35;
+            drill.angularVel += 1.6;
+            triggerShake(2.8, 0.08);
+          }
+          drill.wallScrape = 1;
+          spawnDebrisBurst(drill.x - 14, drill.y + 8, 2, ['#fde047', '#fb923c'], 40, 130, 1.5, 3.2, 210, 'circle');
+        } else if (drill.x > state.viewW - wallPad) {
+          drill.x = state.viewW - wallPad;
+          if (drill.vx > 40) {
+            drill.vx = -Math.abs(drill.vx) * 0.45 - 35;
+            drill.angularVel -= 1.6;
+            triggerShake(2.8, 0.08);
+          }
+          drill.wallScrape = 1;
+          spawnDebrisBurst(drill.x + 14, drill.y + 8, 2, ['#fde047', '#fb923c'], 40, 130, 1.5, 3.2, 210, 'circle');
+        }
+
+        // Depth, biome milestones & score
+        state.depth = Math.max(state.depth, drill.y / CONFIG.pixelsPerMeter);
+        updateScoreFromDepth();
+        let newBiome = 0;
+        for (let i = 0; i < BIOMES.length; i++) {
+          if (state.depth >= BIOMES[i].depth) newBiome = i;
+        }
+        if (newBiome > state.biomeIndex) {
+          state.biomeIndex = newBiome;
+          spawnFloatText(drill.x, drill.y + 115, `${Math.floor(state.depth)} m — ${BIOMES[newBiome].name}`, '#fde68a', 13, 1.9);
+          audio.playTone({ freq: 280, endFreq: 560, duration: 0.25, type: 'triangle', volume: 0.06 });
+        }
+
+        // Engine heat buildup (scales with depth & turning friction; paused while surging)
+        if (!surging) {
+          const frictionHeat = Math.abs(drill.angle) * 2.2;
+          const depthHeat = 3.8 + diff * 4.4;
+          state.heat += (depthHeat + frictionHeat) * dt;
+        }
+
+        if (state.heat >= 80 && state.phase === 'playing') {
+          state.heatTickTimer -= dt;
+          if (state.heatTickTimer <= 0) {
+            audio.playHeatTick();
+            state.heatTickTimer = state.heat >= 92 ? 0.22 : 0.44;
+          }
+          // Steam/overheat warning particles
+          if (Math.random() < 0.45) {
+            pushParticle({
+              x: drill.x + (Math.random() - 0.5) * 22,
+              y: drill.y - 12,
+              vx: (Math.random() - 0.5) * 45,
+              vy: -60 - Math.random() * 55,
+              size: 4 + Math.random() * 5,
+              rot: 0, vrot: 0,
+              color: state.heat >= 92 ? '#fca5a5' : '#e2e8f0',
+              life: 0.35, maxLife: 0.35, grav: -60, shape: 'smoke'
+            });
+          }
+        }
+
+        if (state.heat >= 100) {
+          takeDamage('Surchauffe fatale', (Math.random() - 0.5) * 90, 0, true);
+          if (state.phase !== 'playing') return;
+        }
+
+        // Subtle continuous drilling rumble proportional to speed & biome hardness
+        state.microRumble = 0.6 + diff * 1.1 + (surging ? 1.8 : 0);
+
+        // Record carved tunnel profile
+        if (drill.y - state.lastTunnelY >= CONFIG.tunnelSampleStep) {
+          state.lastTunnelY = drill.y;
+          tunnel.push({
+            x: drill.x,
+            y: drill.y + 6,
+            w: surging ? 62 : 46 + Math.sin(drill.y * 0.08) * 3.5,
+            heat: clamp(state.heat / 100, 0, 1),
+            surge: surging
+          });
+        }
+
+        // Constant drilling debris & spark projections
+        const biome = getBiomeColors(state.depth);
+        const noseX = drill.x + Math.sin(drill.angle) * 22;
+        const noseY = drill.y + Math.cos(drill.angle) * 22;
+        const chipRate = surging ? 0.95 : 0.65;
+        if (Math.random() < chipRate) {
+          const side = Math.random() < 0.5 ? -1 : 1;
+          pushParticle({
+            x: noseX + side * (5 + Math.random() * 7),
+            y: noseY - 4,
+            vx: side * (55 + Math.random() * 140) + drill.vx * 0.25,
+            vy: -90 - Math.random() * 150,
+            size: surging ? 3.5 + Math.random() * 4.5 : 2 + Math.random() * 3.5,
+            rot: Math.random() * 6,
+            vrot: (Math.random() - 0.5) * 18,
+            color: Math.random() < (surging ? 0.55 : 0.28)
+              ? (surging ? '#fde047' : '#fb923c')
+              : rgbCss(biome.edge),
+            life: 0.28 + Math.random() * 0.26,
+            maxLife: 0.54,
+            grav: 280,
+            shape: Math.random() < 0.45 ? 'circle' : 'poly'
+          });
+        }
+
+        // Camera smoothly tracks drill with strong downward lookahead
+        const targetCamY = drill.y - state.viewH * 0.30;
+        state.cameraY += (targetCamY - state.cameraY) * clamp(dt * 12, 0, 1);
+
+        // Collision checks
+        const hitX = drill.x + Math.sin(drill.angle) * 7;
+        const hitY = drill.y + Math.cos(drill.angle) * 7;
+
+        // 1. Crystal Veins (Coolant!)
+        for (const cv of crystalVeins) {
+          if (cv.collected) continue;
+          const d = distToSegment(hitX, hitY, cv.x1, cv.y1, cv.x2, cv.y2);
+          if (d < drill.radius + 20) {
+            cv.collected = true;
+            state.combo = state.comboTimer > 0 ? state.combo + 1 : 1;
+            state.comboTimer = 4.2;
+            const coolAmount = Math.round(28 + Math.min(state.combo, 4) * 3);
+            state.heat = Math.max(4, state.heat - coolAmount);
+            state.surgeCharge = clamp(state.surgeCharge + 28, 0, 100);
+            state.boostTime = 0.65;
+            const pts = 90 + state.combo * 30;
+            addBonusScore(pts);
+
+            spawnShockwave(hitX, hitY, 82, '#38bdf8', 5, 0.34);
+            spawnDebrisBurst(hitX, hitY, 18, ['#e0f2fe', '#7dd3fc', '#38bdf8', '#0284c7'], 85, 250, 3, 7, 150, 'diamond');
+            triggerFlash('rgba(56, 189, 248, 1)', 0.22);
+            triggerShake(4.2, 0.14);
+            audio.playCrystal(state.combo);
+            vibrate(18);
+            const label = state.combo >= 2
+              ? `-${coolAmount}%  COMBO ×${state.combo}`
+              : `-${coolAmount}%  +${pts}`;
+            spawnFloatText(hitX, hitY - 24, label, '#7dd3fc', 15, 0.95);
+          }
+        }
+
+        // 2. Hard Rock Boulders
+        for (const b of boulders) {
+          if (b.shattered) continue;
+          const dx = hitX - b.x;
+          const dy = hitY - b.y;
+          const d = Math.hypot(dx, dy);
+          if (d < drill.radius + b.radius * 0.88) {
+            if (surging) {
+              // ROCK-BREAKER SURGE: Shatter cleanly!
+              b.shattered = true;
+              addBonusScore(140);
+              spawnShockwave(b.x, b.y, b.radius * 2.2, '#fde047', 6, 0.32);
+              spawnDebrisBurst(b.x, b.y, 18, ['#a8a29e', '#78716c', '#57534e', '#fde047'], 110, 330, 4, 10, 310, 'poly');
+              triggerShake(11, 0.24);
+              state.hitStopTime = 0.042;
+              audio.playRockShatter();
+              vibrate(32);
+              spawnFloatText(b.x, b.y - 18, 'BRISÉ ! +140', '#fde047', 16, 0.85);
+            } else if (!b.hit) {
+              b.hit = true;
+              const nx = d > 0.001 ? dx / d : (drill.x < b.x ? -1 : 1);
+              drill.vx += nx * 240;
+              drill.angularVel += nx * 2.6;
+              drill.speed *= 0.56;
+              drill.recoilY = 9;
+              state.heat = Math.min(99.5, state.heat + 16);
+              spawnDebrisBurst(b.x + nx * b.radius * 0.6, b.y, 14, ['#fb923c', '#fde047', '#78716c', '#44403c'], 90, 260, 3, 7, 300, 'poly');
+              triggerShake(9.5, 0.22);
+              triggerFlash('rgba(245, 158, 11, 1)', 0.16);
+              state.hitStopTime = 0.035;
+              audio.playRockBump();
+              vibrate(28);
+              spawnFloatText(hitX, hitY - 22, '+16% CHALEUR', '#fbbf24', 13, 0.8);
+            }
+          } else if (!b.nearMissed && !b.hit && d < drill.radius + b.radius + 20 && drill.y > b.y + b.radius * 0.4) {
+            b.nearMissed = true;
+            state.surgeCharge = clamp(state.surgeCharge + 6, 0, 100);
+          }
+        }
+
+        // 3. Flammable Gas Pockets
+        for (const g of gasPockets) {
+          if (g.exploded) continue;
+          const dx = hitX - g.x;
+          const dy = hitY - g.y;
+          const d = Math.hypot(dx, dy);
+          if (d < drill.radius + g.radius * 0.84) {
+            const nx = d > 0.001 ? dx / d : (Math.random() < 0.5 ? -1 : 1);
+            detonateGasPocket(g, false);
+            if (state.invulnTime <= 0) {
+              takeDamage('Explosion de gaz', nx * 210, 22, false);
+              if (state.phase !== 'playing') return;
+            }
+          } else if (!g.nearMissed && d < drill.radius + g.radius + 26 && drill.y > g.y + g.radius * 0.25) {
+            g.nearMissed = true;
+            addBonusScore(55);
+            state.surgeCharge = clamp(state.surgeCharge + 14, 0, 100);
+            audio.playNearMiss();
+            spawnFloatText(hitX, hitY - 18, 'FRÔLEMENT ! +55', '#a3e635', 13, 0.78);
+            spawnDebrisBurst(hitX, hitY, 5, ['#bef264', '#fef08a'], 55, 130, 2, 3.5, 90, 'circle');
+          }
+        }
+
+        // Update particles, shockwaves, float texts
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.life -= dt;
+          if (p.life <= 0) { particles.splice(i, 1); continue; }
+          p.vy += p.grav * dt;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.rot += p.vrot * dt;
+          if (p.shape === 'smoke') {
+            p.size += dt * 16;
+            p.vx *= 0.94;
+            p.vy *= 0.94;
+          }
+        }
+
+        for (let i = shockwaves.length - 1; i >= 0; i--) {
+          const s = shockwaves[i];
+          s.life -= dt;
+          if (s.life <= 0) { shockwaves.splice(i, 1); continue; }
+          const t = 1 - s.life / s.maxLife;
+          s.r = lerp(8, s.maxRadius, 1 - Math.pow(1 - t, 3));
+        }
+
+        for (let i = floatTexts.length - 1; i >= 0; i--) {
+          const f = floatTexts[i];
+          f.life -= dt;
+          if (f.life <= 0) { floatTexts.splice(i, 1); continue; }
+          f.y += f.vy * dt;
+          f.vy *= 0.94;
+        }
+
+        // Cull old entities & generate ahead
+        const cullY = state.cameraY - 180;
+        while (tunnel.length > 0 && tunnel[0].y < cullY) tunnel.shift();
+        boulders = boulders.filter((b) => !b.shattered && b.y > cullY - 60);
+        gasPockets = gasPockets.filter((g) => !g.exploded && g.y > cullY - 60);
+        crystalVeins = crystalVeins.filter((c) => !c.collected && c.cy > cullY - 100);
+        backgroundCracks = backgroundCracks.filter((c) => c.pts[c.pts.length - 1].y > cullY - 120);
+
+        populateWorldAhead();
+
+        // Update drill hum audio
+        audio.updateDrillHum(true, clamp((drill.speed - 180) / 300, 0, 1), clamp(state.heat / 100, 0, 1), surging);
+        syncHud();
+      }
+
+      function renderBackground(w, h, biome) {
+        // Painted BEFORE shake transform so screen edges never expose blank bars
+        ctx.fillStyle = rgbCss(biome.base);
+        ctx.fillRect(0, 0, w, h);
+
+        // Stratified geological bands scrolling vertically
+        const bandH = 62;
+        const offsetY = ((state.cameraY * 0.92) % (bandH * 2) + bandH * 2) % (bandH * 2);
+        for (let y = -bandH * 2 - offsetY; y < h + bandH * 2; y += bandH) {
+          const idx = Math.floor((y + state.cameraY * 0.92) / bandH);
+          const wave = Math.sin(idx * 1.9) * 14;
+          ctx.fillStyle = idx % 2 === 0 ? rgbCss(biome.bandA, 0.58) : rgbCss(biome.bandB, 0.54);
+          ctx.beginPath();
+          ctx.moveTo(0, y + wave);
+          ctx.bezierCurveTo(w * 0.35, y - wave, w * 0.65, y + wave * 1.2, w, y - wave * 0.6);
+          ctx.lineTo(w, y + bandH + 16);
+          ctx.lineTo(0, y + bandH + 16);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // Repeating procedural rock noise texture scrolled in world space
+        if (rockPattern) {
+          const ox = 0;
+          const oy = -(((state.cameraY) % 160) + 160) % 160;
+          ctx.save();
+          ctx.translate(ox, oy);
+          ctx.fillStyle = rockPattern;
+          ctx.fillRect(0, 0, w, h + 160);
+          ctx.restore();
+        }
+
+        // Ambient cavern side shadow framing
+        const wallShade = ctx.createLinearGradient(0, 0, w, 0);
+        wallShade.addColorStop(0, 'rgba(0,0,0,0.48)');
+        wallShade.addColorStop(0.11, 'rgba(0,0,0,0.08)');
+        wallShade.addColorStop(0.89, 'rgba(0,0,0,0.08)');
+        wallShade.addColorStop(1, 'rgba(0,0,0,0.48)');
+        ctx.fillStyle = wallShade;
+        ctx.fillRect(0, 0, w, h);
+
+        // Deep thermal glow rising from below as depth climbs
+        const magmaMix = clamp((state.depth - 450) / 1600, 0, 1);
+        if (magmaMix > 0) {
+          const botGlow = ctx.createLinearGradient(0, h * 0.45, 0, h);
+          botGlow.addColorStop(0, 'rgba(234, 88, 12, 0)');
+          botGlow.addColorStop(1, `rgba(234, 88, 12, ${magmaMix * 0.28})`);
+          ctx.fillStyle = botGlow;
+          ctx.fillRect(0, 0, w, h);
+        }
+      }
+
+      function renderCracks() {
+        for (const c of backgroundCracks) {
+          ctx.beginPath();
+          ctx.moveTo(c.pts[0].x, c.pts[0].y);
+          for (let i = 1; i < c.pts.length; i++) {
+            ctx.lineTo(c.pts[i].x, c.pts[i].y);
+          }
+          ctx.strokeStyle = c.glow ? `rgba(249, 115, 22, ${c.alpha * 1.15})` : `rgba(0, 0, 0, ${c.alpha})`;
+          ctx.lineWidth = c.glow ? 2 : 1.5;
+          ctx.stroke();
+        }
+      }
+
+      function renderTunnel(biome) {
+        if (tunnel.length < 2) return;
+
+        // Build left/right jagged edge polygon
+        ctx.beginPath();
+        for (let i = 0; i < tunnel.length; i++) {
+          const p = tunnel[i];
+          const jag = Math.sin(p.y * 0.17) * 3.5;
+          const x = p.x - p.w * 0.5 - jag;
+          if (i === 0) ctx.moveTo(x, p.y);
+          else ctx.lineTo(x, p.y);
+        }
+        for (let i = tunnel.length - 1; i >= 0; i--) {
+          const p = tunnel[i];
+          const jag = Math.cos(p.y * 0.15) * 3.5;
+          ctx.lineTo(p.x + p.w * 0.5 + jag, p.y);
+        }
+        ctx.closePath();
+
+        // Warm rim highlight (heats up into orange glow during overheat / Surpression)
+        const latest = tunnel[tunnel.length - 1];
+        const edgeGlow = Math.max(latest.heat * 0.55, latest.surge ? 0.95 : 0);
+        const rimColor = edgeGlow > 0.35
+          ? lerpRgb(biome.edge, [251, 146, 60], clamp((edgeGlow - 0.35) * 1.4, 0, 1))
+          : biome.edge;
+
+        ctx.strokeStyle = rgbCss(rimColor, 0.72);
+        ctx.lineWidth = 7;
+        ctx.lineJoin = 'round';
+        ctx.stroke();
+
+        ctx.fillStyle = rgbCss(biome.tunnel);
+        ctx.fill();
+
+        // Faint heat embers inside fresh tunnel section
+        if (tunnel.length > 6) {
+          ctx.beginPath();
+          const startIdx = Math.max(0, tunnel.length - 18);
+          for (let i = startIdx; i < tunnel.length; i++) {
+            const p = tunnel[i];
+            if (i === startIdx) ctx.moveTo(p.x, p.y);
+            else ctx.lineTo(p.x, p.y);
+          }
+          ctx.strokeStyle = latest.surge
+            ? 'rgba(253, 224, 71, 0.32)'
+            : `rgba(249, 115, 22, ${0.08 + latest.heat * 0.22})`;
+          ctx.lineWidth = latest.surge ? 16 : 8;
+          ctx.lineCap = 'round';
+          ctx.stroke();
+        }
+      }
+
+      function renderCrystalVeins() {
+        for (const cv of crystalVeins) {
+          if (cv.collected) continue;
+          const pulse = 0.78 + Math.sin(state.elapsed * 4.5 + cv.sparklePhase) * 0.22;
+
+          // Cryo halo
+          ctx.save();
+          ctx.strokeStyle = `rgba(56, 189, 248, ${0.28 * pulse})`;
+          ctx.lineWidth = 28;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(cv.x1, cv.y1);
+          ctx.lineTo(cv.x2, cv.y2);
+          ctx.stroke();
+
+          // Glowing vein spine
+          ctx.strokeStyle = `rgba(186, 230, 253, ${0.85 * pulse})`;
+          ctx.lineWidth = 4.5;
+          ctx.beginPath();
+          ctx.moveTo(cv.x1, cv.y1);
+          ctx.lineTo(cv.x2, cv.y2);
+          ctx.stroke();
+
+          // Faceted crystal spikes
+          for (const sh of cv.shards) {
+            const bx = cv.cx + sh.lx;
+            const by = cv.cy + sh.ly;
+            const ang = sh.tilt + (sh.side < 0 ? Math.PI : 0);
+            const tipX = bx + Math.cos(ang) * sh.len;
+            const tipY = by + Math.sin(ang) * sh.len;
+            const perpX = -Math.sin(ang) * sh.w;
+            const perpY = Math.cos(ang) * sh.w;
+
+            ctx.beginPath();
+            ctx.moveTo(bx - perpX, by - perpY);
+            ctx.lineTo(tipX, tipY);
+            ctx.lineTo(bx + perpX, by + perpY);
+            ctx.closePath();
+
+            const grad = ctx.createLinearGradient(bx, by, tipX, tipY);
+            grad.addColorStop(0, '#0284c7');
+            grad.addColorStop(0.55, '#38bdf8');
+            grad.addColorStop(1, '#f0f9ff');
+            ctx.fillStyle = grad;
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(224, 242, 254, 0.85)';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+      }
+
+      function renderGasPockets() {
+        for (const g of gasPockets) {
+          if (g.exploded) continue;
+          const pulse = 1 + Math.sin(state.elapsed * 5.2 + g.phase) * 0.085;
+          const r = g.radius * pulse;
+
+          ctx.save();
+          ctx.translate(g.x, g.y);
+
+          // Danger perimeter ring
+          ctx.strokeStyle = `rgba(239, 68, 68, ${0.32 + Math.sin(state.elapsed * 8 + g.phase) * 0.16})`;
+          ctx.lineWidth = 1.6;
+          ctx.setLineDash([5, 5]);
+          ctx.beginPath();
+          ctx.arc(0, 0, r + 6, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Organic volatile cavern pocket
+          ctx.beginPath();
+          const steps = 14;
+          for (let i = 0; i <= steps; i++) {
+            const a = (i / steps) * Math.PI * 2;
+            const wobble = 1 + Math.sin(a * 3 + state.elapsed * 3.8 + g.phase) * 0.08;
+            const px = Math.cos(a) * r * wobble;
+            const py = Math.sin(a) * r * wobble;
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+
+          const grad = ctx.createRadialGradient(-r * 0.25, -r * 0.22, r * 0.12, 0, 0, r * 1.15);
+          grad.addColorStop(0, '#ecfccb');
+          grad.addColorStop(0.35, '#84cc16');
+          grad.addColorStop(0.76, '#ea580c');
+          grad.addColorStop(1, 'rgba(127, 29, 29, 0.92)');
+          ctx.fillStyle = grad;
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(254, 215, 170, 0.65)';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          // Churning gas bubbles inside
+          ctx.fillStyle = 'rgba(254, 249, 195, 0.52)';
+          for (const b of g.bubbles) {
+            const bx = Math.cos(b.a + state.elapsed * b.sp) * (r * b.d);
+            const by = Math.sin(b.a + state.elapsed * b.sp * 0.8) * (r * b.d);
+            ctx.beginPath();
+            ctx.arc(bx, by, b.s * 0.72, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Subtle flame warning glyph at center
+          ctx.fillStyle = 'rgba(69, 10, 10, 0.75)';
+          ctx.font = 'bold 13px system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('!', 0, 1);
+
+          ctx.restore();
+        }
+      }
+
+      function renderBoulders() {
+        for (const b of boulders) {
+          if (b.shattered) continue;
+          ctx.save();
+          ctx.translate(b.x, b.y);
+          ctx.rotate(b.rot);
+
+          // Drop shadow inside rock
+          ctx.beginPath();
+          for (let i = 0; i < b.pts.length; i++) {
+            const p = b.pts[i];
+            if (i === 0) ctx.moveTo(p.x + 2, p.y + 4);
+            else ctx.lineTo(p.x + 2, p.y + 4);
+          }
+          ctx.closePath();
+          ctx.fillStyle = 'rgba(0,0,0,0.42)';
+          ctx.fill();
+
+          // Faceted boulder body
+          ctx.beginPath();
+          for (let i = 0; i < b.pts.length; i++) {
+            const p = b.pts[i];
+            if (i === 0) ctx.moveTo(p.x, p.y);
+            else ctx.lineTo(p.x, p.y);
+          }
+          ctx.closePath();
+          const grad = ctx.createLinearGradient(-b.radius, -b.radius, b.radius, b.radius);
+          grad.addColorStop(0, '#a8a29e');
+          grad.addColorStop(0.45, '#57534e');
+          grad.addColorStop(1, '#292524');
+          ctx.fillStyle = grad;
+          ctx.fill();
+          ctx.strokeStyle = state.surgeTime > 0 ? 'rgba(253, 224, 71, 0.85)' : '#d6d3d1';
+          ctx.lineWidth = state.surgeTime > 0 ? 2.4 : 1.5;
+          ctx.stroke();
+
+          // Internal fault cracks
+          ctx.strokeStyle = b.hit ? 'rgba(251, 146, 60, 0.9)' : 'rgba(28, 25, 23, 0.65)';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(-b.radius * 0.45, -b.radius * 0.2);
+          ctx.lineTo(0, b.radius * 0.08);
+          ctx.lineTo(b.radius * 0.42, -b.radius * 0.35);
+          ctx.moveTo(0, b.radius * 0.08);
+          ctx.lineTo(b.radius * 0.18, b.radius * 0.52);
+          ctx.stroke();
+
+          ctx.restore();
+        }
+      }
+
+      function renderDrill() {
+        const surging = state.surgeTime > 0;
+        const blinkSkip = state.invulnTime > 0 && Math.floor(state.invulnTime * 16) % 2 === 0;
+        const heatNorm = clamp(state.heat / 100, 0, 1);
+
+        ctx.save();
+        ctx.translate(drill.x, drill.y - drill.recoilY);
+        ctx.rotate(-drill.angle);
+
+        // Diegetic headlight beam illuminating rock below
+        const beamGrad = ctx.createRadialGradient(0, 26, 6, 0, 108, 130);
+        beamGrad.addColorStop(0, surging ? 'rgba(254, 240, 138, 0.36)' : 'rgba(254, 215, 170, 0.22)');
+        beamGrad.addColorStop(1, 'rgba(254, 215, 170, 0)');
+        ctx.fillStyle = beamGrad;
+        ctx.beginPath();
+        ctx.moveTo(-16, 18);
+        ctx.lineTo(-92, 195);
+        ctx.lineTo(92, 195);
+        ctx.lineTo(16, 18);
+        ctx.closePath();
+        ctx.fill();
+
+        // Surpression energy cone ahead of auger
+        if (surging) {
+          const conePulse = 0.85 + Math.sin(state.elapsed * 32) * 0.15;
+          ctx.strokeStyle = `rgba(254, 240, 138, ${0.82 * conePulse})`;
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.arc(0, 18, 28 * conePulse, 0.15 * Math.PI, 0.85 * Math.PI);
+          ctx.stroke();
+          ctx.strokeStyle = `rgba(251, 146, 60, ${0.55 * conePulse})`;
+          ctx.lineWidth = 7;
+          ctx.beginPath();
+          ctx.arc(0, 14, 34 * conePulse, 0.2 * Math.PI, 0.8 * Math.PI);
+          ctx.stroke();
+        }
+
+        // Diegetic ready ring around chassis when Surpression is full
+        if (!surging && state.surgeCharge >= 100 && state.phase === 'playing') {
+          ctx.strokeStyle = `rgba(251, 191, 36, ${0.26 + Math.sin(state.elapsed * 6) * 0.18})`;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(0, 0, 29, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        if (blinkSkip) ctx.globalAlpha = 0.48;
+
+        // Rear thruster exhaust plume
+        const plumeLen = 14 + drill.speed * 0.065 + Math.random() * 8 + (surging ? 22 : 0);
+        const plumeGrad = ctx.createLinearGradient(0, -18, 0, -18 - plumeLen);
+        plumeGrad.addColorStop(0, surging ? '#ffffff' : '#fde047');
+        plumeGrad.addColorStop(0.45, surging ? '#fb923c' : '#f97316');
+        plumeGrad.addColorStop(1, 'rgba(239, 68, 68, 0)');
+        ctx.fillStyle = plumeGrad;
+        ctx.beginPath();
+        ctx.moveTo(-9, -18);
+        ctx.lineTo(0, -18 - plumeLen);
+        ctx.lineTo(9, -18);
+        ctx.closePath();
+        ctx.fill();
+
+        // Stabilizer side fins
+        ctx.fillStyle = '#44403c';
+        ctx.strokeStyle = '#1c1917';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(-15, -14);
+        ctx.lineTo(-22, -6);
+        ctx.lineTo(-15, 2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(15, -14);
+        ctx.lineTo(22, -6);
+        ctx.lineTo(15, 2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Armored drill body
+        ctx.fillStyle = '#f59e0b';
+        ctx.strokeStyle = '#451a03';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-14, -17);
+        ctx.lineTo(14, -17);
+        ctx.lineTo(16, 4);
+        ctx.lineTo(-16, 4);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Industrial dark hazard stripe
+        ctx.fillStyle = '#1c1917';
+        ctx.fillRect(-13, -12, 26, 4);
+
+        // Glowing thermal visor / cockpit glass
+        const visorColor = surging
+          ? '#fef08a'
+          : (heatNorm > 0.78 ? '#ef4444' : '#38bdf8');
+        ctx.fillStyle = visorColor;
+        ctx.beginPath();
+        ctx.moveTo(-5, -6);
+        ctx.lineTo(5, -6);
+        ctx.quadraticCurveTo(8, -6, 8, -3);
+        ctx.lineTo(8, -2);
+        ctx.quadraticCurveTo(8, 1, 5, 1);
+        ctx.lineTo(-5, 1);
+        ctx.quadraticCurveTo(-8, 1, -8, -2);
+        ctx.lineTo(-8, -3);
+        ctx.quadraticCurveTo(-8, -6, -5, -6);
+        ctx.closePath();
+        ctx.fill();
+
+        // Conical spinning boring auger
+        const augerGrad = ctx.createLinearGradient(-15, 4, 15, 4);
+        if (surging) {
+          augerGrad.addColorStop(0, '#f59e0b');
+          augerGrad.addColorStop(0.5, '#fef9c3');
+          augerGrad.addColorStop(1, '#ea580c');
+        } else if (heatNorm > 0.55) {
+          const t = (heatNorm - 0.55) / 0.45;
+          augerGrad.addColorStop(0, rgbCss(lerpRgb([120, 113, 108], [185, 28, 28], t)));
+          augerGrad.addColorStop(0.5, rgbCss(lerpRgb([214, 211, 209], [251, 146, 60], t)));
+          augerGrad.addColorStop(1, rgbCss(lerpRgb([87, 83, 78], [153, 27, 27], t)));
+        } else {
+          augerGrad.addColorStop(0, '#78716c');
+          augerGrad.addColorStop(0.5, '#e7e5e4');
+          augerGrad.addColorStop(1, '#57534e');
+        }
+        ctx.fillStyle = augerGrad;
+        ctx.strokeStyle = '#292524';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(-16, 4);
+        ctx.lineTo(16, 4);
+        ctx.lineTo(0, 32);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Animated helical auger threads
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(-16, 4);
+        ctx.lineTo(16, 4);
+        ctx.lineTo(0, 32);
+        ctx.closePath();
+        ctx.clip();
+
+        ctx.strokeStyle = surging ? '#b45309' : '#292524';
+        ctx.lineWidth = 2.6;
+        const threadOffset = (drill.spin * 3.5) % 8;
+        for (let y = 0 + threadOffset; y < 34; y += 8) {
+          ctx.beginPath();
+          ctx.moveTo(-17, y - 3);
+          ctx.lineTo(17, y + 3);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        ctx.restore();
+      }
+
+      function renderParticles() {
+        for (const p of particles) {
+          const alpha = clamp(p.life / p.maxLife, 0, 1);
+          ctx.save();
+          ctx.globalAlpha = p.shape === 'smoke' ? alpha * 0.55 : alpha;
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.color;
+          if (p.shape === 'circle' || p.shape === 'smoke') {
+            ctx.beginPath();
+            ctx.arc(0, 0, p.size, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (p.shape === 'diamond') {
+            ctx.beginPath();
+            ctx.moveTo(0, -p.size * 1.25);
+            ctx.lineTo(p.size * 0.75, 0);
+            ctx.lineTo(0, p.size * 1.25);
+            ctx.lineTo(-p.size * 0.75, 0);
+            ctx.closePath();
+            ctx.fill();
+          } else {
+            ctx.fillRect(-p.size * 0.65, -p.size * 0.5, p.size * 1.3, p.size);
+          }
+          ctx.restore();
+        }
+      }
+
+      function renderShockwaves() {
+        for (const s of shockwaves) {
+          const alpha = clamp(s.life / s.maxLife, 0, 1);
+          ctx.save();
+          ctx.globalAlpha = alpha * 0.9;
+          ctx.strokeStyle = s.color;
+          ctx.lineWidth = s.width * alpha;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      function renderFloatTexts() {
+        for (const f of floatTexts) {
+          const alpha = clamp((f.life / f.maxLife) * 1.4, 0, 1);
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.font = `800 ${f.size}px system-ui, -apple-system, sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.lineWidth = 4;
+          ctx.strokeStyle = 'rgba(0,0,0,0.75)';
+          ctx.strokeText(f.text, f.x, f.y);
+          ctx.fillStyle = f.color;
+          ctx.fillText(f.text, f.x, f.y);
+          ctx.restore();
+        }
+      }
+
+      function renderTouchGuide() {
+        if (!input.pointerDown || state.phase !== 'playing') return;
+        const y = Math.min(state.viewH - 42, Math.max(80, input.startY));
+        ctx.save();
+        ctx.strokeStyle = 'rgba(254, 243, 199, 0.24)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(input.anchorX - CONFIG.dragRangePx, y);
+        ctx.lineTo(input.anchorX + CONFIG.dragRangePx, y);
+        ctx.stroke();
+
+        const knobX = input.anchorX + input.steerTarget * CONFIG.dragRangePx;
+        ctx.fillStyle = 'rgba(251, 191, 36, 0.35)';
+        ctx.strokeStyle = 'rgba(254, 240, 138, 0.72)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(knobX, y, 12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function render() {
+        const w = state.viewW;
+        const h = state.viewH;
+        const biome = getBiomeColors(state.depth);
+
+        // 1. Paint rock background BEFORE screen shake (prevents blank edge bands)
+        renderBackground(w, h, biome);
+
+        // 2. Apply shake + micro-rumble + camera translation
+        ctx.save();
+        let shakeX = 0;
+        let shakeY = 0;
+        if (state.shakeTime > 0) {
+          shakeX += (Math.random() * 2 - 1) * state.shakeAmp;
+          shakeY += (Math.random() * 2 - 1) * state.shakeAmp;
+        }
+        if (state.phase === 'playing' && state.microRumble > 0) {
+          shakeX += (Math.random() * 2 - 1) * state.microRumble * 0.5;
+          shakeY += (Math.random() * 2 - 1) * state.microRumble * 0.4;
+        }
+        ctx.translate(shakeX, shakeY - state.cameraY);
+
+        renderCracks();
+        renderTunnel(biome);
+        renderCrystalVeins();
+        renderGasPockets();
+        renderBoulders();
+        renderDrill();
+        renderShockwaves();
+        renderParticles();
+        renderFloatTexts();
+        ctx.restore();
+
+        // 3. Subtle overheat danger vignette around edges
+        if (state.phase === 'playing' && state.heat > 72) {
+          const danger = clamp((state.heat - 72) / 28, 0, 1);
+          const pulse = 0.65 + Math.sin(state.elapsed * 10) * 0.35;
+          const vig = ctx.createRadialGradient(w * 0.5, h * 0.45, w * 0.25, w * 0.5, h * 0.5, h * 0.72);
+          vig.addColorStop(0, 'rgba(239, 68, 68, 0)');
+          vig.addColorStop(1, `rgba(220, 38, 38, ${danger * 0.42 * pulse})`);
+          ctx.fillStyle = vig;
+          ctx.fillRect(0, 0, w, h);
+        }
+
+        // 4. Screen flash overlay (explosion / crystal / surge)
+        if (state.flashAlpha > 0 && state.flashColor) {
+          ctx.save();
+          ctx.globalAlpha = state.flashAlpha;
+          ctx.fillStyle = state.flashColor;
+          ctx.fillRect(0, 0, w, h);
+          ctx.restore();
+        }
+
+        // 5. Discreet one-time hint until player tries double-tap Surpression
+        if (state.phase === 'playing' && !state.usedSurgeOnce && state.surgeCharge >= 100 && state.depth > 18 && state.depth < 140) {
+          const a = 0.55 + Math.sin(state.elapsed * 5) * 0.3;
+          ctx.save();
+          ctx.globalAlpha = a;
+          ctx.font = '700 12px system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.strokeStyle = 'rgba(0,0,0,0.8)';
+          ctx.lineWidth = 3;
+          ctx.strokeText('Double-tap : Surpression brise-roche', w * 0.5, h - 22);
+          ctx.fillStyle = '#fde68a';
+          ctx.fillText('Double-tap : Surpression brise-roche', w * 0.5, h - 22);
+          ctx.restore();
+        }
+
+        renderTouchGuide();
+      }
+
+      function startGame() {
+        audio.unlock();
+        window.clearTimeout(replayTimerId);
+        state.replayReadyAt = 0;
+        btnReplay.disabled = false;
+        state.hull = CONFIG.startingHull;
+        state.elapsed = 0;
+        state.shakeTime = 0;
+        state.shakeAmp = 0;
+        clearInputs();
+        resetEntities();
+        syncHud();
+        setPhase('playing');
+        render();
+        startLoop();
+      }
+
+      function pauseGame() {
+        if (state.phase !== 'playing') return;
+        stopLoop();
+        clearInputs();
+        setPhase('paused');
+      }
+
+      function resumeGame() {
+        if (state.phase !== 'paused') return;
+        audio.unlock();
+        setPhase('playing');
+        startLoop();
+      }
+
+      function togglePause() {
+        if (state.phase === 'playing') pauseGame();
+        else if (state.phase === 'paused') resumeGame();
+      }
+
+      function endGame() {
+        if (state.phase === 'gameover') return;
+        stopLoop();
+        clearInputs();
+        updateScoreFromDepth();
+        gameoverCauseEl.textContent = state.cause;
+        finalDepthEl.textContent = `${Math.floor(state.depth)} m`;
+        finalScoreEl.textContent = String(state.score);
+        finalBestEl.textContent = String(state.bestScore);
+        syncHud();
+        setPhase('gameover');
+
+        btnReplay.disabled = true;
+        state.replayReadyAt = performance.now() + CONFIG.replayCooldownMs;
+        window.clearTimeout(replayTimerId);
+        replayTimerId = window.setTimeout(() => {
+          btnReplay.disabled = false;
+        }, CONFIG.replayCooldownMs);
+      }
+
+      function loop(now) {
+        if (state.phase !== 'playing') {
+          rafId = 0;
+          return;
+        }
+        if (lastTime === 0) lastTime = now;
+        const dt = Math.min(Math.max((now - lastTime) / 1000, 0), CONFIG.maxDt);
+        lastTime = now;
+        update(dt);
+        render();
+        rafId = window.requestAnimationFrame(loop);
+      }
+
+      function resizeCanvas() {
+        const rect = stage.getBoundingClientRect();
+        const nextW = Math.max(1, Math.floor(rect.width));
+        const nextH = Math.max(1, Math.floor(rect.height));
+        const nextDpr = Math.min(window.devicePixelRatio || 1, CONFIG.maxDpr);
+        const targetW = Math.round(nextW * nextDpr);
+        const targetH = Math.round(nextH * nextDpr);
+
+        state.viewW = nextW;
+        state.viewH = nextH;
+        state.dpr = nextDpr;
+
+        if (canvas.width !== targetW || canvas.height !== targetH) {
+          canvas.width = targetW;
+          canvas.height = targetH;
+        }
+        ctx.setTransform(nextDpr, 0, 0, nextDpr, 0, 0);
+        if (!rockPattern) buildRockPattern();
+        if (state.phase === 'start') {
+          drill.x = nextW * 0.5;
+          drill.y = 0;
+          state.cameraY = -nextH * 0.31;
+          tunnel = [];
+          const topTy = -Math.max(420, Math.ceil(state.viewH * 0.6));
+        for (let ty = topTy; ty <= 0; ty += CONFIG.tunnelSampleStep) {
+            tunnel.push({ x: nextW * 0.5, y: ty, w: 46, heat: 0.1, surge: false });
+          }
+        } else {
+          drill.x = clamp(drill.x, 24, nextW - 24);
+        }
+        render();
+      }
+
+      if (typeof window.ResizeObserver === 'function') {
+        new window.ResizeObserver(resizeCanvas).observe(stage);
+      }
+      window.addEventListener('resize', resizeCanvas);
+      window.addEventListener('orientationchange', resizeCanvas);
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden && state.phase === 'playing') pauseGame();
+        else lastTime = 0;
+      });
+
+      window.addEventListener('blur', () => {
+        clearInputs();
+        if (state.phase === 'playing') pauseGame();
+        else lastTime = 0;
+      });
+
+      stage.addEventListener('contextmenu', (e) => e.preventDefault());
+
+      // One-thumb pointer controls: drag left/right to steer + double-tap to surge
+      function localCoords(e) {
+        const rect = canvas.getBoundingClientRect();
+        return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        audio.unlock();
+        if (state.phase !== 'playing' || input.pointerId !== null) return;
+        const pt = localCoords(e);
+        const now = performance.now();
+
+        // Detect quick double-tap anywhere on stage
+        if (now - input.lastTapTime <= CONFIG.doubleTapMs &&
+            Math.hypot(pt.x - input.lastTapX, pt.y - input.lastTapY) <= CONFIG.doubleTapDistPx) {
+          input.lastTapTime = 0;
+          input.skipRecordTap = true;
+          activateSurge();
+        } else {
+          input.skipRecordTap = false;
+        }
+
+        input.pointerId = e.pointerId;
+        input.pointerDown = true;
+        input.startX = pt.x;
+        input.startY = pt.y;
+        input.anchorX = pt.x;
+        input.currentX = pt.x;
+        input.currentY = pt.y;
+        input.startTime = now;
+        input.maxMoveDist = 0;
+        input.steerTarget = 0;
+
+        try { canvas.setPointerCapture?.(e.pointerId); } catch {}
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (e.pointerId !== input.pointerId) return;
+        const pt = localCoords(e);
+        input.currentX = pt.x;
+        input.currentY = pt.y;
+        input.maxMoveDist = Math.max(input.maxMoveDist, Math.hypot(pt.x - input.startX, pt.y - input.startY));
+
+        let dx = pt.x - input.anchorX;
+        // Sliding anchor keeps instant reversal snappy when swiping far
+        if (dx > CONFIG.dragRangePx * 1.2) {
+          input.anchorX = pt.x - CONFIG.dragRangePx * 1.2;
+          dx = CONFIG.dragRangePx * 1.2;
+        } else if (dx < -CONFIG.dragRangePx * 1.2) {
+          input.anchorX = pt.x + CONFIG.dragRangePx * 1.2;
+          dx = -CONFIG.dragRangePx * 1.2;
+        }
+        input.steerTarget = clamp(dx / CONFIG.dragRangePx, -1, 1);
+      });
+
+      function releasePointer(e) {
+        if (e.pointerId !== input.pointerId) return;
+        const now = performance.now();
+        if (!input.skipRecordTap && now - input.startTime <= 240 && input.maxMoveDist <= 22) {
+          input.lastTapTime = now;
+          input.lastTapX = input.currentX;
+          input.lastTapY = input.currentY;
+        }
+        input.pointerId = null;
+        input.pointerDown = false;
+        input.steerTarget = 0;
+        input.skipRecordTap = false;
+      }
+
+      canvas.addEventListener('pointerup', releasePointer);
+      canvas.addEventListener('pointercancel', releasePointer);
+      canvas.addEventListener('lostpointercapture', releasePointer);
+
+      // Keyboard controls for desktop testing & play
+      const PREVENT_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' ']);
+
+      window.addEventListener('keydown', (e) => {
+        if (PREVENT_KEYS.has(e.key)) e.preventDefault();
+        audio.unlock();
+
+        const onButton = Boolean(e.target && typeof e.target.closest === 'function' && e.target.closest('button'));
+
+        if (!e.repeat && (e.key === 'p' || e.key === 'P' || e.key === 'Escape')) {
+          if (state.phase === 'playing' || state.phase === 'paused') togglePause();
+          return;
+        }
+        if (!e.repeat && (e.key === 'm' || e.key === 'M')) {
+          audio.toggleMute();
+          syncMuteUi();
+          return;
+        }
+        if (!e.repeat && !onButton && (e.key === 'Enter' || e.key === ' ')) {
+          if (state.phase === 'start') { startGame(); return; }
+          if (state.phase === 'gameover' && performance.now() >= state.replayReadyAt) { startGame(); return; }
+          if (state.phase === 'paused' && e.key === 'Enter') { resumeGame(); return; }
+        }
+
+        if (state.phase === 'playing' && !e.repeat && (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W' || e.key === 'Shift')) {
+          activateSurge();
+        }
+        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') input.left = true;
+        if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') input.right = true;
+      });
+
+      window.addEventListener('keyup', (e) => {
+        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') input.left = false;
+        if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') input.right = false;
+      });
+
+      // UI buttons
+      btnMute.addEventListener('click', () => {
+        audio.toggleMute();
+        syncMuteUi();
+      });
+      btnPause.addEventListener('click', () => {
+        audio.unlock();
+        togglePause();
+      });
+      let surgeLastPointer = 0;
+      surgeBtn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        surgeLastPointer = performance.now();
+        audio.unlock();
+        if (state.phase === 'playing') activateSurge();
+      });
+      surgeBtn.addEventListener('click', () => {
+        if (performance.now() - surgeLastPointer < 400) return;
+        audio.unlock();
+        if (state.phase === 'playing') activateSurge();
+      });
+      btnStart.addEventListener('click', startGame);
+      btnResume.addEventListener('click', resumeGame);
+      btnRestartPause.addEventListener('click', startGame);
+      btnReplay.addEventListener('click', () => {
+        if (performance.now() < state.replayReadyAt) return;
+        startGame();
+      });
+
+      syncMuteUi();
+      syncHud();
+      setPhase('start');
+      resizeCanvas();
+      resetEntities();
+      render();
+    })();
+  </script>
+</body>
+</html>

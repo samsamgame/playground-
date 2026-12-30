@@ -1,0 +1,1051 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Skyjo — Jeu de Cartes</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --surface: #1e293b;
+    --surface-2: #334155;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --danger: #f43f5e;
+    --ok: #22c55e;
+    --warn: #f59e0b;
+    --card-back-1: #1d4ed8;
+    --card-back-2: #0ea5e9;
+    --shadow: 0 4px 12px rgba(0,0,0,0.35);
+    --radius: 10px;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 0%, #1e293b 0%, #0f172a 70%);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    touch-action: manipulation;
+  }
+
+  .app {
+    width: 100%;
+    max-width: 480px;
+    height: 100vh;
+    height: 100dvh;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    padding: max(8px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom)) 10px;
+    gap: 8px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* HUD */
+  .hud {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(30, 41, 59, 0.85);
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    border-radius: 12px;
+    padding: 6px 10px;
+    flex-shrink: 0;
+  }
+  .hud-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .badge {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.1;
+  }
+  .badge-label {
+    font-size: 10px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .badge-val {
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .icon-btn {
+    background: var(--surface-2);
+    border: 1px solid rgba(255,255,255,0.1);
+    color: var(--text);
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    cursor: pointer;
+    padding: 0;
+  }
+  .icon-btn:active { transform: scale(0.94); }
+
+  /* Opponent zone */
+  .zone {
+    background: rgba(30, 41, 59, 0.5);
+    border: 1px solid rgba(148, 163, 184, 0.12);
+    border-radius: 14px;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .zone.active-turn {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35), 0 0 18px rgba(56, 189, 248, 0.12);
+  }
+  .zone-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    padding: 0 2px;
+  }
+  .zone-header .name {
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .turn-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--surface-2);
+  }
+  .zone.active-turn .turn-dot {
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent);
+  }
+  .zone-opp {
+    flex: 0 0 auto;
+  }
+  .zone-player {
+    flex: 1 1 auto;
+    justify-content: center;
+    min-height: 0;
+  }
+
+  /* Grids */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    grid-template-rows: repeat(3, 1fr);
+    gap: 6px;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+  }
+  .zone-opp .grid {
+    height: 112px;
+    max-width: 240px;
+    margin: 0 auto;
+    gap: 5px;
+  }
+  .zone-player .grid {
+    max-height: 300px;
+    max-width: 340px;
+    margin: 0 auto;
+  }
+
+  /* Cards */
+  .card {
+    position: relative;
+    border-radius: var(--radius);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    border: 2px solid rgba(255,255,255,0.22);
+    box-shadow: var(--shadow);
+    transition: transform 0.16s ease, box-shadow 0.16s ease, opacity 0.25s ease;
+    cursor: pointer;
+    overflow: hidden;
+    touch-action: none;
+  }
+  .zone-opp .card {
+    font-size: 16px;
+    border-radius: 7px;
+    cursor: default;
+    border-width: 1.5px;
+  }
+  .zone-player .card {
+    font-size: clamp(20px, 6vw, 28px);
+  }
+  .card:active:not(.removed):not(.opp-card) {
+    transform: scale(0.95);
+  }
+  .card.removed {
+    opacity: 0;
+    pointer-events: none;
+    transform: scale(0.5);
+  }
+  .card.face-down {
+    background: repeating-linear-gradient(
+      45deg,
+      var(--card-back-1),
+      var(--card-back-1) 6px,
+      var(--card-back-2) 6px,
+      var(--card-back-2) 12px
+    );
+    color: rgba(255,255,255,0.9);
+  }
+  .card.face-down::after {
+    content: "★";
+    font-size: 0.7em;
+    opacity: 0.65;
+  }
+  .card.selectable {
+    border-color: #fde047;
+    box-shadow: 0 0 0 2px rgba(253, 224, 71, 0.55), var(--shadow);
+    animation: pulse 1.2s infinite ease-in-out;
+  }
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.03); }
+  }
+  .card.flip-anim {
+    animation: flipIn 0.28s ease;
+  }
+  @keyframes flipIn {
+    0% { transform: scaleX(0.1); }
+    100% { transform: scaleX(1); }
+  }
+
+  /* Skyjo Card Colors */
+  .val-neg { background: linear-gradient(145deg, #6366f1, #4338ca); color: #fff; }
+  .val-0   { background: linear-gradient(145deg, #38bdf8, #0284c7); color: #fff; }
+  .val-low { background: linear-gradient(145deg, #4ade80, #16a34a); color: #052e16; }
+  .val-mid { background: linear-gradient(145deg, #facc15, #ca8a04); color: #422006; }
+  .val-high{ background: linear-gradient(145deg, #fb7185, #e11d48); color: #fff; }
+
+  /* Center table */
+  .table-center {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .status-bar {
+    font-size: 13px;
+    font-weight: 600;
+    color: #e2e8f0;
+    background: rgba(15, 23, 42, 0.75);
+    border: 1px solid rgba(148,163,184,0.2);
+    padding: 5px 12px;
+    border-radius: 999px;
+    text-align: center;
+    min-height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    max-width: 100%;
+  }
+  .piles {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    width: 100%;
+  }
+  .pile-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+  }
+  .pile-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    font-weight: 700;
+  }
+  .pile-card {
+    width: 66px;
+    height: 86px;
+    font-size: 26px;
+  }
+  .pile-card.empty {
+    background: rgba(30, 41, 59, 0.4);
+    border: 2px dashed rgba(148,163,184,0.3);
+    box-shadow: none;
+    cursor: default;
+  }
+  .drawn-wrap {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+  }
+  .drawn-wrap.visible {
+    display: flex;
+  }
+  .action-btn {
+    background: var(--surface-2);
+    color: var(--text);
+    border: 1px solid rgba(255,255,255,0.18);
+    border-radius: 8px;
+    padding: 7px 14px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .action-btn.danger {
+    background: #be123c;
+    border-color: #fb7185;
+  }
+  .action-btn.primary {
+    background: #0284c7;
+    border-color: #38bdf8;
+    padding: 12px 24px;
+    font-size: 16px;
+    border-radius: 12px;
+  }
+  .action-btn:active { transform: scale(0.95); }
+
+  /* Overlays */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.9);
+    backdrop-filter: blur(6px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 50;
+  }
+  .overlay.hidden { display: none; }
+  .modal {
+    width: 100%;
+    max-width: 360px;
+    background: var(--surface);
+    border: 1px solid rgba(148,163,184,0.22);
+    border-radius: 18px;
+    padding: 22px 18px;
+    text-align: center;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.55);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .title {
+    font-size: 32px;
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    background: linear-gradient(90deg, #38bdf8, #4ade80, #facc15, #fb7185);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin: 0;
+  }
+  .subtitle {
+    font-size: 13px;
+    color: var(--muted);
+    margin: 0;
+    line-height: 1.45;
+  }
+  .rules-box {
+    text-align: left;
+    font-size: 12px;
+    color: #cbd5e1;
+    background: rgba(15, 23, 42, 0.55);
+    border-radius: 10px;
+    padding: 10px 12px;
+    line-height: 1.5;
+  }
+  .score-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  .score-table th, .score-table td {
+    padding: 7px 6px;
+    border-bottom: 1px solid rgba(148,163,184,0.15);
+  }
+  .score-table th {
+    color: var(--muted);
+    font-size: 11px;
+    text-transform: uppercase;
+  }
+  .doubled-tag {
+    font-size: 10px;
+    background: #be123c;
+    color: #fff;
+    padding: 1px 5px;
+    border-radius: 4px;
+    margin-left: 4px;
+  }
+  .toast {
+    position: absolute;
+    top: 56px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(15, 23, 42, 0.94);
+    border: 1px solid var(--accent);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 6px 14px;
+    border-radius: 999px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s;
+    z-index: 30;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- HUD -->
+  <header class="hud">
+    <div class="hud-group">
+      <div class="badge">
+        <span class="badge-label">Manche</span>
+        <span class="badge-val" id="hudRound">1</span>
+      </div>
+      <div class="badge">
+        <span class="badge-label">Vous</span>
+        <span class="badge-val" id="hudPlayerTotal">0</span>
+      </div>
+      <div class="badge">
+        <span class="badge-label">IA</span>
+        <span class="badge-val" id="hudAiTotal">0</span>
+      </div>
+    </div>
+    <div class="hud-group">
+      <button class="icon-btn" id="btnSound" title="Son">🔊</button>
+      <button class="icon-btn" id="btnRestart" title="Nouvelle partie">↺</button>
+    </div>
+  </header>
+
+  <div class="toast" id="toast"></div>
+
+  <!-- Opponent -->
+  <section class="zone zone-opp" id="zoneAi">
+    <div class="zone-header">
+      <span class="name"><span class="turn-dot"></span>Ordinateur (IA)</span>
+      <span>Manche : <strong id="aiRoundScore">0</strong> pts</span>
+    </div>
+    <div class="grid" id="gridAi"></div>
+  </section>
+
+  <!-- Center piles -->
+  <section class="table-center">
+    <div class="status-bar" id="statusBar">Retournez 2 cartes pour commencer</div>
+    <div class="piles">
+      <div class="pile-wrap">
+        <div class="card pile-card face-down" id="deckPile"></div>
+        <span class="pile-label">Pioche (<span id="deckCount">0</span>)</span>
+      </div>
+      <div class="pile-wrap">
+        <div class="card pile-card" id="discardPile"></div>
+        <span class="pile-label">Défausse</span>
+      </div>
+      <div class="drawn-wrap" id="drawnWrap">
+        <div class="card pile-card" id="drawnCard"></div>
+        <button class="action-btn danger" id="btnDiscardDrawn">Défausser</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Player -->
+  <section class="zone zone-player" id="zonePlayer">
+    <div class="zone-header">
+      <span class="name"><span class="turn-dot"></span>Votre grille</span>
+      <span>Visibles : <strong id="playerRoundScore">0</strong> pts</span>
+    </div>
+    <div class="grid" id="gridPlayer"></div>
+  </section>
+
+  <!-- Start overlay -->
+  <div class="overlay" id="startOverlay">
+    <div class="modal">
+      <h1 class="title">SKYJO</h1>
+      <p class="subtitle">Terminez avec le <strong>moins de points possible</strong>. La partie s'arrête dès qu'un joueur atteint <strong>100 points</strong>.</p>
+      <div class="rules-box">
+        • Retournez <strong>2 cartes</strong> au départ.<br>
+        • À votre tour : prenez la <strong>défausse</strong> (échange obligatoire) ou la <strong>pioche</strong> (échangez ou défaussez puis retournez une carte cachée).<br>
+        • <strong>3 cartes identiques</strong> visibles dans une même colonne sont éliminées !<br>
+        • Le premier à tout retourner doit avoir <strong>strictement</strong> le score le plus bas, sinon son score positif est <strong>doublé</strong>.
+      </div>
+      <button class="action-btn primary" id="btnStart">Jouer</button>
+    </div>
+  </div>
+
+  <!-- Round / Game Over overlay -->
+  <div class="overlay hidden" id="endOverlay">
+    <div class="modal">
+      <h2 id="endTitle" style="margin:0;font-size:22px;">Fin de manche</h2>
+      <p class="subtitle" id="endSubtitle"></p>
+      <table class="score-table">
+        <thead>
+          <tr><th>Joueur</th><th>Manche</th><th>Total</th></tr>
+        </thead>
+        <tbody id="scoreBody"></tbody>
+      </table>
+      <button class="action-btn primary" id="btnNextRound">Manche suivante</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  // Audio synth (zero dependencies)
+  let soundEnabled = true;
+  let audioCtx = null;
+  function playTone(freq, dur = 0.08, type = 'sine', vol = 0.06) {
+    if (!soundEnabled) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur);
+    } catch (_) {}
+  }
+  const sfxFlip = () => playTone(520, 0.07, 'triangle', 0.06);
+  const sfxSwap = () => { playTone(380, 0.06, 'sine', 0.06); setTimeout(() => playTone(600, 0.08, 'sine', 0.05), 50); };
+  const sfxClear = () => { playTone(523, 0.09, 'triangle', 0.08); setTimeout(() => playTone(659, 0.09, 'triangle', 0.08), 80); setTimeout(() => playTone(784, 0.14, 'triangle', 0.08), 160); };
+  const sfxWin = () => { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => playTone(f, 0.14, 'triangle', 0.08), i * 90)); };
+
+  // State
+  const state = {
+    deck: [],
+    discard: [],
+    player: [],
+    ai: [],
+    round: 1,
+    playerTotal: 0,
+    aiTotal: 0,
+    phase: 'start', // start, init_flip, player_choose, player_place_deck, player_place_discard, player_must_flip, ai_turn, round_end, game_end
+    drawnCard: null,
+    drawnSource: null, // 'deck' | 'discard'
+    firstFinisher: null, // 'player' | 'ai'
+    lastTurnRemaining: false,
+    currentPlayer: 'player',
+    busy: false
+  };
+
+  // DOM
+  const $ = id => document.getElementById(id);
+  const gridPlayer = $('gridPlayer');
+  const gridAi = $('gridAi');
+  const deckPile = $('deckPile');
+  const discardPile = $('discardPile');
+  const drawnWrap = $('drawnWrap');
+  const drawnCardEl = $('drawnCard');
+  const statusBar = $('statusBar');
+  const toastEl = $('toast');
+
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => toastEl.classList.remove('show'), 1800);
+  }
+
+  function createDeck() {
+    const cards = [];
+    for (let i = 0; i < 5; i++) cards.push(-2);
+    for (let i = 0; i < 15; i++) cards.push(0);
+    for (let v = -1; v <= 12; v++) {
+      if (v === 0) continue;
+      for (let i = 0; i < 10; i++) cards.push(v);
+    }
+    for (let i = cards.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [cards[i], cards[j]] = [cards[j], cards[i]];
+    }
+    return cards;
+  }
+
+  function drawFromDeck() {
+    if (state.deck.length === 0) {
+      if (state.discard.length <= 1) return null;
+      const top = state.discard.pop();
+      state.deck = state.discard;
+      state.discard = [top];
+      for (let i = state.deck.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [state.deck[i], state.deck[j]] = [state.deck[j], state.deck[i]];
+      }
+      showToast('Défausse remélangée !');
+    }
+    return state.deck.pop();
+  }
+
+  function valClass(v) {
+    if (v <= -1) return 'val-neg';
+    if (v === 0) return 'val-0';
+    if (v <= 4) return 'val-low';
+    if (v <= 8) return 'val-mid';
+    return 'val-high';
+  }
+
+  function makeGrid() {
+    return Array.from({ length: 12 }, () => ({
+      value: drawFromDeck(),
+      revealed: false,
+      removed: false,
+      justFlipped: false
+    }));
+  }
+
+  function visibleScore(grid) {
+    return grid.reduce((s, c) => s + (c.revealed && !c.removed ? c.value : 0), 0);
+  }
+
+  function totalScore(grid) {
+    return grid.reduce((s, c) => s + (!c.removed ? c.value : 0), 0);
+  }
+
+  function revealedCount(grid) {
+    return grid.filter(c => c.revealed && !c.removed).length;
+  }
+
+  function allRevealed(grid) {
+    return grid.every(c => c.removed || c.revealed);
+  }
+
+  function checkColumns(grid, ownerLabel) {
+    let cleared = 0;
+    for (let col = 0; col < 4; col++) {
+      const idx = [col, col + 4, col + 8];
+      const cards = idx.map(i => grid[i]);
+      if (cards.every(c => !c.removed && c.revealed) &&
+          cards[0].value === cards[1].value &&
+          cards[1].value === cards[2].value) {
+        cards.forEach(c => {
+          c.removed = true;
+          state.discard.push(c.value);
+        });
+        cleared++;
+      }
+    }
+    if (cleared > 0) {
+      sfxClear();
+      showToast(`${ownerLabel} : colonne éliminée !`);
+    }
+  }
+
+  function initRound() {
+    state.deck = createDeck();
+    state.discard = [];
+    state.player = makeGrid();
+    state.ai = makeGrid();
+    state.discard.push(drawFromDeck());
+    state.drawnCard = null;
+    state.drawnSource = null;
+    state.firstFinisher = null;
+    state.lastTurnRemaining = false;
+    state.busy = false;
+    state.phase = 'init_flip';
+    state.currentPlayer = 'player';
+    statusBar.textContent = 'Retournez 2 cartes dans votre grille';
+    render();
+  }
+
+  function startGame() {
+    state.round = 1;
+    state.playerTotal = 0;
+    state.aiTotal = 0;
+    $('startOverlay').classList.add('hidden');
+    $('endOverlay').classList.add('hidden');
+    initRound();
+  }
+
+  function renderCardEl(el, card, clickable, selectable, isOpp) {
+    el.className = 'card' + (isOpp ? ' opp-card' : '');
+    if (card.removed) {
+      el.classList.add('removed');
+      el.textContent = '';
+      return;
+    }
+    if (!card.revealed) {
+      el.classList.add('face-down');
+      el.textContent = '';
+    } else {
+      el.classList.add(valClass(card.value));
+      el.textContent = card.value;
+    }
+    if (selectable) el.classList.add('selectable');
+    if (card.justFlipped) {
+      el.classList.add('flip-anim');
+      card.justFlipped = false;
+    }
+    el.style.cursor = clickable ? 'pointer' : 'default';
+  }
+
+  function render() {
+    $('hudRound').textContent = state.round;
+    $('hudPlayerTotal').textContent = state.playerTotal;
+    $('hudAiTotal').textContent = state.aiTotal;
+    $('playerRoundScore').textContent = visibleScore(state.player);
+    $('aiRoundScore').textContent = visibleScore(state.ai);
+    $('deckCount').textContent = state.deck.length;
+
+    $('zonePlayer').classList.toggle('active-turn', state.currentPlayer === 'player' && state.phase !== 'round_end' && state.phase !== 'game_end');
+    $('zoneAi').classList.toggle('active-turn', state.currentPlayer === 'ai' && state.phase !== 'round_end' && state.phase !== 'game_end');
+
+    // Deck & Discard
+    deckPile.className = 'card pile-card face-down' + (state.phase === 'player_choose' ? ' selectable' : '');
+    if (state.discard.length > 0) {
+      const top = state.discard[state.discard.length - 1];
+      discardPile.className = `card pile-card ${valClass(top)}` + (state.phase === 'player_choose' ? ' selectable' : '');
+      discardPile.textContent = top;
+    } else {
+      discardPile.className = 'card pile-card empty';
+      discardPile.textContent = '';
+    }
+
+    // Drawn card
+    if (state.drawnCard !== null && state.currentPlayer === 'player') {
+      drawnWrap.classList.add('visible');
+      drawnCardEl.className = `card pile-card ${valClass(state.drawnCard)}`;
+      drawnCardEl.textContent = state.drawnCard;
+      $('btnDiscardDrawn').style.display = state.drawnSource === 'deck' ? 'inline-block' : 'none';
+    } else {
+      drawnWrap.classList.remove('visible');
+    }
+
+    // Grids
+    if (gridPlayer.children.length !== 12) {
+      gridPlayer.innerHTML = '';
+      for (let i = 0; i < 12; i++) {
+        const d = document.createElement('div');
+        d.addEventListener('click', () => onPlayerCardClick(i));
+        gridPlayer.appendChild(d);
+      }
+    }
+    if (gridAi.children.length !== 12) {
+      gridAi.innerHTML = '';
+      for (let i = 0; i < 12; i++) {
+        const d = document.createElement('div');
+        gridAi.appendChild(d);
+      }
+    }
+
+    for (let i = 0; i < 12; i++) {
+      const pc = state.player[i];
+      const selectable = !pc.removed && (
+        (state.phase === 'init_flip' && !pc.revealed) ||
+        (state.phase === 'player_place_deck') ||
+        (state.phase === 'player_place_discard') ||
+        (state.phase === 'player_must_flip' && !pc.revealed)
+      );
+      renderCardEl(gridPlayer.children[i], pc, selectable, selectable, false);
+      renderCardEl(gridAi.children[i], state.ai[i], false, false, true);
+    }
+  }
+
+  function finishInitFlips() {
+    // AI flips 2 random cards
+    const indices = [...Array(12).keys()].sort(() => Math.random() - 0.5);
+    state.ai[indices[0]].revealed = true;
+    state.ai[indices[1]].revealed = true;
+    const pScore = visibleScore(state.player);
+    const aScore = visibleScore(state.ai);
+    if (pScore >= aScore) {
+      state.currentPlayer = 'player';
+      state.phase = 'player_choose';
+      statusBar.textContent = 'À vous : piochez ou prenez la défausse';
+    } else {
+      state.currentPlayer = 'ai';
+      state.phase = 'ai_turn';
+      statusBar.textContent = "L'IA commence la manche...";
+      setTimeout(aiTurn, 800);
+    }
+    render();
+  }
+
+  function endTurn(who) {
+    const grid = who === 'player' ? state.player : state.ai;
+    checkColumns(grid, who === 'player' ? 'Vous' : 'IA');
+
+    if (allRevealed(grid) && !state.firstFinisher) {
+      state.firstFinisher = who;
+      state.lastTurnRemaining = true;
+      showToast(who === 'player' ? 'Vous avez fini ! Dernier tour IA' : "L'IA a fini ! Dernier tour !");
+    } else if (state.lastTurnRemaining) {
+      finishRound();
+      return;
+    }
+
+    if (who === 'player') {
+      state.currentPlayer = 'ai';
+      state.phase = 'ai_turn';
+      statusBar.textContent = "Tour de l'IA...";
+      render();
+      setTimeout(aiTurn, 750);
+    } else {
+      state.currentPlayer = 'player';
+      state.phase = 'player_choose';
+      statusBar.textContent = state.firstFinisher === 'ai'
+        ? 'Dernier tour : piochez ou défaussez'
+        : 'À vous : piochez ou prenez la défausse';
+      render();
+    }
+  }
+
+  function finishRound() {
+    state.player.forEach(c => { if (!c.removed) c.revealed = true; });
+    state.ai.forEach(c => { if (!c.removed) c.revealed = true; });
+    let pRound = totalScore(state.player);
+    let aRound = totalScore(state.ai);
+    let pDoubled = false;
+    let aDoubled = false;
+
+    if (state.firstFinisher === 'player' && pRound >= aRound && pRound > 0) {
+      pRound *= 2;
+      pDoubled = true;
+    } else if (state.firstFinisher === 'ai' && aRound >= pRound && aRound > 0) {
+      aRound *= 2;
+      aDoubled = true;
+    }
+
+    state.playerTotal += pRound;
+    state.aiTotal += aRound;
+    const isGameOver = state.playerTotal >= 100 || state.aiTotal >= 100;
+    state.phase = isGameOver ? 'game_end' : 'round_end';
+    render();
+    sfxWin();
+
+    $('endTitle').textContent = isGameOver ? 'Partie terminée !' : `Fin de manche ${state.round}`;
+    if (isGameOver) {
+      if (state.playerTotal < state.aiTotal) {
+        $('endSubtitle').textContent = 'Bravo, vous gagnez la partie !';
+      } else if (state.aiTotal < state.playerTotal) {
+        $('endSubtitle').textContent = "L'IA remporte la partie.";
+      } else {
+        $('endSubtitle').textContent = 'Égalité parfaite !';
+      }
+      $('btnNextRound').textContent = 'Rejouer';
+    } else {
+      $('endSubtitle').textContent = pDoubled
+        ? 'Score doublé pour vous (pas strictement le plus bas).'
+        : aDoubled
+          ? "Score doublé pour l'IA !"
+          : 'Nouvelle manche prête.';
+      $('btnNextRound').textContent = 'Manche suivante';
+    }
+
+    $('scoreBody').innerHTML = `
+      <tr>
+        <td><strong>Vous</strong></td>
+        <td>${pRound}${pDoubled ? '<span class="doubled-tag">x2</span>' : ''}</td>
+        <td><strong>${state.playerTotal}</strong></td>
+      </tr>
+      <tr>
+        <td>IA</td>
+        <td>${aRound}${aDoubled ? '<span class="doubled-tag">x2</span>' : ''}</td>
+        <td>${state.aiTotal}</td>
+      </tr>
+    `;
+    $('endOverlay').classList.remove('hidden');
+  }
+
+  function onPlayerCardClick(i) {
+    if (state.busy) return;
+    const card = state.player[i];
+    if (card.removed) return;
+
+    if (state.phase === 'init_flip') {
+      if (card.revealed) return;
+      card.revealed = true;
+      card.justFlipped = true;
+      sfxFlip();
+      if (revealedCount(state.player) === 2) {
+        finishInitFlips();
+      } else {
+        statusBar.textContent = 'Retournez encore 1 carte';
+        render();
+      }
+      return;
+    }
+
+    if (state.phase === 'player_place_deck' || state.phase === 'player_place_discard') {
+      const oldVal = card.value;
+      card.value = state.drawnCard;
+      card.revealed = true;
+      card.justFlipped = true;
+      state.discard.push(oldVal);
+      state.drawnCard = null;
+      state.drawnSource = null;
+      sfxSwap();
+      endTurn('player');
+      return;
+    }
+
+    if (state.phase === 'player_must_flip') {
+      if (card.revealed) return;
+      card.revealed = true;
+      card.justFlipped = true;
+      sfxFlip();
+      endTurn('player');
+    }
+  }
+
+  deckPile.addEventListener('click', () => {
+    if (state.phase !== 'player_choose' || state.busy) return;
+    state.drawnCard = drawFromDeck();
+    state.drawnSource = 'deck';
+    state.phase = 'player_place_deck';
+    sfxFlip();
+    statusBar.textContent = 'Échangez avec une carte ou défaussez';
+    render();
+  });
+
+  discardPile.addEventListener('click', () => {
+    if (state.phase !== 'player_choose' || state.busy || state.discard.length === 0) return;
+    state.drawnCard = state.discard.pop();
+    state.drawnSource = 'discard';
+    state.phase = 'player_place_discard';
+    sfxFlip();
+    statusBar.textContent = 'Placez cette carte dans votre grille';
+    render();
+  });
+
+  $('btnDiscardDrawn').addEventListener('click', () => {
+    if (state.phase !== 'player_place_deck' || state.busy) return;
+    state.discard.push(state.drawnCard);
+    state.drawnCard = null;
+    state.drawnSource = null;
+    state.phase = 'player_must_flip';
+    sfxSwap();
+    statusBar.textContent = 'Retournez une carte face cachée';
+    render();
+  });
+
+  // Simple smart AI
+  function aiFindPairCol(grid, val) {
+    for (let col = 0; col < 4; col++) {
+      const idx = [col, col + 4, col + 8];
+      const vis = idx.filter(i => !grid[i].removed && grid[i].revealed);
+      if (vis.length >= 1 && vis.every(i => grid[i].value === val)) {
+        const target = idx.find(i => !grid[i].removed && !(grid[i].revealed && grid[i].value === val));
+        if (target !== undefined) return target;
+      }
+    }
+    return -1;
+  }
+
+  function aiHighestVisibleIndex(grid) {
+    let best = -1, bestVal = -99;
+    grid.forEach((c, i) => {
+      if (!c.removed && c.revealed && c.value > bestVal) {
+        bestVal = c.value;
+        best = i;
+      }
+    });
+    return { idx: best, val: bestVal };
+  }
+
+  function aiTurn() {
+    const grid = state.ai;
+    const topDiscard = state.discard.length ? state.discard[state.discard.length - 1] : 99;
+    const pairIdx = aiFindPairCol(grid, topDiscard);
+    const highest = aiHighestVisibleIndex(grid);
+
+    // Take discard if good
+    if (pairIdx !== -1 || topDiscard <= 3 || (topDiscard <= 5 && highest.val >= 9)) {
+      const taken = state.discard.pop();
+      let target = pairIdx;
+      if (target === -1 && highest.val >= taken + 2) target = highest.idx;
+      if (target === -1) target = grid.findIndex(c => !c.removed && !c.revealed);
+      if (target === -1) target = highest.idx;
+
+      state.discard.push(grid[target].value);
+      grid[target].value = taken;
+      grid[target].revealed = true;
+      grid[target].justFlipped = true;
+      sfxSwap();
+      showToast(`IA prend le ${taken}`);
+      endTurn('ai');
+      return;
+    }
+
+    // Draw from deck
+    const drawn = drawFromDeck();
+    const pairDrawn = aiFindPairCol(grid, drawn);
+    const high2 = aiHighestVisibleIndex(grid);
+    if (pairDrawn !== -1 || drawn <= 5 || (high2.idx !== -1 && drawn < high2.val - 1)) {
+      let target = pairDrawn;
+      if (target === -1 && high2.idx !== -1 && drawn < high2.val) target = high2.idx;
+      if (target === -1) target = grid.findIndex(c => !c.removed && !c.revealed);
+      if (target === -1) target = high2.idx;
+
+      state.discard.push(grid[target].value);
+      grid[target].value = drawn;
+      grid[target].revealed = true;
+      grid[target].justFlipped = true;
+      sfxSwap();
+      showToast("L'IA pioche et échange");
+    } else {
+      state.discard.push(drawn);
+      const hiddenIdx = grid.findIndex(c => !c.removed && !c.revealed);
+      if (hiddenIdx !== -1) {
+        grid[hiddenIdx].revealed = true;
+        grid[hiddenIdx].justFlipped = true;
+        sfxFlip();
+        showToast("L'IA défausse et retourne");
+      }
+    }
+    endTurn('ai');
+  }
+
+  $('btnStart').addEventListener('click', startGame);
+  $('btnRestart').addEventListener('click', startGame);
+  $('btnNextRound').addEventListener('click', () => {
+    $('endOverlay').classList.add('hidden');
+    if (state.phase === 'game_end') {
+      startGame();
+    } else {
+      state.round++;
+      initRound();
+    }
+  });
+  $('btnSound').addEventListener('click', () => {
+    soundEnabled = !soundEnabled;
+    $('btnSound').textContent = soundEnabled ? '🔊' : '🔇';
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
