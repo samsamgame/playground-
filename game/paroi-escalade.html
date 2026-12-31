@@ -1,0 +1,2817 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>PAROI — Jeu d'escalade</title>
+  <style>
+    :root {
+      --bg: #1e293b;
+      --bg-frame: #0f172a;
+      --hud-bg: rgba(15, 23, 42, 0.94);
+      --surface: #1e293b;
+      --surface-elevated: rgba(15, 23, 42, 0.9);
+      --border: rgba(248, 250, 252, 0.16);
+      --text: #f8fafc;
+      --muted: #cbd5e1;
+      --accent: #f97316;
+      --accent-hover: #fb923c;
+      --accent-ink: #0f172a;
+      --good: #22c55e;
+      --warn: #facc15;
+      --danger: #ef4444;
+      --radius: 16px;
+      --tap-min: 44px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background: var(--bg-frame);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-text-size-adjust: 100%;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: none;
+    }
+
+    #app {
+      width: 100%;
+      max-width: 480px;
+      height: 100vh;
+      height: 100dvh;
+      margin: 0 auto;
+      padding: 0 var(--safe-right) var(--safe-bottom) var(--safe-left);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--bg);
+      position: relative;
+    }
+
+    @media (min-width: 520px) {
+      #app {
+        border-left: 1px solid var(--border);
+        border-right: 1px solid var(--border);
+        box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
+      }
+    }
+
+    #hud {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: calc(8px + var(--safe-top)) 10px 8px;
+      background: var(--hud-bg);
+      border-bottom: 1px solid var(--border);
+      z-index: 5;
+    }
+
+    .hud-stats {
+      display: flex;
+      align-items: center;
+      gap: clamp(10px, 4vw, 18px);
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .stat {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.08;
+      min-width: 0;
+    }
+
+    .stat-label {
+      font-size: 0.6rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #94a3b8;
+      white-space: nowrap;
+    }
+
+    .stat-value {
+      font-size: clamp(0.9rem, 3.8vw, 1.08rem);
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .lives-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      height: 1.15em;
+    }
+
+    .life-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 6px rgba(249, 115, 22, 0.6);
+      transition: opacity 200ms ease, transform 200ms ease, background 200ms ease;
+    }
+
+    .life-dot.lost {
+      background: rgba(148, 163, 184, 0.25);
+      box-shadow: none;
+      transform: scale(0.75);
+    }
+
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    button {
+      font: inherit;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      min-width: var(--tap-min);
+      min-height: var(--tap-min);
+      padding: 0 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: transform 80ms ease, opacity 120ms ease, filter 80ms ease, background 120ms ease;
+    }
+
+    button:active:not(:disabled),
+    button.is-pressed:not(:disabled) {
+      transform: scale(0.94);
+      filter: brightness(1.12);
+    }
+
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-icon { padding: 0; font-size: 1.08rem; }
+
+    .btn-primary {
+      background: linear-gradient(180deg, var(--accent-hover), var(--accent));
+      color: var(--accent-ink);
+      border-color: transparent;
+      font-weight: 800;
+      padding: 0 26px;
+      letter-spacing: 0.02em;
+      box-shadow: 0 6px 18px rgba(249, 115, 22, 0.35);
+    }
+
+    #stage {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 0;
+      min-width: 0;
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    #game-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(15, 23, 42, 0.56);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      z-index: 10;
+    }
+
+    .overlay[hidden] { display: none; }
+
+    .card {
+      width: 100%;
+      max-width: 318px;
+      max-height: 100%;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 12px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+
+    .brand-tag {
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent-hover);
+      background: rgba(249, 115, 22, 0.14);
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(249, 115, 22, 0.28);
+    }
+
+    .card h1 {
+      margin: 0;
+      font-size: 2rem;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      line-height: 1.05;
+    }
+
+    .card h2 {
+      margin: 0;
+      font-size: 1.38rem;
+      font-weight: 800;
+      line-height: 1.15;
+    }
+
+    .card p {
+      margin: 0;
+      font-size: 0.88rem;
+      line-height: 1.42;
+      color: var(--muted);
+    }
+
+    .legend {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px 10px;
+      text-align: left;
+      padding: 10px 12px;
+      background: rgba(15, 23, 42, 0.55);
+      border-radius: 12px;
+      border: 1px solid rgba(248, 250, 252, 0.08);
+      font-size: 0.78rem;
+      color: #e2e8f0;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 4px;
+      flex-shrink: 0;
+      box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.3);
+    }
+
+    .swatch-jug { background: #22c55e; }
+    .swatch-crimp { background: #38bdf8; }
+    .swatch-crumble { background: #d97757; border: 1px dashed #fef3c7; }
+    .swatch-anchor { background: #facc15; border-radius: 50%; }
+
+    .summary-row {
+      width: 100%;
+      display: flex;
+      justify-content: space-around;
+      gap: 8px;
+      padding: 12px 8px;
+      background: rgba(15, 23, 42, 0.65);
+      border-radius: 12px;
+      border: 1px solid rgba(248, 250, 252, 0.08);
+    }
+
+    .summary-row .stat { align-items: center; }
+
+    .best-badge {
+      font-size: 0.78rem;
+      color: #fde68a;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+      width: 100%;
+    }
+
+    .hint-line {
+      font-size: 0.74rem !important;
+      color: #94a3b8 !important;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <header id="hud">
+      <div class="hud-stats">
+        <div class="stat">
+          <span class="stat-label">Altitude</span>
+          <span class="stat-value" id="hud-alt" aria-live="polite">0 m</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Score</span>
+          <span class="stat-value" id="hud-score" aria-live="polite">0</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Cordes</span>
+          <div class="lives-row" id="hud-lives" aria-label="3 cordes restantes">
+            <span class="life-dot"></span>
+            <span class="life-dot"></span>
+            <span class="life-dot"></span>
+          </div>
+        </div>
+      </div>
+      <div class="hud-actions">
+        <button type="button" id="btn-mute" class="btn-icon" aria-label="Couper ou activer le son" aria-pressed="false">🔊</button>
+        <button type="button" id="btn-pause" class="btn-icon" aria-label="Mettre en pause" disabled>⏸</button>
+      </div>
+    </header>
+
+    <main id="stage">
+      <canvas id="game-canvas" aria-label="Paroi d'escalade interactive"></canvas>
+
+      <section id="overlay-start" class="overlay">
+        <div class="card">
+          <span class="brand-tag">Escalade verticale</span>
+          <h1>PAROI</h1>
+          <p>Touchez les prises à portée pour grimper. Enchaînez les prises pour booster votre rythme et méfiez-vous des chutes de pierres !</p>
+          <div class="legend" aria-label="Légende des prises">
+            <div class="legend-item"><span class="swatch swatch-jug"></span><span>Bac · Repos</span></div>
+            <div class="legend-item"><span class="swatch swatch-crimp"></span><span>Réglette · ×2</span></div>
+            <div class="legend-item"><span class="swatch swatch-crumble"></span><span>Friable · Vite !</span></div>
+            <div class="legend-item"><span class="swatch swatch-anchor"></span><span>Relais · Sécu</span></div>
+          </div>
+          <div id="start-best" class="best-badge" hidden>Record : 0 m (0 pts)</div>
+          <button type="button" id="btn-start" class="btn-primary">Grimper</button>
+          <p class="hint-line">Tactile / Souris : touchez une prise · Clavier : ← ↑ → / Espace</p>
+        </div>
+      </section>
+
+      <section id="overlay-pause" class="overlay" hidden>
+        <div class="card">
+          <h2>Pause</h2>
+          <p>Prenez un instant pour vous remettre de la magnésie.</p>
+          <div class="card-actions">
+            <button type="button" id="btn-resume" class="btn-primary">Reprendre</button>
+            <button type="button" id="btn-restart-pause">Recommencer</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="overlay-gameover" class="overlay" hidden>
+        <div class="card">
+          <span class="brand-tag" id="gameover-tag">Fin de voie</span>
+          <h2 id="gameover-title">Chute !</h2>
+          <div class="summary-row">
+            <div class="stat">
+              <span class="stat-label">Altitude</span>
+              <span class="stat-value" id="final-alt">0 m</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Score</span>
+              <span class="stat-value" id="final-score">0</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Record</span>
+              <span class="stat-value" id="final-best">0 m</span>
+            </div>
+          </div>
+          <button type="button" id="btn-replay" class="btn-primary">Rejouer</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const CONFIG = {
+        storagePrefix: 'paroi_escalade_v1',
+        maxDt: 0.05,
+        maxDpr: 2,
+        replayCooldownMs: 400,
+        startingLives: 3,
+        worldUnitsPerMeter: 18,
+        cliffHalfWidth: 185,
+        normalReach: 138,
+        dynoReach: 184,
+        armMaxSpan: 152,
+        anchorIntervalM: 25,
+        flowWindowSec: 2.35,
+        staminaMax: 100
+      };
+
+      const BEST_SCORE_KEY = `${CONFIG.storagePrefix}_best_score`;
+      const BEST_ALT_KEY = `${CONFIG.storagePrefix}_best_alt`;
+      const MUTE_KEY = `${CONFIG.storagePrefix}_muted`;
+
+      function safeGet(key, fallback) {
+        try {
+          const val = window.localStorage.getItem(key);
+          return val === null ? fallback : val;
+        } catch {
+          return fallback;
+        }
+      }
+
+      function safeSet(key, value) {
+        try {
+          window.localStorage.setItem(key, String(value));
+        } catch {}
+      }
+
+      function loadInt(key) {
+        const parsed = parseInt(safeGet(key, '0'), 10);
+        return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+      }
+
+      function clamp(v, min, max) {
+        return v < min ? min : (v > max ? max : v);
+      }
+
+      function lerp(a, b, t) {
+        return a + (b - a) * t;
+      }
+
+      function lerpColor(rgbA, rgbB, t) {
+        const k = clamp(t, 0, 1);
+        const r = Math.round(lerp(rgbA[0], rgbB[0], k));
+        const g = Math.round(lerp(rgbA[1], rgbB[1], k));
+        const b = Math.round(lerp(rgbA[2], rgbB[2], k));
+        return `rgb(${r},${g},${b})`;
+      }
+
+      // Audio procédural Web Audio API (zéro fichier externe, gestion iOS 'suspended'/'interrupted').
+      const audio = (() => {
+        const AudioCtor = window.AudioContext || window.webkitAudioContext;
+        let ctx = null;
+        let noiseBuffer = null;
+        let muted = safeGet(MUTE_KEY, '0') === '1';
+
+        function ensure() {
+          if (!AudioCtor) return null;
+          if (!ctx) {
+            try {
+              ctx = new AudioCtor();
+              const length = Math.floor(ctx.sampleRate * 0.5);
+              noiseBuffer = ctx.createBuffer(1, length, ctx.sampleRate);
+              const data = noiseBuffer.getChannelData(0);
+              for (let i = 0; i < length; i++) data[i] = Math.random() * 2 - 1;
+            } catch {
+              return null;
+            }
+          }
+          return ctx;
+        }
+
+        function unlock() {
+          const ac = ensure();
+          if (ac && ac.state !== 'running') {
+            try {
+              const p = ac.resume();
+              if (p && typeof p.catch === 'function') p.catch(() => {});
+            } catch {}
+          }
+        }
+
+        function isMuted() { return muted; }
+
+        function toggleMute() {
+          muted = !muted;
+          safeSet(MUTE_KEY, muted ? '1' : '0');
+          if (!muted) unlock();
+          return muted;
+        }
+
+        function playTone({ freq = 440, endFreq = null, duration = 0.09, type = 'triangle', volume = 0.08, delay = 0 } = {}) {
+          if (muted) return;
+          const ac = ensure();
+          if (!ac || ac.state !== 'running') return;
+          try {
+            const now = ac.currentTime + delay;
+            const osc = ac.createOscillator();
+            const gain = ac.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(Math.max(20, freq), now);
+            if (endFreq !== null) {
+              osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
+            }
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.linearRampToValueAtTime(volume, now + 0.01);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+            osc.connect(gain);
+            gain.connect(ac.destination);
+            osc.start(now);
+            osc.stop(now + duration + 0.02);
+          } catch {}
+        }
+
+        function playNoise({ duration = 0.08, freq = 1400, q = 1.2, volume = 0.07, filterType = 'bandpass', delay = 0 } = {}) {
+          if (muted) return;
+          const ac = ensure();
+          if (!ac || ac.state !== 'running' || !noiseBuffer) return;
+          try {
+            const now = ac.currentTime + delay;
+            const src = ac.createBufferSource();
+            src.buffer = noiseBuffer;
+            const filter = ac.createBiquadFilter();
+            filter.type = filterType;
+            filter.frequency.setValueAtTime(freq, now);
+            filter.Q.setValueAtTime(q, now);
+            const gain = ac.createGain();
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.linearRampToValueAtTime(volume, now + 0.008);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+            src.connect(filter);
+            filter.connect(gain);
+            gain.connect(ac.destination);
+            src.start(now);
+            src.stop(now + duration + 0.02);
+          } catch {}
+        }
+
+        function playGrab(type, combo) {
+          const semitone = Math.min(combo, 12);
+          const base = 240 * Math.pow(2, semitone / 12);
+          playNoise({ duration: 0.055, freq: 1850, q: 1.4, volume: 0.055 });
+          if (type === 'jug') {
+            playTone({ freq: base * 1.1, endFreq: base * 1.35, duration: 0.14, type: 'sine', volume: 0.09 });
+          } else if (type === 'crimp') {
+            playTone({ freq: base * 1.5, endFreq: base * 1.65, duration: 0.09, type: 'triangle', volume: 0.075 });
+          } else if (type === 'crumble') {
+            playTone({ freq: 180, endFreq: 130, duration: 0.11, type: 'sawtooth', volume: 0.045 });
+            playNoise({ duration: 0.11, freq: 650, q: 0.8, volume: 0.055 });
+          } else if (type === 'anchor') {
+            playTone({ freq: 880, duration: 0.18, type: 'triangle', volume: 0.09 });
+            playTone({ freq: 1320, duration: 0.25, type: 'sine', volume: 0.08, delay: 0.05 });
+            playTone({ freq: 1760, duration: 0.3, type: 'sine', volume: 0.06, delay: 0.1 });
+          } else {
+            playTone({ freq: base, endFreq: base * 1.08, duration: 0.08, type: 'triangle', volume: 0.065 });
+          }
+        }
+
+        function playDyno() {
+          playNoise({ duration: 0.18, freq: 720, q: 0.6, volume: 0.06, filterType: 'bandpass' });
+          playTone({ freq: 220, endFreq: 490, duration: 0.16, type: 'sine', volume: 0.06 });
+        }
+
+        function playChalk() {
+          playNoise({ duration: 0.22, freq: 2600, q: 0.7, volume: 0.07, filterType: 'highpass' });
+          playTone({ freq: 523.25, duration: 0.12, type: 'sine', volume: 0.07 });
+          playTone({ freq: 659.25, duration: 0.15, type: 'sine', volume: 0.07, delay: 0.06 });
+          playTone({ freq: 783.99, duration: 0.22, type: 'sine', volume: 0.07, delay: 0.12 });
+        }
+
+        function playCrumbleBreak() {
+          playNoise({ duration: 0.24, freq: 520, q: 0.9, volume: 0.085, filterType: 'lowpass' });
+          playTone({ freq: 145, endFreq: 55, duration: 0.18, type: 'sawtooth', volume: 0.05 });
+        }
+
+        function playRockHit() {
+          playNoise({ duration: 0.2, freq: 380, q: 0.7, volume: 0.1, filterType: 'lowpass' });
+          playTone({ freq: 120, endFreq: 42, duration: 0.22, type: 'sawtooth', volume: 0.09 });
+        }
+
+        function playRopeCatch() {
+          playTone({ freq: 160, endFreq: 95, duration: 0.34, type: 'triangle', volume: 0.11 });
+          playTone({ freq: 320, endFreq: 210, duration: 0.22, type: 'sine', volume: 0.06, delay: 0.05 });
+        }
+
+        function playHeartbeat() {
+          playTone({ freq: 72, endFreq: 48, duration: 0.11, type: 'sine', volume: 0.075 });
+        }
+
+        return {
+          unlock, isMuted, toggleMute,
+          playTone, playGrab, playDyno, playChalk, playCrumbleBreak, playRockHit, playRopeCatch, playHeartbeat
+        };
+      })();
+
+      const stage = document.getElementById('stage');
+      const canvas = document.getElementById('game-canvas');
+      const ctx = canvas.getContext('2d');
+
+      const hudAlt = document.getElementById('hud-alt');
+      const hudScore = document.getElementById('hud-score');
+      const hudLives = document.getElementById('hud-lives');
+      const btnMute = document.getElementById('btn-mute');
+      const btnPause = document.getElementById('btn-pause');
+
+      const overlayStart = document.getElementById('overlay-start');
+      const overlayPause = document.getElementById('overlay-pause');
+      const overlayGameover = document.getElementById('overlay-gameover');
+      const startBestEl = document.getElementById('start-best');
+      const gameoverTag = document.getElementById('gameover-tag');
+      const gameoverTitle = document.getElementById('gameover-title');
+      const finalAltEl = document.getElementById('final-alt');
+      const finalScoreEl = document.getElementById('final-score');
+      const finalBestEl = document.getElementById('final-best');
+
+      const btnStart = document.getElementById('btn-start');
+      const btnResume = document.getElementById('btn-resume');
+      const btnRestartPause = document.getElementById('btn-restart-pause');
+      const btnReplay = document.getElementById('btn-replay');
+
+      // Biomes visuels d'altitude (ciel haut, ciel bas, paroi, ombre paroi, lointains).
+      const BIOMES = [
+        {
+          alt: 0,
+          skyTop: [45, 136, 210],
+          skyBot: [212, 238, 250],
+          rock: [188, 174, 152],
+          rockDark: [122, 108, 92],
+          rockEdge: [226, 216, 198],
+          ridge: [108, 138, 166],
+          ambient: [255, 248, 230]
+        },
+        {
+          alt: 55,
+          skyTop: [62, 118, 184],
+          skyBot: [251, 206, 154],
+          rock: [179, 137, 106],
+          rockDark: [112, 78, 59],
+          rockEdge: [228, 194, 158],
+          ridge: [124, 102, 128],
+          ambient: [255, 222, 178]
+        },
+        {
+          alt: 130,
+          skyTop: [46, 56, 118],
+          skyBot: [232, 130, 110],
+          rock: [148, 112, 114],
+          rockDark: [84, 58, 66],
+          rockEdge: [210, 164, 156],
+          ridge: [82, 62, 98],
+          ambient: [255, 180, 165]
+        },
+        {
+          alt: 220,
+          skyTop: [12, 18, 42],
+          skyBot: [48, 68, 114],
+          rock: [86, 98, 122],
+          rockDark: [44, 52, 70],
+          rockEdge: [142, 160, 192],
+          ridge: [28, 38, 66],
+          ambient: [196, 222, 255]
+        }
+      ];
+
+      // Texture rocheuse procédurale mise en cache hors-écran.
+      const rockPatternCanvas = document.createElement('canvas');
+      rockPatternCanvas.width = 256;
+      rockPatternCanvas.height = 256;
+      (() => {
+        const pctx = rockPatternCanvas.getContext('2d');
+        pctx.clearRect(0, 0, 256, 256);
+        let seed = 4219;
+        const rand = () => {
+          seed = (seed * 16807) % 2147483647;
+          return (seed - 1) / 2147483646;
+        };
+        // Grains minéraux fins
+        for (let i = 0; i < 650; i++) {
+          const x = rand() * 256;
+          const y = rand() * 256;
+          const r = 1 + rand() * 2.8;
+          pctx.fillStyle = rand() > 0.45 ? 'rgba(255,255,255,0.065)' : 'rgba(15,23,42,0.08)';
+          pctx.fillRect(x, y, r, r * (0.6 + rand() * 0.9));
+        }
+        // Micro-strates horizontales
+        pctx.lineWidth = 1.2;
+        for (let i = 0; i < 24; i++) {
+          const y = rand() * 256;
+          pctx.strokeStyle = rand() > 0.5 ? 'rgba(15,23,42,0.09)' : 'rgba(255,255,255,0.05)';
+          pctx.beginPath();
+          let x = rand() * 60;
+          pctx.moveTo(x, y);
+          while (x < 256) {
+            x += 18 + rand() * 34;
+            pctx.lineTo(x, y + (rand() - 0.5) * 8);
+          }
+          pctx.stroke();
+        }
+        // Fissures diagonales subtiles
+        for (let i = 0; i < 10; i++) {
+          const sx = rand() * 256;
+          const sy = rand() * 256;
+          pctx.strokeStyle = 'rgba(15,23,42,0.11)';
+          pctx.lineWidth = 1;
+          pctx.beginPath();
+          pctx.moveTo(sx, sy);
+          pctx.lineTo(sx + (rand() - 0.5) * 32, sy + 18 + rand() * 44);
+          pctx.lineTo(sx + (rand() - 0.5) * 46, sy + 36 + rand() * 54);
+          pctx.stroke();
+        }
+      })();
+      let rockPattern = null;
+
+      const state = {
+        phase: 'start', // 'start' | 'playing' | 'paused' | 'gameover'
+        score: 0,
+        altM: 0,
+        maxAltM: 0,
+        bestScore: loadInt(BEST_SCORE_KEY),
+        bestAlt: loadInt(BEST_ALT_KEY),
+        lives: CONFIG.startingLives,
+        elapsed: 0,
+        shakeTime: 0,
+        shakeAmp: 0,
+        replayReadyAt: 0,
+        viewW: 1,
+        viewH: 1,
+        dpr: 1,
+        worldScale: 1,
+        cameraY: 0,
+        targetCameraY: 0,
+        stamina: CONFIG.staminaMax,
+        chalkBoostTimer: 0,
+        invulnTimer: 0,
+        combo: 0,
+        flowTimer: 0,
+        lastHeartbeatAt: 0,
+        windStrength: 0,
+        windPhase: 0,
+        nextRockTimer: 5,
+        highestAnchorId: null,
+        highestAnchorX: 0,
+        highestAnchorY: 18,
+        hoveredHoldId: null,
+        fallMode: null, // null | { vy, stage: 'drop'|'catch'|'recover', timer, anchorY }
+        flashRed: 0,
+        newBestBeat: false
+      };
+
+      const climber = {
+        x: 0,
+        y: 66,
+        targetX: 0,
+        targetY: 66,
+        lean: 0,
+        dynoTime: 0,
+        dynoDur: 0.2,
+        dynoStartX: 0,
+        dynoStartY: 0,
+        dynoArc: 0,
+        leftHand: { holdId: null, x: -34, y: 102, startX: -34, startY: 102, anim: 1 },
+        rightHand: { holdId: null, x: 34, y: 102, startX: 34, startY: 102, anim: 1 },
+        leftFoot: { x: -20, y: 26 },
+        rightFoot: { x: 20, y: 26 },
+        nextHand: 'right',
+        facing: 0
+      };
+
+      let holds = [];
+      let nextHoldId = 1;
+      let nextGenY = 0;
+      let spineX = 0;
+      let prevRowHoldIds = [];
+      let nextAnchorAltM = CONFIG.anchorIntervalM;
+
+      let rocks = [];
+      let particles = [];
+      let popups = [];
+      let clouds = [];
+      let stars = [];
+      let birds = [];
+      let ropeNodes = [];
+      let rafId = 0;
+      let lastTime = 0;
+      let replayTimerId = 0;
+      let pointerPos = null;
+
+      function syncMuteUi() {
+        const muted = audio.isMuted();
+        btnMute.textContent = muted ? '🔇' : '🔊';
+        btnMute.setAttribute('aria-pressed', String(muted));
+      }
+
+      function syncHud() {
+        hudAlt.textContent = `${state.maxAltM} m`;
+        hudScore.textContent = String(state.score);
+        const dots = hudLives.querySelectorAll('.life-dot');
+        dots.forEach((dot, idx) => {
+          dot.classList.toggle('lost', idx >= state.lives);
+        });
+        hudLives.setAttribute('aria-label', `${state.lives} corde${state.lives > 1 ? 's' : ''} restante${state.lives > 1 ? 's' : ''}`);
+        if (state.bestAlt > 0 || state.bestScore > 0) {
+          startBestEl.hidden = false;
+          startBestEl.textContent = `Record : ${state.bestAlt} m (${state.bestScore} pts)`;
+        } else {
+          startBestEl.hidden = true;
+        }
+      }
+
+      function setPhase(nextPhase) {
+        state.phase = nextPhase;
+        overlayStart.hidden = nextPhase !== 'start';
+        overlayPause.hidden = nextPhase !== 'paused';
+        overlayGameover.hidden = nextPhase !== 'gameover';
+        btnPause.disabled = nextPhase !== 'playing' && nextPhase !== 'paused';
+        btnPause.textContent = nextPhase === 'paused' ? '▶' : '⏸';
+        btnPause.setAttribute('aria-label', nextPhase === 'paused' ? 'Reprendre la partie' : 'Mettre en pause');
+      }
+
+      function stopLoop() {
+        if (rafId) {
+          window.cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+        lastTime = 0;
+      }
+
+      function startLoop() {
+        stopLoop();
+        rafId = window.requestAnimationFrame(loop);
+      }
+
+      function triggerShake(amp = 5, duration = 0.14) {
+        state.shakeAmp = Math.max(state.shakeAmp, amp);
+        state.shakeTime = Math.max(state.shakeTime, duration);
+      }
+
+      function vibrate(ms = 18) {
+        try { if (navigator.vibrate) navigator.vibrate(ms); } catch {}
+      }
+
+      function addScore(points) {
+        state.score += points;
+        if (state.score > state.bestScore) {
+          state.bestScore = state.score;
+          safeSet(BEST_SCORE_KEY, state.bestScore);
+        }
+        syncHud();
+      }
+
+      function spawnParticles(wx, wy, count, opts = {}) {
+        const {
+          color = 'rgba(248,250,252,0.9)',
+          speedMin = 25,
+          speedMax = 95,
+          sizeMin = 2.5,
+          sizeMax = 6,
+          lifeMin = 0.3,
+          lifeMax = 0.65,
+          gravity = -160,
+          angleCenter = Math.PI * 0.5,
+          spread = Math.PI * 2
+        } = opts;
+        for (let i = 0; i < count; i++) {
+          const ang = angleCenter + (Math.random() - 0.5) * spread;
+          const spd = lerp(speedMin, speedMax, Math.random());
+          particles.push({
+            x: wx + (Math.random() - 0.5) * 10,
+            y: wy + (Math.random() - 0.5) * 8,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            size: lerp(sizeMin, sizeMax, Math.random()),
+            life: lerp(lifeMin, lifeMax, Math.random()),
+            maxLife: lifeMax,
+            gravity,
+            color,
+            rot: Math.random() * Math.PI * 2,
+            vrot: (Math.random() - 0.5) * 8
+          });
+        }
+      }
+
+      function spawnPopup(wx, wy, text, color = '#fef08a', scale = 1) {
+        popups.push({
+          x: wx,
+          y: wy,
+          text,
+          color,
+          scale,
+          life: 0.9,
+          maxLife: 0.9
+        });
+      }
+
+      // Conversion coordonnées monde <-> écran (X centré en 0, Y vers le haut).
+      function worldToScreenX(wx) {
+        return state.viewW * 0.5 + wx * state.worldScale;
+      }
+
+      function worldToScreenY(wy) {
+        return state.viewH * 0.64 - (wy - state.cameraY) * state.worldScale;
+      }
+
+      function screenToWorld(sx, sy) {
+        return {
+          x: (sx - state.viewW * 0.5) / state.worldScale,
+          y: state.cameraY + (state.viewH * 0.64 - sy) / state.worldScale
+        };
+      }
+
+      function getHoldById(id) {
+        if (id === null) return null;
+        for (let i = 0; i < holds.length; i++) {
+          if (holds[i].id === id) return holds[i];
+        }
+        return null;
+      }
+
+      function createHold(x, y, type, extras = {}) {
+        const seed = Math.random() * 1000;
+        const hold = {
+          id: nextHoldId++,
+          x: clamp(x, -CONFIG.cliffHalfWidth + 32, CONFIG.cliffHalfWidth - 32),
+          y,
+          type, // 'std' | 'jug' | 'crimp' | 'crumble' | 'anchor'
+          radius: type === 'jug' ? 23 : type === 'anchor' ? 22 : type === 'crimp' ? 17 : 20,
+          w: type === 'jug' ? 50 : type === 'crimp' ? 40 : type === 'anchor' ? 42 : 42,
+          h: type === 'jug' ? 20 : type === 'crimp' ? 12 : type === 'anchor' ? 22 : 17,
+          seed,
+          broken: false,
+          crumbleTimer: null,
+          crumbleMax: 0.95,
+          clipped: Boolean(extras.clipped),
+          frost: Boolean(extras.frost),
+          hasChalk: Boolean(extras.hasChalk),
+          grabCount: 0,
+          pulse: Math.random() * Math.PI * 2,
+          shakeX: 0
+        };
+        holds.push(hold);
+        return hold;
+      }
+
+      function generateRow() {
+        const rowAltM = (nextGenY - 88) / CONFIG.worldUnitsPerMeter;
+        const isAnchorRow = rowAltM >= nextAnchorAltM;
+
+        if (isAnchorRow) {
+          // Ligne de relais sécurisé tous les 25 m
+          const ax = clamp(spineX * 0.45 + (Math.random() - 0.5) * 60, -75, 75);
+          const exactAY = nextAnchorAltM * CONFIG.worldUnitsPerMeter + 88;
+          const anchorHold = createHold(ax, exactAY, 'anchor');
+          // Bac d'appui voisin pour faciliter le relais et repartir sereinement
+          const sideSign = ax > 0 ? -1 : 1;
+          const buddy = createHold(ax + sideSign * 68, exactAY - 6, 'jug');
+          spineX = ax;
+          prevRowHoldIds = [anchorHold.id, buddy.id];
+          nextAnchorAltM += CONFIG.anchorIntervalM;
+          nextGenY = exactAY + 64;
+          return;
+        }
+
+        const difficulty = clamp(rowAltM / 220, 0, 1);
+        const stepY = lerp(58, 76, Math.min(1, difficulty * 0.7 + Math.random() * 0.45));
+        const maxDx = lerp(66, 86, difficulty);
+        let nx = spineX + (Math.random() * 2 - 1) * maxDx;
+        if (nx > 125) nx = spineX - Math.abs(nx - spineX) * 0.9 - 22;
+        if (nx < -125) nx = spineX + Math.abs(nx - spineX) * 0.9 + 22;
+        nx = clamp(nx, -135, 135);
+
+        // Garantir la diversité des types selon l'altitude
+        const pickMainType = () => {
+          const r = Math.random();
+          if (rowAltM < 12) return r < 0.45 ? 'jug' : 'std';
+          if (r < lerp(0.24, 0.13, difficulty)) return 'jug';
+          if (r < lerp(0.32, 0.42, difficulty) && rowAltM > 18) return 'crumble';
+          if (r < lerp(0.50, 0.68, difficulty) && rowAltM > 10) return 'crimp';
+          return 'std';
+        };
+
+        const mainType = pickMainType();
+        const frostMain = rowAltM > 95 && mainType !== 'jug' && Math.random() < lerp(0.15, 0.45, difficulty);
+        const mainHold = createHold(nx, nextGenY, mainType, { frost: frostMain });
+        const rowHolds = [mainHold];
+
+        // 1 à 2 prises latérales (branches risque/récompense)
+        const extraCount = Math.random() < 0.78 ? 2 : 1;
+        for (let i = 0; i < extraCount; i++) {
+          let bx;
+          if (i === 0) {
+            const dir = nx > 0 ? -1 : 1;
+            bx = nx + dir * lerp(72, 132, Math.random());
+          } else {
+            const dir = nx > 0 ? 1 : -1;
+            bx = nx + dir * lerp(68, 108, Math.random());
+          }
+          bx = clamp(bx, -148, 148);
+          let tooClose = false;
+          for (const h of rowHolds) {
+            if (Math.hypot(h.x - bx, h.y - nextGenY) < 58) tooClose = true;
+          }
+          if (!tooClose) {
+            const by = nextGenY + (Math.random() - 0.5) * 18;
+            const r = Math.random();
+            let bt = 'std';
+            if (r < 0.24) bt = 'jug';
+            else if (r < 0.54) bt = 'crimp';
+            else if (rowAltM > 16 && r < 0.8) bt = 'crumble';
+            const chalk = bt !== 'crumble' && Math.random() < 0.14 && rowAltM > 8;
+            const frost = rowAltM > 105 && bt !== 'jug' && Math.random() < 0.35;
+            rowHolds.push(createHold(bx, by, bt, { hasChalk: chalk, frost }));
+          }
+        }
+
+        // Vérifier que CHAQUE prise de la rangée précédente peut atteindre au moins une prise de cette rangée
+        const prevHolds = prevRowHoldIds.map(getHoldById).filter(Boolean);
+        for (const ph of prevHolds) {
+          let minD = Infinity;
+          for (const nh of rowHolds) {
+            const d = Math.hypot(nh.x - ph.x, nh.y - ph.y);
+            if (d < minD) minD = d;
+          }
+          if (minD > 122) {
+            const bridgeX = clamp(lerp(ph.x, mainHold.x, 0.52), -145, 145);
+            const bridgeY = ph.y + stepY * 0.86;
+            const bridge = createHold(bridgeX, bridgeY, 'std');
+            rowHolds.push(bridge);
+          }
+        }
+
+        spineX = nx;
+        prevRowHoldIds = rowHolds.map((h) => h.id);
+        nextGenY += stepY;
+      }
+
+      function ensureWorldGenerated() {
+        const neededY = state.cameraY + Math.max(760, state.viewH / state.worldScale * 1.45);
+        while (nextGenY < neededY) {
+          generateRow();
+        }
+        // Nettoyer les vieilles entités très loin sous la caméra
+        const cullY = Math.min(state.cameraY - 460, state.highestAnchorY - 260);
+        if (holds.length > 90) {
+          holds = holds.filter((h) => h.y >= cullY || h.id === state.highestAnchorId || h.id === climber.leftHand.holdId || h.id === climber.rightHand.holdId);
+        }
+        rocks = rocks.filter((r) => r.y >= state.cameraY - 520);
+        particles = particles.filter((p) => p.life > 0);
+        popups = popups.filter((p) => p.life > 0);
+      }
+
+      function initBackdrop() {
+        clouds = [];
+        for (let i = 0; i < 8; i++) {
+          clouds.push({
+            x: Math.random() * 1.2 - 0.1,
+            y: Math.random(),
+            scale: 0.65 + Math.random() * 0.9,
+            speed: 0.008 + Math.random() * 0.016,
+            alpha: 0.18 + Math.random() * 0.25
+          });
+        }
+        stars = [];
+        for (let i = 0; i < 64; i++) {
+          stars.push({
+            x: Math.random(),
+            y: Math.random() * 0.88,
+            size: 0.8 + Math.random() * 1.9,
+            phase: Math.random() * Math.PI * 2
+          });
+        }
+        birds = [];
+        for (let i = 0; i < 4; i++) {
+          birds.push({
+            x: Math.random(),
+            y: 0.12 + Math.random() * 0.35,
+            speed: 0.035 + Math.random() * 0.03,
+            flap: Math.random() * Math.PI * 2
+          });
+        }
+      }
+
+      function resetEntities() {
+        holds = [];
+        nextHoldId = 1;
+        rocks = [];
+        particles = [];
+        popups = [];
+        nextAnchorAltM = CONFIG.anchorIntervalM;
+
+        // Départ sur la vire herbacée à 0 m
+        const startL = createHold(-34, 88, 'jug');
+        const startR = createHold(34, 88, 'jug');
+        startL.grabCount = 1;
+        startR.grabCount = 1;
+        const startAnchor = createHold(0, 26, 'anchor', { clipped: true });
+
+        state.highestAnchorId = startAnchor.id;
+        state.highestAnchorX = startAnchor.x;
+        state.highestAnchorY = startAnchor.y;
+
+        spineX = 0;
+        prevRowHoldIds = [startL.id, startR.id];
+        nextGenY = 148;
+
+        climber.x = 0;
+        climber.y = 54;
+        climber.targetX = 0;
+        climber.targetY = 54;
+        climber.lean = 0;
+        climber.dynoTime = 0;
+        climber.dynoArc = 0;
+        climber.leftHand = { holdId: startL.id, x: startL.x, y: startL.y, startX: startL.x, startY: startL.y, anim: 1 };
+        climber.rightHand = { holdId: startR.id, x: startR.x, y: startR.y, startX: startR.x, startY: startR.y, anim: 1 };
+        climber.leftFoot = { x: -18, y: 12 };
+        climber.rightFoot = { x: 18, y: 12 };
+        climber.nextHand = 'right';
+
+        state.cameraY = 112;
+        state.targetCameraY = 112;
+        state.altM = 0;
+        state.maxAltM = 0;
+        state.stamina = CONFIG.staminaMax;
+        state.chalkBoostTimer = 0;
+        state.invulnTimer = 0;
+        state.combo = 0;
+        state.flowTimer = 0;
+        state.windStrength = 0;
+        state.nextRockTimer = 6;
+        state.fallMode = null;
+        state.hoveredHoldId = null;
+        state.flashRed = 0;
+        state.newBestBeat = false;
+
+        ropeNodes = [];
+        for (let i = 0; i < 12; i++) {
+          ropeNodes.push({ x: 0, y: lerp(54, 26, i / 11) });
+        }
+
+        initBackdrop();
+        ensureWorldGenerated();
+      }
+
+      // Retourne la portée depuis la main / le torse vers une prise.
+      function evaluateReach(hold) {
+        if (!hold || hold.broken) return null;
+        if (hold.id === climber.leftHand.holdId || hold.id === climber.rightHand.holdId) return null;
+        const lh = getHoldById(climber.leftHand.holdId);
+        const rh = getHoldById(climber.rightHand.holdId);
+
+        let minDist = Math.hypot(hold.x - climber.x, hold.y - (climber.y + 30));
+        if (lh && !lh.broken) {
+          minDist = Math.min(minDist, Math.hypot(hold.x - lh.x, hold.y - lh.y));
+        }
+        if (rh && !rh.broken) {
+          minDist = Math.min(minDist, Math.hypot(hold.x - rh.x, hold.y - rh.y));
+        }
+        const torsoDist = Math.hypot(hold.x - climber.x, hold.y - (climber.y + 22));
+        const effectiveDist = Math.min(minDist, torsoDist * 0.96);
+
+        if (effectiveDist <= CONFIG.normalReach) {
+          return { mode: 'normal', dist: effectiveDist };
+        }
+        if (effectiveDist <= CONFIG.dynoReach && hold.y >= climber.y - 20) {
+          return { mode: 'dyno', dist: effectiveDist };
+        }
+        return null;
+      }
+
+      function getReachableHolds() {
+        const list = [];
+        for (const h of holds) {
+          const r = evaluateReach(h);
+          if (r) list.push({ hold: h, mode: r.mode, dist: r.dist });
+        }
+        return list;
+      }
+
+      function chooseHandForHold(hold) {
+        const lh = getHoldById(climber.leftHand.holdId);
+        const rh = getHoldById(climber.rightHand.holdId);
+        if (!lh || lh.broken) return 'left';
+        if (!rh || rh.broken) return 'right';
+
+        // Éviter de croiser les bras inutilement
+        if (hold.x < climber.x - 24 && Math.abs(hold.x - rh.x) > 54) return 'left';
+        if (hold.x > climber.x + 24 && Math.abs(hold.x - lh.x) > 54) return 'right';
+
+        // Déplacer de préférence la main la plus basse (sensation naturelle d'escalade)
+        if (lh.y < rh.y - 12) return 'left';
+        if (rh.y < lh.y - 12) return 'right';
+
+        return climber.nextHand;
+      }
+
+      function grabHold(hold, forcedMode = null) {
+        if (state.phase !== 'playing' || state.fallMode || !hold || hold.broken) return false;
+        const reach = forcedMode ? { mode: forcedMode } : evaluateReach(hold);
+        if (!reach) return false;
+
+        const isDyno = reach.mode === 'dyno';
+        const handKey = chooseHandForHold(hold);
+        const hand = handKey === 'left' ? climber.leftHand : climber.rightHand;
+        const otherKey = handKey === 'left' ? 'right' : 'left';
+        const otherHand = otherKey === 'left' ? climber.leftHand : climber.rightHand;
+        climber.nextHand = otherKey;
+
+        const prevHold = getHoldById(otherHand.holdId);
+        const prevTopY = Math.max(
+          prevHold ? prevHold.y : climber.y,
+          climber.leftHand.y,
+          climber.rightHand.y
+        );
+
+        hand.startX = hand.x;
+        hand.startY = hand.y;
+        hand.holdId = hold.id;
+        hand.anim = 0;
+
+        // Si l'autre main devient trop éloignée, la libérer vers le centre du corps
+        if (prevHold && Math.hypot(prevHold.x - hold.x, prevHold.y - hold.y) > CONFIG.armMaxSpan) {
+          otherHand.holdId = null;
+          otherHand.startX = otherHand.x;
+          otherHand.startY = otherHand.y;
+          otherHand.anim = 0;
+        }
+
+        // Recalculer la cible du torse
+        const keptOther = getHoldById(otherHand.holdId);
+        if (keptOther && !keptOther.broken) {
+          climber.targetX = lerp(hold.x, keptOther.x, 0.45);
+          climber.targetY = Math.max(hold.y, keptOther.y) - 38;
+        } else {
+          climber.targetX = hold.x;
+          climber.targetY = hold.y - 42;
+        }
+
+        // Effet dynamique (Dyno)
+        if (isDyno) {
+          climber.dynoTime = 0.24;
+          climber.dynoDur = 0.24;
+          climber.dynoStartX = climber.x;
+          climber.dynoStartY = climber.y;
+          climber.dynoArc = 26;
+          audio.playDyno();
+          spawnPopup(hold.x, hold.y + 28, 'DYNO !', '#7dd3fc', 1.15);
+          addScore(18);
+          state.stamina = Math.max(8, state.stamina - 10);
+          triggerShake(3.2, 0.1);
+        }
+
+        // Effets selon type de prise
+        const gainedHeight = hold.y > prevTopY + 8;
+        if (gainedHeight) {
+          if (state.flowTimer > 0) state.combo = Math.min(state.combo + 1, 15);
+          else state.combo = 1;
+          state.flowTimer = CONFIG.flowWindowSec;
+
+          const basePts = hold.type === 'crimp' ? 20 : hold.type === 'crumble' ? 15 : 10;
+          const mult = Math.min(1 + Math.floor(state.combo / 3), 5);
+          const pts = basePts * mult;
+          addScore(pts);
+
+          if (state.combo >= 3) {
+            spawnPopup(hold.x, hold.y + 18, `+${pts} ×${mult}`, '#fef08a', mult >= 3 ? 1.12 : 0.96);
+          } else if (hold.type === 'crimp') {
+            spawnPopup(hold.x, hold.y + 16, `+${pts}`, '#bae6fd', 0.94);
+          }
+        }
+
+        hold.grabCount += 1;
+
+        if (hold.type === 'jug') {
+          state.stamina = Math.min(CONFIG.staminaMax, state.stamina + 26);
+          spawnParticles(hold.x, hold.y + 6, 8, { color: 'rgba(134, 239, 172, 0.85)', speedMin: 20, speedMax: 70 });
+        } else if (hold.type === 'crimp') {
+          state.stamina = Math.max(0, state.stamina - 6);
+        } else if (hold.type === 'crumble') {
+          if (hold.crumbleTimer === null) {
+            const diff = clamp(hold.y / (CONFIG.worldUnitsPerMeter * 220), 0, 1);
+            hold.crumbleMax = lerp(1.05, 0.68, diff);
+            hold.crumbleTimer = hold.crumbleMax;
+          }
+          spawnParticles(hold.x, hold.y - 4, 8, { color: '#d97757', speedMin: 25, speedMax: 80, gravity: -280 });
+        } else if (hold.type === 'anchor' && !hold.clipped) {
+          hold.clipped = true;
+          state.highestAnchorId = hold.id;
+          state.highestAnchorX = hold.x;
+          state.highestAnchorY = hold.y;
+          state.stamina = CONFIG.staminaMax;
+          addScore(100);
+          spawnPopup(hold.x, hold.y + 30, 'RELAIS ! +100', '#fde047', 1.25);
+          spawnParticles(hold.x, hold.y, 18, { color: '#fde047', speedMin: 45, speedMax: 150, lifeMax: 0.75 });
+          triggerShake(3.5, 0.12);
+          vibrate(28);
+        }
+
+        if (hold.frost) {
+          state.stamina = Math.max(0, state.stamina - 5);
+          spawnParticles(hold.x, hold.y, 7, { color: 'rgba(224,242,254,0.9)', speedMin: 20, speedMax: 75 });
+        }
+
+        if (hold.hasChalk) {
+          hold.hasChalk = false;
+          state.stamina = Math.min(CONFIG.staminaMax, state.stamina + 45);
+          state.chalkBoostTimer = 6;
+          addScore(35);
+          spawnPopup(hold.x, hold.y + 26, 'MAGNÉSIE !', '#f8fafc', 1.1);
+          spawnParticles(hold.x, hold.y, 20, { color: 'rgba(255,255,255,0.92)', speedMin: 30, speedMax: 130, gravity: -55, sizeMax: 8 });
+          audio.playChalk();
+        } else {
+          audio.playGrab(hold.type, state.combo);
+        }
+
+        // Nuage de craie blanc classique à la saisie
+        spawnParticles(hold.x, hold.y + 4, 6, { color: 'rgba(248, 250, 252, 0.65)', speedMin: 15, speedMax: 52, gravity: -35, sizeMax: 5.5 });
+        vibrate(10);
+
+        // Altitude max
+        const curAltM = Math.max(0, Math.round(Math.max(hold.y - 88, 0) / CONFIG.worldUnitsPerMeter));
+        if (curAltM > state.maxAltM) {
+          const gain = curAltM - state.maxAltM;
+          state.maxAltM = curAltM;
+          addScore(gain * 2);
+          if (state.maxAltM > state.bestAlt) {
+            if (!state.newBestBeat && state.bestAlt > 0) {
+              state.newBestBeat = true;
+              spawnPopup(climber.x, climber.y + 92, 'NOUVEAU RECORD !', '#fde047', 1.25);
+              audio.playGrab('anchor', 12);
+            }
+            state.bestAlt = state.maxAltM;
+            safeSet(BEST_ALT_KEY, state.bestAlt);
+          }
+        }
+
+        // Vérifier le défilement de caméra
+        state.targetCameraY = Math.max(112, climber.targetY + 56);
+        syncHud();
+        return true;
+      }
+
+      function triggerFall(reason = 'slip') {
+        if (state.fallMode || state.phase !== 'playing') return;
+        climber.leftHand.holdId = null;
+        climber.rightHand.holdId = null;
+        state.combo = 0;
+        state.flowTimer = 0;
+        state.lives -= 1;
+        state.flashRed = 0.6;
+        state.fallMode = {
+          stage: 'drop',
+          vy: -40,
+          timer: 0,
+          reason
+        };
+        triggerShake(7.5, 0.28);
+        vibrate(55);
+        syncHud();
+      }
+
+      function finishGameOver() {
+        gameoverTag.textContent = state.maxAltM >= 150 ? 'Alpiniste confirmé' : 'Fin d\'ascension';
+        gameoverTitle.textContent = state.newBestBeat ? 'Nouveau record !' : 'Chute libre !';
+        finalAltEl.textContent = `${state.maxAltM} m`;
+        finalScoreEl.textContent = String(state.score);
+        finalBestEl.textContent = `${state.bestAlt} m`;
+        endGame();
+      }
+
+      function recoverAtAnchor() {
+        // S'assurer qu'il existe au moins un bac solide voisin du relais
+        let anchorHold = getHoldById(state.highestAnchorId);
+        if (!anchorHold) {
+          anchorHold = createHold(state.highestAnchorX, state.highestAnchorY, 'anchor', { clipped: true });
+          state.highestAnchorId = anchorHold.id;
+        }
+        anchorHold.broken = false;
+
+        let buddy = null;
+        for (const h of holds) {
+          if (!h.broken && h.id !== anchorHold.id && Math.hypot(h.x - anchorHold.x, h.y - anchorHold.y) <= 105 && h.y >= anchorHold.y - 30) {
+            buddy = h;
+            break;
+          }
+        }
+        if (!buddy) {
+          const sx = anchorHold.x > 0 ? -62 : 62;
+          const by = anchorHold.y < 60 ? 88 : anchorHold.y + 4;
+          buddy = createHold(anchorHold.x + sx, by, 'jug');
+        }
+        buddy.broken = false;
+        buddy.crumbleTimer = null;
+
+        climber.x = (anchorHold.x + buddy.x) * 0.5;
+        climber.y = Math.max(46, anchorHold.y - 34);
+        climber.targetX = climber.x;
+        climber.targetY = climber.y;
+        if (anchorHold.y < 60) {
+          const baseL = holds.find((h) => !h.broken && h.y >= 70 && h.y <= 110 && h.x < 0) || createHold(-34, 88, 'jug');
+          const baseR = holds.find((h) => !h.broken && h.y >= 70 && h.y <= 110 && h.x >= 0 && h.id !== baseL.id) || createHold(34, 88, 'jug');
+          climber.x = (baseL.x + baseR.x) * 0.5;
+          climber.y = 54;
+          climber.leftHand.holdId = baseL.id;
+          climber.rightHand.holdId = baseR.id;
+        } else {
+          climber.leftHand.holdId = anchorHold.x <= buddy.x ? anchorHold.id : buddy.id;
+          climber.rightHand.holdId = anchorHold.x <= buddy.x ? buddy.id : anchorHold.id;
+        }
+        climber.leftHand.anim = 1;
+        climber.rightHand.anim = 1;
+        state.stamina = CONFIG.staminaMax;
+        state.invulnTimer = 1.65;
+        state.fallMode = null;
+        state.targetCameraY = Math.max(112, climber.y + 56);
+        spawnPopup(climber.x, climber.y + 84, 'REPRIS AU RELAIS', '#fde68a', 1.05);
+      }
+
+      function spawnFallingRock() {
+        const diff = clamp(state.maxAltM / 200, 0, 1);
+        const colX = clamp(climber.x + (Math.random() * 2 - 1) * 140, -CONFIG.cliffHalfWidth + 28, CONFIG.cliffHalfWidth - 28);
+        rocks.push({
+          x: colX,
+          y: state.cameraY + Math.max(360, (state.viewH * 0.72) / state.worldScale),
+          vy: 0,
+          radius: 13 + Math.random() * 8,
+          warnTimer: lerp(1.3, 0.85, diff),
+          rot: Math.random() * Math.PI * 2,
+          vrot: (Math.random() > 0.5 ? 1 : -1) * (3 + Math.random() * 4),
+          active: false,
+          seed: Math.random() * 999
+        });
+      }
+
+      function update(dt) {
+        state.elapsed += dt;
+        if (state.shakeTime > 0) {
+          state.shakeTime = Math.max(0, state.shakeTime - dt);
+          if (state.shakeTime === 0) state.shakeAmp = 0;
+        }
+        if (state.flashRed > 0) {
+          state.flashRed = Math.max(0, state.flashRed - dt * 1.4);
+        }
+        if (state.invulnTimer > 0) state.invulnTimer = Math.max(0, state.invulnTimer - dt);
+        if (state.chalkBoostTimer > 0) state.chalkBoostTimer = Math.max(0, state.chalkBoostTimer - dt);
+
+        // Nuages et oiseaux ambiants
+        for (const c of clouds) {
+          c.x += c.speed * dt * (1 + state.windStrength * 0.8);
+          if (c.x > 1.35) c.x = -0.35;
+        }
+        for (const b of birds) {
+          b.x += b.speed * dt;
+          b.flap += dt * 7;
+          if (b.x > 1.18) {
+            b.x = -0.18;
+            b.y = 0.08 + Math.random() * 0.36;
+          }
+        }
+
+        // Vent alpin au-dessus de 110 m
+        state.windPhase += dt * 0.65;
+        const windFactor = clamp((state.maxAltM - 100) / 110, 0, 1);
+        state.windStrength = windFactor * (0.45 + 0.55 * Math.sin(state.windPhase) * Math.sin(state.windPhase * 0.37));
+
+        // Particules & pop-ups
+        for (const p of particles) {
+          p.life -= dt;
+          p.vy += p.gravity * dt;
+          p.vx += state.windStrength * 45 * dt;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.rot += p.vrot * dt;
+        }
+        for (const pop of popups) {
+          pop.life -= dt;
+          pop.y += 42 * dt;
+        }
+
+        // Gestion de la chute / corde de rappel
+        if (state.fallMode) {
+          const fm = state.fallMode;
+          fm.timer += dt;
+          if (fm.stage === 'drop') {
+            fm.vy -= 760 * dt;
+            climber.y += fm.vy * dt;
+            climber.leftHand.x = lerp(climber.leftHand.x, climber.x - 24, dt * 8);
+            climber.leftHand.y = lerp(climber.leftHand.y, climber.y + 42, dt * 8);
+            climber.rightHand.x = lerp(climber.rightHand.x, climber.x + 24, dt * 8);
+            climber.rightHand.y = lerp(climber.rightHand.y, climber.y + 44, dt * 8);
+            state.targetCameraY = Math.max(92, climber.y + 40);
+            state.cameraY = lerp(state.cameraY, state.targetCameraY, clamp(dt * 8, 0, 1));
+
+            const catchY = Math.max(36, state.highestAnchorY - (state.highestAnchorY < 40 ? 6 : 118));
+            if (climber.y <= catchY) {
+              climber.y = catchY;
+              if (state.lives <= 0) {
+                audio.playRockHit();
+                finishGameOver();
+                return;
+              }
+              fm.stage = 'catch';
+              fm.timer = 0;
+              fm.vy = 220;
+              audio.playRopeCatch();
+              triggerShake(6.5, 0.22);
+              spawnParticles(climber.x, climber.y + 10, 12, { color: '#fef08a', speedMin: 35, speedMax: 120 });
+            }
+          } else if (fm.stage === 'catch') {
+            climber.y += fm.vy * dt;
+            fm.vy -= 620 * dt;
+            if (fm.timer > 0.62) {
+              recoverAtAnchor();
+            }
+          }
+          updateRope(dt);
+          ensureWorldGenerated();
+          return;
+        }
+
+        // Prises friables
+        for (const h of holds) {
+          if (h.broken) continue;
+          h.pulse += dt * 3;
+          if (h.crumbleTimer !== null) {
+            const heldByLeft = climber.leftHand.holdId === h.id;
+            const heldByRight = climber.rightHand.holdId === h.id;
+            if (heldByLeft || heldByRight) {
+              h.crumbleTimer -= dt;
+              h.shakeX = Math.sin(state.elapsed * 58) * 2.8;
+              if (h.crumbleTimer <= 0) {
+                h.broken = true;
+                h.shakeX = 0;
+                audio.playCrumbleBreak();
+                spawnParticles(h.x, h.y, 14, { color: '#c2694b', speedMin: 40, speedMax: 140, gravity: -320, sizeMax: 7 });
+                triggerShake(4, 0.14);
+                if (heldByLeft) climber.leftHand.holdId = null;
+                if (heldByRight) climber.rightHand.holdId = null;
+                // Vérifier s'il reste une prise en main
+                if (!getHoldById(climber.leftHand.holdId) && !getHoldById(climber.rightHand.holdId)) {
+                  spawnPopup(climber.x, climber.y + 68, 'PRISE CASSÉE !', '#fca5a5', 1.1);
+                  triggerFall('crumble');
+                  return;
+                } else {
+                  state.stamina = Math.max(0, state.stamina - 16);
+                  spawnPopup(h.x, h.y + 12, 'CRAC !', '#fed7aa', 0.95);
+                }
+              }
+            } else {
+              h.shakeX = 0;
+            }
+          }
+        }
+
+        // Flow combo decay
+        if (state.flowTimer > 0) {
+          state.flowTimer = Math.max(0, state.flowTimer - dt);
+          if (state.flowTimer === 0) state.combo = 0;
+        }
+
+        // Endurance (Stamina / Pump)
+        const lh = getHoldById(climber.leftHand.holdId);
+        const rh = getHoldById(climber.rightHand.holdId);
+        const onJug = (lh && lh.type === 'jug') || (rh && rh.type === 'jug');
+        const bothJug = (lh && lh.type === 'jug') && (rh && rh.type === 'jug');
+        const onCrimp = (lh && lh.type === 'crimp') || (rh && rh.type === 'crimp');
+        const oneHand = (!lh || !rh);
+        const hasFrost = (lh && lh.frost) || (rh && rh.frost);
+
+        if (state.maxAltM > 0 || state.combo > 0) {
+          let drain = 4.6 + clamp(state.maxAltM / 80, 0, 5.2);
+          if (onCrimp) drain += 3.2;
+          if (oneHand) drain += 3.6;
+          if (hasFrost) drain += 2.6;
+          drain += Math.abs(state.windStrength) * 2.2;
+          if (state.chalkBoostTimer > 0) drain *= 0.55;
+
+          if (bothJug) {
+            state.stamina = Math.min(CONFIG.staminaMax, state.stamina + 20 * dt);
+          } else if (onJug) {
+            state.stamina = Math.min(CONFIG.staminaMax, state.stamina + 6 * dt);
+          } else {
+            state.stamina = Math.max(0, state.stamina - drain * dt);
+          }
+        }
+
+        if (state.stamina < 25 && state.stamina > 0) {
+          if (state.elapsed - state.lastHeartbeatAt > 0.65) {
+            state.lastHeartbeatAt = state.elapsed;
+            audio.playHeartbeat();
+          }
+        }
+
+        if (state.stamina <= 0) {
+          spawnPopup(climber.x, climber.y + 72, 'PLUS DE GRIP !', '#fca5a5', 1.15);
+          triggerFall('stamina');
+          return;
+        }
+
+        // Chutes de pierres à partir de 35 m
+        if (state.maxAltM >= 35) {
+          state.nextRockTimer -= dt;
+          if (state.nextRockTimer <= 0) {
+            spawnFallingRock();
+            const diff = clamp((state.maxAltM - 35) / 180, 0, 1);
+            state.nextRockTimer = lerp(5.2, 2.2, diff) + Math.random() * 1.4;
+          }
+        }
+
+        for (const r of rocks) {
+          if (!r.active) {
+            r.warnTimer -= dt;
+            if (Math.random() < 0.35) {
+              spawnParticles(r.x + (Math.random() - 0.5) * 14, r.y - 10, 1, {
+                color: '#cbd5e1',
+                speedMin: 10,
+                speedMax: 45,
+                gravity: -280,
+                sizeMax: 3.5,
+                lifeMax: 0.45
+              });
+            }
+            if (r.warnTimer <= 0) {
+              r.active = true;
+              r.vy = -120;
+            }
+          } else {
+            r.vy -= 480 * dt;
+            r.y += r.vy * dt;
+            r.rot += r.vrot * dt;
+
+            // Collision avec le grimpeur
+            if (state.invulnTimer <= 0) {
+              const hitDist = Math.hypot(r.x - climber.x, r.y - (climber.y + 18));
+              if (hitDist < r.radius + 17) {
+                audio.playRockHit();
+                spawnParticles(r.x, r.y, 16, { color: '#94a3b8', speedMin: 55, speedMax: 165, gravity: -300 });
+                r.y = -99999;
+                spawnPopup(climber.x, climber.y + 72, 'PIERRE !', '#fca5a5', 1.15);
+                triggerFall('rock');
+                return;
+              }
+            }
+          }
+        }
+
+        // Animation du grimpeur (corps + mains + pieds)
+        if (climber.dynoTime > 0) {
+          climber.dynoTime = Math.max(0, climber.dynoTime - dt);
+          const p = 1 - climber.dynoTime / climber.dynoDur;
+          const ease = 1 - Math.pow(1 - p, 3);
+          climber.x = lerp(climber.dynoStartX, climber.targetX, ease);
+          climber.y = lerp(climber.dynoStartY, climber.targetY, ease) + Math.sin(p * Math.PI) * climber.dynoArc;
+        } else {
+          climber.x = lerp(climber.x, climber.targetX, clamp(dt * 12, 0, 1));
+          climber.y = lerp(climber.y, climber.targetY, clamp(dt * 11, 0, 1));
+        }
+
+        const updateHandPos = (hand, side) => {
+          const h = getHoldById(hand.holdId);
+          if (h && !h.broken) {
+            hand.anim = Math.min(1, hand.anim + dt * 9.5);
+            const e = 1 - Math.pow(1 - hand.anim, 3);
+            hand.x = lerp(hand.startX, h.x + h.shakeX, e);
+            hand.y = lerp(hand.startY, h.y + 3, e);
+          } else {
+            hand.holdId = null;
+            hand.x = lerp(hand.x, climber.x + side * 24, dt * 8);
+            hand.y = lerp(hand.y, climber.y - 4 + Math.sin(state.elapsed * 5 + side) * 4, dt * 8);
+          }
+        };
+        updateHandPos(climber.leftHand, -1);
+        updateHandPos(climber.rightHand, 1);
+
+        // Placement naturel des pieds sur des prises inférieures ou en adhérence
+        const pickFootPos = (side) => {
+          let best = null;
+          let bestScore = Infinity;
+          for (const h of holds) {
+            if (h.broken) continue;
+            if (h.y > climber.y - 26 || h.y < climber.y - 84) continue;
+            const dx = h.x - (climber.x + side * 20);
+            const sc = Math.abs(dx) + Math.abs(h.y - (climber.y - 50)) * 0.65;
+            if (sc < bestScore && Math.abs(h.x - climber.x) < 62) {
+              bestScore = sc;
+              best = h;
+            }
+          }
+          if (best) return { x: best.x, y: best.y + 3 };
+          return { x: climber.x + side * 16, y: climber.y - 46 + (side > 0 ? 4 : -2) };
+        };
+        const lfT = pickFootPos(-1);
+        const rfT = pickFootPos(1);
+        climber.leftFoot.x = lerp(climber.leftFoot.x, lfT.x, clamp(dt * 10, 0, 1));
+        climber.leftFoot.y = lerp(climber.leftFoot.y, lfT.y, clamp(dt * 10, 0, 1));
+        climber.rightFoot.x = lerp(climber.rightFoot.x, rfT.x, clamp(dt * 10, 0, 1));
+        climber.rightFoot.y = lerp(climber.rightFoot.y, rfT.y, clamp(dt * 10, 0, 1));
+
+        // Caméra douce vers le haut
+        state.cameraY = lerp(state.cameraY, state.targetCameraY, clamp(dt * 5.8, 0, 1));
+
+        updateRope(dt);
+        ensureWorldGenerated();
+      }
+
+      function updateRope(dt) {
+        if (!ropeNodes.length) return;
+        const startX = climber.x;
+        const startY = climber.y - 6;
+        const endX = state.highestAnchorX;
+        const endY = state.highestAnchorY;
+        const n = ropeNodes.length;
+        for (let i = 0; i < n; i++) {
+          const t = i / (n - 1);
+          const sag = Math.sin(t * Math.PI) * (state.fallMode ? 2 : 18);
+          const sway = Math.sin(t * Math.PI) * (state.windStrength * 26 + Math.sin(state.elapsed * 2.2 + t * 3) * 4);
+          const tx = lerp(startX, endX, t) + sway;
+          const ty = lerp(startY, endY, t) - sag;
+          ropeNodes[i].x = lerp(ropeNodes[i].x, tx, clamp(dt * 14, 0, 1));
+          ropeNodes[i].y = lerp(ropeNodes[i].y, ty, clamp(dt * 14, 0, 1));
+        }
+      }
+
+      function sampleBiome(altM) {
+        let a = BIOMES[0];
+        let b = BIOMES[BIOMES.length - 1];
+        for (let i = 0; i < BIOMES.length - 1; i++) {
+          if (altM >= BIOMES[i].alt && altM <= BIOMES[i + 1].alt) {
+            a = BIOMES[i];
+            b = BIOMES[i + 1];
+            break;
+          }
+        }
+        const span = Math.max(1, b.alt - a.alt);
+        const t = clamp((altM - a.alt) / span, 0, 1);
+        return {
+          skyTop: lerpColor(a.skyTop, b.skyTop, t),
+          skyBot: lerpColor(a.skyBot, b.skyBot, t),
+          rock: lerpColor(a.rock, b.rock, t),
+          rockDark: lerpColor(a.rockDark, b.rockDark, t),
+          rockEdge: lerpColor(a.rockEdge, b.rockEdge, t),
+          ridge: lerpColor(a.ridge, b.ridge, t),
+          ambient: lerpColor(a.ambient, b.ambient, t),
+          nightAlpha: clamp((altM - 150) / 80, 0, 1)
+        };
+      }
+
+      // Cinématique inverse 2 segments (bras/jambes articulés réalistes).
+      function solveIK(ax, ay, bx, by, len1, len2, bendDir) {
+        const dx = bx - ax;
+        const dy = by - ay;
+        const dist = clamp(Math.hypot(dx, dy), 0.001, len1 + len2 - 0.5);
+        const cosA = clamp((len1 * len1 + dist * dist - len2 * len2) / (2 * len1 * dist), -1, 1);
+        const angleA = Math.acos(cosA);
+        const base = Math.atan2(dy, dx);
+        const elbowAng = base + angleA * bendDir;
+        return {
+          jx: ax + Math.cos(elbowAng) * len1,
+          jy: ay + Math.sin(elbowAng) * len1
+        };
+      }
+
+      function drawHold(h, reachInfo, biome, isHovered, showRestHint) {
+        if (h.broken) return;
+        const sx = worldToScreenX(h.x + h.shakeX);
+        const sy = worldToScreenY(h.y);
+        const s = state.worldScale;
+        if (sy < -60 || sy > state.viewH + 60) return;
+
+        const w = h.w * s;
+        const hh = h.h * s;
+
+        ctx.save();
+        ctx.translate(sx, sy);
+
+        // Anneau lumineux si la prise est à portée
+        if (reachInfo && state.phase === 'playing') {
+          const isDyno = reachInfo.mode === 'dyno';
+          const pulse = 0.55 + 0.35 * Math.sin(h.pulse * 1.4);
+          const ringR = Math.max(w, hh) * 0.62 + (isHovered ? 5 : 2);
+          ctx.beginPath();
+          ctx.arc(0, 0, ringR, 0, Math.PI * 2);
+          if (isHovered) {
+            ctx.strokeStyle = isDyno ? '#7dd3fc' : '#fef08a';
+            ctx.lineWidth = 3;
+            ctx.fillStyle = isDyno ? 'rgba(56, 189, 248, 0.22)' : 'rgba(250, 204, 21, 0.22)';
+            ctx.fill();
+          } else if (showRestHint && h.type === 'jug') {
+            ctx.strokeStyle = `rgba(74, 222, 128, ${0.45 + pulse * 0.55})`;
+            ctx.lineWidth = 3;
+          } else {
+            ctx.strokeStyle = isDyno ? `rgba(125, 211, 252, ${pulse * 0.55})` : `rgba(255, 255, 255, ${pulse * 0.5})`;
+            ctx.lineWidth = 1.6;
+          }
+          if (isDyno) ctx.setLineDash([4 * s, 3 * s]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        // Ombre portée sur la roche
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.38)';
+        ctx.beginPath();
+        ctx.ellipse(2 * s, 5 * s, w * 0.5, hh * 0.56, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Couleur de la prise selon le type
+        let topCol = '#e2e8f0';
+        let bodyCol = '#94a3b8';
+        let edgeCol = '#f8fafc';
+        if (h.type === 'jug') {
+          topCol = '#4ade80';
+          bodyCol = '#15803d';
+          edgeCol = '#bbf7d0';
+        } else if (h.type === 'crimp') {
+          topCol = '#38bdf8';
+          bodyCol = '#0369a1';
+          edgeCol = '#bae6fd';
+        } else if (h.type === 'crumble') {
+          topCol = '#e68c65';
+          bodyCol = '#9a3412';
+          edgeCol = '#fed7aa';
+        } else if (h.type === 'anchor') {
+          topCol = '#fde047';
+          bodyCol = '#a16207';
+          edgeCol = '#fef9c3';
+        } else {
+          topCol = '#e7dfd1';
+          bodyCol = '#8a7e6c';
+          edgeCol = '#f8fafc';
+        }
+
+        // Silhouette sculptée
+        ctx.fillStyle = bodyCol;
+        ctx.beginPath();
+        if (h.type === 'crimp') {
+          ctx.roundRect(-w * 0.5, -hh * 0.45, w, hh * 0.95, 4 * s);
+        } else if (h.type === 'jug') {
+          ctx.moveTo(-w * 0.52, -hh * 0.2);
+          ctx.quadraticCurveTo(0, -hh * 0.72, w * 0.52, -hh * 0.2);
+          ctx.quadraticCurveTo(w * 0.48, hh * 0.65, 0, hh * 0.55);
+          ctx.quadraticCurveTo(-w * 0.48, hh * 0.65, -w * 0.52, -hh * 0.2);
+          ctx.closePath();
+        } else {
+          ctx.ellipse(0, 0, w * 0.49, hh * 0.52, (h.seed % 1 - 0.5) * 0.16, 0, Math.PI * 2);
+        }
+        ctx.fill();
+
+        // Face supérieure éclairée
+        ctx.fillStyle = topCol;
+        ctx.beginPath();
+        if (h.type === 'crimp') {
+          ctx.roundRect(-w * 0.46, -hh * 0.45, w * 0.92, hh * 0.48, 3 * s);
+        } else {
+          ctx.ellipse(0, -hh * 0.14, w * 0.42, hh * 0.34, 0, 0, Math.PI * 2);
+        }
+        ctx.fill();
+
+        // Reflet de magnésie sur le bord supérieur
+        ctx.strokeStyle = edgeCol;
+        ctx.lineWidth = Math.max(1.2, 1.8 * s);
+        ctx.globalAlpha = 0.75;
+        ctx.beginPath();
+        ctx.moveTo(-w * 0.28, -hh * 0.26);
+        ctx.quadraticCurveTo(0, -hh * 0.42, w * 0.28, -hh * 0.26);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+
+        // Détails distinctifs par type
+        if (h.type === 'crumble') {
+          ctx.strokeStyle = '#431407';
+          ctx.lineWidth = 1.6 * s;
+          ctx.beginPath();
+          ctx.moveTo(-w * 0.15, -hh * 0.38);
+          ctx.lineTo(0, 0);
+          ctx.lineTo(w * 0.18, -hh * 0.22);
+          ctx.moveTo(0, 0);
+          ctx.lineTo(-w * 0.08, hh * 0.42);
+          ctx.stroke();
+
+          if (h.crumbleTimer !== null) {
+            const pct = clamp(h.crumbleTimer / h.crumbleMax, 0, 1);
+            ctx.strokeStyle = '#fef08a';
+            ctx.lineWidth = 2.6 * s;
+            ctx.beginPath();
+            ctx.arc(0, 0, w * 0.56, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * pct);
+            ctx.stroke();
+          }
+        } else if (h.type === 'anchor') {
+          // Plaquette métallique + mousqueton de relais
+          ctx.fillStyle = h.clipped ? '#fef08a' : '#e2e8f0';
+          ctx.strokeStyle = '#334155';
+          ctx.lineWidth = 1.5 * s;
+          ctx.beginPath();
+          ctx.arc(0, 0, 6.5 * s, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          // Anneau de dégaine
+          ctx.strokeStyle = h.clipped ? '#f97316' : '#f8fafc';
+          ctx.lineWidth = 2.4 * s;
+          ctx.beginPath();
+          ctx.arc(0, 8.5 * s, 5.5 * s, 0, Math.PI * 2);
+          ctx.stroke();
+          if (h.clipped) {
+            ctx.fillStyle = '#facc15';
+            ctx.font = `700 ${Math.round(9 * s)}px system-ui, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.fillText('✓', 0, -14 * s);
+          }
+        } else if (h.type === 'crimp') {
+          // Fine double marque horizontale ×2
+          ctx.fillStyle = '#e0f2fe';
+          ctx.fillRect(-w * 0.25, -hh * 0.06, w * 0.5, 2 * s);
+        }
+
+        // Givre / humidité au-delà de 95 m
+        if (h.frost) {
+          ctx.strokeStyle = 'rgba(224, 242, 254, 0.85)';
+          ctx.lineWidth = 1.8 * s;
+          ctx.beginPath();
+          ctx.moveTo(-w * 0.35, -hh * 0.36);
+          ctx.lineTo(w * 0.35, -hh * 0.36);
+          ctx.stroke();
+        }
+
+        // Petit sac de magnésie bonus posé sur la prise
+        if (h.hasChalk) {
+          const bob = Math.sin(state.elapsed * 4 + h.seed) * 3 * s;
+          ctx.save();
+          ctx.translate(0, -18 * s + bob);
+          ctx.fillStyle = 'rgba(255,255,255,0.28)';
+          ctx.beginPath();
+          ctx.arc(0, 0, 12 * s, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#f8fafc';
+          ctx.strokeStyle = '#64748b';
+          ctx.lineWidth = 1.4 * s;
+          ctx.beginPath();
+          ctx.roundRect(-6.5 * s, -7 * s, 13 * s, 14 * s, 4 * s);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#f97316';
+          ctx.fillRect(-7 * s, -4 * s, 14 * s, 3 * s);
+          ctx.restore();
+        }
+
+        ctx.restore();
+      }
+
+      function drawClimber() {
+        const s = state.worldScale;
+        const cx = worldToScreenX(climber.x);
+        const cy = worldToScreenY(climber.y);
+        const blink = state.invulnTimer > 0 && Math.floor(state.invulnTimer * 12) % 2 === 0;
+        if (blink) ctx.globalAlpha = 0.55;
+
+        // Corde de sécurité dynamique
+        if (ropeNodes.length > 1) {
+          ctx.save();
+          ctx.strokeStyle = state.fallMode ? '#fef08a' : '#f59e0b';
+          ctx.lineWidth = 3 * s;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.beginPath();
+          for (let i = 0; i < ropeNodes.length; i++) {
+            const rx = worldToScreenX(ropeNodes[i].x);
+            const ry = worldToScreenY(ropeNodes[i].y);
+            if (i === 0) ctx.moveTo(rx, ry);
+            else ctx.lineTo(rx, ry);
+          }
+          ctx.stroke();
+          // Liséré subtil
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+          ctx.lineWidth = 1 * s;
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        const hipX = cx;
+        const hipY = cy;
+        const shoulderY = cy - 26 * s;
+        const shoulderLX = cx - 9 * s;
+        const shoulderRX = cx + 9 * s;
+        const hipLX = cx - 6.5 * s;
+        const hipRX = cx + 6.5 * s;
+
+        const lHandX = worldToScreenX(climber.leftHand.x);
+        const lHandY = worldToScreenY(climber.leftHand.y);
+        const rHandX = worldToScreenX(climber.rightHand.x);
+        const rHandY = worldToScreenY(climber.rightHand.y);
+        const lFootX = worldToScreenX(climber.leftFoot.x);
+        const lFootY = worldToScreenY(climber.leftFoot.y);
+        const rFootX = worldToScreenX(climber.rightFoot.x);
+        const rFootY = worldToScreenY(climber.rightFoot.y);
+
+        // Ombre du grimpeur sur la paroi
+        ctx.save();
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.25)';
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
+        ctx.beginPath();
+        ctx.ellipse(cx + 5 * s, cy - 10 * s, 14 * s, 26 * s, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Jambes (pantalon technique ardoise)
+        const lKnee = solveIK(hipLX, hipY, lFootX, lFootY, 22 * s, 22 * s, 1);
+        const rKnee = solveIK(hipRX, hipY, rFootX, rFootY, 22 * s, 22 * s, -1);
+
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        const drawLimb = (ax, ay, jx, jy, bx, by, width, col) => {
+          ctx.strokeStyle = col;
+          ctx.lineWidth = width;
+          ctx.beginPath();
+          ctx.moveTo(ax, ay);
+          ctx.lineTo(jx, jy);
+          ctx.lineTo(bx, by);
+          ctx.stroke();
+        };
+
+        drawLimb(hipLX, hipY, lKnee.jx, lKnee.jy, lFootX, lFootY, 8 * s, '#1e293b');
+        drawLimb(hipRX, hipY, rKnee.jx, rKnee.jy, rFootX, rFootY, 8 * s, '#1e293b');
+
+        // Chaussons d'escalade
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.ellipse(lFootX, lFootY, 5.5 * s, 3.6 * s, 0.2, 0, Math.PI * 2);
+        ctx.ellipse(rFootX, rFootY, 5.5 * s, 3.6 * s, -0.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Bras (veste orange vif + avant-bras)
+        const lElbow = solveIK(shoulderLX, shoulderY, lHandX, lHandY, 22 * s, 22 * s, -1);
+        const rElbow = solveIK(shoulderRX, shoulderY, rHandX, rHandY, 22 * s, 22 * s, 1);
+
+        drawLimb(shoulderLX, shoulderY, lElbow.jx, lElbow.jy, lHandX, lHandY, 6.8 * s, '#f97316');
+        drawLimb(shoulderRX, shoulderY, rElbow.jx, rElbow.jy, rHandX, rHandY, 6.8 * s, '#ea580c');
+
+        // Mains couvertes de magnésie
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath();
+        ctx.arc(lHandX, lHandY, 4.2 * s, 0, Math.PI * 2);
+        ctx.arc(rHandX, rHandY, 4.2 * s, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Sac à magnésie à la taille
+        ctx.fillStyle = '#cbd5e1';
+        ctx.beginPath();
+        ctx.roundRect(cx - 5 * s, hipY - 2 * s, 10 * s, 11 * s, 3.5 * s);
+        ctx.fill();
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(cx - 5.2 * s, hipY - 2 * s, 10.4 * s, 2.5 * s);
+
+        // Torse (veste d'alpinisme contrastée)
+        ctx.fillStyle = '#f97316';
+        ctx.strokeStyle = '#9a3412';
+        ctx.lineWidth = 1.4 * s;
+        ctx.beginPath();
+        ctx.roundRect(cx - 11 * s, shoulderY - 3 * s, 22 * s, 30 * s, 8 * s);
+        ctx.fill();
+        ctx.stroke();
+
+        // Baudrier sombre
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 3 * s;
+        ctx.beginPath();
+        ctx.moveTo(cx - 11 * s, hipY - 3 * s);
+        ctx.lineTo(cx + 11 * s, hipY - 3 * s);
+        ctx.stroke();
+
+        // Mousqueton central doré
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.arc(cx, hipY - 2 * s, 3.2 * s, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Casque de montagne
+        const headY = shoulderY - 12 * s;
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(cx, headY + 1 * s, 8.8 * s, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.arc(cx, headY - 1 * s, 9.2 * s, Math.PI, Math.PI * 2);
+        ctx.closePath();
+        ctx.fill();
+
+        // Ruban/écharpe qui flotte avec le vent
+        const flutter = Math.sin(state.elapsed * 9) * 3 * s + state.windStrength * 14 * s;
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 2.6 * s;
+        ctx.beginPath();
+        ctx.moveTo(cx, headY + 6 * s);
+        ctx.quadraticCurveTo(cx + 8 * s + flutter * 0.6, headY + 8 * s, cx + 12 * s + flutter, headY + 15 * s);
+        ctx.stroke();
+
+        ctx.globalAlpha = 1;
+
+        // Jauge circulaire d'énergie (pump) discrète à côté du grimpeur
+        if (state.phase === 'playing' && !state.fallMode) {
+          const pct = clamp(state.stamina / CONFIG.staminaMax, 0, 1);
+          const gx = cx + 34 * s;
+          const gy = cy - 16 * s;
+          const gr = 12 * s;
+          ctx.save();
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+          ctx.beginPath();
+          ctx.arc(gx, gy, gr + 3 * s, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+          ctx.lineWidth = 3.2 * s;
+          ctx.beginPath();
+          ctx.arc(gx, gy, gr, 0, Math.PI * 2);
+          ctx.stroke();
+
+          let col = '#22c55e';
+          if (pct < 0.28) col = Math.sin(state.elapsed * 16) > 0 ? '#ef4444' : '#fca5a5';
+          else if (pct < 0.55) col = '#facc15';
+          else if (state.chalkBoostTimer > 0) col = '#e0f2fe';
+
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 3.4 * s;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.arc(gx, gy, gr, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * pct);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      function render() {
+        const w = state.viewW;
+        const h = state.viewH;
+        const s = state.worldScale;
+        const biome = sampleBiome(state.maxAltM);
+
+        // 1. Fond de ciel peint AVANT la secousse (zéro bandes vides sur les bords).
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, h);
+        skyGrad.addColorStop(0, biome.skyTop);
+        skyGrad.addColorStop(1, biome.skyBot);
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, w, h);
+
+        // Étoiles et lune au sommet nocturne
+        if (biome.nightAlpha > 0.05) {
+          ctx.save();
+          ctx.globalAlpha = biome.nightAlpha;
+          ctx.fillStyle = '#f8fafc';
+          for (const st of stars) {
+            const tw = 0.55 + 0.45 * Math.sin(state.elapsed * 2 + st.phase);
+            ctx.globalAlpha = biome.nightAlpha * tw;
+            ctx.beginPath();
+            ctx.arc(st.x * w, st.y * h, st.size, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.globalAlpha = biome.nightAlpha * 0.9;
+          ctx.fillStyle = '#fef9c3';
+          ctx.beginPath();
+          ctx.arc(w * 0.8, h * 0.14, 22, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = biome.skyTop;
+          ctx.beginPath();
+          ctx.arc(w * 0.8 + 8, h * 0.14 - 5, 18, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Soleil doux diurne
+        if (biome.nightAlpha < 0.85) {
+          const sunY = lerp(h * 0.18, h * 0.44, clamp(state.maxAltM / 180, 0, 1));
+          const sunGrad = ctx.createRadialGradient(w * 0.22, sunY, 4, w * 0.22, sunY, 85);
+          sunGrad.addColorStop(0, biome.ambient);
+          sunGrad.addColorStop(1, 'rgba(255,255,255,0)');
+          ctx.globalAlpha = 0.65 * (1 - biome.nightAlpha);
+          ctx.fillStyle = sunGrad;
+          ctx.fillRect(0, 0, w, h);
+          ctx.globalAlpha = 1;
+        }
+
+        // Sommets lointains en parallaxe lente
+        ctx.save();
+        ctx.fillStyle = biome.ridge;
+        const mShift = state.cameraY * 0.06;
+        ctx.beginPath();
+        ctx.moveTo(0, h);
+        ctx.lineTo(0, h * 0.56 + Math.min(220, mShift));
+        ctx.lineTo(w * 0.2, h * 0.36 + Math.min(220, mShift));
+        ctx.lineTo(w * 0.42, h * 0.52 + Math.min(220, mShift));
+        ctx.lineTo(w * 0.72, h * 0.31 + Math.min(220, mShift));
+        ctx.lineTo(w, h * 0.48 + Math.min(220, mShift));
+        ctx.lineTo(w, h);
+        ctx.closePath();
+        ctx.globalAlpha = 0.55;
+        ctx.fill();
+        ctx.restore();
+
+        // Nuages flottants
+        for (const c of clouds) {
+          const cx = c.x * w;
+          const cy = ((c.y * h + state.cameraY * 0.12 * c.scale) % (h + 100)) - 50;
+          ctx.save();
+          ctx.globalAlpha = c.alpha * (1 - biome.nightAlpha * 0.65);
+          ctx.fillStyle = '#ffffff';
+          const r = 24 * c.scale;
+          ctx.beginPath();
+          ctx.arc(cx, cy, r, 0, Math.PI * 2);
+          ctx.arc(cx + r * 0.85, cy + r * 0.12, r * 0.76, 0, Math.PI * 2);
+          ctx.arc(cx - r * 0.85, cy + r * 0.16, r * 0.7, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Petits oiseaux lointains en début de voie
+        if (state.maxAltM < 120) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(15, 23, 42, 0.45)';
+          ctx.lineWidth = 1.6;
+          for (const b of birds) {
+            const bx = b.x * w;
+            const by = b.y * h;
+            const wing = Math.sin(b.flap) * 4;
+            ctx.beginPath();
+            ctx.moveTo(bx - 6, by + wing);
+            ctx.quadraticCurveTo(bx - 2, by - 3, bx, by);
+            ctx.quadraticCurveTo(bx + 2, by - 3, bx + 6, by + wing);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // 2. Scène soumise à la secousse caméra
+        ctx.save();
+        if (state.shakeTime > 0) {
+          ctx.translate(
+            (Math.random() * 2 - 1) * state.shakeAmp,
+            (Math.random() * 2 - 1) * state.shakeAmp
+          );
+        }
+
+        // Paroi rocheuse centrale verticale
+        const leftWallX = worldToScreenX(-CONFIG.cliffHalfWidth);
+        const rightWallX = worldToScreenX(CONFIG.cliffHalfWidth);
+        const wallW = rightWallX - leftWallX;
+
+        const wallGrad = ctx.createLinearGradient(leftWallX, 0, rightWallX, 0);
+        wallGrad.addColorStop(0, biome.rockDark);
+        wallGrad.addColorStop(0.14, biome.rock);
+        wallGrad.addColorStop(0.84, biome.rock);
+        wallGrad.addColorStop(1, biome.rockDark);
+        ctx.fillStyle = wallGrad;
+        ctx.fillRect(leftWallX, -10, wallW, h + 20);
+
+        // Motif minéral procédural qui défile à 1:1 avec la falaise
+        if (!rockPattern) rockPattern = ctx.createPattern(rockPatternCanvas, 'repeat');
+        if (rockPattern) {
+          ctx.save();
+          const patOffsetY = (state.cameraY * s) % 256;
+          ctx.translate(leftWallX, patOffsetY);
+          ctx.fillStyle = rockPattern;
+          ctx.fillRect(0, -256, wallW, h + 512);
+          ctx.restore();
+        }
+
+        // Arêtes latérales escarpées pour donner du relief
+        ctx.strokeStyle = biome.rockEdge;
+        ctx.lineWidth = 3 * s;
+        ctx.globalAlpha = 0.35;
+        ctx.beginPath();
+        ctx.moveTo(leftWallX + 4 * s, 0);
+        ctx.lineTo(leftWallX + 4 * s, h);
+        ctx.moveTo(rightWallX - 4 * s, 0);
+        ctx.lineTo(rightWallX - 4 * s, h);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+
+        // Lignes d'altitude discrètes tous les 25 m
+        const topAlt = Math.ceil((state.cameraY + h / s) / (CONFIG.anchorIntervalM * CONFIG.worldUnitsPerMeter)) * CONFIG.anchorIntervalM;
+        const botAlt = Math.max(0, Math.floor((state.cameraY - h / s) / (CONFIG.anchorIntervalM * CONFIG.worldUnitsPerMeter)) * CONFIG.anchorIntervalM);
+        ctx.font = `700 ${Math.max(10, Math.round(11 * s))}px system-ui, sans-serif`;
+        ctx.textAlign = 'right';
+        for (let m = botAlt; m <= topAlt; m += CONFIG.anchorIntervalM) {
+          if (m === 0) continue;
+          const my = worldToScreenY(m * CONFIG.worldUnitsPerMeter + 88);
+          if (my < -20 || my > h + 20) continue;
+          ctx.save();
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+          ctx.setLineDash([6, 6]);
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(leftWallX + 8, my);
+          ctx.lineTo(rightWallX - 8, my);
+          ctx.stroke();
+          ctx.fillStyle = 'rgba(248, 250, 252, 0.55)';
+          ctx.fillText(`${m} m`, rightWallX - 10, my - 5);
+          ctx.restore();
+        }
+
+        // Marqueur visuel du record personnel directement sur la falaise !
+        if (state.bestAlt > 0) {
+          const recY = worldToScreenY(state.bestAlt * CONFIG.worldUnitsPerMeter + 88);
+          if (recY > -20 && recY < h + 20) {
+            ctx.save();
+            ctx.strokeStyle = 'rgba(250, 204, 21, 0.72)';
+            ctx.setLineDash([5, 4]);
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(leftWallX + 4, recY);
+            ctx.lineTo(rightWallX - 4, recY);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.fillStyle = '#facc15';
+            ctx.textAlign = 'left';
+            ctx.font = `800 ${Math.max(10, Math.round(10 * s))}px system-ui, sans-serif`;
+            ctx.fillText(`★ RECORD ${state.bestAlt} m`, leftWallX + 10, recY - 6);
+            ctx.restore();
+          }
+        }
+
+        // Vire de départ herbeuse à 0 m
+        const groundY = worldToScreenY(-2);
+        if (groundY < h + 40) {
+          ctx.fillStyle = '#15803d';
+          ctx.fillRect(0, groundY, w, h - groundY + 40);
+          ctx.fillStyle = '#4ade80';
+          ctx.fillRect(0, groundY, w, 6 * s);
+          ctx.fillStyle = '#334155';
+          ctx.font = `800 ${Math.round(11 * s)}px system-ui, sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.fillText('BASE · 0 m', w * 0.5, groundY + 24 * s);
+        }
+
+        // Halo de portée subtil autour du grimpeur en jeu
+        if (state.phase === 'playing' && !state.fallMode) {
+          const rx = worldToScreenX(climber.x);
+          const ry = worldToScreenY(climber.y + 24);
+          ctx.save();
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+          ctx.setLineDash([5, 7]);
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.arc(rx, ry, CONFIG.normalReach * s, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Pré-calcul des prises atteignables pour le surlignage
+        const reachableMap = new Map();
+        if (state.phase === 'playing' && !state.fallMode) {
+          for (const item of getReachableHolds()) {
+            reachableMap.set(item.hold.id, item);
+          }
+        }
+        const showRestHint = state.stamina < 42;
+
+        // Ligne de visée discrète vers la prise survolée (desktop)
+        if (state.hoveredHoldId !== null && reachableMap.has(state.hoveredHoldId)) {
+          const th = getHoldById(state.hoveredHoldId);
+          if (th) {
+            ctx.save();
+            ctx.strokeStyle = 'rgba(254, 240, 138, 0.55)';
+            ctx.setLineDash([4, 5]);
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(worldToScreenX(climber.x), worldToScreenY(climber.y + 24));
+            ctx.lineTo(worldToScreenX(th.x), worldToScreenY(th.y));
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+
+        // Prises
+        for (const hold of holds) {
+          const info = reachableMap.get(hold.id) || null;
+          drawHold(hold, info, biome, hold.id === state.hoveredHoldId, showRestHint);
+        }
+
+        // Grimpeur & corde
+        drawClimber();
+
+        // Pierres tombantes & indicateurs d'alerte
+        for (const r of rocks) {
+          const rx = worldToScreenX(r.x);
+          if (!r.active) {
+            // Alerte triangulaire en haut d'écran
+            const ay = 26;
+            const pulse = 0.5 + 0.5 * Math.sin(state.elapsed * 22);
+            ctx.save();
+            ctx.translate(rx, ay);
+            ctx.fillStyle = `rgba(239, 68, 68, ${0.7 + pulse * 0.3})`;
+            ctx.beginPath();
+            ctx.moveTo(0, -11);
+            ctx.lineTo(11, 9);
+            ctx.lineTo(-11, 9);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = '#fff';
+            ctx.font = '800 12px system-ui, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('!', 0, 7);
+            ctx.restore();
+          } else {
+            const ry = worldToScreenY(r.y);
+            ctx.save();
+            ctx.translate(rx, ry);
+            ctx.rotate(r.rot);
+            ctx.fillStyle = '#475569';
+            ctx.beginPath();
+            const rr = r.radius * s;
+            ctx.moveTo(-rr, -rr * 0.3);
+            ctx.lineTo(-rr * 0.3, -rr);
+            ctx.lineTo(rr * 0.8, -rr * 0.6);
+            ctx.lineTo(rr, rr * 0.4);
+            ctx.lineTo(rr * 0.2, rr);
+            ctx.lineTo(-rr * 0.7, rr * 0.7);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = 1.6;
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+
+        // Particules (magnésie, débris, étincelles)
+        for (const p of particles) {
+          const px = worldToScreenX(p.x);
+          const py = worldToScreenY(p.y);
+          ctx.save();
+          ctx.globalAlpha = clamp(p.life / 0.4, 0, 1);
+          ctx.fillStyle = p.color;
+          ctx.translate(px, py);
+          ctx.rotate(p.rot);
+          ctx.fillRect(-p.size * 0.5 * s, -p.size * 0.5 * s, p.size * s, p.size * s);
+          ctx.restore();
+        }
+
+        // Rafales de vent visuelles au-dessus de 100 m
+        if (Math.abs(state.windStrength) > 0.12) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(248, 250, 252, 0.28)';
+          ctx.lineWidth = 1.5;
+          const dir = Math.sign(state.windStrength);
+          for (let i = 0; i < 6; i++) {
+            const wy = ((state.elapsed * 90 + i * 110) % h);
+            const wx = (((state.elapsed * 260 * dir + i * 97) % w) + w) % w;
+            ctx.beginPath();
+            ctx.moveTo(wx, wy);
+            ctx.lineTo(wx + 38 * dir * Math.abs(state.windStrength), wy - 4);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // Textes flottants (DYNO!, +40 ×2, RELAIS!)
+        ctx.textAlign = 'center';
+        for (const pop of popups) {
+          const px = worldToScreenX(pop.x);
+          const py = worldToScreenY(pop.y);
+          ctx.save();
+          ctx.globalAlpha = clamp(pop.life / pop.maxLife, 0, 1);
+          ctx.font = `900 ${Math.round(14 * s * pop.scale)}px system-ui, sans-serif`;
+          ctx.strokeStyle = 'rgba(15, 23, 42, 0.85)';
+          ctx.lineWidth = 3.5;
+          ctx.strokeText(pop.text, px, py);
+          ctx.fillStyle = pop.color;
+          ctx.fillText(pop.text, px, py);
+          ctx.restore();
+        }
+
+        // Effet lampe frontale douce la nuit
+        if (biome.nightAlpha > 0.25) {
+          const hx = worldToScreenX(climber.x);
+          const hy = worldToScreenY(climber.y + 30);
+          const cone = ctx.createRadialGradient(hx, hy, 8, hx, hy, 180 * s);
+          cone.addColorStop(0, `rgba(254, 249, 195, ${0.18 * biome.nightAlpha})`);
+          cone.addColorStop(1, 'rgba(254, 249, 195, 0)');
+          ctx.fillStyle = cone;
+          ctx.fillRect(0, 0, w, h);
+        }
+
+        ctx.restore(); // fin secousse
+
+        // Vignette rouge brève lors d'un impact ou fatigue critique
+        const lowStam = state.phase === 'playing' && state.stamina < 25 ? (0.14 + 0.12 * Math.sin(state.elapsed * 12)) : 0;
+        const vAlpha = Math.max(state.flashRed * 0.45, lowStam);
+        if (vAlpha > 0.01) {
+          const vg = ctx.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.28, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
+          vg.addColorStop(0, 'rgba(239, 68, 68, 0)');
+          vg.addColorStop(1, `rgba(239, 68, 68, ${vAlpha})`);
+          ctx.fillStyle = vg;
+          ctx.fillRect(0, 0, w, h);
+        }
+
+        // Badge combo compact en haut à gauche de la scène
+        if (state.phase === 'playing' && state.combo >= 2 && state.flowTimer > 0) {
+          const mult = Math.min(1 + Math.floor(state.combo / 3), 5);
+          ctx.save();
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+          ctx.strokeStyle = 'rgba(250, 204, 21, 0.6)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.roundRect(12, 12, 86, 30, 10);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#fde047';
+          ctx.font = '800 13px system-ui, sans-serif';
+          ctx.textAlign = 'left';
+          ctx.fillText(`×${mult} · ${state.combo}`, 22, 31);
+          // Mini barre de temps de rythme
+          const ft = clamp(state.flowTimer / CONFIG.flowWindowSec, 0, 1);
+          ctx.fillStyle = '#f97316';
+          ctx.fillRect(20, 36, 70 * ft, 3);
+          ctx.restore();
+        }
+      }
+
+      function pickHoldAtScreenPoint(sx, sy) {
+        const wpt = screenToWorld(sx, sy);
+        const reachable = getReachableHolds();
+        let best = null;
+        let bestScore = Infinity;
+        for (const item of reachable) {
+          const d = Math.hypot(item.hold.x - wpt.x, item.hold.y - wpt.y);
+          // Zone tactile généreuse (rayon magnétique de 76 unités monde)
+          if (d <= 76) {
+            const score = d - (item.hold.y > climber.y + 40 ? 6 : 0);
+            if (score < bestScore) {
+              bestScore = score;
+              best = item;
+            }
+          }
+        }
+        return best;
+      }
+
+      function pickHoldByDirection(dir) {
+        const reachable = getReachableHolds();
+        if (!reachable.length) return null;
+        let best = null;
+        let bestScore = -Infinity;
+        for (const item of reachable) {
+          const dx = item.hold.x - climber.x;
+          const dy = item.hold.y - (climber.y + 38);
+          let sc = 0;
+          if (dir === 'up') {
+            sc = dy * 1.4 - Math.abs(dx) * 0.45;
+          } else if (dir === 'left') {
+            if (dx > -10) continue;
+            sc = -dx * 1.1 + dy * 0.9;
+          } else if (dir === 'right') {
+            if (dx < 10) continue;
+            sc = dx * 1.1 + dy * 0.9;
+          }
+          if (item.hold.type === 'anchor') sc += 30;
+          if (sc > bestScore) {
+            bestScore = sc;
+            best = item;
+          }
+        }
+        if (!best && (dir === 'left' || dir === 'right')) {
+          return pickHoldByDirection('up');
+        }
+        return best;
+      }
+
+      function startGame() {
+        audio.unlock();
+        window.clearTimeout(replayTimerId);
+        state.replayReadyAt = 0;
+        btnReplay.disabled = false;
+        state.score = 0;
+        state.lives = CONFIG.startingLives;
+        state.elapsed = 0;
+        state.shakeTime = 0;
+        state.shakeAmp = 0;
+        resetEntities();
+        syncHud();
+        setPhase('playing');
+        render();
+        startLoop();
+      }
+
+      function pauseGame() {
+        if (state.phase !== 'playing') return;
+        stopLoop();
+        setPhase('paused');
+      }
+
+      function resumeGame() {
+        if (state.phase !== 'paused') return;
+        audio.unlock();
+        setPhase('playing');
+        startLoop();
+      }
+
+      function togglePause() {
+        if (state.phase === 'playing') pauseGame();
+        else if (state.phase === 'paused') resumeGame();
+      }
+
+      function endGame() {
+        if (state.phase === 'gameover') return;
+        stopLoop();
+        if (state.score > state.bestScore) {
+          state.bestScore = state.score;
+          safeSet(BEST_SCORE_KEY, state.bestScore);
+        }
+        if (state.maxAltM > state.bestAlt) {
+          state.bestAlt = state.maxAltM;
+          safeSet(BEST_ALT_KEY, state.bestAlt);
+        }
+        syncHud();
+        setPhase('gameover');
+
+        btnReplay.disabled = true;
+        state.replayReadyAt = performance.now() + CONFIG.replayCooldownMs;
+        window.clearTimeout(replayTimerId);
+        replayTimerId = window.setTimeout(() => {
+          btnReplay.disabled = false;
+        }, CONFIG.replayCooldownMs);
+
+        audio.playTone({ freq: 240, endFreq: 85, duration: 0.3, type: 'sawtooth', volume: 0.08 });
+        vibrate(45);
+      }
+
+      function loop(now) {
+        if (state.phase !== 'playing') {
+          rafId = 0;
+          return;
+        }
+        if (lastTime === 0) lastTime = now;
+        const dt = Math.min(Math.max((now - lastTime) / 1000, 0), CONFIG.maxDt);
+        lastTime = now;
+        update(dt);
+        render();
+        rafId = window.requestAnimationFrame(loop);
+      }
+
+      function resizeCanvas() {
+        const rect = stage.getBoundingClientRect();
+        const nextW = Math.max(1, Math.floor(rect.width));
+        const nextH = Math.max(1, Math.floor(rect.height));
+        const nextDpr = Math.min(window.devicePixelRatio || 1, CONFIG.maxDpr);
+        const targetW = Math.round(nextW * nextDpr);
+        const targetH = Math.round(nextH * nextDpr);
+
+        state.viewW = nextW;
+        state.viewH = nextH;
+        state.dpr = nextDpr;
+        // Adapter l'échelle pour que toute la falaise (370 unités) respire parfaitement en portrait
+        state.worldScale = clamp(nextW / 400, 0.72, 1.25);
+
+        if (canvas.width !== targetW || canvas.height !== targetH) {
+          canvas.width = targetW;
+          canvas.height = targetH;
+        }
+        ctx.setTransform(nextDpr, 0, 0, nextDpr, 0, 0);
+        render();
+      }
+
+      if (typeof window.ResizeObserver === 'function') {
+        new window.ResizeObserver(resizeCanvas).observe(stage);
+      }
+      window.addEventListener('resize', resizeCanvas);
+      window.addEventListener('orientationchange', resizeCanvas);
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden && state.phase === 'playing') pauseGame();
+        else lastTime = 0;
+      });
+
+      window.addEventListener('blur', () => {
+        if (state.phase === 'playing') pauseGame();
+        else lastTime = 0;
+      });
+
+      stage.addEventListener('contextmenu', (e) => e.preventDefault());
+
+      canvas.addEventListener('pointerdown', (e) => {
+        audio.unlock();
+        if (state.phase !== 'playing' || state.fallMode) return;
+        const rect = canvas.getBoundingClientRect();
+        const sx = e.clientX - rect.left;
+        const sy = e.clientY - rect.top;
+        const target = pickHoldAtScreenPoint(sx, sy);
+        if (target) {
+          grabHold(target.hold, target.mode);
+          render();
+        }
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (e.pointerType !== 'mouse' || state.phase !== 'playing') {
+          state.hoveredHoldId = null;
+          return;
+        }
+        const rect = canvas.getBoundingClientRect();
+        pointerPos = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+        const found = pickHoldAtScreenPoint(pointerPos.x, pointerPos.y);
+        state.hoveredHoldId = found ? found.hold.id : null;
+        canvas.style.cursor = found ? 'pointer' : 'default';
+      });
+
+      canvas.addEventListener('pointerleave', () => {
+        state.hoveredHoldId = null;
+        canvas.style.cursor = 'default';
+      });
+
+      const PREVENT_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' ']);
+
+      window.addEventListener('keydown', (e) => {
+        if (PREVENT_KEYS.has(e.key)) e.preventDefault();
+        audio.unlock();
+        if (e.repeat) return;
+
+        const onButton = Boolean(e.target && typeof e.target.closest === 'function' && e.target.closest('button'));
+
+        if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') {
+          if (state.phase === 'playing' || state.phase === 'paused') togglePause();
+          return;
+        }
+        if (e.key === 'm' || e.key === 'M') {
+          audio.toggleMute();
+          syncMuteUi();
+          return;
+        }
+        if (!onButton && (e.key === 'Enter' || e.key === ' ')) {
+          if (state.phase === 'start') { startGame(); return; }
+          if (state.phase === 'gameover' && performance.now() >= state.replayReadyAt) { startGame(); return; }
+          if (state.phase === 'paused' && e.key === 'Enter') { resumeGame(); return; }
+        }
+        if (state.phase !== 'playing' || state.fallMode) return;
+
+        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A' || e.key === 'q' || e.key === 'Q') {
+          const item = pickHoldByDirection('left');
+          if (item) grabHold(item.hold, item.mode);
+        } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+          const item = pickHoldByDirection('right');
+          if (item) grabHold(item.hold, item.mode);
+        } else if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W' || e.key === 'z' || e.key === 'Z' || e.key === ' ') {
+          const item = pickHoldByDirection('up');
+          if (item) grabHold(item.hold, item.mode);
+        }
+      });
+
+      btnMute.addEventListener('click', () => {
+        audio.toggleMute();
+        syncMuteUi();
+      });
+      btnPause.addEventListener('click', () => {
+        audio.unlock();
+        togglePause();
+      });
+      btnStart.addEventListener('click', startGame);
+      btnResume.addEventListener('click', resumeGame);
+      btnRestartPause.addEventListener('click', startGame);
+      btnReplay.addEventListener('click', () => {
+        if (performance.now() < state.replayReadyAt) return;
+        startGame();
+      });
+
+      syncMuteUi();
+      resetEntities();
+      syncHud();
+      setPhase('start');
+      resizeCanvas();
+
+      // Animation douce du fond sur l'écran d'accueil
+      const idleLoop = () => {
+        if (state.phase === 'start') {
+          state.elapsed += 0.016;
+          for (const c of clouds) {
+            c.x += c.speed * 0.016;
+            if (c.x > 1.35) c.x = -0.35;
+          }
+          for (const b of birds) {
+            b.x += b.speed * 0.016;
+            b.flap += 0.016 * 7;
+            if (b.x > 1.18) b.x = -0.18;
+          }
+          render();
+          window.requestAnimationFrame(idleLoop);
+        }
+      };
+      // S'assurer que l'animation d'accueil redémarre proprement si besoin et ne tourne pas en double
+      window.requestAnimationFrame(idleLoop);
+    })();
+  </script>
+</body>
+</html>

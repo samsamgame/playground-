@@ -1,0 +1,3052 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#070b18">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>Wagon du Soir</title>
+  <style>
+    :root {
+      --bg-frame: #070b18;
+      --wood-deep: #140d0a;
+      --amber: #f5b963;
+      --amber-soft: rgba(245, 185, 99, 0.24);
+      --cream: #f4ece0;
+      --muted: rgba(226, 219, 206, 0.72);
+      --glass: rgba(13, 19, 34, 0.54);
+      --glass-border: rgba(245, 200, 130, 0.2);
+      --tap-min: 44px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background: var(--bg-frame);
+      color: var(--cream);
+      font-family: Georgia, "Times New Roman", "Palatino Linotype", serif;
+      -webkit-text-size-adjust: 100%;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: none;
+    }
+
+    #app {
+      position: relative;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-frame);
+    }
+
+    #stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    #game-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+      cursor: pointer;
+    }
+
+    /* Contrôles icônes quasi invisibles */
+    #hud-corner {
+      position: fixed;
+      top: calc(10px + var(--safe-top));
+      right: calc(10px + var(--safe-right));
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+      z-index: 20;
+      transition: opacity 420ms ease;
+    }
+
+    #hud-corner[hidden] {
+      display: none;
+    }
+
+    #hud-corner.is-idle {
+      opacity: 0.28;
+    }
+
+    #hud-corner:hover,
+    #hud-corner:focus-within,
+    #hud-corner.is-open {
+      opacity: 0.94;
+    }
+
+    .hud-icons {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .icon-btn {
+      appearance: none;
+      -webkit-appearance: none;
+      position: relative;
+      width: var(--tap-min);
+      height: var(--tap-min);
+      min-width: var(--tap-min);
+      min-height: var(--tap-min);
+      padding: 0;
+      border-radius: 999px;
+      border: 1px solid rgba(244, 236, 224, 0.14);
+      background: rgba(12, 16, 28, 0.34);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: var(--cream);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: transform 110ms ease, background 180ms ease, border-color 180ms ease, color 180ms ease;
+    }
+
+    .icon-btn svg {
+      width: 19px;
+      height: 19px;
+      display: block;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.6;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .icon-btn:active,
+    .icon-btn.is-pressed {
+      transform: scale(0.92);
+      background: rgba(245, 185, 99, 0.2);
+      border-color: rgba(245, 185, 99, 0.45);
+    }
+
+    .icon-btn[aria-expanded="true"],
+    .icon-btn[aria-pressed="true"] {
+      color: var(--amber);
+      border-color: rgba(245, 185, 99, 0.42);
+      background: rgba(20, 24, 38, 0.56);
+    }
+
+    /* Petite jauge coulissante pour les rails */
+    #rail-popover {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      min-height: var(--tap-min);
+      border-radius: 999px;
+      background: rgba(13, 17, 30, 0.72);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    #rail-popover[hidden] {
+      display: none;
+    }
+
+    .rail-label {
+      font-size: 0.72rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .rail-val {
+      font-size: 0.72rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--amber);
+      min-width: 30px;
+      text-align: right;
+    }
+
+    #rail-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 112px;
+      height: 28px;
+      background: transparent;
+      cursor: pointer;
+      touch-action: pan-x;
+      margin: 0;
+    }
+
+    #rail-slider::-webkit-slider-runnable-track {
+      height: 3px;
+      border-radius: 99px;
+      background: rgba(244, 236, 224, 0.22);
+    }
+
+    #rail-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      margin-top: -6.5px;
+      border-radius: 50%;
+      background: var(--amber);
+      border: 2px solid #241911;
+      box-shadow: 0 0 10px rgba(245, 185, 99, 0.6);
+    }
+
+    #rail-slider::-moz-range-track {
+      height: 3px;
+      border-radius: 99px;
+      background: rgba(244, 236, 224, 0.22);
+    }
+
+    #rail-slider::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--amber);
+      border: 2px solid #241911;
+      box-shadow: 0 0 10px rgba(245, 185, 99, 0.6);
+    }
+
+    /* Écran d'ouverture minimaliste */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: calc(20px + var(--safe-top)) calc(20px + var(--safe-right)) calc(20px + var(--safe-bottom)) calc(20px + var(--safe-left));
+      background: radial-gradient(circle at 50% 44%, rgba(10, 16, 34, 0.24) 0%, rgba(5, 8, 18, 0.64) 100%);
+      backdrop-filter: blur(2.5px);
+      -webkit-backdrop-filter: blur(2.5px);
+      z-index: 30;
+      transition: opacity 900ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .overlay[hidden] {
+      display: none;
+    }
+
+    .overlay.is-leaving {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 360px;
+      max-height: 100%;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+      padding: 32px 26px 28px;
+      border-radius: 24px;
+      background: linear-gradient(180deg, rgba(16, 22, 40, 0.66), rgba(13, 15, 25, 0.78));
+      border: 1px solid rgba(245, 200, 130, 0.18);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 232, 195, 0.1);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 16px;
+    }
+
+    .title-eyebrow {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 0.66rem;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      color: rgba(245, 185, 99, 0.8);
+    }
+
+    .card h1 {
+      margin: 0;
+      font-size: clamp(1.9rem, 7vw, 2.45rem);
+      font-weight: 400;
+      letter-spacing: 0.04em;
+      line-height: 1.12;
+      color: var(--cream);
+      text-shadow: 0 2px 22px rgba(245, 185, 99, 0.22);
+    }
+
+    .headphone-hint {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(245, 185, 99, 0.09);
+      border: 1px solid rgba(245, 185, 99, 0.22);
+      color: rgba(244, 236, 224, 0.88);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 0.78rem;
+      letter-spacing: 0.02em;
+    }
+
+    .headphone-hint svg {
+      width: 15px;
+      height: 15px;
+      stroke: var(--amber);
+      fill: none;
+      stroke-width: 1.7;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+    }
+
+    .card p {
+      margin: 0;
+      max-width: 280px;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 0.86rem;
+      line-height: 1.55;
+      color: var(--muted);
+    }
+
+    .btn-enter {
+      appearance: none;
+      -webkit-appearance: none;
+      margin-top: 4px;
+      min-width: 184px;
+      min-height: 48px;
+      padding: 0 28px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 222, 166, 0.48);
+      background: linear-gradient(180deg, rgba(245, 192, 110, 0.92), rgba(214, 150, 72, 0.92));
+      color: #1f140a;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 0.92rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      touch-action: manipulation;
+      box-shadow: 0 8px 28px rgba(245, 185, 99, 0.32), inset 0 1px 0 rgba(255, 245, 220, 0.55);
+      transition: transform 120ms ease, filter 160ms ease, box-shadow 200ms ease;
+    }
+
+    .btn-enter:hover {
+      filter: brightness(1.06);
+      box-shadow: 0 10px 34px rgba(245, 185, 99, 0.42), inset 0 1px 0 rgba(255, 245, 220, 0.7);
+    }
+
+    .btn-enter:active {
+      transform: scale(0.96);
+    }
+
+    /* Voile très doux lors du retour en veille */
+    #veil-dim {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 4, 12, 0.52);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 700ms ease;
+      z-index: 10;
+    }
+
+    #veil-dim.is-active {
+      opacity: 1;
+    }
+
+    /* Petit message éphémère au début du voyage */
+    #whisper-toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(20px + var(--safe-bottom));
+      transform: translateX(-50%) translateY(8px);
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: rgba(11, 14, 24, 0.55);
+      border: 1px solid rgba(245, 200, 130, 0.16);
+      color: rgba(244, 236, 224, 0.8);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 0.78rem;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 850ms ease, transform 850ms ease;
+      z-index: 18;
+    }
+
+    #whisper-toast.is-visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-height: 460px) {
+      .card {
+        padding: 20px 22px;
+        gap: 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <main id="stage">
+      <canvas id="game-canvas" aria-label="Fenêtre du train de nuit Wagon du Soir — touchez les lumières au loin pour jouer de la musique"></canvas>
+
+      <div id="veil-dim" aria-hidden="true"></div>
+
+      <!-- 3 contrôles icônes discrets -->
+      <nav id="hud-corner" class="is-idle" aria-label="Contrôles discrets" hidden>
+        <div class="hud-icons">
+          <button type="button" id="btn-mute" class="icon-btn" aria-label="Activer ou couper le son" aria-pressed="false" title="Son (M)">
+            <svg id="icon-sound-on" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M11 5L6 9H3v6h3l5 4V5z"/>
+              <path d="M15.5 8.5a5 5 0 0 1 0 7"/>
+              <path d="M18.6 5.6a9 9 0 0 1 0 12.8"/>
+            </svg>
+            <svg id="icon-sound-off" viewBox="0 0 24 24" aria-hidden="true" style="display:none">
+              <path d="M11 5L6 9H3v6h3l5 4V5z"/>
+              <path d="M16 9l5 6"/>
+              <path d="M21 9l-5 6"/>
+            </svg>
+          </button>
+
+          <button type="button" id="btn-rails" class="icon-btn" aria-label="Intensité du bruit des rails" aria-expanded="false" aria-controls="rail-popover" title="Bruit des rails">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 19L9.2 5"/>
+              <path d="M19 19L14.8 5"/>
+              <path d="M7.6 10h8.8"/>
+              <path d="M6.4 14.5h11.2"/>
+              <path d="M4.6 19h14.8"/>
+            </svg>
+          </button>
+
+          <button type="button" id="btn-fullscreen" class="icon-btn" aria-label="Plein écran ou mode veille" aria-pressed="false" title="Plein écran / Veille (F)">
+            <svg id="icon-fs-enter" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 9V4h5"/>
+              <path d="M20 9V4h-5"/>
+              <path d="M4 15v5h5"/>
+              <path d="M20 15v5h-5"/>
+            </svg>
+            <svg id="icon-fs-exit" viewBox="0 0 24 24" aria-hidden="true" style="display:none">
+              <path d="M9 4v5H4"/>
+              <path d="M15 4v5h5"/>
+              <path d="M9 20v-5H4"/>
+              <path d="M15 20v-5h5"/>
+            </svg>
+          </button>
+        </div>
+
+        <div id="rail-popover" hidden>
+          <span class="rail-label">Rails</span>
+          <input type="range" id="rail-slider" min="0" max="100" step="1" value="65" aria-label="Intensité du bruit des rails">
+          <span class="rail-val" id="rail-value">65%</span>
+        </div>
+      </nav>
+
+      <div id="whisper-toast" aria-live="polite">Touchez les lumières, le phare, la lune ou les étoiles…</div>
+
+      <!-- Écran d'ouverture minimaliste -->
+      <section id="overlay-start" class="overlay" aria-label="Bienvenue dans Wagon du Soir">
+        <div class="card">
+          <span class="title-eyebrow">Voyage nocturne</span>
+          <h1>Wagon du Soir</h1>
+          <div class="headphone-hint">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 13v-1a8 8 0 0 1 16 0v1"/>
+              <rect x="3" y="13" width="4" height="7" rx="1.8"/>
+              <rect x="17" y="13" width="4" height="7" rx="1.8"/>
+            </svg>
+            <span>Recommandé au casque</span>
+          </div>
+          <p>Laissez défiler les forêts enneigées, les phares et les constellations. Touchez les lumières au loin pour éveiller le piano et les cloches.</p>
+          <button type="button" id="btn-start" class="btn-enter">Monter à bord</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const CONFIG = {
+        storagePrefix: 'wagon_du_soir',
+        maxDt: 0.05,
+        maxDpr: 2,
+        bpm: 68,
+        scheduleAheadSec: 0.14,
+        schedulerIntervalMs: 25,
+        idleHudMs: 3600,
+        minHitRadius: 46,
+        skyLoopW: 2200,
+        terrainLoopW: 2800,
+        biomeCycleSec: 96
+      };
+
+      const MUTE_KEY = `${CONFIG.storagePrefix}_muted`;
+      const RAIL_KEY = `${CONFIG.storagePrefix}_rails`;
+
+      function safeGet(key, fallback) {
+        try {
+          const val = window.localStorage.getItem(key);
+          return val === null ? fallback : val;
+        } catch {
+          return fallback;
+        }
+      }
+
+      function safeSet(key, value) {
+        try {
+          window.localStorage.setItem(key, String(value));
+        } catch {}
+      }
+
+      function clamp(v, min, max) {
+        return v < min ? min : (v > max ? max : v);
+      }
+
+      function lerp(a, b, t) {
+        return a + (b - a) * t;
+      }
+
+      function smoothstep(t) {
+        const c = clamp(t, 0, 1);
+        return c * c * (3 - 2 * c);
+      }
+
+      function hash1(n) {
+        const s = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
+        return s - Math.floor(s);
+      }
+
+      // --- Progression harmonique nocturne chaleureuse (Majeur 7 / 9) ---
+      // Toutes les notes s'accordent avec douceur sur les cloches cristallines.
+      const CHORDS = [
+        {
+          name: 'Fmaj9',
+          bass: 174.61, // F3
+          lowBass: 87.31, // F2
+          voicing: [220.00, 261.63, 329.63, 392.00], // A3, C4, E4, G4
+          bells: [523.25, 659.25, 698.46, 783.99, 880.00, 1046.50, 1318.51] // C5 E5 F5 G5 A5 C6 E6
+        },
+        {
+          name: 'Dm9',
+          bass: 146.83, // D3
+          lowBass: 73.42, // D2
+          voicing: [220.00, 261.63, 329.63, 349.23], // A3, C4, E4, F4
+          bells: [523.25, 587.33, 659.25, 698.46, 880.00, 1046.50, 1174.66] // C5 D5 E5 F5 A5 C6 D6
+        },
+        {
+          name: 'Bbmaj9',
+          bass: 116.54, // Bb2
+          lowBass: 116.54,
+          voicing: [174.61, 220.00, 261.63, 293.66], // F3, A3, C4, D4
+          bells: [523.25, 587.33, 698.46, 783.99, 880.00, 1046.50, 1174.66] // C5 D5 F5 G5 A5 C6 D6
+        },
+        {
+          name: 'Cmaj9',
+          bass: 130.81, // C3
+          lowBass: 65.41, // C2
+          voicing: [196.00, 246.94, 293.66, 329.63], // G3, B3, D4, E4
+          bells: [587.33, 659.25, 783.99, 880.00, 987.77, 1174.66, 1318.51] // D5 E5 G5 A5 B5 D6 E6
+        }
+      ];
+
+      // --- Moteur audio procédural Web Audio API (Lookahead + Rhodes + Cloches + Rails) ---
+      const audioEngine = (() => {
+        const AudioCtor = window.AudioContext || window.webkitAudioContext;
+        const beatSec = 60 / CONFIG.bpm; // ~0.882s (68 BPM)
+        const doubleHitOffset = beatSec * 0.245; // "ta-da..." réaliste des bogies
+        const subDivSec = beatSec / 4; // quantisation fine au 1/4 de temps (~0.22s)
+
+        let ac = null;
+        let initialized = false;
+        let muted = safeGet(MUTE_KEY, '0') === '1';
+        let railLevel = clamp(parseInt(safeGet(RAIL_KEY, '65'), 10), 0, 100);
+        if (!Number.isFinite(railLevel)) railLevel = 65;
+
+        let masterGain = null;
+        let compressor = null;
+        let musicFilter = null;
+        let musicBus = null;
+        let reverbSend = null;
+        let reverbNode = null;
+        let reverbGain = null;
+        let railBus = null;
+        let cabinGain = null;
+        let brownNoiseBuf = null;
+        let pinkNoiseBuf = null;
+
+        let cabinBrownSrc = null;
+        let cabinPinkSrc = null;
+        let cabinLfo = null;
+
+        let schedulerTimer = 0;
+        let running = false;
+        let nextBeatTime = 0;
+        let beatIndex = 0;
+        let activeChordIndex = 0;
+
+        function createBrownNoiseBuffer(context, seconds = 3) {
+          const len = Math.floor(context.sampleRate * seconds);
+          const buf = context.createBuffer(2, len, context.sampleRate);
+          for (let ch = 0; ch < 2; ch++) {
+            const data = buf.getChannelData(ch);
+            let last = 0;
+            for (let i = 0; i < len; i++) {
+              const white = Math.random() * 2 - 1;
+              last = (last + 0.02 * white) / 1.02;
+              data[i] = clamp(last * 3.4, -1, 1);
+            }
+            // Bouclage doux aux extrémités
+            const fade = Math.min(2048, Math.floor(len * 0.05));
+            for (let i = 0; i < fade; i++) {
+              const t = i / fade;
+              data[i] *= t;
+              data[len - 1 - i] *= t;
+            }
+          }
+          return buf;
+        }
+
+        function createPinkNoiseBuffer(context, seconds = 3) {
+          const len = Math.floor(context.sampleRate * seconds);
+          const buf = context.createBuffer(2, len, context.sampleRate);
+          for (let ch = 0; ch < 2; ch++) {
+            const data = buf.getChannelData(ch);
+            let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+            for (let i = 0; i < len; i++) {
+              const white = Math.random() * 2 - 1;
+              b0 = 0.99886 * b0 + white * 0.0555179;
+              b1 = 0.99332 * b1 + white * 0.0750759;
+              b2 = 0.96900 * b2 + white * 0.1538520;
+              b3 = 0.86650 * b3 + white * 0.3104856;
+              b4 = 0.55000 * b4 + white * 0.5329522;
+              b5 = -0.7616 * b5 - white * 0.0168980;
+              data[i] = clamp((b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.065, -1, 1);
+              b6 = white * 0.115926;
+            }
+            const fade = Math.min(2048, Math.floor(len * 0.05));
+            for (let i = 0; i < fade; i++) {
+              const t = i / fade;
+              data[i] *= t;
+              data[len - 1 - i] *= t;
+            }
+          }
+          return buf;
+        }
+
+        function createReverbImpulse(context, duration = 3.2, decay = 2.6) {
+          const rate = context.sampleRate;
+          const length = Math.floor(rate * duration);
+          const preDelaySamples = Math.floor(rate * 0.018);
+          const impulse = context.createBuffer(2, length, rate);
+
+          for (let ch = 0; ch < 2; ch++) {
+            const data = impulse.getChannelData(ch);
+            let lp = 0;
+            for (let i = preDelaySamples; i < length; i++) {
+              const t = (i - preDelaySamples) / (length - preDelaySamples);
+              const env = Math.pow(1 - t, decay) * (1 - Math.exp(-t * 48));
+              const white = Math.random() * 2 - 1;
+              // Amortissement progressif des aigus pour une traîne veloutée
+              const damp = lerp(0.42, 0.09, Math.pow(t, 0.7));
+              lp += damp * (white - lp);
+              data[i] = lp * env * 0.65;
+            }
+          }
+          return impulse;
+        }
+
+        function buildGraph() {
+          if (initialized || !ac) return;
+          initialized = true;
+
+          brownNoiseBuf = createBrownNoiseBuffer(ac, 3);
+          pinkNoiseBuf = createPinkNoiseBuffer(ac, 3);
+
+          compressor = ac.createDynamicsCompressor();
+          compressor.threshold.value = -16;
+          compressor.knee.value = 22;
+          compressor.ratio.value = 2.8;
+          compressor.attack.value = 0.02;
+          compressor.release.value = 0.28;
+
+          masterGain = ac.createGain();
+          masterGain.gain.value = 0.0001;
+
+          compressor.connect(masterGain);
+          masterGain.connect(ac.destination);
+
+          // Bus musical chaleureux (passe-bas + réverbération à convolution)
+          musicBus = ac.createGain();
+          musicBus.gain.value = 0.9;
+
+          musicFilter = ac.createBiquadFilter();
+          musicFilter.type = 'lowpass';
+          musicFilter.frequency.value = 5400;
+          musicFilter.Q.value = 0.6;
+
+          reverbSend = ac.createGain();
+          reverbSend.gain.value = 0.56;
+
+          reverbNode = ac.createConvolver();
+          reverbNode.buffer = createReverbImpulse(ac, 3.25, 2.55);
+
+          reverbGain = ac.createGain();
+          reverbGain.gain.value = 0.62;
+
+          musicBus.connect(musicFilter);
+          musicFilter.connect(compressor);
+          musicFilter.connect(reverbSend);
+          reverbSend.connect(reverbNode);
+          reverbNode.connect(reverbGain);
+          reverbGain.connect(compressor);
+
+          // Bus des rails et du ronronnement d'habitacle
+          railBus = ac.createGain();
+          railBus.gain.value = (railLevel / 100) * 0.85;
+          railBus.connect(compressor);
+
+          // Petite réflexion courte sur les rails pour ancrer la cabine
+          const railReverbSend = ac.createGain();
+          railReverbSend.gain.value = 0.14;
+          railBus.connect(railReverbSend);
+          railReverbSend.connect(reverbNode);
+
+          // Ronronnement continu d'habitacle (bruit brun + filet d'air très feutré)
+          cabinGain = ac.createGain();
+          cabinGain.gain.value = 0.15;
+
+          const cabinLp = ac.createBiquadFilter();
+          cabinLp.type = 'lowpass';
+          cabinLp.frequency.value = 112;
+          cabinLp.Q.value = 0.7;
+
+          cabinBrownSrc = ac.createBufferSource();
+          cabinBrownSrc.buffer = brownNoiseBuf;
+          cabinBrownSrc.loop = true;
+          cabinBrownSrc.connect(cabinLp);
+          cabinLp.connect(cabinGain);
+
+          const airBp = ac.createBiquadFilter();
+          airBp.type = 'bandpass';
+          airBp.frequency.value = 460;
+          airBp.Q.value = 0.85;
+
+          const airGain = ac.createGain();
+          airGain.gain.value = 0.095;
+
+          cabinPinkSrc = ac.createBufferSource();
+          cabinPinkSrc.buffer = pinkNoiseBuf;
+          cabinPinkSrc.loop = true;
+          cabinPinkSrc.connect(airBp);
+          airBp.connect(airGain);
+          airGain.connect(cabinGain);
+
+          // Respiration subtile du souffle de nuit
+          cabinLfo = ac.createOscillator();
+          cabinLfo.type = 'sine';
+          cabinLfo.frequency.value = 0.085;
+          const lfoGain = ac.createGain();
+          lfoGain.gain.value = 0.028;
+          cabinLfo.connect(lfoGain);
+          lfoGain.connect(cabinGain.gain);
+
+          cabinGain.connect(railBus);
+
+          cabinBrownSrc.start();
+          cabinPinkSrc.start();
+          cabinLfo.start();
+        }
+
+        function ensureContext() {
+          if (!AudioCtor) return null;
+          if (!ac) {
+            try {
+              ac = new AudioCtor();
+            } catch {
+              return null;
+            }
+          }
+          buildGraph();
+          return ac;
+        }
+
+        function applyGainTargets(immediate = false) {
+          if (!ac || !masterGain || !railBus) return;
+          const now = ac.currentTime;
+          const mTarget = muted ? 0.0001 : 0.92;
+          const rTarget = (railLevel / 100) * 0.88;
+          if (immediate) {
+            masterGain.gain.cancelScheduledValues(now);
+            masterGain.gain.setValueAtTime(mTarget, now);
+            railBus.gain.cancelScheduledValues(now);
+            railBus.gain.setValueAtTime(rTarget, now);
+          } else {
+            masterGain.gain.setTargetAtTime(mTarget, now, 0.16);
+            railBus.gain.setTargetAtTime(rTarget, now, 0.08);
+          }
+        }
+
+        function scheduleRailThump(time, isFirst, barAccent) {
+          if (!ac || !railBus || railLevel <= 0) return;
+
+          const baseGain = (isFirst ? 0.23 : 0.155) * (barAccent ? 1.07 : 0.91);
+          const pitchStart = isFirst ? 86 : 102;
+          const pitchEnd = isFirst ? 41 : 48;
+
+          // Corps grave boisé
+          const osc = ac.createOscillator();
+          const oscGain = ac.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(pitchStart, time);
+          osc.frequency.exponentialRampToValueAtTime(pitchEnd, time + 0.095);
+
+          oscGain.gain.setValueAtTime(0.0001, time);
+          oscGain.gain.linearRampToValueAtTime(baseGain * 0.52, time + 0.008);
+          oscGain.gain.exponentialRampToValueAtTime(0.0001, time + 0.13);
+
+          const lp = ac.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.frequency.value = 185;
+
+          osc.connect(lp);
+          lp.connect(oscGain);
+          oscGain.connect(railBus);
+          osc.start(time);
+          osc.stop(time + 0.15);
+
+          // Impact sourd bruit brun filtré (joint bois/ballast)
+          if (brownNoiseBuf) {
+            const bSrc = ac.createBufferSource();
+            bSrc.buffer = brownNoiseBuf;
+            const offset = Math.random() * 1.8;
+
+            const bp = ac.createBiquadFilter();
+            bp.type = 'bandpass';
+            bp.frequency.setValueAtTime(isFirst ? 175 : 225, time);
+            bp.Q.value = 1.6;
+
+            const g = ac.createGain();
+            g.gain.setValueAtTime(0.0001, time);
+            g.gain.linearRampToValueAtTime(baseGain * 1.15, time + 0.006);
+            g.gain.exponentialRampToValueAtTime(0.0001, time + 0.09);
+
+            bSrc.connect(bp);
+            bp.connect(g);
+            g.connect(railBus);
+            bSrc.start(time, offset, 0.12);
+          }
+
+          // Résonance acier très discrète
+          if (pinkNoiseBuf) {
+            const pSrc = ac.createBufferSource();
+            pSrc.buffer = pinkNoiseBuf;
+            const offset = Math.random() * 1.8;
+
+            const metalBp = ac.createBiquadFilter();
+            metalBp.type = 'bandpass';
+            metalBp.frequency.setValueAtTime(isFirst ? 760 : 940, time);
+            metalBp.Q.value = 4.2;
+
+            const g = ac.createGain();
+            g.gain.setValueAtTime(0.0001, time);
+            g.gain.linearRampToValueAtTime(baseGain * 0.17, time + 0.003);
+            g.gain.exponentialRampToValueAtTime(0.0001, time + 0.045);
+
+            const pan = ac.createStereoPanner();
+            pan.pan.value = isFirst ? -0.14 : 0.14;
+
+            pSrc.connect(metalBp);
+            metalBp.connect(g);
+            g.connect(pan);
+            pan.connect(railBus);
+            pSrc.start(time, offset, 0.07);
+          }
+        }
+
+        function runScheduler() {
+          if (!running || !ac || ac.state !== 'running') return;
+          const now = ac.currentTime;
+          if (nextBeatTime < now - 0.15) {
+            nextBeatTime = now + 0.04;
+          }
+
+          while (nextBeatTime < now + CONFIG.scheduleAheadSec) {
+            const barAccent = (beatIndex % 2 === 0);
+            // Évolution harmonique lente toutes les 8 pulsations (~7s)
+            activeChordIndex = Math.floor(beatIndex / 8) % CHORDS.length;
+
+            scheduleRailThump(nextBeatTime, true, barAccent);
+            scheduleRailThump(nextBeatTime + doubleHitOffset, false, barAccent);
+
+            nextBeatTime += beatSec;
+            beatIndex++;
+          }
+        }
+
+        function start() {
+          const ctx = ensureContext();
+          if (!ctx) return;
+          if (ctx.state !== 'running') {
+            try {
+              const p = ctx.resume();
+              if (p && typeof p.catch === 'function') p.catch(() => {});
+            } catch {}
+          }
+          if (!running) {
+            running = true;
+            nextBeatTime = ctx.currentTime + 0.08;
+            if (!schedulerTimer) {
+              schedulerTimer = window.setInterval(runScheduler, CONFIG.schedulerIntervalMs);
+            }
+          }
+          applyGainTargets(false);
+        }
+
+        function unlock() {
+          const ctx = ensureContext();
+          if (!ctx) return;
+          if (ctx.state !== 'running') {
+            try {
+              const p = ctx.resume();
+              if (p && typeof p.catch === 'function') p.catch(() => {});
+            } catch {}
+          }
+          if (running && !schedulerTimer) {
+            nextBeatTime = ctx.currentTime + 0.06;
+            schedulerTimer = window.setInterval(runScheduler, CONFIG.schedulerIntervalMs);
+          }
+        }
+
+        function suspend() {
+          if (schedulerTimer) {
+            window.clearInterval(schedulerTimer);
+            schedulerTimer = 0;
+          }
+          if (ac && ac.state === 'running') {
+            try {
+              const p = ac.suspend();
+              if (p && typeof p.catch === 'function') p.catch(() => {});
+            } catch {}
+          }
+        }
+
+        function resumeIfActive() {
+          if (!running) return;
+          const ctx = ensureContext();
+          if (!ctx) return;
+          if (ctx.state !== 'running') {
+            try {
+              const p = ctx.resume();
+              if (p && typeof p.catch === 'function') p.catch(() => {});
+            } catch {}
+          }
+          nextBeatTime = ctx.currentTime + 0.08;
+          if (!schedulerTimer) {
+            schedulerTimer = window.setInterval(runScheduler, CONFIG.schedulerIntervalMs);
+          }
+          applyGainTargets(false);
+        }
+
+        function setMuted(nextMuted) {
+          muted = Boolean(nextMuted);
+          safeSet(MUTE_KEY, muted ? '1' : '0');
+          if (!muted) unlock();
+          applyGainTargets(false);
+          return muted;
+        }
+
+        function toggleMute() {
+          return setMuted(!muted);
+        }
+
+        function setRailLevel(val) {
+          railLevel = clamp(Math.round(Number(val)), 0, 100);
+          safeSet(RAIL_KEY, railLevel);
+          applyGainTargets(false);
+          return railLevel;
+        }
+
+        function getQuantizedTime(maxWaitSec = 0.19) {
+          if (!ac) return 0;
+          const now = ac.currentTime;
+          if (!running || nextBeatTime <= 0) return now + 0.01;
+          // Phase dans le sous-temps (beatSec / 4)
+          const origin = nextBeatTime - beatSec;
+          const sinceOrigin = now - origin;
+          const nextSub = origin + Math.ceil((sinceOrigin + 0.008) / subDivSec) * subDivSec;
+          const delta = nextSub - now;
+          if (delta <= 0.025 || delta > maxWaitSec) {
+            return now + 0.01;
+          }
+          return nextSub;
+        }
+
+        // Phase visuelle du rail (synchronisée à l'horloge audio)
+        function getRailSwayPhase() {
+          if (!ac || !running || ac.state !== 'running') return null;
+          const now = ac.currentTime;
+          const pos = ((now - (nextBeatTime - beatSec)) % beatSec + beatSec) % beatSec;
+          const u = pos / beatSec; // 0..1
+          // Deux légères impulsions amorties : "ta" à 0 et "da" à 0.245
+          const p1 = Math.exp(-Math.pow(u * 12, 2)) * 1.0;
+          const d2 = (u - 0.245);
+          const p2 = d2 >= -0.08 ? Math.exp(-Math.pow(d2 * 13, 2)) * 0.68 : 0;
+          // Oscillation lente de suspension
+          const sway = Math.sin((now / (beatSec * 2)) * Math.PI * 2) * 0.55;
+          return { impulse: clamp(p1 + p2, 0, 1), sway, beatU: u };
+        }
+
+        // --- Voix de Piano Électrique feutré (Rhodes FM doux + trémolo stéréo lent) ---
+        function playRhodesNote(freq, startTime, panVal, duration = 2.6, velocity = 0.09) {
+          if (!ac || !musicBus) return;
+
+          const carrier = ac.createOscillator();
+          const mod = ac.createOscillator();
+          const modGain = ac.createGain();
+          const voiceGain = ac.createGain();
+          const panner = ac.createStereoPanner();
+
+          // Légère chaleur stéréo avec trémolo lent
+          const tremLfo = ac.createOscillator();
+          const tremAmp = ac.createGain();
+          tremLfo.type = 'sine';
+          tremLfo.frequency.value = 3.1 + Math.random() * 0.5;
+          tremAmp.gain.value = 0.16;
+
+          carrier.type = 'sine';
+          carrier.frequency.setValueAtTime(freq, startTime);
+
+          // Partiel FM "tine" Rhodes discret à l'attaque
+          mod.type = 'sine';
+          mod.frequency.setValueAtTime(freq * 2.0, startTime);
+          modGain.gain.setValueAtTime(freq * 0.62, startTime);
+          modGain.gain.exponentialRampToValueAtTime(Math.max(1, freq * 0.025), startTime + 0.24);
+
+          voiceGain.gain.setValueAtTime(0.0001, startTime);
+          voiceGain.gain.linearRampToValueAtTime(velocity, startTime + 0.018);
+          voiceGain.gain.exponentialRampToValueAtTime(velocity * 0.42, startTime + 0.35);
+          voiceGain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+          panner.pan.setValueAtTime(clamp(panVal, -0.84, 0.84), startTime);
+
+          mod.connect(modGain);
+          modGain.connect(carrier.frequency);
+
+          tremLfo.connect(tremAmp);
+          tremAmp.connect(panner.pan);
+
+          carrier.connect(voiceGain);
+          voiceGain.connect(panner);
+          panner.connect(musicBus);
+
+          carrier.start(startTime);
+          mod.start(startTime);
+          tremLfo.start(startTime);
+          const stopAt = startTime + duration + 0.08;
+          carrier.stop(stopAt);
+          mod.stop(stopAt);
+          tremLfo.stop(stopAt);
+        }
+
+        function triggerRhodesChord(panNorm, variant = 'cabin') {
+          if (muted) return 0;
+          unlock();
+          if (!ac || ac.state !== 'running') return 0;
+
+          const t0 = getQuantizedTime(0.18);
+          const chord = CHORDS[activeChordIndex];
+          const pan = clamp((panNorm * 2 - 1) * 0.78, -0.82, 0.82);
+
+          if (variant === 'lighthouse') {
+            // Accord majestueux et profond pour le phare côtier
+            playRhodesNote(chord.lowBass, t0, pan * 0.5, 4.2, 0.095);
+            playRhodesNote(chord.bass, t0 + 0.025, pan * 0.7, 3.8, 0.072);
+            chord.voicing.forEach((f, idx) => {
+              playRhodesNote(f, t0 + 0.055 + idx * 0.045, pan + (idx - 1.5) * 0.14, 3.5, 0.056);
+            });
+            playCrystalBell(chord.bells[chord.bells.length - 2], t0 + 0.14, pan * 0.9, 3.8, 0.042);
+          } else if (variant === 'lantern') {
+            // Dyade ou triade chaude et intimiste
+            playRhodesNote(chord.bass, t0, pan * 0.65, 2.4, 0.068);
+            const i1 = Math.floor(Math.random() * 2);
+            playRhodesNote(chord.voicing[i1], t0 + 0.032, pan - 0.08, 2.3, 0.06);
+            playRhodesNote(chord.voicing[i1 + 2], t0 + 0.072, pan + 0.1, 2.4, 0.055);
+          } else if (variant === 'lamp') {
+            // Petite note de bois/Rhodes ultra douce pour la lampe intérieure
+            playRhodesNote(chord.voicing[0], t0, -0.45, 2.1, 0.055);
+            playRhodesNote(chord.voicing[2], t0 + 0.04, -0.35, 2.2, 0.045);
+          } else {
+            // Cabane / village : accord majeur 7e/9e arpégé doucement
+            playRhodesNote(chord.bass, t0, pan * 0.6, 2.9, 0.078);
+            const count = 3 + (Math.random() < 0.55 ? 1 : 0);
+            for (let i = 0; i < count; i++) {
+              const f = chord.voicing[i];
+              playRhodesNote(f, t0 + 0.034 + i * 0.038, pan + (i - 1.2) * 0.11, 2.75, 0.058);
+            }
+          }
+
+          return Math.max(0, t0 - ac.currentTime);
+        }
+
+        // --- Voix de Cloches cristallines (partiels métalliques adoucis + longue traîne) ---
+        function playCrystalBell(freq, startTime, panVal, duration = 3.2, velocity = 0.06) {
+          if (!ac || !musicBus) return;
+
+          const panner = ac.createStereoPanner();
+          panner.pan.setValueAtTime(clamp(panVal, -0.84, 0.84), startTime);
+
+          const lp = ac.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.frequency.setValueAtTime(4800, startTime);
+          lp.frequency.exponentialRampToValueAtTime(1450, startTime + duration * 0.85);
+          lp.Q.value = 0.7;
+
+          const partials = [
+            { ratio: 1.0, amp: 1.0, decay: 1.0 },
+            { ratio: 2.0, amp: 0.34, decay: 0.68 },
+            { ratio: 2.76, amp: 0.12, decay: 0.42 },
+            { ratio: 4.07, amp: 0.055, decay: 0.25 }
+          ];
+
+          for (let i = 0; i < partials.length; i++) {
+            const p = partials[i];
+            const osc = ac.createOscillator();
+            const gain = ac.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq * p.ratio, startTime);
+
+            const pDur = Math.max(0.2, duration * p.decay);
+            gain.gain.setValueAtTime(0.0001, startTime);
+            gain.gain.linearRampToValueAtTime(velocity * p.amp, startTime + 0.009);
+            gain.gain.exponentialRampToValueAtTime(0.0001, startTime + pDur);
+
+            osc.connect(gain);
+            gain.connect(lp);
+            osc.start(startTime);
+            osc.stop(startTime + pDur + 0.05);
+          }
+
+          lp.connect(panner);
+          panner.connect(musicBus);
+        }
+
+        function triggerStarBell(panNorm, heightNorm = 0.5, variant = 'star') {
+          if (muted) return 0;
+          unlock();
+          if (!ac || ac.state !== 'running') return 0;
+
+          const t0 = getQuantizedTime(0.18);
+          const chord = CHORDS[activeChordIndex];
+          const bells = chord.bells;
+          const pan = clamp((panNorm * 2 - 1) * 0.82, -0.84, 0.84);
+
+          if (variant === 'moon') {
+            // Accord lunaire diaphane
+            playCrystalBell(bells[1], t0, pan * 0.7, 4.3, 0.052);
+            playCrystalBell(bells[3], t0 + 0.055, pan * 0.85, 4.4, 0.048);
+            playCrystalBell(bells[5], t0 + 0.115, pan * 0.65, 4.2, 0.036);
+            playRhodesNote(chord.bass * 2, t0 + 0.02, pan * 0.4, 3.6, 0.042);
+          } else if (variant === 'meteor') {
+            // Arpège scintillant d'étoile filante
+            const indices = [2, 3, 4, 6];
+            indices.forEach((bi, step) => {
+              const f = bells[Math.min(bi, bells.length - 1)];
+              playCrystalBell(f, t0 + step * 0.075, clamp(pan - 0.18 + step * 0.16, -0.84, 0.84), 2.9, 0.046);
+            });
+          } else if (variant === 'whisper') {
+            // Touche discrète sur le ciel vide ou l'eau sombre
+            const idx = clamp(Math.floor((1 - heightNorm) * (bells.length - 2)), 0, bells.length - 1);
+            playCrystalBell(bells[idx] * 0.5, t0, pan, 1.9, 0.026);
+          } else {
+            // Étoile ou constellation : hauteur mappée sur la position verticale
+            const idx = clamp(Math.floor((1 - heightNorm) * (bells.length - 0.01)), 0, bells.length - 1);
+            playCrystalBell(bells[idx], t0, pan, variant === 'constellation' ? 3.6 : 2.9, variant === 'constellation' ? 0.062 : 0.052);
+            if (variant === 'constellation' && Math.random() < 0.7) {
+              const idx2 = clamp(idx + 2, 0, bells.length - 1);
+              playCrystalBell(bells[idx2], t0 + 0.095, clamp(pan + (Math.random() < 0.5 ? -0.15 : 0.15), -0.84, 0.84), 3.3, 0.032);
+            }
+          }
+
+          return Math.max(0, t0 - ac.currentTime);
+        }
+
+        return {
+          start,
+          unlock,
+          suspend,
+          resumeIfActive,
+          isMuted: () => muted,
+          toggleMute,
+          getRailLevel: () => railLevel,
+          setRailLevel,
+          getRailSwayPhase,
+          triggerRhodesChord,
+          triggerStarBell
+        };
+      })();
+
+      // --- Éléments DOM ---
+      const stage = document.getElementById('stage');
+      const canvas = document.getElementById('game-canvas');
+      const ctx = canvas.getContext('2d');
+
+      const overlayStart = document.getElementById('overlay-start');
+      const btnStart = document.getElementById('btn-start');
+      const hudCorner = document.getElementById('hud-corner');
+      const btnMute = document.getElementById('btn-mute');
+      const iconSoundOn = document.getElementById('icon-sound-on');
+      const iconSoundOff = document.getElementById('icon-sound-off');
+      const btnRails = document.getElementById('btn-rails');
+      const railPopover = document.getElementById('rail-popover');
+      const railSlider = document.getElementById('rail-slider');
+      const railValue = document.getElementById('rail-value');
+      const btnFullscreen = document.getElementById('btn-fullscreen');
+      const iconFsEnter = document.getElementById('icon-fs-enter');
+      const iconFsExit = document.getElementById('icon-fs-exit');
+      const veilDim = document.getElementById('veil-dim');
+      const whisperToast = document.getElementById('whisper-toast');
+
+      // --- État global de la scène ---
+      const state = {
+        started: false,
+        paused: false,
+        viewW: 1,
+        viewH: 1,
+        dpr: 1,
+        elapsed: 0,
+        scrollX: 120,
+        skyScrollX: 0,
+        polePhase: 0.72,
+        nextMeteorIn: 8.5,
+        meteor: null,
+        dimMode: false,
+        idleTimer: 0,
+        toastTimer: 0,
+        wakeLock: null,
+        lampBoost: 0,
+        // Zone fenêtre (calculée au resize)
+        win: { x: 24, y: 40, w: 300, h: 500, r: 36 },
+        lamp: { x: 30, y: 380 },
+        lastSwayY: 0,
+        lastSwayX: 0
+      };
+
+      // Cache du cadre bois + grain hors-écran pour 60 FPS stables
+      const frameCanvas = document.createElement('canvas');
+      const frameCtx = frameCanvas.getContext('2d');
+      const grainCanvas = document.createElement('canvas');
+      grainCanvas.width = 128;
+      grainCanvas.height = 128;
+
+      // Génération procédurale d'un léger grain nocturne
+      (() => {
+        const gctx = grainCanvas.getContext('2d');
+        const img = gctx.createImageData(128, 128);
+        const d = img.data;
+        for (let i = 0; i < d.length; i += 4) {
+          const v = 180 + Math.floor(Math.random() * 75);
+          d[i] = v;
+          d[i + 1] = v;
+          d[i + 2] = v;
+          d[i + 3] = Math.random() < 0.45 ? Math.floor(Math.random() * 14) : 0;
+        }
+        gctx.putImageData(img, 0, 0);
+      })();
+
+      // --- Données procédurales des cieux, constellations, forêts et villages ---
+      const CONSTELLATIONS = [
+        {
+          id: 'ursa',
+          baseX: 280, baseY: 0.24, scale: 1.0,
+          stars: [[0, 0, 1.2], [52, 8, 1.1], [92, 34, 1.0], [134, 54, 1.05], [146, 98, 1.0], [202, 92, 1.05], [216, 48, 1.18]],
+          edges: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 3]]
+        },
+        {
+          id: 'cass',
+          baseX: 640, baseY: 0.19, scale: 0.96,
+          stars: [[0, 18, 1.15], [38, 52, 1.05], [76, 22, 1.25], [116, 56, 1.1], [156, 10, 1.08]],
+          edges: [[0, 1], [1, 2], [2, 3], [3, 4]]
+        },
+        {
+          id: 'orion',
+          baseX: 1000, baseY: 0.26, scale: 0.92,
+          stars: [[0, 0, 1.32], [72, 10, 1.15], [22, 56, 1.05], [40, 52, 1.12], [58, 48, 1.05], [8, 114, 1.02], [82, 106, 1.34]],
+          edges: [[0, 1], [0, 2], [1, 4], [2, 3], [3, 4], [2, 5], [4, 6], [5, 6]]
+        },
+        {
+          id: 'lyra',
+          baseX: 1340, baseY: 0.20, scale: 1.0,
+          stars: [[18, 0, 1.38], [0, 32, 0.96], [36, 36, 1.0], [6, 74, 0.95], [42, 78, 1.04]],
+          edges: [[0, 1], [0, 2], [1, 2], [1, 3], [2, 4], [3, 4]]
+        },
+        {
+          id: 'cygnus',
+          baseX: 1680, baseY: 0.22, scale: 0.98,
+          stars: [[64, 0, 1.3], [60, 44, 1.1], [0, 36, 1.02], [122, 48, 1.02], [54, 98, 1.12]],
+          edges: [[0, 1], [1, 4], [2, 1], [1, 3]]
+        },
+        {
+          id: 'corona',
+          baseX: 1990, baseY: 0.29, scale: 0.95,
+          stars: [[0, 24, 0.95], [24, 48, 1.0], [56, 56, 1.25], [88, 44, 1.0], [112, 20, 0.96], [122, 0, 0.9]],
+          edges: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5]]
+        }
+      ];
+
+      // Étoiles de fond et étoiles interactives brillantes
+      const bgStars = [];
+      for (let i = 0; i < 120; i++) {
+        const temp = hash1(i * 3.1);
+        let color = '#e9f1ff';
+        if (temp < 0.28) color = '#ffe8c2';
+        else if (temp > 0.72) color = '#cbe2ff';
+        bgStars.push({
+          x: hash1(i * 1.73 + 2.1) * CONFIG.skyLoopW,
+          y: 0.04 + hash1(i * 5.91 + 0.4) * 0.56,
+          r: 0.7 + Math.pow(hash1(i * 7.3), 2.2) * 1.9,
+          phase: hash1(i * 11.7) * Math.PI * 2,
+          speed: 0.9 + hash1(i * 4.4) * 1.7,
+          color,
+          interactive: i % 5 === 0
+        });
+      }
+
+      // Sapins en 3 plans de parallaxe
+      function generateTrees(count, seed, minH, maxH) {
+        const list = [];
+        for (let i = 0; i < count; i++) {
+          const base = (i / count) * CONFIG.terrainLoopW;
+          const jitter = (hash1(seed + i * 3.7) - 0.5) * (CONFIG.terrainLoopW / count) * 0.85;
+          list.push({
+            x: (base + jitter + CONFIG.terrainLoopW) % CONFIG.terrainLoopW,
+            h: lerp(minH, maxH, hash1(seed + i * 7.13)),
+            w: 0.34 + hash1(seed + i * 2.91) * 0.14,
+            tiers: 3 + Math.floor(hash1(seed + i * 5.5) * 2),
+            snowAmt: 0.45 + hash1(seed + i * 9.3) * 0.45
+          });
+        }
+        return list.sort((a, b) => a.x - b.x);
+      }
+
+      const treesFar = generateTrees(68, 100, 0.06, 0.105);
+      const treesMid = generateTrees(44, 300, 0.105, 0.175);
+      const treesNear = generateTrees(24, 700, 0.18, 0.28);
+
+      // Cabanes / hameaux chaleureux dispersés sur le parcours
+      const cabins = [
+        { id: 'cab_1', x: 210, w: 66, h: 42, roof: 24, windows: 2, chimney: true, warm: 0 },
+        { id: 'cab_2', x: 318, w: 50, h: 32, roof: 19, windows: 1, chimney: true, warm: 1 },
+        { id: 'cab_3', x: 740, w: 78, h: 46, roof: 26, windows: 3, chimney: true, warm: 2 },
+        { id: 'cab_4', x: 1120, w: 58, h: 38, roof: 22, windows: 2, chimney: false, warm: 1 },
+        { id: 'cab_5', x: 1210, w: 46, h: 30, roof: 18, windows: 1, chimney: true, warm: 0 },
+        { id: 'cab_6', x: 1620, w: 74, h: 44, roof: 25, windows: 2, chimney: true, warm: 2 },
+        { id: 'cab_7', x: 2040, w: 62, h: 40, roof: 23, windows: 2, chimney: true, warm: 0 },
+        { id: 'cab_8', x: 2140, w: 84, h: 48, roof: 28, windows: 3, chimney: true, warm: 1 },
+        { id: 'cab_9', x: 2490, w: 54, h: 34, roof: 20, windows: 1, chimney: false, warm: 2 }
+      ];
+
+      // Lanternes côtières / lampadaires de petit port
+      const lanterns = [
+        { id: 'lan_1', x: 140 },
+        { id: 'lan_2', x: 380 },
+        { id: 'lan_3', x: 640 },
+        { id: 'lan_4', x: 960 },
+        { id: 'lan_5', x: 1380 },
+        { id: 'lan_6', x: 1790 },
+        { id: 'lan_7', x: 2220 },
+        { id: 'lan_8', x: 2610 }
+      ];
+
+      // Flocons de neige subtils
+      const snowflakes = [];
+      for (let i = 0; i < 64; i++) {
+        snowflakes.push({
+          x: hash1(i * 4.11),
+          y: hash1(i * 8.37),
+          r: 0.9 + hash1(i * 2.13) * 1.9,
+          speedY: 0.045 + hash1(i * 6.9) * 0.075,
+          drift: 0.14 + hash1(i * 3.5) * 0.18,
+          alpha: 0.22 + hash1(i * 5.2) * 0.45,
+          phase: hash1(i * 9.7) * Math.PI * 2
+        });
+      }
+
+      // Halos tactiles, étincelles et états lumineux persistants
+      const ripples = [];
+      const sparkles = [];
+      const lightGlows = new Map();
+      const constellationGlows = new Map();
+      let interactiveLights = [];
+
+      function boostLight(id, amount = 1.0) {
+        const cur = lightGlows.get(id) || 0;
+        lightGlows.set(id, Math.max(cur, amount));
+      }
+
+      function getLightBoost(id) {
+        return lightGlows.get(id) || 0;
+      }
+
+      // --- Géométrie responsive de la fenêtre du wagon ---
+      function computeWindowLayout() {
+        const w = state.viewW;
+        const h = state.viewH;
+        const aspect = w / Math.max(1, h);
+
+        let marginX, topMargin, bottomMargin, radius;
+        if (aspect < 0.78) {
+          // Mobile portrait : grande vitre verticale accueillante
+          marginX = clamp(w * 0.068, 18, 34);
+          topMargin = clamp(h * 0.088, 44, 78);
+          bottomMargin = clamp(h * 0.11, 68, 108);
+          radius = clamp(w * 0.095, 24, 42);
+        } else if (aspect < 1.2) {
+          // Tablette / carré
+          marginX = clamp(w * 0.085, 36, 78);
+          topMargin = clamp(h * 0.095, 48, 86);
+          bottomMargin = clamp(h * 0.125, 72, 114);
+          radius = clamp(Math.min(w, h) * 0.065, 28, 46);
+        } else {
+          // Ordinateur panoramique équilibré
+          marginX = clamp(w * 0.115, 72, 180);
+          topMargin = clamp(h * 0.105, 52, 92);
+          bottomMargin = clamp(h * 0.135, 74, 124);
+          radius = clamp(h * 0.06, 28, 48);
+        }
+
+        const winW = Math.max(120, w - marginX * 2);
+        const winH = Math.max(160, h - topMargin - bottomMargin);
+        state.win = { x: marginX, y: topMargin, w: winW, h: winH, r: Math.min(radius, winW * 0.35, winH * 0.35) };
+
+        // Position de la petite lampe ambre d'appoint sur le montant gauche
+        state.lamp = {
+          x: Math.max(20, marginX * 0.62 + (aspect > 1.2 ? 32 : 6)),
+          y: topMargin + winH * 0.64
+        };
+      }
+
+      function traceRoundedRect(targetCtx, x, y, w, h, r) {
+        const rr = Math.min(r, w / 2, h / 2);
+        targetCtx.beginPath();
+        targetCtx.moveTo(x + rr, y);
+        targetCtx.lineTo(x + w - rr, y);
+        targetCtx.quadraticCurveTo(x + w, y, x + w, y + rr);
+        targetCtx.lineTo(x + w, y + h - rr);
+        targetCtx.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+        targetCtx.lineTo(x + rr, y + h);
+        targetCtx.quadraticCurveTo(x, y + h, x, y + h - rr);
+        targetCtx.lineTo(x, y + rr);
+        targetCtx.quadraticCurveTo(x, y, x + rr, y);
+        targetCtx.closePath();
+      }
+
+      // Pré-rendu du cadre bois sombre chaleureux, rideaux et lampe d'appoint
+      function rebuildFrameCanvas() {
+        const w = state.viewW;
+        const h = state.viewH;
+        const dpr = state.dpr;
+        const bleed = 10;
+
+        frameCanvas.width = Math.round((w + bleed * 2) * dpr);
+        frameCanvas.height = Math.round((h + bleed * 2) * dpr);
+        frameCtx.setTransform(dpr, 0, 0, dpr, bleed * dpr, bleed * dpr);
+        frameCtx.clearRect(-bleed, -bleed, w + bleed * 2, h + bleed * 2);
+
+        const { x, y, w: ww, h: wh, r } = state.win;
+
+        // 1. Parois intérieures en bois sombre découpées autour de la fenêtre arrondie
+        frameCtx.save();
+        frameCtx.beginPath();
+        frameCtx.rect(-bleed, -bleed, w + bleed * 2, h + bleed * 2);
+        const rr = Math.min(r, ww / 2, wh / 2);
+        frameCtx.moveTo(x + rr, y);
+        frameCtx.lineTo(x + ww - rr, y);
+        frameCtx.quadraticCurveTo(x + ww, y, x + ww, y + rr);
+        frameCtx.lineTo(x + ww, y + wh - rr);
+        frameCtx.quadraticCurveTo(x + ww, y + wh, x + ww - rr, y + wh);
+        frameCtx.lineTo(x + rr, y + wh);
+        frameCtx.quadraticCurveTo(x, y + wh, x, y + wh - rr);
+        frameCtx.lineTo(x, y + rr);
+        frameCtx.quadraticCurveTo(x, y, x + rr, y);
+        frameCtx.closePath();
+        frameCtx.clip('evenodd');
+
+        const woodGrad = frameCtx.createLinearGradient(0, 0, w, h);
+        woodGrad.addColorStop(0, '#1e130e');
+        woodGrad.addColorStop(0.28, '#2b1b13');
+        woodGrad.addColorStop(0.65, '#1d120d');
+        woodGrad.addColorStop(1, '#120b08');
+        frameCtx.fillStyle = woodGrad;
+        frameCtx.fillRect(-bleed, -bleed, w + bleed * 2, h + bleed * 2);
+
+        // Chaleur diffuse projetée sur le bois autour de la petite lampe
+        const lampWarm = frameCtx.createRadialGradient(state.lamp.x, state.lamp.y, 6, state.lamp.x, state.lamp.y, Math.max(150, w * 0.28));
+        lampWarm.addColorStop(0, 'rgba(245, 166, 76, 0.34)');
+        lampWarm.addColorStop(0.45, 'rgba(180, 102, 42, 0.14)');
+        lampWarm.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        frameCtx.fillStyle = lampWarm;
+        frameCtx.fillRect(-bleed, -bleed, w + bleed * 2, h + bleed * 2);
+
+        // Fibres de bois noyer subtiles
+        frameCtx.strokeStyle = 'rgba(0, 0, 0, 0.24)';
+        frameCtx.lineWidth = 1;
+        for (let i = 0; i < 65; i++) {
+          const gy = (i / 65) * (h + bleed * 2) - bleed;
+          frameCtx.beginPath();
+          frameCtx.moveTo(-bleed, gy);
+          frameCtx.bezierCurveTo(
+            w * 0.3, gy + Math.sin(i * 1.4) * 5,
+            w * 0.7, gy - Math.cos(i * 0.9) * 5,
+            w + bleed, gy + Math.sin(i * 0.7) * 3
+          );
+          frameCtx.stroke();
+        }
+        frameCtx.strokeStyle = 'rgba(255, 200, 145, 0.032)';
+        for (let i = 0; i < 42; i++) {
+          const gx = (i / 42) * (w + bleed * 2) - bleed;
+          frameCtx.beginPath();
+          frameCtx.moveTo(gx, -bleed);
+          frameCtx.bezierCurveTo(
+            gx + Math.sin(i * 2.1) * 4, h * 0.35,
+            gx - Math.cos(i * 1.2) * 4, h * 0.68,
+            gx, h + bleed
+          );
+          frameCtx.stroke();
+        }
+
+        // Petits panneaux verticaux / boiseries sur écrans larges
+        if (w >= 640) {
+          frameCtx.strokeStyle = 'rgba(0, 0, 0, 0.36)';
+          frameCtx.lineWidth = 2;
+          const pLeft = x * 0.28;
+          if (x > 95) {
+            traceRoundedRect(frameCtx, pLeft * 0.45, y + 36, x * 0.55, wh - 72, 10);
+            frameCtx.stroke();
+            traceRoundedRect(frameCtx, x + ww + x * 0.2, y + 36, x * 0.55, wh - 72, 10);
+            frameCtx.stroke();
+          }
+        }
+
+        frameCtx.restore();
+
+        // 2. Moulure biseautée arrondie autour de la vitre
+        frameCtx.save();
+        traceRoundedRect(frameCtx, x - 6, y - 6, ww + 12, wh + 12, r + 5);
+        frameCtx.strokeStyle = 'rgba(72, 46, 30, 0.78)';
+        frameCtx.lineWidth = 10;
+        frameCtx.stroke();
+
+        traceRoundedRect(frameCtx, x - 2, y - 2, ww + 4, wh + 4, r + 2);
+        frameCtx.strokeStyle = 'rgba(8, 5, 4, 0.85)';
+        frameCtx.lineWidth = 4;
+        frameCtx.stroke();
+
+        // Fin reflet de vernis/laiton sur le bord intérieur
+        traceRoundedRect(frameCtx, x - 9, y - 9, ww + 18, wh + 18, r + 7);
+        const rimGrad = frameCtx.createLinearGradient(x, y, x + ww, y + wh);
+        rimGrad.addColorStop(0, 'rgba(240, 194, 130, 0.16)');
+        rimGrad.addColorStop(0.5, 'rgba(255, 224, 180, 0.05)');
+        rimGrad.addColorStop(1, 'rgba(195, 135, 80, 0.12)');
+        frameCtx.strokeStyle = rimGrad;
+        frameCtx.lineWidth = 1.4;
+        frameCtx.stroke();
+        frameCtx.restore();
+
+        // 3. Rebord de fenêtre (tablette bois + liseré laiton)
+        const sillY = y + wh + 6;
+        const sillGrad = frameCtx.createLinearGradient(0, sillY, 0, sillY + 28);
+        sillGrad.addColorStop(0, '#3e271b');
+        sillGrad.addColorStop(0.18, '#2b1b12');
+        sillGrad.addColorStop(0.65, '#190f0a');
+        sillGrad.addColorStop(1, '#0e0806');
+        frameCtx.fillStyle = sillGrad;
+        frameCtx.fillRect(Math.max(-bleed, x - 26), sillY, Math.min(w + bleed * 2, ww + 52), 20);
+        frameCtx.fillStyle = 'rgba(245, 200, 130, 0.2)';
+        frameCtx.fillRect(Math.max(-bleed, x - 24), sillY + 1, Math.min(w + bleed * 2, ww + 48), 1.5);
+
+        // 4. Rideaux en velours sombre légèrement tirés sur les flancs (sans gêner la vue)
+        const curtainW = Math.min(w * 0.085, w >= 720 ? 64 : 26);
+        if (curtainW >= 18) {
+          // Gauche
+          frameCtx.save();
+          frameCtx.beginPath();
+          frameCtx.moveTo(x - 10, y - 8);
+          frameCtx.lineTo(x + curtainW * 0.72, y - 8);
+          frameCtx.quadraticCurveTo(x + curtainW * 0.35, y + wh * 0.45, x + curtainW * 0.16, y + wh + 8);
+          frameCtx.lineTo(x - 10, y + wh + 8);
+          frameCtx.closePath();
+          const cGradL = frameCtx.createLinearGradient(x - 10, 0, x + curtainW, 0);
+          cGradL.addColorStop(0, '#1e1015');
+          cGradL.addColorStop(0.6, '#2d161d');
+          cGradL.addColorStop(1, '#140a0e');
+          frameCtx.fillStyle = cGradL;
+          frameCtx.fill();
+
+          // Droite
+          frameCtx.beginPath();
+          frameCtx.moveTo(x + ww + 10, y - 8);
+          frameCtx.lineTo(x + ww - curtainW * 0.72, y - 8);
+          frameCtx.quadraticCurveTo(x + ww - curtainW * 0.35, y + wh * 0.45, x + ww - curtainW * 0.16, y + wh + 8);
+          frameCtx.lineTo(x + ww + 10, y + wh + 8);
+          frameCtx.closePath();
+          const cGradR = frameCtx.createLinearGradient(x + ww + 10, 0, x + ww - curtainW, 0);
+          cGradR.addColorStop(0, '#1a0e13');
+          cGradR.addColorStop(0.6, '#28141b');
+          cGradR.addColorStop(1, '#12080b');
+          frameCtx.fillStyle = cGradR;
+          frameCtx.fill();
+          frameCtx.restore();
+        }
+
+        // 5. Silhouette très discrète de la petite lampe ambre d'appoint (support + abat-jour)
+        const lx = state.lamp.x;
+        const ly = state.lamp.y;
+        frameCtx.save();
+        // Support laiton fixé au bois
+        frameCtx.strokeStyle = 'rgba(130, 96, 56, 0.7)';
+        frameCtx.lineWidth = 3;
+        frameCtx.lineCap = 'round';
+        frameCtx.beginPath();
+        frameCtx.moveTo(lx - 14, ly + 10);
+        frameCtx.quadraticCurveTo(lx - 8, ly - 10, lx, ly - 12);
+        frameCtx.stroke();
+
+        // Abat-jour vintage incliné
+        const shadeGrad = frameCtx.createLinearGradient(lx - 12, ly - 14, lx + 12, ly + 4);
+        shadeGrad.addColorStop(0, '#5a3c22');
+        shadeGrad.addColorStop(0.5, '#8f6338');
+        shadeGrad.addColorStop(1, '#3d2817');
+        frameCtx.fillStyle = shadeGrad;
+        frameCtx.beginPath();
+        frameCtx.moveTo(lx - 7, ly - 13);
+        frameCtx.lineTo(lx + 7, ly - 13);
+        frameCtx.lineTo(lx + 13, ly + 2);
+        frameCtx.lineTo(lx - 13, ly + 2);
+        frameCtx.closePath();
+        frameCtx.fill();
+        frameCtx.strokeStyle = 'rgba(245, 204, 136, 0.35)';
+        frameCtx.lineWidth = 1;
+        frameCtx.stroke();
+        frameCtx.restore();
+      }
+
+      // --- Helpers de rendu des paysages ---
+      function getCoastBlend(t) {
+        // Transition lente continue : forêts enneigées -> littoral et phare -> forêts...
+        const wave = Math.sin(((t + 10) / CONFIG.biomeCycleSec) * Math.PI * 2 - Math.PI * 0.5);
+        return smoothstep((wave + 0.18) / 0.85);
+      }
+
+      function drawSkyAndStars(w, h, win, coastBlend, t) {
+        // Ciel nocturne dégradé débordant largement derrière la fenêtre
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, h);
+        skyGrad.addColorStop(0, '#050816');
+        skyGrad.addColorStop(0.35, coastBlend > 0.5 ? '#0b1830' : '#0b1429');
+        skyGrad.addColorStop(0.66, coastBlend > 0.5 ? '#152d4b' : '#182848');
+        skyGrad.addColorStop(1, '#0d1527');
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, w, h);
+
+        // Doux nuages d'altitude dérivant très lentement
+        ctx.save();
+        ctx.globalAlpha = 0.09;
+        for (let i = 0; i < 4; i++) {
+          const cx = ((hash1(i * 7.2) * (win.w + 420) - t * (3.5 + i * 1.1)) % (win.w + 420) + (win.w + 420)) % (win.w + 420) - 210 + win.x;
+          const cy = win.y + win.h * (0.14 + i * 0.11);
+          const rw = 160 + i * 45;
+          const rh = 24 + i * 7;
+          const cg = ctx.createRadialGradient(cx, cy, 4, cx, cy, rw);
+          cg.addColorStop(0, '#b5cdf2');
+          cg.addColorStop(1, 'rgba(181, 205, 242, 0)');
+          ctx.fillStyle = cg;
+          ctx.beginPath();
+          ctx.ellipse(cx, cy, rw, rh, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // Étoiles de fond
+        const skySpan = CONFIG.skyLoopW;
+        for (let i = 0; i < bgStars.length; i++) {
+          const s = bgStars[i];
+          const sx = ((s.x - state.skyScrollX) % skySpan + skySpan) % skySpan;
+          const screenX = win.x - 100 + sx;
+          if (screenX < win.x - 24 || screenX > win.x + win.w + 24) continue;
+          const screenY = win.y + s.y * win.h;
+
+          const twinkle = 0.62 + 0.38 * Math.sin(t * s.speed + s.phase);
+          const boost = s.interactive ? getLightBoost(`star_bg_${i}`) : 0;
+          const alpha = clamp(twinkle * (0.65 + boost * 0.5), 0.15, 1);
+
+          if (boost > 0.02) {
+            const halo = ctx.createRadialGradient(screenX, screenY, 0, screenX, screenY, 18 + boost * 22);
+            halo.addColorStop(0, `rgba(232, 244, 255, ${0.55 * boost})`);
+            halo.addColorStop(1, 'rgba(180, 215, 255, 0)');
+            ctx.fillStyle = halo;
+            ctx.beginPath();
+            ctx.arc(screenX, screenY, 18 + boost * 22, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = s.color;
+          ctx.beginPath();
+          ctx.arc(screenX, screenY, s.r + boost * 1.4, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (s.interactive) {
+            interactiveLights.push({
+              id: `star_bg_${i}`,
+              kind: 'star',
+              variant: 'star',
+              x: screenX,
+              y: screenY,
+              hitRadius: CONFIG.minHitRadius * 0.92,
+              color: '#dbeeff'
+            });
+          }
+        }
+        ctx.globalAlpha = 1;
+
+        // Constellations reliées + interactives
+        for (let c = 0; c < CONSTELLATIONS.length; c++) {
+          const con = CONSTELLATIONS[c];
+          const baseOffset = ((con.baseX - state.skyScrollX) % skySpan + skySpan) % skySpan;
+          const ox = win.x - 100 + baseOffset;
+          const oy = win.y + con.baseY * win.h;
+
+          // Répétition propre aux bords de boucle
+          if (ox < win.x - 280 || ox > win.x + win.w + 180) continue;
+
+          const cGlow = constellationGlows.get(con.id) || 0;
+          const pts = con.stars.map(([dx, dy, mag]) => ({
+            x: ox + dx * con.scale,
+            y: oy + dy * con.scale,
+            mag
+          }));
+
+          // Traits de constellation
+          ctx.save();
+          ctx.strokeStyle = `rgba(195, 222, 255, ${0.11 + cGlow * 0.42})`;
+          ctx.lineWidth = 1 + cGlow * 0.9;
+          ctx.beginPath();
+          for (let e = 0; e < con.edges.length; e++) {
+            const [a, b] = con.edges[e];
+            ctx.moveTo(pts[a].x, pts[a].y);
+            ctx.lineTo(pts[b].x, pts[b].y);
+          }
+          ctx.stroke();
+          ctx.restore();
+
+          // Étoiles de constellation
+          for (let si = 0; si < pts.length; si++) {
+            const p = pts[si];
+            const id = `con_${con.id}_${si}`;
+            const boost = Math.max(getLightBoost(id), cGlow * 0.45);
+            const tw = 0.8 + 0.2 * Math.sin(t * 2.1 + c * 1.9 + si);
+
+            // Halo permanent discret + éclat au toucher
+            const haloR = (8 + boost * 22) * p.mag;
+            const halo = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, haloR);
+            halo.addColorStop(0, `rgba(255, 250, 232, ${(0.28 + boost * 0.55) * tw})`);
+            halo.addColorStop(1, 'rgba(180, 215, 255, 0)');
+            ctx.fillStyle = halo;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, haloR, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#fff9eb';
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, (1.8 + p.mag * 0.7) + boost * 1.3, 0, Math.PI * 2);
+            ctx.fill();
+
+            if (p.x > win.x - 16 && p.x < win.x + win.w + 16 && p.y > win.y - 16 && p.y < win.y + win.h * 0.65) {
+              interactiveLights.push({
+                id,
+                kind: 'star',
+                variant: 'constellation',
+                constellationId: con.id,
+                x: p.x,
+                y: p.y,
+                hitRadius: Math.max(CONFIG.minHitRadius, 48),
+                color: '#eef6ff'
+              });
+            }
+          }
+        }
+
+        // Lune sereine avec halo atmosphérique et cratères très doux
+        const moonX = win.x + win.w * (0.68 + Math.sin(t * 0.015) * 0.09);
+        const moonY = win.y + win.h * (0.21 + Math.cos(t * 0.018) * 0.032);
+        const moonR = clamp(Math.min(win.w, win.h) * 0.068, 22, 36);
+        const moonBoost = getLightBoost('moon');
+
+        // Grand halo lunaire
+        const outerHalo = ctx.createRadialGradient(moonX, moonY, moonR * 0.6, moonX, moonY, moonR * (4.2 + moonBoost * 1.5));
+        outerHalo.addColorStop(0, `rgba(222, 236, 255, ${0.22 + moonBoost * 0.24})`);
+        outerHalo.addColorStop(0.45, `rgba(170, 200, 240, ${0.08 + moonBoost * 0.08})`);
+        outerHalo.addColorStop(1, 'rgba(130, 170, 220, 0)');
+        ctx.fillStyle = outerHalo;
+        ctx.beginPath();
+        ctx.arc(moonX, moonY, moonR * (4.2 + moonBoost * 1.5), 0, Math.PI * 2);
+        ctx.fill();
+
+        // Disque lunaire
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(moonX, moonY, moonR, 0, Math.PI * 2);
+        ctx.clip();
+        const mGrad = ctx.createRadialGradient(moonX - moonR * 0.28, moonY - moonR * 0.24, moonR * 0.1, moonX, moonY, moonR * 1.15);
+        mGrad.addColorStop(0, '#fffdf4');
+        mGrad.addColorStop(0.7, '#e8eef8');
+        mGrad.addColorStop(1, '#c3d0e6');
+        ctx.fillStyle = mGrad;
+        ctx.fillRect(moonX - moonR, moonY - moonR, moonR * 2, moonR * 2);
+
+        // Cratères très délicats
+        ctx.fillStyle = 'rgba(145, 162, 192, 0.22)';
+        ctx.beginPath(); ctx.arc(moonX - moonR * 0.3, moonY + moonR * 0.12, moonR * 0.24, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(moonX + moonR * 0.26, moonY - moonR * 0.22, moonR * 0.18, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(moonX + moonR * 0.12, moonY + moonR * 0.38, moonR * 0.15, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+
+        interactiveLights.push({
+          id: 'moon',
+          kind: 'star',
+          variant: 'moon',
+          x: moonX,
+          y: moonY,
+          hitRadius: Math.max(moonR + 24, CONFIG.minHitRadius),
+          color: '#eef5ff'
+        });
+
+        // Étoile filante occasionnelle
+        if (state.meteor) {
+          const m = state.meteor;
+          const tailLen = 115;
+          const mx = m.x;
+          const my = m.y;
+          const tx = mx - m.vx * (tailLen / m.speed);
+          const ty = my - m.vy * (tailLen / m.speed);
+          const mg = ctx.createLinearGradient(mx, my, tx, ty);
+          mg.addColorStop(0, `rgba(255, 250, 232, ${m.alpha})`);
+          mg.addColorStop(0.35, `rgba(205, 230, 255, ${m.alpha * 0.52})`);
+          mg.addColorStop(1, 'rgba(180, 210, 255, 0)');
+          ctx.save();
+          ctx.strokeStyle = mg;
+          ctx.lineWidth = 2.4;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(mx, my);
+          ctx.lineTo(tx, ty);
+          ctx.stroke();
+
+          ctx.fillStyle = `rgba(255, 252, 240, ${m.alpha})`;
+          ctx.beginPath();
+          ctx.arc(mx, my, 2.8, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+
+          interactiveLights.push({
+            id: 'meteor_active',
+            kind: 'star',
+            variant: 'meteor',
+            x: mx,
+            y: my,
+            hitRadius: 68,
+            color: '#fff6da'
+          });
+        }
+
+        return { moonX, moonY };
+      }
+
+      function drawMountains(win, horizonY, scroll, moonX) {
+        // Chaîne lointaine enneigée sous la lune
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(win.x - 16, win.y + win.h + 20);
+        const step = 28;
+        const farShift = scroll * 0.085;
+        for (let sx = -16; sx <= win.w + step + 16; sx += step) {
+          const wx = sx + farShift;
+          const hVal = Math.sin(wx * 0.0042) * 0.42 + Math.sin(wx * 0.011 + 1.3) * 0.25 + Math.cos(wx * 0.0023) * 0.33;
+          const py = horizonY - (42 + hVal * 44);
+          ctx.lineTo(win.x + sx, py);
+        }
+        ctx.lineTo(win.x + win.w + 20, win.y + win.h + 20);
+        ctx.closePath();
+
+        const mtGrad = ctx.createLinearGradient(0, horizonY - 105, 0, horizonY + 25);
+        mtGrad.addColorStop(0, '#273a5e');
+        mtGrad.addColorStop(0.5, '#192742');
+        mtGrad.addColorStop(1, '#101b30');
+        ctx.fillStyle = mtGrad;
+        ctx.fill();
+
+        // Reflet bleuté pâle sur les crêtes tournées vers la lune
+        ctx.strokeStyle = 'rgba(205, 224, 250, 0.22)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        let started = false;
+        for (let sx = -16; sx <= win.w + step + 16; sx += step) {
+          const wx = sx + farShift;
+          const hVal = Math.sin(wx * 0.0042) * 0.42 + Math.sin(wx * 0.011 + 1.3) * 0.25 + Math.cos(wx * 0.0023) * 0.33;
+          const py = horizonY - (42 + hVal * 44);
+          if (!started) { ctx.moveTo(win.x + sx, py); started = true; }
+          else ctx.lineTo(win.x + sx, py);
+        }
+        ctx.stroke();
+
+        // Légère brume de vallée
+        const mistGrad = ctx.createLinearGradient(0, horizonY - 26, 0, horizonY + 42);
+        mistGrad.addColorStop(0, 'rgba(130, 165, 212, 0)');
+        mistGrad.addColorStop(0.55, 'rgba(120, 154, 198, 0.16)');
+        mistGrad.addColorStop(1, 'rgba(12, 20, 38, 0)');
+        ctx.fillStyle = mistGrad;
+        ctx.fillRect(win.x - 16, horizonY - 26, win.w + 32, 68);
+        ctx.restore();
+      }
+
+      function drawCoastAndLighthouse(win, horizonY, seaBottomY, coastBlend, moonX, t) {
+        if (coastBlend <= 0.01) return;
+
+        ctx.save();
+        ctx.globalAlpha = coastBlend;
+
+        // Étendue d'eau sombre nocturne
+        const seaGrad = ctx.createLinearGradient(0, horizonY, 0, seaBottomY + 40);
+        seaGrad.addColorStop(0, '#0f233f');
+        seaGrad.addColorStop(0.45, '#09172c');
+        seaGrad.addColorStop(1, '#040b18');
+        ctx.fillStyle = seaGrad;
+        ctx.fillRect(win.x - 16, horizonY, win.w + 32, seaBottomY - horizonY + 40);
+
+        // Reflets argentés de la lune sur la mer
+        const seaH = seaBottomY - horizonY;
+        ctx.fillStyle = 'rgba(210, 230, 255, 0.18)';
+        for (let i = 0; i < 24; i++) {
+          const frac = i / 24;
+          const ry = horizonY + 4 + Math.pow(frac, 1.35) * seaH * 0.92;
+          const width = (12 + frac * 78) * (0.7 + 0.3 * Math.sin(t * 1.9 + i * 1.7));
+          const drift = Math.sin(t * 1.2 + i * 2.3) * (6 + frac * 14);
+          const rx = moonX - width / 2 + drift;
+          ctx.fillRect(rx, ry, width, 1.3 + frac * 1.8);
+        }
+
+        // Petites vagues / rides calmes
+        ctx.strokeStyle = 'rgba(130, 175, 225, 0.11)';
+        ctx.lineWidth = 1;
+        for (let i = 0; i < 14; i++) {
+          const frac = i / 14;
+          const ry = horizonY + 10 + frac * seaH * 0.85;
+          const offset = ((state.scrollX * (0.14 + frac * 0.18)) % 90);
+          ctx.beginPath();
+          for (let sx = -90; sx <= win.w + 90; sx += 90) {
+            const x0 = win.x + sx - offset;
+            ctx.moveTo(x0, ry);
+            ctx.quadraticCurveTo(x0 + 22, ry - 2, x0 + 44, ry);
+          }
+          ctx.stroke();
+        }
+
+        // Promontoire rocheux & Phare côtier en mouvement continu
+        const span = Math.max(CONFIG.terrainLoopW * 0.72, win.w + 560);
+        const lhScreenRaw = ((1480 - state.scrollX * 0.36) % span + span) % span;
+        const lhX = win.x - 160 + lhScreenRaw;
+        if (lhX > win.x - 240 && lhX < win.x + win.w + 240) {
+          const baseH = horizonY + seaH * 0.28;
+          // Promontoire sombre
+          ctx.fillStyle = '#07111e';
+          ctx.beginPath();
+          ctx.moveTo(lhX - 96, baseH + 14);
+          ctx.quadraticCurveTo(lhX - 36, baseH - 18, lhX, baseH - 20);
+          ctx.quadraticCurveTo(lhX + 42, baseH - 16, lhX + 102, baseH + 16);
+          ctx.closePath();
+          ctx.fill();
+
+          // Tour du phare
+          const towerH = clamp(win.h * 0.145, 58, 92);
+          const lanternY = baseH - 20 - towerH;
+          const towerGrad = ctx.createLinearGradient(lhX - 10, lanternY, lhX + 10, baseH);
+          towerGrad.addColorStop(0, '#cfd8e6');
+          towerGrad.addColorStop(0.55, '#6d7f9b');
+          towerGrad.addColorStop(1, '#26344b');
+          ctx.fillStyle = towerGrad;
+          ctx.beginPath();
+          ctx.moveTo(lhX - 7, lanternY + 6);
+          ctx.lineTo(lhX + 7, lanternY + 6);
+          ctx.lineTo(lhX + 13, baseH - 18);
+          ctx.lineTo(lhX - 13, baseH - 18);
+          ctx.closePath();
+          ctx.fill();
+
+          // Bandes marines sombres discrètes
+          ctx.fillStyle = '#2e2430';
+          ctx.fillRect(lhX - 10, lanternY + towerH * 0.35, 20, towerH * 0.14);
+          ctx.fillRect(lhX - 11.5, lanternY + towerH * 0.68, 23, towerH * 0.13);
+
+          // Coupole du phare
+          ctx.fillStyle = '#18212e';
+          ctx.beginPath();
+          ctx.arc(lhX, lanternY, 8.5, Math.PI, 0);
+          ctx.fill();
+
+          // Faisceau rotatif réaliste projeté en 2D
+          const beamTheta = t * 0.72;
+          const dirX = Math.cos(beamTheta);
+          const facing = Math.sin(beamTheta); // +1 face à la fenêtre !
+          const lhBoost = getLightBoost('lighthouse');
+          const beamAlphaBase = 0.22 + (facing > 0 ? facing * 0.14 : 0) + lhBoost * 0.28;
+          const beamLength = Math.max(260, win.w * 0.68) * Math.max(0.28, Math.abs(dirX) + 0.18);
+          const beamSpread = 28 + Math.max(0, facing) * 26 + lhBoost * 18;
+          const targetX = lhX + dirX * beamLength;
+          const targetY = lanternY - Math.sin(beamTheta * 0.5) * 26 - 6;
+
+          ctx.save();
+          // Faisceau principal
+          const bGrad = ctx.createLinearGradient(lhX, lanternY, targetX, targetY);
+          bGrad.addColorStop(0, `rgba(255, 224, 148, ${clamp(beamAlphaBase * 1.15, 0, 0.72)})`);
+          bGrad.addColorStop(0.55, `rgba(255, 214, 128, ${beamAlphaBase * 0.34})`);
+          bGrad.addColorStop(1, 'rgba(255, 214, 128, 0)');
+          ctx.fillStyle = bGrad;
+          ctx.beginPath();
+          ctx.moveTo(lhX, lanternY - 3);
+          ctx.lineTo(targetX, targetY - beamSpread);
+          ctx.lineTo(targetX, targetY + beamSpread);
+          ctx.lineTo(lhX, lanternY + 3);
+          ctx.closePath();
+          ctx.fill();
+
+          // Contre-faisceau discret
+          const oppX = lhX - dirX * beamLength * 0.65;
+          const bGrad2 = ctx.createLinearGradient(lhX, lanternY, oppX, targetY);
+          bGrad2.addColorStop(0, `rgba(255, 224, 148, ${beamAlphaBase * 0.45})`);
+          bGrad2.addColorStop(1, 'rgba(255, 214, 128, 0)');
+          ctx.fillStyle = bGrad2;
+          ctx.beginPath();
+          ctx.moveTo(lhX, lanternY - 2);
+          ctx.lineTo(oppX, targetY - beamSpread * 0.7);
+          ctx.lineTo(oppX, targetY + beamSpread * 0.7);
+          ctx.lineTo(lhX, lanternY + 2);
+          ctx.closePath();
+          ctx.fill();
+
+          // Reflet chaud du faisceau sur l'eau sombre
+          const seaBeamX = lhX + dirX * Math.min(beamLength * 0.55, 190);
+          const waterGlow = ctx.createRadialGradient(seaBeamX, baseH + seaH * 0.34, 4, seaBeamX, baseH + seaH * 0.34, 95 + lhBoost * 35);
+          waterGlow.addColorStop(0, `rgba(255, 206, 120, ${0.14 + beamAlphaBase * 0.25})`);
+          waterGlow.addColorStop(1, 'rgba(255, 196, 98, 0)');
+          ctx.fillStyle = waterGlow;
+          ctx.beginPath();
+          ctx.ellipse(seaBeamX, baseH + seaH * 0.34, 110 + lhBoost * 30, 26, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+
+          // Lanterne brillante du phare
+          const flareR = 16 + Math.max(0, facing) * 20 + lhBoost * 28;
+          const lg = ctx.createRadialGradient(lhX, lanternY, 1, lhX, lanternY, flareR);
+          lg.addColorStop(0, '#fff9df');
+          lg.addColorStop(0.32, `rgba(255, 208, 118, ${0.72 + lhBoost * 0.25})`);
+          lg.addColorStop(1, 'rgba(255, 188, 92, 0)');
+          ctx.fillStyle = lg;
+          ctx.beginPath();
+          ctx.arc(lhX, lanternY, flareR, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (coastBlend > 0.22 && lhX > win.x - 24 && lhX < win.x + win.w + 24) {
+            interactiveLights.push({
+              id: 'lighthouse',
+              kind: 'lighthouse',
+              x: lhX,
+              y: lanternY,
+              hitRadius: 60,
+              color: '#ffdb8a'
+            });
+            // Permet de toucher aussi le cœur du faisceau lumineux
+            const midBeamX = lhX + dirX * Math.min(beamLength * 0.32, 110);
+            if (midBeamX > win.x && midBeamX < win.x + win.w) {
+              interactiveLights.push({
+                id: 'lighthouse',
+                kind: 'lighthouse',
+                x: midBeamX,
+                y: lanternY + (targetY - lanternY) * 0.32,
+                hitRadius: 56,
+                color: '#ffdb8a'
+              });
+            }
+          }
+        }
+
+        ctx.restore();
+      }
+
+      function drawSnowHill(win, baseY, amp, freq, scrollFactor, fillTop, fillBottom, snowEdgeAlpha) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(win.x - 16, win.y + win.h + 24);
+        const shift = state.scrollX * scrollFactor;
+        const step = 22;
+        for (let sx = -16; sx <= win.w + step + 16; sx += step) {
+          const wx = sx + shift;
+          const hy = baseY + Math.sin(wx * freq) * amp + Math.sin(wx * freq * 2.3 + 0.8) * (amp * 0.36);
+          ctx.lineTo(win.x + sx, hy);
+        }
+        ctx.lineTo(win.x + win.w + 24, win.y + win.h + 24);
+        ctx.closePath();
+
+        const g = ctx.createLinearGradient(0, baseY - amp, 0, win.y + win.h);
+        g.addColorStop(0, fillTop);
+        g.addColorStop(1, fillBottom);
+        ctx.fillStyle = g;
+        ctx.fill();
+
+        if (snowEdgeAlpha > 0) {
+          ctx.strokeStyle = `rgba(210, 226, 248, ${snowEdgeAlpha})`;
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          let started = false;
+          for (let sx = -16; sx <= win.w + step + 16; sx += step) {
+            const wx = sx + shift;
+            const hy = baseY + Math.sin(wx * freq) * amp + Math.sin(wx * freq * 2.3 + 0.8) * (amp * 0.36);
+            if (!started) { ctx.moveTo(win.x + sx, hy + 0.5); started = true; }
+            else ctx.lineTo(win.x + sx, hy + 0.5);
+          }
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawPineTree(x, baseY, h, wRatio, tiers, bodyColor, snowColor, snowAlpha) {
+        const halfW = h * wRatio;
+        // Tronc discret
+        ctx.fillStyle = '#070a12';
+        ctx.fillRect(x - Math.max(1.5, halfW * 0.14), baseY - h * 0.14, Math.max(3, halfW * 0.28), h * 0.18);
+
+        for (let t = 0; t < tiers; t++) {
+          const fracBottom = t / tiers;
+          const tierBottomY = baseY - h * (0.1 + fracBottom * 0.58);
+          const tierTopY = baseY - h * (0.45 + fracBottom * 0.56);
+          const tierW = halfW * (1 - fracBottom * 0.42);
+
+          ctx.fillStyle = bodyColor;
+          ctx.beginPath();
+          ctx.moveTo(x, tierTopY);
+          ctx.lineTo(x + tierW, tierBottomY);
+          ctx.lineTo(x - tierW, tierBottomY);
+          ctx.closePath();
+          ctx.fill();
+
+          // Neige moonlit sur les pointes supérieures
+          if (snowAlpha > 0.04) {
+            ctx.save();
+            ctx.globalAlpha = snowAlpha;
+            ctx.fillStyle = snowColor;
+            ctx.beginPath();
+            ctx.moveTo(x, tierTopY);
+            ctx.lineTo(x + tierW * 0.58, lerp(tierTopY, tierBottomY, 0.48));
+            ctx.quadraticCurveTo(x, lerp(tierTopY, tierBottomY, 0.36), x - tierW * 0.58, lerp(tierTopY, tierBottomY, 0.48));
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+          }
+        }
+      }
+
+      function drawForestLayer(win, trees, groundFn, scrollFactor, bodyColor, snowColor, snowAlpha, visibility = 1) {
+        if (visibility <= 0.02) return;
+        const loopW = CONFIG.terrainLoopW;
+        const shift = state.scrollX * scrollFactor;
+
+        ctx.save();
+        ctx.globalAlpha = visibility;
+        for (let i = 0; i < trees.length; i++) {
+          const tr = trees[i];
+          const sx = ((tr.x - shift) % loopW + loopW) % loopW - 140;
+          const screenX = win.x + sx;
+          if (screenX < win.x - 100 || screenX > win.x + win.w + 100) continue;
+
+          const baseY = groundFn(sx + shift) + 6;
+          drawPineTree(screenX, baseY, tr.h * win.h, tr.w, tr.tiers, bodyColor, snowColor, tr.snowAmt * snowAlpha);
+        }
+        ctx.restore();
+      }
+
+      function drawVillagesAndLanterns(win, groundFn, scrollFactor, coastBlend, t) {
+        const loopW = CONFIG.terrainLoopW;
+        const shift = state.scrollX * scrollFactor;
+        const warmPalettes = ['#ffc870', '#ffda94', '#ffb668'];
+
+        // Cabanes / villages enneigés
+        for (let i = 0; i < cabins.length; i++) {
+          const c = cabins[i];
+          const sx = ((c.x - shift) % loopW + loopW) % loopW - 160;
+          const screenX = win.x + sx;
+          if (screenX < win.x - 120 || screenX > win.x + win.w + 120) continue;
+
+          const baseY = groundFn(sx + shift) + 5;
+          const boost = getLightBoost(c.id);
+          const col = warmPalettes[c.warm % warmPalettes.length];
+
+          // Petite cheminée + fumée
+          if (c.chimney) {
+            const chX = screenX + c.w * 0.2;
+            const chY = baseY - c.h - c.roof * 0.65;
+            ctx.fillStyle = '#141926';
+            ctx.fillRect(chX, chY, 8, 18);
+
+            for (let s = 0; s < 3; s++) {
+              const p = (t * 0.35 + s / 3 + i * 0.2) % 1;
+              const smX = chX + 4 - p * 26 + Math.sin(t * 1.4 + s) * 4;
+              const smY = chY - p * 28;
+              ctx.fillStyle = `rgba(180, 198, 224, ${(1 - p) * 0.14})`;
+              ctx.beginPath();
+              ctx.arc(smX, smY, 4 + p * 7, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+
+          // Corps de la cabane en bois sombre
+          ctx.fillStyle = '#121520';
+          ctx.fillRect(screenX - c.w / 2, baseY - c.h, c.w, c.h);
+
+          // Toit enneigé épais
+          ctx.fillStyle = '#0c101b';
+          ctx.beginPath();
+          ctx.moveTo(screenX - c.w / 2 - 7, baseY - c.h + 2);
+          ctx.lineTo(screenX, baseY - c.h - c.roof);
+          ctx.lineTo(screenX + c.w / 2 + 7, baseY - c.h + 2);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.strokeStyle = 'rgba(220, 234, 252, 0.72)';
+          ctx.lineWidth = 4.2;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(screenX - c.w / 2 - 6, baseY - c.h + 1);
+          ctx.lineTo(screenX, baseY - c.h - c.roof + 1);
+          ctx.lineTo(screenX + c.w / 2 + 6, baseY - c.h + 1);
+          ctx.stroke();
+
+          // Floc de lumière chaude projetée sur la neige devant la cabane
+          const pool = ctx.createRadialGradient(screenX, baseY + 3, 2, screenX, baseY + 3, c.w * (0.65 + boost * 0.4));
+          pool.addColorStop(0, `rgba(255, 192, 98, ${0.18 + boost * 0.28})`);
+          pool.addColorStop(1, 'rgba(255, 180, 80, 0)');
+          ctx.fillStyle = pool;
+          ctx.beginPath();
+          ctx.ellipse(screenX, baseY + 4, c.w * (0.72 + boost * 0.4), 10 + boost * 5, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Fenêtres ambre chaleureuses
+          const winW = 10;
+          const winH = 12;
+          const spacing = c.w / (c.windows + 1);
+          for (let wi = 0; wi < c.windows; wi++) {
+            const wx = screenX - c.w / 2 + spacing * (wi + 1) - winW / 2;
+            const wy = baseY - c.h * 0.56;
+
+            const haloR = 20 + boost * 32;
+            const wg = ctx.createRadialGradient(wx + winW / 2, wy + winH / 2, 1, wx + winW / 2, wy + winH / 2, haloR);
+            wg.addColorStop(0, `rgba(255, 224, 148, ${0.42 + boost * 0.42})`);
+            wg.addColorStop(1, 'rgba(255, 186, 84, 0)');
+            ctx.fillStyle = wg;
+            ctx.beginPath();
+            ctx.arc(wx + winW / 2, wy + winH / 2, haloR, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = boost > 0.1 ? '#fff2cc' : col;
+            ctx.fillRect(wx, wy, winW, winH);
+            // Petits croisillons de fenêtre
+            ctx.fillStyle = '#1b140d';
+            ctx.fillRect(wx + winW / 2 - 0.6, wy, 1.2, winH);
+            ctx.fillRect(wx, wy + winH / 2 - 0.6, winW, 1.2);
+          }
+
+          interactiveLights.push({
+            id: c.id,
+            kind: 'cabin',
+            variant: 'cabin',
+            x: screenX,
+            y: baseY - c.h * 0.48,
+            hitRadius: Math.max(c.w * 0.68, CONFIG.minHitRadius),
+            color: col
+          });
+        }
+
+        // Lanternes de quai / réverbères discrets
+        for (let i = 0; i < lanterns.length; i++) {
+          const l = lanterns[i];
+          const sx = ((l.x - shift * 1.15) % loopW + loopW) % loopW - 140;
+          const screenX = win.x + sx;
+          if (screenX < win.x - 40 || screenX > win.x + win.w + 40) continue;
+
+          const baseY = groundFn(sx + shift) + 12;
+          const headY = baseY - 26;
+          const boost = getLightBoost(l.id);
+
+          ctx.strokeStyle = '#0f1422';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(screenX, baseY + 6);
+          ctx.lineTo(screenX, headY);
+          ctx.stroke();
+
+          const glowR = 16 + boost * 28;
+          const g = ctx.createRadialGradient(screenX, headY, 1, screenX, headY, glowR);
+          g.addColorStop(0, `rgba(255, 224, 156, ${0.7 + boost * 0.3})`);
+          g.addColorStop(0.35, `rgba(255, 190, 96, ${0.28 + boost * 0.3})`);
+          g.addColorStop(1, 'rgba(255, 180, 80, 0)');
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(screenX, headY, glowR, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = boost > 0.15 ? '#fff8df' : '#ffd894';
+          ctx.beginPath();
+          ctx.arc(screenX, headY, 2.7 + boost * 1.2, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Petit reflet vertical sur le littoral
+          if (coastBlend > 0.25) {
+            ctx.fillStyle = `rgba(255, 200, 110, ${0.14 * coastBlend})`;
+            ctx.fillRect(screenX - 1.5, baseY + 6, 3, 24);
+          }
+
+          interactiveLights.push({
+            id: l.id,
+            kind: 'cabin',
+            variant: 'lantern',
+            x: screenX,
+            y: headY,
+            hitRadius: CONFIG.minHitRadius,
+            color: '#ffd68c'
+          });
+        }
+      }
+
+      function drawSnowAndMist(win, coastBlend, t) {
+        const snowAlpha = lerp(1, 0.32, coastBlend);
+        ctx.save();
+        for (let i = 0; i < snowflakes.length; i++) {
+          const f = snowflakes[i];
+          const px = ((f.x - t * f.drift) % 1 + 1) % 1;
+          const py = ((f.y + t * f.speedY) % 1 + 1) % 1;
+          const sx = win.x + px * win.w + Math.sin(t * 1.5 + f.phase) * 6;
+          const sy = win.y + py * win.h;
+
+          ctx.fillStyle = `rgba(232, 242, 255, ${f.alpha * snowAlpha})`;
+          ctx.beginPath();
+          ctx.arc(sx, sy, f.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function drawCatenaryAndPoles(win, dt) {
+        // Fils caténaires ondulants en haut de la vitre
+        const wireY = win.y + win.h * 0.21;
+        const poleSpacing = Math.max(win.w * 1.12, 460);
+        const speedPx = clamp(win.w * 1.18, 420, 690);
+        state.polePhase = (state.polePhase + (dt * speedPx) / poleSpacing) % 1;
+        const poleX = win.x + win.w + 180 - state.polePhase * (win.w + 360);
+
+        // Câble supérieur & câble de contact avec léger fléchissement
+        ctx.save();
+        ctx.strokeStyle = 'rgba(8, 10, 18, 0.42)';
+        ctx.lineWidth = 1.2;
+        const sag = 8 + Math.sin(state.polePhase * Math.PI) * 5;
+        ctx.beginPath();
+        ctx.moveTo(win.x - 16, wireY);
+        ctx.quadraticCurveTo(win.x + win.w * 0.5, wireY + sag, win.x + win.w + 16, wireY);
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(10, 12, 22, 0.5)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(win.x - 16, wireY + 18);
+        ctx.lineTo(win.x + win.w + 16, wireY + 18);
+        ctx.stroke();
+
+        // Poteau caténaire passant fugitivement au premier plan (léger flou de vitesse)
+        if (poleX > win.x - 80 && poleX < win.x + win.w + 80) {
+          ctx.fillStyle = 'rgba(6, 8, 15, 0.34)';
+          ctx.fillRect(poleX + 10, win.y - 12, 16, win.h + 24);
+          ctx.fillStyle = 'rgba(6, 8, 15, 0.82)';
+          ctx.fillRect(poleX, win.y - 12, 11, win.h + 24);
+          // Potence
+          ctx.fillRect(poleX - 42, wireY - 4, 54, 4.5);
+          ctx.beginPath();
+          ctx.moveTo(poleX, wireY + 26);
+          ctx.lineTo(poleX - 38, wireY);
+          ctx.lineTo(poleX - 32, wireY);
+          ctx.lineTo(poleX, wireY + 18);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function drawGlassReflectionsAndRipples(win, t) {
+        // Fin reflet translucide diagonal sur la vitre
+        ctx.save();
+        const sheenGrad = ctx.createLinearGradient(win.x, win.y, win.x + win.w * 0.65, win.y + win.h * 0.85);
+        sheenGrad.addColorStop(0, 'rgba(205, 222, 250, 0.045)');
+        sheenGrad.addColorStop(0.28, 'rgba(255, 255, 255, 0.015)');
+        sheenGrad.addColorStop(0.55, 'rgba(255, 255, 255, 0)');
+        sheenGrad.addColorStop(1, 'rgba(245, 195, 130, 0.032)');
+        ctx.fillStyle = sheenGrad;
+        ctx.fillRect(win.x, win.y, win.w, win.h);
+
+        // Reflet très discret de la petite lampe ambre sur la vitre intérieure
+        const rx = win.x + clamp(win.w * 0.09, 26, 62);
+        const ry = state.lamp.y - 4;
+        const lampPulse = 1 + Math.sin(t * 2.1) * 0.03 + state.lampBoost * 0.35;
+        const refGrad = ctx.createRadialGradient(rx, ry, 2, rx, ry, 58 * lampPulse);
+        refGrad.addColorStop(0, `rgba(255, 192, 108, ${0.14 + state.lampBoost * 0.14})`);
+        refGrad.addColorStop(0.45, `rgba(245, 165, 76, ${0.045 + state.lampBoost * 0.06})`);
+        refGrad.addColorStop(1, 'rgba(245, 165, 76, 0)');
+        ctx.fillStyle = refGrad;
+        ctx.beginPath();
+        ctx.arc(rx, ry, 58 * lampPulse, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Légère buée froide dans les coins arrondis
+        const vignette = ctx.createRadialGradient(
+          win.x + win.w * 0.5, win.y + win.h * 0.48,
+          Math.min(win.w, win.h) * 0.34,
+          win.x + win.w * 0.5, win.y + win.h * 0.5,
+          Math.max(win.w, win.h) * 0.72
+        );
+        vignette.addColorStop(0, 'rgba(0, 0, 0, 0)');
+        vignette.addColorStop(1, 'rgba(6, 12, 26, 0.36)');
+        ctx.fillStyle = vignette;
+        ctx.fillRect(win.x - 10, win.y - 10, win.w + 20, win.h + 20);
+
+        // Halos / scintillements sur la vitre lors du toucher
+        for (let i = 0; i < ripples.length; i++) {
+          const rp = ripples[i];
+          const p = rp.age / rp.dur;
+          const ease = 1 - Math.pow(1 - p, 2.5);
+          const rad = lerp(rp.r0, rp.r1, ease);
+          const alpha = (1 - p) * rp.alpha;
+
+          // Halo lumineux diffus sur la vitre
+          const hg = ctx.createRadialGradient(rp.x, rp.y, 0, rp.x, rp.y, rad * 0.9);
+          hg.addColorStop(0, hexToRgba(rp.color, alpha * 0.38));
+          hg.addColorStop(0.55, hexToRgba(rp.color, alpha * 0.14));
+          hg.addColorStop(1, hexToRgba(rp.color, 0));
+          ctx.fillStyle = hg;
+          ctx.beginPath();
+          ctx.arc(rp.x, rp.y, rad * 0.9, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Onde fine et nette
+          ctx.strokeStyle = hexToRgba(rp.color, alpha * 0.72);
+          ctx.lineWidth = Math.max(0.6, 1.8 * (1 - p));
+          ctx.beginPath();
+          ctx.arc(rp.x, rp.y, rad, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // Étincelles fines
+        for (let i = 0; i < sparkles.length; i++) {
+          const sp = sparkles[i];
+          const p = sp.age / sp.dur;
+          const alpha = (1 - p) * 0.85;
+          ctx.fillStyle = hexToRgba(sp.color, alpha);
+          ctx.beginPath();
+          ctx.arc(sp.x, sp.y, sp.r * (1 - p * 0.5), 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Grain nocturne très léger
+        ctx.globalAlpha = 0.25;
+        const pat = ctx.createPattern(grainCanvas, 'repeat');
+        if (pat) {
+          ctx.fillStyle = pat;
+          ctx.fillRect(win.x, win.y, win.w, win.h);
+        }
+        ctx.restore();
+      }
+
+      function hexToRgba(hex, a) {
+        if (!hex || hex[0] !== '#') return `rgba(255, 232, 180, ${a})`;
+        const v = parseInt(hex.slice(1), 16);
+        const r = (v >> 16) & 255;
+        const g = (v >> 8) & 255;
+        const b = v & 255;
+        return `rgba(${r}, ${g}, ${b}, ${clamp(a, 0, 1)})`;
+      }
+
+      // --- Interaction tactile / souris sur les lumières ---
+      function spawnTouchEffect(x, y, color, big = false) {
+        ripples.push({
+          x, y, color,
+          r0: 6,
+          r1: big ? 84 : 58,
+          age: 0,
+          dur: big ? 1.55 : 1.15,
+          alpha: big ? 0.92 : 0.78
+        });
+
+        const count = big ? 10 : 6;
+        for (let i = 0; i < count; i++) {
+          const ang = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.45;
+          const spd = (big ? 28 : 18) + Math.random() * 26;
+          sparkles.push({
+            x, y, color,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 8,
+            r: 1.2 + Math.random() * 1.6,
+            age: 0,
+            dur: 0.75 + Math.random() * 0.55
+          });
+        }
+      }
+
+      function handleLightTap(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        const x = clientX - rect.left;
+        const y = clientY - rect.top;
+        const panNorm = clamp(x / Math.max(1, state.viewW), 0, 1);
+        const win = state.win;
+        const heightNorm = clamp((y - win.y) / Math.max(1, win.h), 0, 1);
+
+        // Vérifie la petite lampe ambre intérieure en bonus
+        if (Math.hypot(x - state.lamp.x, y - state.lamp.y) < 42) {
+          state.lampBoost = 1.0;
+          audioEngine.triggerRhodesChord(0.18, 'lamp');
+          spawnTouchEffect(state.lamp.x, state.lamp.y, '#ffcb74', false);
+          return;
+        }
+
+        // Recherche de la source lumineuse la plus proche (ratio distance / tolérance)
+        let best = null;
+        let bestScore = 1.0;
+        for (let i = 0; i < interactiveLights.length; i++) {
+          const item = interactiveLights[i];
+          const d = Math.hypot(x - item.x, y - item.y);
+          const ratio = d / item.hitRadius;
+          if (ratio < bestScore) {
+            bestScore = ratio;
+            best = item;
+          }
+        }
+
+        if (best) {
+          boostLight(best.id, 1.0);
+          if (best.constellationId) {
+            constellationGlows.set(best.constellationId, 1.0);
+          }
+
+          if (best.kind === 'cabin' || best.kind === 'lighthouse') {
+            audioEngine.triggerRhodesChord(panNorm, best.variant || best.kind);
+            spawnTouchEffect(best.x, best.y, best.color || '#ffd285', best.kind === 'lighthouse');
+            if (Math.hypot(x - best.x, y - best.y) > 22) {
+              ripples.push({ x, y, color: best.color || '#ffd285', r0: 4, r1: 30, age: 0, dur: 0.65, alpha: 0.4 });
+            }
+          } else {
+            audioEngine.triggerStarBell(panNorm, heightNorm, best.variant || 'star');
+            spawnTouchEffect(best.x, best.y, best.color || '#e4f2ff', best.variant === 'moon' || best.variant === 'meteor');
+            if (Math.hypot(x - best.x, y - best.y) > 22) {
+              ripples.push({ x, y, color: best.color || '#e4f2ff', r0: 4, r1: 30, age: 0, dur: 0.65, alpha: 0.4 });
+            }
+          }
+        } else if (x >= win.x && x <= win.x + win.w && y >= win.y && y <= win.y + win.h) {
+          // Touche libre sur la vitre : halo discret et tintement très léger
+          audioEngine.triggerStarBell(panNorm, heightNorm, 'whisper');
+          ripples.push({ x, y, color: '#cfe0fa', r0: 4, r1: 42, age: 0, dur: 0.9, alpha: 0.45 });
+        }
+      }
+
+      // --- Boucle de mise à jour & rendu ---
+      function update(dt) {
+        state.elapsed += dt;
+        state.scrollX += dt * 102;
+        state.skyScrollX += dt * 4.6;
+
+        // Déclin doux des éclats lumineux persistants
+        for (const [key, val] of lightGlows.entries()) {
+          const next = val - dt * 0.48;
+          if (next <= 0.005) lightGlows.delete(key);
+          else lightGlows.set(key, next);
+        }
+        for (const [key, val] of constellationGlows.entries()) {
+          const next = val - dt * 0.28;
+          if (next <= 0.005) constellationGlows.delete(key);
+          else constellationGlows.set(key, next);
+        }
+
+        if (state.lampBoost > 0) {
+          state.lampBoost = Math.max(0, state.lampBoost - dt * 0.65);
+        }
+
+        // Ondes / étincelles
+        for (let i = ripples.length - 1; i >= 0; i--) {
+          ripples[i].age += dt;
+          if (ripples[i].age >= ripples[i].dur) ripples.splice(i, 1);
+        }
+        for (let i = sparkles.length - 1; i >= 0; i--) {
+          const sp = sparkles[i];
+          sp.age += dt;
+          sp.x += sp.vx * dt;
+          sp.y += sp.vy * dt;
+          sp.vx *= Math.pow(0.28, dt);
+          sp.vy *= Math.pow(0.28, dt);
+          if (sp.age >= sp.dur) sparkles.splice(i, 1);
+        }
+
+        // Étoiles filantes périodiques
+        if (state.meteor) {
+          const m = state.meteor;
+          m.age += dt;
+          m.x += m.vx * dt;
+          m.y += m.vy * dt;
+          const p = m.age / m.dur;
+          m.alpha = p < 0.2 ? p / 0.2 : Math.max(0, 1 - (p - 0.2) / 0.8);
+          if (m.age >= m.dur) {
+            state.meteor = null;
+          }
+        } else {
+          state.nextMeteorIn -= dt;
+          if (state.nextMeteorIn <= 0) {
+            const win = state.win;
+            const speed = 260 + Math.random() * 140;
+            const angle = Math.PI * (0.76 + Math.random() * 0.14); // glisse gracieusement vers la gauche/bas
+            state.meteor = {
+              x: win.x + win.w * (0.55 + Math.random() * 0.48),
+              y: win.y + win.h * (0.06 + Math.random() * 0.22),
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed,
+              speed,
+              age: 0,
+              dur: 1.1 + Math.random() * 0.55,
+              alpha: 0
+            };
+            state.nextMeteorIn = 11 + Math.random() * 14;
+          }
+        }
+
+        // Effacement doux des contrôles après inactivité
+        if (state.started && railPopover.hidden) {
+          state.idleTimer += dt * 1000;
+          if (state.idleTimer >= CONFIG.idleHudMs) {
+            hudCorner.classList.add('is-idle');
+          }
+        }
+
+        if (state.toastTimer > 0) {
+          state.toastTimer -= dt;
+          if (state.toastTimer <= 0) {
+            whisperToast.classList.remove('is-visible');
+          }
+        }
+
+        // Sauvegarde du dt pour le caténaire dans render
+        state._lastDt = dt;
+      }
+
+      function render() {
+        const w = state.viewW;
+        const h = state.viewH;
+        const win = state.win;
+        const t = state.elapsed;
+        const dt = state._lastDt || 0.016;
+        state._lastDt = 0;
+
+        // 1. Fond nocturne peint avant toute oscillation (aucune bande vide possible)
+        ctx.fillStyle = '#070b18';
+        ctx.fillRect(0, 0, w, h);
+
+        // 2. Oscillation subtile du wagon calée sur le rythme du rail
+        const railPhase = audioEngine.getRailSwayPhase();
+        let swayY = 0;
+        let swayX = 0;
+        if (railPhase) {
+          swayY = railPhase.impulse * 2.1 + railPhase.sway * 1.1;
+          swayX = railPhase.sway * 1.05;
+        } else {
+          // Douce respiration silencieuse sur l'écran d'ouverture
+          const silentU = (t * (CONFIG.bpm / 60)) % 1;
+          const p = Math.exp(-Math.pow(silentU * 11, 2));
+          swayY = p * 1.1 + Math.sin(t * 1.8) * 0.7;
+          swayX = Math.sin(t * 0.9) * 0.5;
+        }
+        state.lastSwayX = lerp(state.lastSwayX, swayX, 0.25);
+        state.lastSwayY = lerp(state.lastSwayY, swayY, 0.25);
+
+        const coastBlend = getCoastBlend(t);
+        const horizonY = win.y + win.h * 0.57;
+        const midGroundY = win.y + win.h * 0.72;
+        const nearGroundY = win.y + win.h * 0.87;
+
+        interactiveLights = [];
+
+        // 3. Intérieur de la fenêtre avec légers décalages de parallaxe / oscillation
+        ctx.save();
+        traceRoundedRect(ctx, win.x - 4, win.y - 4, win.w + 8, win.h + 8, win.r + 3);
+        ctx.clip();
+        ctx.translate(-state.lastSwayX * 0.55, -state.lastSwayY * 0.75);
+
+        const { moonX } = drawSkyAndStars(w, h, win, coastBlend, t);
+        drawMountains(win, horizonY, state.scrollX, moonX);
+
+        // Mer nocturne & phare côtier en fondu continu
+        drawCoastAndLighthouse(win, horizonY, win.y + win.h + 24, coastBlend, moonX, t);
+
+        // Collines enneigées (légèrement plus basses sur le littoral pour dégager la mer)
+        const hillDrop = coastBlend * (win.h * 0.14);
+        drawSnowHill(win, midGroundY - 22 + hillDrop * 0.65, 22, 0.0048, 0.28, '#17253d', '#0b1426', 0.34);
+
+        const farHillFn = (wx) => (midGroundY - 12 + hillDrop * 0.65) + Math.sin(wx * 0.0048) * 20 + Math.sin(wx * 0.011 + 0.8) * 7;
+        drawForestLayer(win, treesFar, farHillFn, 0.28, '#111d33', '#b8cbe4', 0.42, lerp(1, 0.25, coastBlend));
+
+        const midHillBase = midGroundY + 18 + hillDrop * 0.45;
+        drawSnowHill(win, midHillBase, 18, 0.0062, 0.52, '#1f314f', '#0d1629', 0.55);
+        const midHillFn = (wx) => midHillBase + Math.sin(wx * 0.0062) * 18 + Math.sin(wx * 0.014 + 0.8) * 6.5;
+
+        drawForestLayer(win, treesMid, midHillFn, 0.52, '#0c1627', '#cde0f8', 0.68, lerp(1, 0.42, coastBlend));
+        drawVillagesAndLanterns(win, midHillFn, 0.52, coastBlend, t);
+
+        // Premier talus sombre rapide + sapins proches
+        const nearBase = nearGroundY + 28;
+        drawSnowHill(win, nearBase, 10, 0.008, 0.92, '#111b2c', '#060a13', 0.35);
+        const nearHillFn = (wx) => nearBase + Math.sin(wx * 0.008) * 10 + Math.sin(wx * 0.018 + 0.8) * 3.6;
+        drawForestLayer(win, treesNear, nearHillFn, 0.92, '#070b15', '#8da4c2', 0.38, lerp(1, 0.52, coastBlend));
+
+        drawSnowAndMist(win, coastBlend, t);
+        drawCatenaryAndPoles(win, dt);
+        drawGlassReflectionsAndRipples(win, t);
+
+        ctx.restore();
+
+        // 4. Cadre intérieur bois sombre pré-rendu + léger rebond du compartiment
+        const bleed = 10;
+        ctx.save();
+        ctx.translate(state.lastSwayX * 0.45, state.lastSwayY * 0.45);
+        ctx.drawImage(frameCanvas, -bleed, -bleed, w + bleed * 2, h + bleed * 2);
+
+        // Halo ambre vivant de la petite lampe d'appoint
+        const amp = 0.88 + 0.12 * Math.sin(t * 2.1) + state.lampBoost * 0.65;
+        const glowR = 54 * amp;
+        const lg = ctx.createRadialGradient(state.lamp.x, state.lamp.y + 4, 2, state.lamp.x, state.lamp.y + 4, glowR);
+        lg.addColorStop(0, `rgba(255, 224, 152, ${clamp(0.75 * amp, 0, 1)})`);
+        lg.addColorStop(0.32, `rgba(245, 168, 74, ${clamp(0.26 * amp, 0, 0.6)})`);
+        lg.addColorStop(1, 'rgba(245, 168, 74, 0)');
+        ctx.fillStyle = lg;
+        ctx.beginPath();
+        ctx.arc(state.lamp.x, state.lamp.y + 4, glowR, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Ampoule chaude sous l'abat-jour
+        ctx.fillStyle = '#fff0c4';
+        ctx.beginPath();
+        ctx.ellipse(state.lamp.x, state.lamp.y + 3, 5.2, 3.2, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // --- Boucle principale 60 FPS ---
+      let rafId = 0;
+      let lastTime = 0;
+
+      function loop(now) {
+        if (state.paused) {
+          rafId = 0;
+          return;
+        }
+        if (lastTime === 0) lastTime = now;
+        const dt = Math.min(Math.max((now - lastTime) / 1000, 0), CONFIG.maxDt);
+        lastTime = now;
+        update(dt);
+        render();
+        rafId = window.requestAnimationFrame(loop);
+      }
+
+      function startLoop() {
+        if (rafId) window.cancelAnimationFrame(rafId);
+        lastTime = 0;
+        rafId = window.requestAnimationFrame(loop);
+      }
+
+      function stopLoop() {
+        if (rafId) {
+          window.cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+        lastTime = 0;
+      }
+
+      function resizeCanvas() {
+        const rect = stage.getBoundingClientRect();
+        const nextW = Math.max(1, Math.floor(rect.width));
+        const nextH = Math.max(1, Math.floor(rect.height));
+        const nextDpr = Math.min(window.devicePixelRatio || 1, CONFIG.maxDpr);
+        const targetW = Math.round(nextW * nextDpr);
+        const targetH = Math.round(nextH * nextDpr);
+
+        state.viewW = nextW;
+        state.viewH = nextH;
+        state.dpr = nextDpr;
+
+        if (canvas.width !== targetW || canvas.height !== targetH) {
+          canvas.width = targetW;
+          canvas.height = targetH;
+        }
+        ctx.setTransform(nextDpr, 0, 0, nextDpr, 0, 0);
+
+        computeWindowLayout();
+        rebuildFrameCanvas();
+        render();
+      }
+
+      // --- Synchronisation UI des contrôles discrets ---
+      function wakeHud() {
+        state.idleTimer = 0;
+        hudCorner.classList.remove('is-idle');
+      }
+
+      function syncMuteUi() {
+        const m = audioEngine.isMuted();
+        iconSoundOn.style.display = m ? 'none' : 'block';
+        iconSoundOff.style.display = m ? 'block' : 'none';
+        btnMute.setAttribute('aria-pressed', String(m));
+      }
+
+      function syncRailUi() {
+        const v = audioEngine.getRailLevel();
+        railSlider.value = String(v);
+        railValue.textContent = `${v}%`;
+      }
+
+      function isFullscreen() {
+        return Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+      }
+
+      function syncFsUi() {
+        const active = isFullscreen() || state.dimMode;
+        iconFsEnter.style.display = active ? 'none' : 'block';
+        iconFsExit.style.display = active ? 'block' : 'none';
+        btnFullscreen.setAttribute('aria-pressed', String(active));
+      }
+
+      async function requestWakeLock() {
+        try {
+          if ('wakeLock' in navigator && navigator.wakeLock && !state.wakeLock) {
+            state.wakeLock = await navigator.wakeLock.request('screen');
+            state.wakeLock.addEventListener('release', () => {
+              state.wakeLock = null;
+            });
+          }
+        } catch {}
+      }
+
+      function toggleFullscreenOrVeil() {
+        wakeHud();
+        const docEl = document.documentElement;
+        if (isFullscreen()) {
+          try {
+            if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+            else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+          } catch {}
+          state.dimMode = false;
+          veilDim.classList.remove('is-active');
+          syncFsUi();
+          return;
+        }
+
+        const canFs = Boolean(docEl.requestFullscreen || docEl.webkitRequestFullscreen);
+        if (canFs) {
+          try {
+            const p = docEl.requestFullscreen ? docEl.requestFullscreen() : docEl.webkitRequestFullscreen();
+            if (p && typeof p.then === 'function') {
+              p.then(() => {
+                requestWakeLock();
+                syncFsUi();
+              }).catch(() => {
+                // Fallback mode veille tamisée
+                state.dimMode = !state.dimMode;
+                veilDim.classList.toggle('is-active', state.dimMode);
+                syncFsUi();
+              });
+            } else {
+              syncFsUi();
+            }
+          } catch {
+            state.dimMode = !state.dimMode;
+            veilDim.classList.toggle('is-active', state.dimMode);
+            syncFsUi();
+          }
+        } else {
+          // Fallback iOS / navigateurs sans API Fullscreen : mode veille tamisé
+          state.dimMode = !state.dimMode;
+          veilDim.classList.toggle('is-active', state.dimMode);
+          syncFsUi();
+        }
+      }
+
+      function closeRailPopover() {
+        railPopover.hidden = true;
+        btnRails.setAttribute('aria-expanded', 'false');
+        hudCorner.classList.remove('is-open');
+      }
+
+      function startVoyage() {
+        if (state.started) return;
+        state.started = true;
+        audioEngine.start();
+        requestWakeLock();
+
+        overlayStart.classList.add('is-leaving');
+        hudCorner.hidden = false;
+        wakeHud();
+
+        whisperToast.classList.add('is-visible');
+        state.toastTimer = 4.6;
+
+        window.setTimeout(() => {
+          overlayStart.hidden = true;
+          overlayStart.classList.remove('is-leaving');
+        }, 900);
+      }
+
+      // --- Événements ---
+      btnStart.addEventListener('click', (e) => {
+        e.stopPropagation();
+        startVoyage();
+      });
+
+      btnMute.addEventListener('click', (e) => {
+        e.stopPropagation();
+        wakeHud();
+        audioEngine.toggleMute();
+        syncMuteUi();
+      });
+
+      btnRails.addEventListener('click', (e) => {
+        e.stopPropagation();
+        audioEngine.unlock();
+        wakeHud();
+        const nextOpen = railPopover.hidden;
+        railPopover.hidden = !nextOpen;
+        btnRails.setAttribute('aria-expanded', String(nextOpen));
+        hudCorner.classList.toggle('is-open', nextOpen);
+      });
+
+      railSlider.addEventListener('input', (e) => {
+        e.stopPropagation();
+        audioEngine.unlock();
+        wakeHud();
+        const v = audioEngine.setRailLevel(railSlider.value);
+        railValue.textContent = `${v}%`;
+      });
+
+      railPopover.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        wakeHud();
+      });
+
+      btnFullscreen.addEventListener('click', (e) => {
+        e.stopPropagation();
+        audioEngine.unlock();
+        toggleFullscreenOrVeil();
+      });
+
+      document.addEventListener('fullscreenchange', syncFsUi);
+      document.addEventListener('webkitfullscreenchange', syncFsUi);
+
+      canvas.addEventListener('pointerdown', (e) => {
+        if (!state.started) return;
+        audioEngine.unlock();
+        wakeHud();
+        if (!railPopover.hidden) {
+          closeRailPopover();
+        }
+        handleLightTap(e.clientX, e.clientY);
+      });
+
+      stage.addEventListener('contextmenu', (e) => e.preventDefault());
+
+      window.addEventListener('keydown', (e) => {
+        if (e.repeat) return;
+        if (!state.started && (e.key === 'Enter' || e.key === ' ')) {
+          e.preventDefault();
+          startVoyage();
+          return;
+        }
+        if (e.key === 'm' || e.key === 'M') {
+          wakeHud();
+          audioEngine.toggleMute();
+          syncMuteUi();
+        } else if (e.key === 'f' || e.key === 'F') {
+          toggleFullscreenOrVeil();
+        } else if (e.key === 'Escape' && !railPopover.hidden) {
+          closeRailPopover();
+        }
+      });
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+          state.paused = true;
+          stopLoop();
+          audioEngine.suspend();
+        } else {
+          state.paused = false;
+          if (state.started) {
+            audioEngine.resumeIfActive();
+            requestWakeLock();
+          }
+          startLoop();
+        }
+      });
+
+      window.addEventListener('blur', () => {
+        if (document.hidden) return;
+        // Laisse le voyage continuer si l'utilisateur change brièvement de fenêtre, mais remet dt à zéro
+        lastTime = 0;
+      });
+
+      if (typeof window.ResizeObserver === 'function') {
+        new window.ResizeObserver(resizeCanvas).observe(stage);
+      }
+      window.addEventListener('resize', resizeCanvas);
+      window.addEventListener('orientationchange', resizeCanvas);
+
+      // Initialisation
+      syncMuteUi();
+      syncRailUi();
+      syncFsUi();
+      resizeCanvas();
+      startLoop();
+    })();
+  </script>
+</body>
+</html>

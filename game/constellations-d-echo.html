@@ -1,0 +1,2661 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#040714">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Constellations d'Écho</title>
+  <style>
+    :root {
+      --bg-ink: #030612;
+      --bg-deep: #070d22;
+      --text-main: #f4efe6;
+      --text-soft: rgba(232, 236, 248, 0.72);
+      --text-whisper: rgba(244, 235, 214, 0.85);
+      --gold-soft: #f3d5a5;
+      --gold-glow: rgba(243, 213, 165, 0.34);
+      --aqua-glow: rgba(125, 224, 220, 0.28);
+      --glass-bg: rgba(9, 14, 34, 0.56);
+      --glass-border: rgba(232, 222, 200, 0.16);
+      --glass-active: rgba(243, 213, 165, 0.17);
+      --tap-min: 44px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --serif: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background: var(--bg-ink);
+      color: var(--text-main);
+      font-family: var(--sans);
+      -webkit-text-size-adjust: 100%;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: none;
+    }
+
+    #app {
+      position: relative;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      min-width: 0;
+      min-height: 0;
+      background: var(--bg-ink);
+    }
+
+    #sky-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    /* Poetic title whisper floating during constellation bloom */
+    #constellation-caption {
+      position: fixed;
+      top: calc(18px + var(--safe-top));
+      left: calc(18px + var(--safe-left));
+      right: calc(18px + var(--safe-right));
+      display: flex;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 5;
+      opacity: 0;
+      transform: translateY(-6px);
+      transition: opacity 1100ms cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 1400ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #constellation-caption.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    #constellation-caption span {
+      font-family: var(--serif);
+      font-style: italic;
+      font-size: clamp(1rem, 3.6vw, 1.28rem);
+      letter-spacing: 0.09em;
+      color: var(--text-whisper);
+      text-shadow: 0 0 22px rgba(243, 213, 165, 0.35), 0 2px 10px rgba(3, 6, 18, 0.85);
+      text-align: center;
+    }
+
+    /* Subtle first-gesture whisper hint */
+    #gesture-hint {
+      position: fixed;
+      bottom: calc(82px + var(--safe-bottom));
+      left: calc(16px + var(--safe-left));
+      right: calc(16px + var(--safe-right));
+      text-align: center;
+      font-family: var(--serif);
+      font-style: italic;
+      font-size: clamp(0.84rem, 3.2vw, 0.96rem);
+      letter-spacing: 0.05em;
+      color: rgba(232, 236, 248, 0.56);
+      text-shadow: 0 1px 10px rgba(3, 6, 18, 0.9);
+      pointer-events: none;
+      z-index: 4;
+      opacity: 0;
+      transition: opacity 900ms ease;
+    }
+
+    #gesture-hint.is-visible {
+      opacity: 1;
+    }
+
+    /* Minimalist floating toolbar */
+    #toolbar {
+      position: fixed;
+      left: 50%;
+      bottom: calc(16px + var(--safe-bottom));
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      padding: 4px 6px;
+      max-width: calc(100vw - 20px - var(--safe-left) - var(--safe-right));
+      border-radius: 999px;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      box-shadow:
+        0 10px 32px rgba(2, 5, 16, 0.55),
+        inset 0 1px 0 rgba(255, 250, 240, 0.07);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      z-index: 8;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 850ms cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 850ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #toolbar.is-active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .tb-group {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .tb-sep {
+      width: 1px;
+      height: 22px;
+      margin: 0 5px;
+      background: rgba(232, 222, 200, 0.16);
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      position: relative;
+      appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      color: rgba(236, 232, 224, 0.62);
+      min-width: var(--tap-min);
+      min-height: var(--tap-min);
+      width: var(--tap-min);
+      height: var(--tap-min);
+      padding: 0;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: color 220ms ease,
+                  background-color 220ms ease,
+                  border-color 220ms ease,
+                  transform 140ms ease,
+                  box-shadow 260ms ease;
+    }
+
+    .icon-btn svg {
+      width: 21px;
+      height: 21px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      pointer-events: none;
+    }
+
+    .icon-btn:hover {
+      color: var(--text-main);
+    }
+
+    .icon-btn:focus-visible {
+      outline: none;
+      border-color: rgba(243, 213, 165, 0.55);
+      color: var(--text-main);
+    }
+
+    .icon-btn:active,
+    .icon-btn.is-pressed {
+      transform: scale(0.92);
+    }
+
+    .icon-btn[aria-pressed="true"] {
+      color: var(--gold-soft);
+      background: var(--glass-active);
+      border-color: rgba(243, 213, 165, 0.28);
+      box-shadow: 0 0 18px rgba(243, 213, 165, 0.16);
+    }
+
+    #btn-rotate svg {
+      transition: transform 720ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #btn-rotate.is-spinning svg {
+      transform: rotate(180deg);
+    }
+
+    #btn-mute[aria-pressed="true"] {
+      color: rgba(226, 178, 178, 0.85);
+      background: rgba(180, 120, 130, 0.14);
+      border-color: rgba(226, 178, 178, 0.24);
+      box-shadow: none;
+    }
+
+    /* Ethereal title overlay */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: calc(24px + var(--safe-top)) calc(24px + var(--safe-right)) calc(24px + var(--safe-bottom)) calc(24px + var(--safe-left));
+      background: radial-gradient(circle at 50% 45%, rgba(8, 14, 34, 0.38) 0%, rgba(3, 6, 18, 0.72) 100%);
+      backdrop-filter: blur(2.5px);
+      -webkit-backdrop-filter: blur(2.5px);
+      z-index: 20;
+      opacity: 1;
+      transition: opacity 950ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .overlay.is-fading {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .overlay[hidden] {
+      display: none;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 390px;
+      max-height: 100%;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 20px;
+      padding: 20px 12px;
+    }
+
+    .emblem {
+      width: 58px;
+      height: 58px;
+      opacity: 0.9;
+      filter: drop-shadow(0 0 18px rgba(243, 213, 165, 0.35));
+      animation: breathe 5.8s ease-in-out infinite;
+    }
+
+    @keyframes breathe {
+      0%, 100% { transform: scale(1); opacity: 0.84; }
+      50% { transform: scale(1.06); opacity: 1; }
+    }
+
+    .title {
+      margin: 0;
+      font-family: var(--serif);
+      font-weight: 400;
+      font-size: clamp(2rem, 8.2vw, 3rem);
+      line-height: 1.12;
+      letter-spacing: 0.06em;
+      color: var(--text-main);
+      text-shadow: 0 0 36px rgba(243, 213, 165, 0.28), 0 0 12px rgba(157, 224, 225, 0.16);
+    }
+
+    .subtitle {
+      margin: 0;
+      max-width: 280px;
+      font-family: var(--serif);
+      font-style: italic;
+      font-size: clamp(0.95rem, 3.6vw, 1.08rem);
+      line-height: 1.55;
+      color: var(--text-soft);
+      letter-spacing: 0.02em;
+    }
+
+    .btn-enter {
+      margin-top: 6px;
+      appearance: none;
+      min-height: 50px;
+      min-width: 176px;
+      padding: 0 32px;
+      border-radius: 999px;
+      border: 1px solid rgba(243, 213, 165, 0.45);
+      background: linear-gradient(135deg, rgba(243, 213, 165, 0.16), rgba(125, 224, 220, 0.1));
+      color: #fff6e6;
+      font-family: var(--serif);
+      font-size: 1.05rem;
+      letter-spacing: 0.12em;
+      cursor: pointer;
+      touch-action: manipulation;
+      box-shadow:
+        0 0 28px rgba(243, 213, 165, 0.18),
+        inset 0 1px 0 rgba(255, 252, 240, 0.24);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      transition: transform 180ms ease,
+                  border-color 260ms ease,
+                  box-shadow 260ms ease,
+                  background-color 260ms ease;
+    }
+
+    .btn-enter:hover {
+      border-color: rgba(243, 213, 165, 0.78);
+      box-shadow:
+        0 0 38px rgba(243, 213, 165, 0.28),
+        inset 0 1px 0 rgba(255, 252, 240, 0.35);
+    }
+
+    .btn-enter:active,
+    .btn-enter.is-pressed {
+      transform: scale(0.96);
+    }
+
+    .btn-enter:focus-visible {
+      outline: 2px solid rgba(243, 213, 165, 0.65);
+      outline-offset: 4px;
+    }
+
+    /* Subtle desktop keyboard hint */
+    .touch-note {
+      font-size: 0.72rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: rgba(210, 220, 242, 0.38);
+      margin-top: -6px;
+    }
+
+    @media (max-width: 360px) {
+      #toolbar {
+        padding: 3px 4px;
+      }
+      .tb-sep {
+        margin: 0 3px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .emblem {
+        animation: none;
+      }
+      #btn-rotate svg {
+        transition-duration: 200ms;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <canvas id="sky-canvas" aria-label="Voûte étoilée interactive Constellations d'Écho"></canvas>
+
+    <div id="constellation-caption" aria-live="polite" aria-atomic="true">
+      <span id="caption-text"></span>
+    </div>
+
+    <div id="gesture-hint" aria-hidden="true">Reliez les étoiles d'un glissement</div>
+
+    <nav id="toolbar" aria-label="Contrôles célestes">
+      <div class="tb-group" role="group" aria-label="Timbre sonore">
+        <button type="button" class="icon-btn" id="btn-timbre-glass" data-timbre="glass"
+                aria-label="Harmonica de verre" aria-pressed="false" title="Harmonica de verre">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M7.5 3.5h9l-1 6.2a3.5 3.5 0 0 1-3.5 3 3.5 3.5 0 0 1-3.5-3z"/>
+            <line x1="12" y1="12.7" x2="12" y2="19.5"/>
+            <line x1="8.5" y1="19.5" x2="15.5" y2="19.5"/>
+            <path d="M5.5 6.8a10 10 0 0 0 0 4" opacity="0.55"/>
+            <path d="M18.5 6.8a10 10 0 0 1 0 4" opacity="0.55"/>
+          </svg>
+        </button>
+
+        <button type="button" class="icon-btn" id="btn-timbre-celesta" data-timbre="celesta"
+                aria-label="Célesta" aria-pressed="false" title="Célesta">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 3.2 13.7 9.1 19.6 10.8 13.7 12.5 12 18.4 10.3 12.5 4.4 10.8 10.3 9.1z"/>
+            <circle cx="17.8" cy="17.4" r="1.2" fill="currentColor" stroke="none" opacity="0.8"/>
+            <circle cx="6.2" cy="5.4" r="0.9" fill="currentColor" stroke="none" opacity="0.65"/>
+          </svg>
+        </button>
+
+        <button type="button" class="icon-btn" id="btn-timbre-duo" data-timbre="duo"
+                aria-label="Duo automatique" aria-pressed="true" title="Duo automatique">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="9.2" cy="12" r="4.6"/>
+            <circle cx="14.8" cy="12" r="4.6" opacity="0.82"/>
+            <circle cx="12" cy="12" r="1.15" fill="currentColor" stroke="none"/>
+          </svg>
+        </button>
+      </div>
+
+      <span class="tb-sep" aria-hidden="true"></span>
+
+      <button type="button" class="icon-btn" id="btn-rotate"
+              aria-label="Pivoter vers un nouvel horizon" title="Nouvel horizon">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M20 12a8 8 0 1 1-2.34-5.66"/>
+          <path d="M20 4.5v4.3h-4.3"/>
+          <path d="M12 8.8l.85 2.35L15.2 12l-2.35.85L12 15.2l-.85-2.35L8.8 12l2.35-.85z" opacity="0.9"/>
+        </svg>
+      </button>
+
+      <button type="button" class="icon-btn" id="btn-mute"
+              aria-label="Couper ou activer le son" aria-pressed="false" title="Son">
+        <svg id="icon-sound-on" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M5 9.6v4.8h3.4l4.4 3.8V5.8L8.4 9.6z"/>
+          <path d="M16.2 9.1a4.2 4.2 0 0 1 0 5.8"/>
+          <path d="M18.8 6.8a7.4 7.4 0 0 1 0 10.4" opacity="0.6"/>
+        </svg>
+        <svg id="icon-sound-off" viewBox="0 0 24 24" aria-hidden="true" style="display:none;">
+          <path d="M5 9.6v4.8h3.4l4.4 3.8V5.8L8.4 9.6z"/>
+          <line x1="16" y1="9.5" x2="20.4" y2="14.5"/>
+          <line x1="20.4" y1="9.5" x2="16" y2="14.5"/>
+        </svg>
+      </button>
+    </nav>
+
+    <section id="overlay-start" class="overlay" aria-label="Écran d'accueil">
+      <div class="card">
+        <svg class="emblem" viewBox="0 0 64 64" aria-hidden="true">
+          <line x1="15" y1="43" x2="28" y2="19" stroke="#f3d5a5" stroke-width="1" stroke-opacity="0.62"/>
+          <line x1="28" y1="19" x2="49" y2="29" stroke="#f3d5a5" stroke-width="1" stroke-opacity="0.62"/>
+          <line x1="49" y1="29" x2="38" y2="49" stroke="#9de0e1" stroke-width="1" stroke-opacity="0.5"/>
+          <line x1="38" y1="49" x2="15" y2="43" stroke="#9de0e1" stroke-width="1" stroke-opacity="0.45"/>
+          <circle cx="15" cy="43" r="3" fill="#ffe8be"/>
+          <circle cx="28" cy="19" r="2.3" fill="#e6f7ff"/>
+          <circle cx="49" cy="29" r="2.7" fill="#f7f0e2"/>
+          <circle cx="38" cy="49" r="1.9" fill="#d9f4f2"/>
+          <circle cx="28" cy="19" r="6.5" fill="#e6f7ff" opacity="0.18"/>
+          <circle cx="15" cy="43" r="8" fill="#ffe8be" opacity="0.16"/>
+        </svg>
+        <h1 class="title">Constellations<br>d'Écho</h1>
+        <p class="subtitle">Reliez les étoiles pour tendre des cordes de lumière, puis effleurez-les pour les écouter résonner.</p>
+        <button type="button" id="btn-start" class="btn-enter">Commencer</button>
+        <span class="touch-note">Écouteurs conseillés</span>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const CONFIG = {
+        storagePrefix: 'constellations_echo_v1',
+        maxDt: 0.05,
+        maxDpr: 2,
+        bloomDuration: 1.85,
+        rotateDuration: 3.15,
+        maxEchoes: 4,
+        maxVoices: 16,
+        strumCooldownMs: 115,
+        newStringStrumGraceMs: 280,
+        snapTouchPx: 52,
+        snapMousePx: 42
+      };
+
+      const MUTE_KEY = `${CONFIG.storagePrefix}_muted`;
+      const TIMBRE_KEY = `${CONFIG.storagePrefix}_timbre`;
+
+      const POETIC_NAMES = [
+        'Lyre de Brume',
+        'Harpe d’Opale',
+        'Berceuse d’Argent',
+        'Aile de Zéphyr',
+        'Couronne de Rosée',
+        'Voile de Nacre',
+        'Fil de Lune',
+        'Oiseau de Verre',
+        'Écho de Soie',
+        'Lanterne du Nord',
+        'Sillage d’Ambre',
+        'Écorce d’Étoile',
+        'Cygne Endormi',
+        'Pont de Silence',
+        'Soupir d’Azur',
+        'Clé de Cristal',
+        'Barque de Cendre',
+        'Jardin Suspendu',
+        'Aube Boréale',
+        'Larmes de Quartz',
+        'Cloche de Minuit',
+        'Boussole d’Éther',
+        'Plume de Nuit',
+        'Valse des Astres'
+      ];
+
+      // Luminous suspended open-Lydian voicings (MIDI roots rotating softly per horizon)
+      // Intervals: R, 5, 8, 9, 3, #11, 5, M7, 8, 9, 3, 5 (no muddy low clashes)
+      const LYDIAN_INTERVALS = [0, 7, 12, 14, 16, 18, 19, 23, 24, 26, 28, 31];
+      const HORIZON_ROOTS = [
+        53, // F3  (Lydian F)
+        55, // G3  (Lydian G)
+        51, // Eb3 (Lydian Eb)
+        50, // D3  (Lydian D)
+        57, // A3  (Lydian A - shifted gently below if top too sharp)
+        52  // E3  (Lydian E)
+      ];
+
+      const NEBULA_PALETTES = [
+        { a: '48, 196, 190', b: '132, 92, 224', c: '240, 200, 134' },
+        { a: '68, 178, 206', b: '112, 88, 212', c: '234, 188, 148' },
+        { a: '52, 204, 180', b: '146, 102, 218', c: '245, 214, 152' },
+        { a: '86, 164, 220', b: '124, 84, 204', c: '238, 196, 128' }
+      ];
+
+      function safeGet(key, fallback) {
+        try {
+          const val = window.localStorage.getItem(key);
+          return val === null ? fallback : val;
+        } catch {
+          return fallback;
+        }
+      }
+
+      function safeSet(key, value) {
+        try {
+          window.localStorage.setItem(key, String(value));
+        } catch {}
+      }
+
+      function clamp(val, min, max) {
+        return val < min ? min : (val > max ? max : val);
+      }
+
+      function lerp(a, b, t) {
+        return a + (b - a) * t;
+      }
+
+      function easeInOutSine(t) {
+        return -(Math.cos(Math.PI * t) - 1) * 0.5;
+      }
+
+      function easeOutCubic(t) {
+        return 1 - Math.pow(1 - t, 3);
+      }
+
+      function midiToFreq(midi) {
+        return 440 * Math.pow(2, (midi - 69) / 12);
+      }
+
+      function dist(ax, ay, bx, by) {
+        return Math.hypot(bx - ax, by - ay);
+      }
+
+      function distToSegment(px, py, ax, ay, bx, by) {
+        const dx = bx - ax;
+        const dy = by - ay;
+        const lenSq = dx * dx + dy * dy;
+        if (lenSq < 1e-6) return { d: Math.hypot(px - ax, py - ay), u: 0 };
+        const u = clamp(((px - ax) * dx + (py - ay) * dy) / lenSq, 0, 1);
+        const cx = ax + u * dx;
+        const cy = ay + u * dy;
+        return { d: Math.hypot(px - cx, py - cy), u };
+      }
+
+      // Proper segment intersection returning crossing ratio u on segment (A->B)
+      function segmentsIntersect(p1x, p1y, p2x, p2y, ax, ay, bx, by) {
+        const rX = p2x - p1x;
+        const rY = p2y - p1y;
+        const sX = bx - ax;
+        const sY = by - ay;
+        const denom = rX * sY - rY * sX;
+        if (Math.abs(denom) < 1e-6) return null;
+        const qpX = ax - p1x;
+        const qpY = ay - p1y;
+        const t = (qpX * sY - qpY * sX) / denom;
+        const u = (qpX * rY - qpY * rX) / denom;
+        if (t >= 0 && t <= 1 && u >= 0.02 && u <= 0.98) {
+          return { t, u, x: ax + u * sX, y: ay + u * sY };
+        }
+        return null;
+      }
+
+      // Convex hull (Andrew's monotone chain) for completion nebula halo
+      function computeConvexHull(pts) {
+        if (pts.length <= 2) return pts.slice();
+        const sorted = pts.slice().sort((p, q) => p.x === q.x ? p.y - q.y : p.x - q.x);
+        const cross = (o, a, b) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+        const lower = [];
+        for (const p of sorted) {
+          while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], p) <= 0) {
+            lower.pop();
+          }
+          lower.push(p);
+        }
+        const upper = [];
+        for (let i = sorted.length - 1; i >= 0; i--) {
+          const p = sorted[i];
+          while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], p) <= 0) {
+            upper.pop();
+          }
+          upper.push(p);
+        }
+        lower.pop();
+        upper.pop();
+        return lower.concat(upper);
+      }
+
+      function vibrate(ms = 8) {
+        try {
+          if (navigator.vibrate) navigator.vibrate(ms);
+        } catch {}
+      }
+
+      /* ============================================================
+         Procedural Web Audio API Engine
+         ============================================================ */
+      const audio = (() => {
+        const AudioCtor = window.AudioContext || window.webkitAudioContext;
+        let ctx = null;
+        let muted = safeGet(MUTE_KEY, '0') === '1';
+        const savedTimbre = safeGet(TIMBRE_KEY, 'duo');
+        let timbre = (savedTimbre === 'glass' || savedTimbre === 'celesta' || savedTimbre === 'duo') ? savedTimbre : 'duo';
+
+        let masterGain = null;
+        let dryBus = null;
+        let reverbSend = null;
+        let convolver = null;
+        let masterFilter = null;
+        let compressor = null;
+        let noiseBufferShort = null;
+
+        let cosmicGain = null;
+        let cosmicFilter = null;
+        let cosmicDroneGain = null;
+        let cosmicDroneOsc = null;
+        let cosmicLfo = null;
+        let cosmicStarted = false;
+
+        let activeVoices = 0;
+        let duoCounter = 0;
+        let visibilityDimmed = false;
+
+        function createReverbImpulse(ac, seconds = 4.2, decay = 2.65) {
+          const sampleRate = ac.sampleRate;
+          const length = Math.floor(sampleRate * seconds);
+          const buffer = ac.createBuffer(2, length, sampleRate);
+          for (let ch = 0; ch < 2; ch++) {
+            const data = buffer.getChannelData(ch);
+            // Simple pseudo-random decorrelated seed
+            let seed = ch === 0 ? 133791 : 884217;
+            const rand = () => {
+              seed = (seed * 16807) % 2147483647;
+              return (seed / 2147483647) * 2 - 1;
+            };
+            let lp1 = 0;
+            let lp2 = 0;
+            for (let i = 0; i < length; i++) {
+              const t = i / length;
+              const fadeIn = i < sampleRate * 0.065 ? Math.sin((i / (sampleRate * 0.065)) * Math.PI * 0.5) : 1;
+              const env = fadeIn * Math.pow(1 - t, decay);
+              // Two-stage low-pass smoothing for nebulous silk tail
+              const n = rand();
+              lp1 = lp1 * 0.72 + n * 0.28;
+              lp2 = lp2 * (0.62 + t * 0.26) + lp1 * (0.38 - t * 0.26);
+              data[i] = lp2 * env * 0.52;
+            }
+            // Subtle velvet early reflections
+            const reflTimes = ch === 0 ? [0.032, 0.074, 0.128, 0.195] : [0.041, 0.088, 0.143, 0.214];
+            const reflGains = [0.22, 0.15, 0.11, 0.07];
+            for (let k = 0; k < reflTimes.length; k++) {
+              const idx = Math.floor(reflTimes[k] * sampleRate);
+              if (idx < length) {
+                for (let j = 0; j < 260 && idx + j < length; j++) {
+                  const w = Math.sin((j / 260) * Math.PI);
+                  data[idx + j] += rand() * 0.18 * reflGains[k] * w;
+                }
+              }
+            }
+          }
+          return buffer;
+        }
+
+        function createShortNoiseBuffer(ac) {
+          const length = Math.floor(ac.sampleRate * 0.12);
+          const buffer = ac.createBuffer(1, length, ac.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < length; i++) {
+            data[i] = Math.random() * 2 - 1;
+          }
+          return buffer;
+        }
+
+        function createCosmicLoopBuffer(ac, seconds = 8) {
+          const sampleRate = ac.sampleRate;
+          const length = Math.floor(sampleRate * seconds);
+          const buffer = ac.createBuffer(2, length, sampleRate);
+          const fadeSamples = Math.floor(sampleRate * 1.2);
+          for (let ch = 0; ch < 2; ch++) {
+            const raw = new Float32Array(length + fadeSamples);
+            let b0 = 0, b1 = 0, b2 = 0;
+            for (let i = 0; i < raw.length; i++) {
+              const white = Math.random() * 2 - 1;
+              // Soft brown/pinkish noise contour
+              b0 = 0.997 * b0 + white * 0.029;
+              b1 = 0.985 * b1 + white * 0.032;
+              b2 = 0.950 * b2 + white * 0.048;
+              raw[i] = (b0 + b1 + b2) * 0.9;
+            }
+            const data = buffer.getChannelData(ch);
+            for (let i = 0; i < length; i++) {
+              if (i < fadeSamples) {
+                const mix = i / fadeSamples;
+                const a = Math.sin(mix * Math.PI * 0.5);
+                const b = Math.cos(mix * Math.PI * 0.5);
+                data[i] = raw[i] * a + raw[length + i] * b;
+              } else {
+                data[i] = raw[i];
+              }
+            }
+          }
+          return buffer;
+        }
+
+        function initGraph() {
+          if (ctx) return ctx;
+          if (!AudioCtor) return null;
+          try {
+            ctx = new AudioCtor({ latencyHint: 'interactive' });
+          } catch {
+            try { ctx = new AudioCtor(); } catch { return null; }
+          }
+
+          dryBus = ctx.createGain();
+          dryBus.gain.value = 0.62;
+
+          reverbSend = ctx.createGain();
+          reverbSend.gain.value = 0.72;
+
+          convolver = ctx.createConvolver();
+          convolver.buffer = createReverbImpulse(ctx, 4.2, 2.6);
+
+          const wetGain = ctx.createGain();
+          wetGain.gain.value = 0.88;
+
+          masterFilter = ctx.createBiquadFilter();
+          masterFilter.type = 'lowpass';
+          masterFilter.frequency.value = 6400;
+          masterFilter.Q.value = 0.52;
+
+          compressor = ctx.createDynamicsCompressor();
+          compressor.threshold.value = -16;
+          compressor.knee.value = 26;
+          compressor.ratio.value = 2.4;
+          compressor.attack.value = 0.015;
+          compressor.release.value = 0.28;
+
+          masterGain = ctx.createGain();
+          masterGain.gain.value = muted ? 0.0001 : 0.88;
+
+          dryBus.connect(masterFilter);
+          reverbSend.connect(convolver);
+          convolver.connect(wetGain);
+          wetGain.connect(masterFilter);
+          masterFilter.connect(compressor);
+          compressor.connect(masterGain);
+          masterGain.connect(ctx.destination);
+
+          noiseBufferShort = createShortNoiseBuffer(ctx);
+          return ctx;
+        }
+
+        function startCosmicBed(rootMidi = 53) {
+          const ac = initGraph();
+          if (!ac || cosmicStarted) return;
+          cosmicStarted = true;
+          try {
+            const loopBuf = createCosmicLoopBuffer(ac, 8.5);
+            const src = ac.createBufferSource();
+            src.buffer = loopBuf;
+            src.loop = true;
+
+            cosmicFilter = ac.createBiquadFilter();
+            cosmicFilter.type = 'lowpass';
+            cosmicFilter.frequency.value = 135;
+            cosmicFilter.Q.value = 0.65;
+
+            cosmicGain = ac.createGain();
+            cosmicGain.gain.setValueAtTime(0.0001, ac.currentTime);
+            cosmicGain.gain.linearRampToValueAtTime(0.048, ac.currentTime + 3.0);
+
+            // Ultra-slow breathing LFO on the sub-bass cosmic wind
+            cosmicLfo = ac.createOscillator();
+            cosmicLfo.type = 'sine';
+            cosmicLfo.frequency.value = 0.055;
+            const lfoDepth = ac.createGain();
+            lfoDepth.gain.value = 42;
+            cosmicLfo.connect(lfoDepth);
+            lfoDepth.connect(cosmicFilter.frequency);
+
+            // Whisper-faint sub harmonic anchor (root - 1 octave)
+            cosmicDroneOsc = ac.createOscillator();
+            cosmicDroneOsc.type = 'sine';
+            cosmicDroneOsc.frequency.value = midiToFreq(rootMidi - 12);
+            cosmicDroneGain = ac.createGain();
+            cosmicDroneGain.gain.setValueAtTime(0.0001, ac.currentTime);
+            cosmicDroneGain.gain.linearRampToValueAtTime(0.018, ac.currentTime + 3.8);
+
+            src.connect(cosmicFilter);
+            cosmicFilter.connect(cosmicGain);
+            cosmicGain.connect(masterFilter);
+
+            cosmicDroneOsc.connect(cosmicDroneGain);
+            cosmicDroneGain.connect(reverbSend);
+
+            src.start();
+            cosmicLfo.start();
+            cosmicDroneOsc.start();
+          } catch {}
+        }
+
+        function updateCosmicRoot(rootMidi) {
+          if (!ctx || !cosmicDroneOsc) return;
+          try {
+            const now = ctx.currentTime;
+            cosmicDroneOsc.frequency.setTargetAtTime(midiToFreq(rootMidi - 12), now, 1.4);
+          } catch {}
+        }
+
+        function swellCosmic(active) {
+          if (!ctx || !cosmicGain || !cosmicFilter) return;
+          try {
+            const now = ctx.currentTime;
+            cosmicGain.gain.setTargetAtTime(active ? 0.072 : 0.048, now, 0.75);
+            cosmicFilter.frequency.setTargetAtTime(active ? 195 : 135, now, 0.8);
+          } catch {}
+        }
+
+        function syncMasterGain(timeConstant = 0.06) {
+          if (!ctx || !masterGain) return;
+          const target = (muted || visibilityDimmed) ? 0.0001 : 0.88;
+          try {
+            masterGain.gain.setTargetAtTime(target, ctx.currentTime, timeConstant);
+          } catch {}
+        }
+
+        function unlock(rootMidi = 53, onReady = null) {
+          const ac = initGraph();
+          if (!ac) return;
+          const finish = () => {
+            startCosmicBed(rootMidi);
+            if (typeof onReady === 'function') {
+              try { onReady(); } catch {}
+            }
+          };
+          if (ac.state !== 'running') {
+            try {
+              const p = ac.resume();
+              if (p && typeof p.then === 'function') {
+                p.then(finish).catch(() => {});
+                return;
+              }
+            } catch {}
+          }
+          finish();
+        }
+
+        function setVisibilityDim(dim) {
+          visibilityDimmed = dim;
+          syncMasterGain(dim ? 0.04 : 0.14);
+        }
+
+        function isMuted() { return muted; }
+
+        function toggleMute() {
+          muted = !muted;
+          safeSet(MUTE_KEY, muted ? '1' : '0');
+          if (!muted) unlock();
+          syncMasterGain(0.05);
+          return muted;
+        }
+
+        function getTimbre() { return timbre; }
+
+        function setTimbre(next) {
+          if (next === 'glass' || next === 'celesta' || next === 'duo') {
+            timbre = next;
+            safeSet(TIMBRE_KEY, next);
+          }
+          return timbre;
+        }
+
+        function makePanNode(ac, panVal) {
+          const clamped = clamp(panVal, -0.82, 0.82);
+          if (typeof ac.createStereoPanner === 'function') {
+            const panner = ac.createStereoPanner();
+            panner.pan.value = clamped;
+            return panner;
+          }
+          const pass = ac.createGain();
+          pass.gain.value = 1;
+          return pass;
+        }
+
+        function triggerGlassVoice(ac, freq, vel, pan, startOffset, durationScale = 1) {
+          const now = ac.currentTime + startOffset;
+          const dur = (freq < 300 ? 3.8 : freq > 720 ? 2.6 : 3.2) * durationScale;
+          const attack = lerp(0.115, 0.052, vel);
+          // Perceptual loudness compensation for higher crystal harmonics
+          const pitchTrim = freq > 700 ? 0.72 : freq > 480 ? 0.86 : 1.0;
+          const peak = vel * 0.21 * pitchTrim;
+
+          const out = ac.createGain();
+          out.gain.setValueAtTime(0.0001, now);
+          out.gain.linearRampToValueAtTime(peak, now + attack);
+          out.gain.exponentialRampToValueAtTime(peak * 0.58, now + attack + 0.35);
+          out.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+          const panner = makePanNode(ac, pan);
+          out.connect(panner);
+          panner.connect(dryBus);
+
+          const sendGain = ac.createGain();
+          sendGain.gain.value = 0.92;
+          panner.connect(sendGain);
+          sendGain.connect(reverbSend);
+
+          // Main pure sine
+          const osc1 = ac.createOscillator();
+          osc1.type = 'sine';
+          osc1.frequency.setValueAtTime(freq, now);
+
+          // Floating micro-chorus detuned sine
+          const osc1b = ac.createOscillator();
+          osc1b.type = 'sine';
+          osc1b.frequency.setValueAtTime(freq * 1.0014, now);
+          const g1b = ac.createGain();
+          g1b.gain.value = 0.38;
+
+          // Subtle shimmering LFO vibrato on the liquid rim tone
+          const vib = ac.createOscillator();
+          vib.type = 'sine';
+          vib.frequency.setValueAtTime(3.6 + Math.random() * 0.8, now);
+          const vibDepth = ac.createGain();
+          vibDepth.gain.setValueAtTime(0.001, now);
+          vibDepth.gain.linearRampToValueAtTime(freq * 0.0022, now + attack + 0.45);
+          vib.connect(vibDepth);
+          vibDepth.connect(osc1.frequency);
+          vibDepth.connect(osc1b.frequency);
+
+          // Soft 2x harmonic
+          const osc2 = ac.createOscillator();
+          osc2.type = 'sine';
+          osc2.frequency.setValueAtTime(freq * 2, now);
+          const g2 = ac.createGain();
+          g2.gain.setValueAtTime(0.0001, now);
+          g2.gain.linearRampToValueAtTime(0.14, now + attack * 1.15);
+          g2.gain.exponentialRampToValueAtTime(0.0001, now + dur * 0.68);
+
+          // Ultra-delicate 3x harmonic
+          const osc3 = ac.createOscillator();
+          osc3.type = 'sine';
+          osc3.frequency.setValueAtTime(freq * 3, now);
+          const g3 = ac.createGain();
+          g3.gain.setValueAtTime(0.0001, now);
+          g3.gain.linearRampToValueAtTime(freq > 820 ? 0.02 : 0.048, now + attack * 0.9);
+          g3.gain.exponentialRampToValueAtTime(0.0001, now + dur * 0.45);
+
+          osc1.connect(out);
+          osc1b.connect(g1b);
+          g1b.connect(out);
+          osc2.connect(g2);
+          g2.connect(out);
+          osc3.connect(g3);
+          g3.connect(out);
+
+          activeVoices++;
+          osc1.onended = () => {
+            activeVoices = Math.max(0, activeVoices - 1);
+            try { out.disconnect(); panner.disconnect(); sendGain.disconnect(); g1b.disconnect(); g2.disconnect(); g3.disconnect(); vibDepth.disconnect(); } catch {}
+          };
+
+          const stopAt = now + dur + 0.08;
+          osc1.start(now);
+          osc1b.start(now);
+          osc2.start(now);
+          osc3.start(now);
+          vib.start(now);
+
+          osc1.stop(stopAt);
+          osc1b.stop(stopAt);
+          osc2.stop(stopAt);
+          osc3.stop(stopAt);
+          vib.stop(stopAt);
+        }
+
+        function triggerCelestaVoice(ac, freq, vel, pan, startOffset, durationScale = 1) {
+          const now = ac.currentTime + startOffset;
+          const dur = (freq < 300 ? 4.3 : freq > 720 ? 2.9 : 3.6) * durationScale;
+          const pitchTrim = freq > 740 ? 0.7 : freq > 500 ? 0.85 : 1.0;
+          const peak = vel * 0.25 * pitchTrim;
+
+          const out = ac.createGain();
+          out.gain.setValueAtTime(0.0001, now);
+          out.gain.linearRampToValueAtTime(peak, now + 0.008);
+          out.gain.exponentialRampToValueAtTime(peak * 0.42, now + 0.32);
+          out.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+          const panner = makePanNode(ac, pan);
+          out.connect(panner);
+          panner.connect(dryBus);
+
+          const sendGain = ac.createGain();
+          sendGain.gain.value = 0.8;
+          panner.connect(sendGain);
+          sendGain.connect(reverbSend);
+
+          // Pure body sine
+          const oscSine = ac.createOscillator();
+          oscSine.type = 'sine';
+          oscSine.frequency.setValueAtTime(freq, now);
+
+          // Warm crystalline triangle core
+          const oscTri = ac.createOscillator();
+          oscTri.type = 'triangle';
+          oscTri.frequency.setValueAtTime(freq, now);
+          const gTri = ac.createGain();
+          gTri.gain.setValueAtTime(0.28, now);
+          gTri.gain.exponentialRampToValueAtTime(0.0001, now + dur * 0.55);
+
+          // High steel bar chime partial (2x + tiny detune + gentle 4x sparkle)
+          const oscOver = ac.createOscillator();
+          oscOver.type = 'sine';
+          oscOver.frequency.setValueAtTime(freq * 2.001, now);
+          const gOver = ac.createGain();
+          gOver.gain.setValueAtTime(0.16, now);
+          gOver.gain.exponentialRampToValueAtTime(0.0001, now + dur * 0.42);
+
+          const oscSpark = ac.createOscillator();
+          oscSpark.type = 'sine';
+          oscSpark.frequency.setValueAtTime(freq * 3.996, now);
+          const gSpark = ac.createGain();
+          gSpark.gain.setValueAtTime(freq > 680 ? 0.025 : 0.055, now);
+          gSpark.gain.exponentialRampToValueAtTime(0.0001, now + 0.45);
+
+          oscSine.connect(out);
+          oscTri.connect(gTri);
+          gTri.connect(out);
+          oscOver.connect(gOver);
+          gOver.connect(out);
+          oscSpark.connect(gSpark);
+          gSpark.connect(out);
+
+          // Felt mallet transient
+          if (noiseBufferShort) {
+            const mallet = ac.createBufferSource();
+            mallet.buffer = noiseBufferShort;
+            const bp = ac.createBiquadFilter();
+            bp.type = 'bandpass';
+            bp.frequency.setValueAtTime(Math.min(4600, freq * 3.8 + 420), now);
+            bp.Q.setValueAtTime(1.6, now);
+            const mg = ac.createGain();
+            mg.gain.setValueAtTime(vel * 0.095, now);
+            mg.gain.exponentialRampToValueAtTime(0.0001, now + 0.024);
+            mallet.connect(bp);
+            bp.connect(mg);
+            mg.connect(panner);
+            mallet.start(now);
+            mallet.stop(now + 0.04);
+          }
+
+          activeVoices++;
+          oscSine.onended = () => {
+            activeVoices = Math.max(0, activeVoices - 1);
+            try { out.disconnect(); panner.disconnect(); sendGain.disconnect(); gTri.disconnect(); gOver.disconnect(); gSpark.disconnect(); } catch {}
+          };
+
+          const stopAt = now + dur + 0.08;
+          oscSine.start(now);
+          oscTri.start(now);
+          oscOver.start(now);
+          oscSpark.start(now);
+
+          oscSine.stop(stopAt);
+          oscTri.stop(stopAt);
+          oscOver.stop(stopAt);
+          oscSpark.stop(stopAt);
+        }
+
+        function playNote({ midi, pan = 0, velocity = 0.65, delay = 0, noteIdx = 5, durationScale = 1, forceTimbre = null }) {
+          if (muted) return;
+          const ac = initGraph();
+          if (!ac || ac.state !== 'running') return;
+          if (activeVoices >= CONFIG.maxVoices) return;
+
+          const vel = Math.pow(clamp(velocity, 0.16, 1.0), 0.85);
+          const freq = midiToFreq(midi);
+          const mode = forceTimbre || timbre;
+
+          try {
+            if (mode === 'glass') {
+              triggerGlassVoice(ac, freq, vel, pan, delay, durationScale);
+            } else if (mode === 'celesta') {
+              triggerCelestaVoice(ac, freq, vel, pan, delay, durationScale);
+            } else {
+              // Duo automatique: organic balance by pitch register and alternation
+              duoCounter++;
+              if (noteIdx <= 3) {
+                triggerGlassVoice(ac, freq, vel * 0.96, pan, delay, durationScale * 1.05);
+              } else if (noteIdx >= 8) {
+                triggerCelestaVoice(ac, freq, vel * 0.94, pan, delay, durationScale);
+              } else if (duoCounter % 3 === 0) {
+                triggerGlassVoice(ac, freq, vel * 0.66, pan, delay, durationScale);
+                triggerCelestaVoice(ac, freq, vel * 0.56, pan, delay + 0.012, durationScale * 0.92);
+              } else if (duoCounter % 2 === 0) {
+                triggerCelestaVoice(ac, freq, vel * 0.92, pan, delay, durationScale);
+              } else {
+                triggerGlassVoice(ac, freq, vel * 0.92, pan, delay, durationScale);
+              }
+            }
+          } catch {}
+        }
+
+        function playConstellationEcho(starsList) {
+          if (muted || !starsList.length) return;
+          const unique = [];
+          const seen = new Set();
+          for (const st of starsList) {
+            if (!seen.has(st.midi)) {
+              seen.add(st.midi);
+              unique.push(st);
+            }
+          }
+          unique.sort((a, b) => a.midi - b.midi);
+          const maxArp = Math.min(unique.length, 6);
+          for (let i = 0; i < maxArp; i++) {
+            const st = unique[i];
+            playNote({
+              midi: st.midi,
+              pan: clamp(st.nx * 1.35, -0.78, 0.78),
+              velocity: 0.28 + (i / maxArp) * 0.14,
+              delay: 0.16 + i * 0.23,
+              noteIdx: st.noteIdx,
+              durationScale: 1.35,
+              forceTimbre: i % 2 === 0 ? 'glass' : (timbre === 'glass' ? 'glass' : 'celesta')
+            });
+          }
+        }
+
+        return {
+          unlock,
+          isMuted,
+          toggleMute,
+          getTimbre,
+          setTimbre,
+          setVisibilityDim,
+          updateCosmicRoot,
+          swellCosmic,
+          playNote,
+          playConstellationEcho
+        };
+      })();
+
+      /* ============================================================
+         DOM References & Global State
+         ============================================================ */
+      const canvas = document.getElementById('sky-canvas');
+      const ctx = canvas.getContext('2d');
+      const overlayStart = document.getElementById('overlay-start');
+      const btnStart = document.getElementById('btn-start');
+      const toolbar = document.getElementById('toolbar');
+      const captionEl = document.getElementById('constellation-caption');
+      const captionText = document.getElementById('caption-text');
+      const gestureHint = document.getElementById('gesture-hint');
+
+      const timbreBtns = [
+        document.getElementById('btn-timbre-glass'),
+        document.getElementById('btn-timbre-celesta'),
+        document.getElementById('btn-timbre-duo')
+      ];
+      const btnRotate = document.getElementById('btn-rotate');
+      const btnMute = document.getElementById('btn-mute');
+      const iconSoundOn = document.getElementById('icon-sound-on');
+      const iconSoundOff = document.getElementById('icon-sound-off');
+
+      const state = {
+        mode: 'title', // 'title' | 'idle' | 'blooming' | 'rotating'
+        viewW: 1,
+        viewH: 1,
+        dpr: 1,
+        safeTop: 0,
+        safeBottom: 0,
+        cx: 0,
+        cy: 0,
+        clusterRadius: 180,
+        elapsed: 0,
+        horizonIndex: 0,
+        rootMidi: HORIZON_ROOTS[0],
+        paletteIdx: 0,
+        nebulaAngle: 0.4,
+        bloomTimer: 0,
+        rotateTimer: 0,
+        rotStartDelta: 0.65,
+        rotDirection: 1,
+        captionTimer: 0,
+        firstStringMade: false,
+        hintAlpha: 0,
+        parallaxX: 0,
+        parallaxY: 0,
+        targetParallaxX: 0,
+        targetParallaxY: 0,
+        pointerIsTouch: false,
+        activePointerId: null,
+        pointerX: 0,
+        pointerY: 0,
+        prevPointerX: 0,
+        prevPointerY: 0,
+        lastPointerTime: 0,
+        draggingFromStarId: null,
+        snappedStarId: null,
+        hoveredStarId: null,
+        nextShootingStarAt: 7 + Math.random() * 8
+      };
+
+      let bgStars = [];
+      let nebulaBlobs = [];
+      let stars = [];
+      let strings = [];
+      let nextHorizonStars = null;
+      let targetSegments = 6;
+      let activeStarIds = new Set();
+      let lastConnectedStarId = null;
+      let echoes = []; // Receding historical constellations
+      let particles = [];
+      let ripples = [];
+      let shootingStars = [];
+      let usedNames = [];
+
+      let rafId = 0;
+      let lastFrameTime = 0;
+      let pageHidden = false;
+
+      /* ============================================================
+         Geometry & Sky Projection Helpers
+         ============================================================ */
+      function computePlayArea() {
+        const w = state.viewW;
+        const h = state.viewH;
+        const topReserve = Math.max(66, state.safeTop + 56);
+        const bottomReserve = Math.max(106, state.safeBottom + 86);
+        const usableH = Math.max(180, h - topReserve - bottomReserve);
+        const usableW = Math.max(200, w - Math.max(44, w * 0.08));
+
+        state.cx = w * 0.5;
+        state.cy = topReserve + usableH * 0.5;
+        // Maintain balanced constellation framing on both portrait phones & wide desktops
+        const maxSide = Math.min(usableW, usableH * 1.12, 700);
+        state.clusterRadius = maxSide * 0.48;
+      }
+
+      function starWorldPos(st, angleOffset = 0, scaleMul = 1, aspectAdjust = true) {
+        const spanX = aspectAdjust
+          ? Math.max(84, Math.min(state.viewW * 0.41, state.clusterRadius * 1.06))
+          : state.clusterRadius;
+        const spanY = aspectAdjust
+          ? Math.max(70, Math.min(Math.max(120, state.viewH - 160) * 0.46, state.clusterRadius * 1.08))
+          : state.clusterRadius;
+        const rx = st.nx * spanX * 2;
+        const ry = st.ny * spanY * 2;
+        const cos = Math.cos(angleOffset);
+        const sin = Math.sin(angleOffset);
+        const x = (rx * cos - ry * sin) * scaleMul + state.cx + state.parallaxX * 10;
+        const y = (rx * sin + ry * cos) * scaleMul + state.cy + state.parallaxY * 10;
+        return { x, y };
+      }
+
+      function getCurrentClusterTransform() {
+        if (state.mode === 'rotating') {
+          const p = clamp(state.rotateTimer / CONFIG.rotateDuration, 0, 1);
+          const eased = easeInOutSine(p);
+          const angle = eased * state.rotStartDelta;
+          const scale = lerp(1, 0.34, eased);
+          const alpha = Math.pow(1 - p, 1.35);
+          return { angle, scale, alpha };
+        }
+        return { angle: 0, scale: 1, alpha: 1 };
+      }
+
+      function getIncomingTransform() {
+        const p = clamp(state.rotateTimer / CONFIG.rotateDuration, 0, 1);
+        const eased = easeInOutSine(p);
+        const angle = (eased - 1) * state.rotStartDelta * 0.85;
+        const scale = lerp(1.34, 1, eased);
+        const alpha = easeOutCubic(clamp((p - 0.14) / 0.86, 0, 1));
+        return { angle, scale, alpha };
+      }
+
+      function updateScreenCoords(list, angle, scale) {
+        for (let i = 0; i < list.length; i++) {
+          const st = list[i];
+          const pos = starWorldPos(st, angle, scale, true);
+          st.x = pos.x;
+          st.y = pos.y;
+        }
+      }
+
+      function findStarById(id, list = stars) {
+        if (id === null || id === undefined) return null;
+        for (let i = 0; i < list.length; i++) {
+          if (list[i].id === id) return list[i];
+        }
+        return null;
+      }
+
+      function pickPoeticName() {
+        const available = POETIC_NAMES.filter((n) => !usedNames.includes(n));
+        const pool = available.length ? available : POETIC_NAMES;
+        const chosen = pool[Math.floor(Math.random() * pool.length)];
+        usedNames.push(chosen);
+        if (usedNames.length > 10) usedNames.shift();
+        return chosen;
+      }
+
+      function showCaption(text) {
+        captionText.textContent = text;
+        captionEl.classList.add('is-visible');
+        state.captionTimer = 3.8;
+      }
+
+      /* ============================================================
+         Sky & Horizon Generation
+         ============================================================ */
+      function generateBackground() {
+        bgStars = [];
+        const area = state.viewW * state.viewH;
+        const count = clamp(Math.round(area / 2900), 150, 320);
+        const tints = [
+          '240, 246, 255',
+          '255, 242, 222',
+          '210, 238, 255',
+          '232, 220, 255',
+          '218, 248, 242'
+        ];
+        const maxR = Math.hypot(state.viewW, state.viewH) * 0.65;
+
+        for (let i = 0; i < count; i++) {
+          const layerRoll = Math.random();
+          const layer = layerRoll < 0.56 ? 0 : (layerRoll < 0.86 ? 1 : 2);
+          const angle = Math.random() * Math.PI * 2;
+          const radius = Math.pow(Math.random(), 0.56) * maxR;
+          bgStars.push({
+            angle,
+            radius,
+            size: layer === 0 ? 0.55 + Math.random() * 0.7 : (layer === 1 ? 0.9 + Math.random() * 0.9 : 1.35 + Math.random() * 1.15),
+            baseAlpha: layer === 0 ? 0.22 + Math.random() * 0.34 : (layer === 1 ? 0.35 + Math.random() * 0.42 : 0.48 + Math.random() * 0.42),
+            twinkleSpeed: 0.45 + Math.random() * 1.55,
+            twinklePhase: Math.random() * Math.PI * 2,
+            layer,
+            tint: tints[Math.floor(Math.random() * tints.length)]
+          });
+        }
+
+        nebulaBlobs = [];
+        const pal = NEBULA_PALETTES[state.paletteIdx % NEBULA_PALETTES.length];
+        const colors = [pal.a, pal.b, pal.c, pal.a, pal.b];
+        for (let i = 0; i < 5; i++) {
+          const ang = (i / 5) * Math.PI * 2 + Math.random() * 0.8;
+          const distRatio = 0.14 + Math.random() * 0.3;
+          nebulaBlobs.push({
+            ang,
+            distRatio,
+            radRatio: 0.34 + Math.random() * 0.24,
+            color: colors[i],
+            alpha: i === 2 ? 0.042 : (0.048 + Math.random() * 0.024),
+            driftSpeed: (Math.random() - 0.5) * 0.018
+          });
+        }
+      }
+
+      function generateStarCluster(rootMidi) {
+        const isSmall = state.viewH < 580 || state.viewW < 360;
+        const count = isSmall ? 9 : (Math.random() < 0.45 ? 10 : 11);
+        const minNormDist = isSmall ? 0.245 : 0.23;
+        const placed = [];
+
+        // Keep stars gracefully distributed across the sky canvas inside [-0.46, 0.46]
+        const margin = 0.44;
+        for (let i = 0; i < count; i++) {
+          let best = null;
+          let bestScore = -1;
+          const tries = 48;
+          for (let k = 0; k < tries; k++) {
+            const nx = (Math.random() * 2 - 1) * margin;
+            const ny = (Math.random() * 2 - 1) * margin;
+            // Gentle elliptical framing so constellations read naturally like real asterisms
+            if ((nx * nx) / (margin * margin) + (ny * ny) / (margin * margin) > 1.18) continue;
+            let nearest = Infinity;
+            for (let j = 0; j < placed.length; j++) {
+              const d = dist(nx, ny, placed[j].nx, placed[j].ny);
+              if (d < nearest) nearest = d;
+            }
+            if (nearest >= minNormDist) {
+              best = { nx, ny };
+              break;
+            }
+            if (nearest > bestScore) {
+              bestScore = nearest;
+              best = { nx, ny };
+            }
+          }
+          if (best) placed.push(best);
+        }
+
+        // Sort subtly from bottom/left (warm bass) to top/right (crystalline treble)
+        // blended slightly with organic star-size variety so melodies flow naturally
+        const indices = placed.map((p, i) => ({
+          i,
+          orderVal: -p.ny * 0.72 + p.nx * 0.28 + (Math.random() - 0.5) * 0.22
+        })).sort((a, b) => a.orderVal - b.orderVal);
+
+        const starColors = [
+          { core: '#fff5df', halo: '255, 224, 166' }, // warm gold bass
+          { core: '#fff8ec', halo: '248, 226, 186' }, // ivory champagne
+          { core: '#f7f8ff', halo: '218, 232, 255' }, // pure pearl
+          { core: '#eefcff', halo: '165, 236, 238' }, // pale aqua diamond
+          { core: '#f1f0ff', halo: '204, 198, 255' }  // opal lavender
+        ];
+
+        const result = placed.map((p, idx) => {
+          const rankPos = indices.findIndex((item) => item.i === idx);
+          const noteIdx = Math.round((rankPos / Math.max(1, placed.length - 1)) * (LYDIAN_INTERVALS.length - 1));
+          const midi = rootMidi + LYDIAN_INTERVALS[noteIdx];
+          // Size reflects sonic register: bass = larger/warmer, treble = smaller/crisp diamond
+          const regT = noteIdx / (LYDIAN_INTERVALS.length - 1);
+          const radius = lerp(8.4, 4.5, regT);
+          const colIdx = regT < 0.25 ? 0 : (regT < 0.45 ? 1 : (regT < 0.72 ? 2 : (Math.random() < 0.65 ? 3 : 4)));
+          return {
+            id: idx + 1,
+            nx: p.nx,
+            ny: p.ny,
+            x: 0,
+            y: 0,
+            noteIdx,
+            midi,
+            radius,
+            color: starColors[colIdx],
+            pulsePhase: Math.random() * Math.PI * 2,
+            pulseSpeed: 1.15 + Math.random() * 0.65,
+            energy: 0,
+            activeGlow: 0,
+            connected: false
+          };
+        });
+
+        updateScreenCoords(result, 0, 1);
+        return result;
+      }
+
+      function initFirstHorizon() {
+        state.horizonIndex = 0;
+        state.rootMidi = HORIZON_ROOTS[0];
+        state.paletteIdx = 0;
+        targetSegments = 5 + Math.floor(Math.random() * 3); // 5, 6 or 7 segments
+        stars = generateStarCluster(state.rootMidi);
+        strings = [];
+        activeStarIds.clear();
+        lastConnectedStarId = null;
+        generateBackground();
+      }
+
+      /* ============================================================
+         Constellation Logic (Cycle Detection, Bloom & Rotation)
+         ============================================================ */
+      function stringExists(aId, bId) {
+        for (let i = 0; i < strings.length; i++) {
+          const s = strings[i];
+          if ((s.a === aId && s.b === bId) || (s.a === bId && s.b === aId)) return true;
+        }
+        return false;
+      }
+
+      function areStarsConnectedByPath(startId, targetId) {
+        if (startId === targetId) return true;
+        const visited = new Set([startId]);
+        const stack = [startId];
+        while (stack.length > 0) {
+          const curr = stack.pop();
+          for (let i = 0; i < strings.length; i++) {
+            const s = strings[i];
+            let nxt = null;
+            if (s.a === curr) nxt = s.b;
+            else if (s.b === curr) nxt = s.a;
+            if (nxt !== null && !visited.has(nxt)) {
+              if (nxt === targetId) return true;
+              visited.add(nxt);
+              stack.push(nxt);
+            }
+          }
+        }
+        return false;
+      }
+
+      function spawnParticles(x, y, count, colorRgb = '248, 224, 178', speedBase = 48) {
+        for (let i = 0; i < count; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = (0.3 + Math.random() * 0.9) * speedBase;
+          particles.push({
+            x,
+            y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 8,
+            size: 0.9 + Math.random() * 2.1,
+            life: 0,
+            maxLife: 0.65 + Math.random() * 0.85,
+            color: colorRgb
+          });
+        }
+      }
+
+      function spawnRipple(x, y, maxRadius = 64, colorRgb = '243, 213, 165') {
+        ripples.push({
+          x,
+          y,
+          r: 6,
+          maxR: maxRadius,
+          life: 0,
+          maxLife: 1.25,
+          color: colorRgb
+        });
+      }
+
+      function soundStar(st, velocity = 0.62) {
+        st.energy = Math.min(1.4, st.energy + 0.65 + velocity * 0.55);
+        const pan = clamp(((st.x / Math.max(1, state.viewW)) - 0.5) * 1.45, -0.82, 0.82);
+        audio.playNote({
+          midi: st.midi,
+          pan,
+          velocity,
+          noteIdx: st.noteIdx
+        });
+        spawnRipple(st.x, st.y, 44 + st.radius * 3.5 + velocity * 26, st.color.halo);
+      }
+
+      function pluckString(seg, u, speedPxPerSec, crossX, crossY) {
+        const nowMs = performance.now();
+        if (nowMs - seg.lastStrumAt < CONFIG.strumCooldownMs) return;
+        if (nowMs - seg.createdAt < CONFIG.newStringStrumGraceMs) return;
+        seg.lastStrumAt = nowMs;
+
+        const normSpeed = clamp(speedPxPerSec / 1100, 0.22, 1.0);
+        const amp = lerp(6.5, 21, normSpeed);
+        seg.amp = Math.max(seg.amp * 0.35 + amp, amp);
+        seg.waveTime = 0;
+        seg.pluckU = clamp(u, 0.08, 0.92);
+        seg.shimmer = 1.0;
+
+        const starA = findStarById(seg.a);
+        const starB = findStarById(seg.b);
+        if (!starA || !starB) return;
+
+        // Sound closer endpoint (or soft dyad on brisk pluck)
+        const primary = u < 0.5 ? starA : starB;
+        const secondary = u < 0.5 ? starB : starA;
+        const pan = clamp(((crossX / Math.max(1, state.viewW)) - 0.5) * 1.45, -0.82, 0.82);
+
+        audio.playNote({
+          midi: primary.midi,
+          pan,
+          velocity: 0.3 + normSpeed * 0.62,
+          noteIdx: primary.noteIdx
+        });
+        if (normSpeed > 0.58) {
+          audio.playNote({
+            midi: secondary.midi,
+            pan: clamp(((secondary.x / Math.max(1, state.viewW)) - 0.5) * 1.45, -0.82, 0.82),
+            velocity: 0.24 + normSpeed * 0.3,
+            delay: 0.028,
+            noteIdx: secondary.noteIdx
+          });
+        }
+
+        primary.energy = Math.min(1.4, primary.energy + 0.55);
+        secondary.energy = Math.min(1.4, secondary.energy + 0.35);
+
+        spawnParticles(crossX, crossY, 6 + Math.round(normSpeed * 7), '248, 229, 192', 42 + normSpeed * 45);
+        spawnRipple(crossX, crossY, 34 + normSpeed * 32, primary.color.halo);
+        vibrate(5);
+      }
+
+      function addConstellationSegment(starA, starB, speedPxPerSec) {
+        if (!starA || !starB || starA.id === starB.id) return false;
+        if (stringExists(starA.id, starB.id)) return false;
+
+        const closesLoop = strings.length >= 2 && areStarsConnectedByPath(starA.id, starB.id);
+        const normSpeed = clamp(speedPxPerSec / 950, 0.25, 0.95);
+        const nowMs = performance.now();
+
+        const seg = {
+          a: starA.id,
+          b: starB.id,
+          amp: lerp(9, 19, normSpeed),
+          waveTime: 0,
+          pluckU: 0.5,
+          freq: 26 + Math.random() * 7 - (starA.noteIdx + starB.noteIdx) * 0.45,
+          damping: 1.9 + Math.random() * 0.4,
+          shimmer: 1.0,
+          born: 0,
+          createdAt: nowMs,
+          lastStrumAt: 0
+        };
+        strings.push(seg);
+
+        starA.connected = true;
+        starB.connected = true;
+        activeStarIds.add(starA.id);
+        activeStarIds.add(starB.id);
+        lastConnectedStarId = starB.id;
+        state.firstStringMade = true;
+
+        soundStar(starB, 0.36 + normSpeed * 0.58);
+        spawnParticles(starB.x, starB.y, 10, starB.color.halo, 56);
+        vibrate(8);
+
+        if (closesLoop || strings.length >= targetSegments) {
+          triggerCompletion();
+        }
+        return true;
+      }
+
+      function triggerCompletion() {
+        if (state.mode === 'blooming' || state.mode === 'rotating') return;
+        state.mode = 'blooming';
+        state.bloomTimer = 0;
+        state.draggingFromStarId = null;
+        state.snappedStarId = null;
+
+        const activeStars = stars.filter((st) => activeStarIds.has(st.id));
+        for (let i = 0; i < activeStars.length; i++) {
+          activeStars[i].energy = 1.25;
+          spawnParticles(activeStars[i].x, activeStars[i].y, 7, activeStars[i].color.halo, 34);
+        }
+        // Softly stir all strings of the completed figure together
+        for (let i = 0; i < strings.length; i++) {
+          strings[i].amp = Math.max(strings[i].amp, 11.5);
+          strings[i].waveTime = 0;
+          strings[i].shimmer = 1.0;
+        }
+
+        const name = pickPoeticName();
+        showCaption(name);
+        audio.playConstellationEcho(activeStars);
+        vibrate(14);
+      }
+
+      function beginGalaxyRotation(manual = false) {
+        if (state.mode === 'rotating') return;
+        state.draggingFromStarId = null;
+        state.snappedStarId = null;
+
+        if (manual) {
+          btnRotate.classList.remove('is-spinning');
+          void btnRotate.offsetWidth;
+          btnRotate.classList.add('is-spinning');
+          window.setTimeout(() => btnRotate.classList.remove('is-spinning'), 780);
+          // Soft airy two-note wind chime when manually pivoting
+          audio.playNote({
+            midi: state.rootMidi + 12,
+            pan: -0.25,
+            velocity: 0.34,
+            noteIdx: 4,
+            durationScale: 1.2
+          });
+          audio.playNote({
+            midi: state.rootMidi + 19,
+            pan: 0.25,
+            velocity: 0.28,
+            delay: 0.14,
+            noteIdx: 7,
+            durationScale: 1.25
+          });
+        }
+
+        state.mode = 'rotating';
+        state.rotateTimer = 0;
+        state.rotDirection = Math.random() < 0.5 ? 1 : -1;
+        state.rotStartDelta = (0.58 + Math.random() * 0.24) * state.rotDirection;
+
+        state.horizonIndex = (state.horizonIndex + 1) % HORIZON_ROOTS.length;
+        const nextRoot = HORIZON_ROOTS[state.horizonIndex];
+        state.rootMidi = nextRoot;
+        state.paletteIdx = (state.paletteIdx + 1) % NEBULA_PALETTES.length;
+        nextHorizonStars = generateStarCluster(nextRoot);
+
+        audio.updateCosmicRoot(nextRoot);
+        audio.swellCosmic(true);
+      }
+
+      function finishGalaxyRotation() {
+        // Archive completed constellation as a subtle deep-space echo memory
+        if (strings.length > 0) {
+          echoes.push({
+            stars: stars.map((st) => ({ nx: st.nx, ny: st.ny, id: st.id, radius: st.radius })),
+            strings: strings.map((sg) => ({ a: sg.a, b: sg.b })),
+            angle: state.rotStartDelta,
+            scale: 0.34,
+            alpha: 0.24
+          });
+          if (echoes.length > CONFIG.maxEchoes) echoes.shift();
+        }
+        // Push older echoes deeper
+        for (let i = 0; i < echoes.length - 1; i++) {
+          echoes[i].scale *= 0.72;
+          echoes[i].alpha *= 0.55;
+        }
+
+        stars = nextHorizonStars || generateStarCluster(state.rootMidi);
+        nextHorizonStars = null;
+        strings = [];
+        activeStarIds.clear();
+        lastConnectedStarId = null;
+        targetSegments = 5 + Math.floor(Math.random() * 3);
+        state.mode = 'idle';
+        audio.swellCosmic(false);
+        updateScreenCoords(stars, 0, 1);
+      }
+
+      /* ============================================================
+         Input Handling (Pointer Events + Coalesced Smoothness)
+         ============================================================ */
+      function getSnapRadius() {
+        return state.pointerIsTouch ? CONFIG.snapTouchPx : CONFIG.snapMousePx;
+      }
+
+      function findNearestStar(px, py, maxDist, excludeId = null) {
+        let best = null;
+        let bestD = maxDist;
+        for (let i = 0; i < stars.length; i++) {
+          const st = stars[i];
+          if (st.id === excludeId) continue;
+          const d = dist(px, py, st.x, st.y);
+          if (d < bestD) {
+            bestD = d;
+            best = st;
+          }
+        }
+        return best;
+      }
+
+      function getPointerPos(e) {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          x: e.clientX - rect.left,
+          y: e.clientY - rect.top
+        };
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        audio.unlock(state.rootMidi);
+        if (state.mode === 'title') return;
+        if (state.activePointerId !== null) return;
+
+        state.pointerIsTouch = (e.pointerType === 'touch');
+        state.activePointerId = e.pointerId;
+        const p = getPointerPos(e);
+        state.pointerX = p.x;
+        state.pointerY = p.y;
+        state.prevPointerX = p.x;
+        state.prevPointerY = p.y;
+        state.lastPointerTime = performance.now();
+
+        try { canvas.setPointerCapture?.(e.pointerId); } catch {}
+
+        // Gentle parallax nudge toward touch
+        state.targetParallaxX = (p.x / Math.max(1, state.viewW) - 0.5) * -1.0;
+        state.targetParallaxY = (p.y / Math.max(1, state.viewH) - 0.5) * -0.8;
+
+        if (state.mode !== 'idle') return;
+
+        const hit = findNearestStar(p.x, p.y, getSnapRadius());
+        if (hit) {
+          state.draggingFromStarId = hit.id;
+          state.snappedStarId = null;
+          hit.activeGlow = 1.0;
+          soundStar(hit, 0.55);
+          spawnParticles(hit.x, hit.y, 7, hit.color.halo, 38);
+          vibrate(6);
+        }
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const rawX = e.clientX - rect.left;
+        const rawY = e.clientY - rect.top;
+
+        // Ambient desktop hover glow & subtle parallax
+        state.targetParallaxX = (rawX / Math.max(1, state.viewW) - 0.5) * -1.0;
+        state.targetParallaxY = (rawY / Math.max(1, state.viewH) - 0.5) * -0.8;
+
+        if (state.mode === 'idle' && state.activePointerId === null && e.pointerType === 'mouse') {
+          const hov = findNearestStar(rawX, rawY, CONFIG.snapMousePx * 0.9);
+          state.hoveredStarId = hov ? hov.id : null;
+        }
+
+        if (e.pointerId !== state.activePointerId) return;
+
+        const events = typeof e.getCoalescedEvents === 'function' ? e.getCoalescedEvents() : [e];
+        const nowMs = performance.now();
+
+        for (let k = 0; k < events.length; k++) {
+          const ev = events[k];
+          const px = ev.clientX - rect.left;
+          const py = ev.clientY - rect.top;
+          const segDist = dist(state.prevPointerX, state.prevPointerY, px, py);
+          const dtSec = Math.max(0.008, (nowMs - state.lastPointerTime) / 1000);
+          const speed = segDist / dtSec;
+
+          if (state.mode === 'idle' || state.mode === 'blooming') {
+            // Check strumming across any existing taut string
+            if (segDist > 1.2 && strings.length > 0) {
+              for (let i = 0; i < strings.length; i++) {
+                const sg = strings[i];
+                const sa = findStarById(sg.a);
+                const sb = findStarById(sg.b);
+                if (!sa || !sb) continue;
+                const hit = segmentsIntersect(
+                  state.prevPointerX, state.prevPointerY, px, py,
+                  sa.x, sa.y, sb.x, sb.y
+                );
+                if (hit) {
+                  pluckString(sg, hit.u, speed, hit.x, hit.y);
+                }
+              }
+            }
+          }
+
+          if (state.mode === 'idle' && state.draggingFromStarId !== null) {
+            const fromStar = findStarById(state.draggingFromStarId);
+            const snapR = getSnapRadius();
+            const candidate = findNearestStar(px, py, snapR, state.draggingFromStarId);
+
+            if (candidate && fromStar) {
+              // Snap gently if not already linked to this star
+              if (!stringExists(fromStar.id, candidate.id)) {
+                state.snappedStarId = candidate.id;
+                const dToCenter = dist(px, py, candidate.x, candidate.y);
+                // Commit connection smoothly as finger enters magnetic core
+                if (dToCenter < snapR * 0.82) {
+                  const connected = addConstellationSegment(fromStar, candidate, speed);
+                  if (connected && state.mode === 'idle') {
+                    state.draggingFromStarId = candidate.id;
+                    state.snappedStarId = null;
+                  }
+                }
+              } else {
+                state.snappedStarId = null;
+              }
+            } else {
+              state.snappedStarId = null;
+            }
+          }
+
+          state.prevPointerX = px;
+          state.prevPointerY = py;
+          state.pointerX = px;
+          state.pointerY = py;
+          state.lastPointerTime = nowMs;
+        }
+      });
+
+      function releasePointer(e) {
+        if (e.pointerId !== state.activePointerId) return;
+        // If user released right inside the magnetic snap zone of a candidate, connect it cleanly!
+        if (state.mode === 'idle' && state.draggingFromStarId !== null && state.snappedStarId !== null) {
+          const fromStar = findStarById(state.draggingFromStarId);
+          const toStar = findStarById(state.snappedStarId);
+          if (fromStar && toStar) addConstellationSegment(fromStar, toStar, 320);
+        }
+        state.activePointerId = null;
+        state.draggingFromStarId = null;
+        state.snappedStarId = null;
+      }
+
+      canvas.addEventListener('pointerup', releasePointer);
+      canvas.addEventListener('pointercancel', releasePointer);
+      canvas.addEventListener('lostpointercapture', releasePointer);
+      canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+      /* ============================================================
+         UI Controls & Keyboard Shortcuts
+         ============================================================ */
+      function syncTimbreUi() {
+        const current = audio.getTimbre();
+        for (const btn of timbreBtns) {
+          btn.setAttribute('aria-pressed', String(btn.dataset.timbre === current));
+        }
+      }
+
+      function syncMuteUi() {
+        const muted = audio.isMuted();
+        btnMute.setAttribute('aria-pressed', String(muted));
+        iconSoundOn.style.display = muted ? 'none' : 'block';
+        iconSoundOff.style.display = muted ? 'block' : 'none';
+      }
+
+      timbreBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          audio.unlock(state.rootMidi);
+          const chosen = btn.dataset.timbre;
+          audio.setTimbre(chosen);
+          syncTimbreUi();
+          // Tiny preview chime so user immediately feels the selected timbre
+          const previewIdx = chosen === 'glass' ? 5 : (chosen === 'celesta' ? 8 : 6);
+          audio.playNote({
+            midi: state.rootMidi + LYDIAN_INTERVALS[previewIdx],
+            pan: chosen === 'glass' ? -0.2 : (chosen === 'celesta' ? 0.2 : 0),
+            velocity: 0.44,
+            noteIdx: previewIdx,
+            durationScale: 0.85
+          });
+        });
+      });
+
+      btnRotate.addEventListener('click', () => {
+        audio.unlock(state.rootMidi);
+        if (state.mode === 'title') return;
+        beginGalaxyRotation(true);
+      });
+
+      btnMute.addEventListener('click', () => {
+        audio.toggleMute();
+        syncMuteUi();
+      });
+
+      function startExperience() {
+        if (state.mode !== 'title') return;
+        overlayStart.classList.add('is-fading');
+        toolbar.classList.add('is-active');
+        state.mode = 'idle';
+        // Ethereal opening chime scheduled once AudioContext is guaranteed running
+        audio.unlock(state.rootMidi, () => {
+          audio.playNote({
+            midi: state.rootMidi + 12,
+            pan: -0.18,
+            velocity: 0.4,
+            delay: 0.06,
+            noteIdx: 2,
+            durationScale: 1.35
+          });
+          audio.playNote({
+            midi: state.rootMidi + 19,
+            pan: 0.18,
+            velocity: 0.32,
+            delay: 0.3,
+            noteIdx: 6,
+            durationScale: 1.35
+          });
+        });
+        window.setTimeout(() => {
+          overlayStart.hidden = true;
+        }, 980);
+      }
+
+      btnStart.addEventListener('click', startExperience);
+
+      window.addEventListener('keydown', (e) => {
+        if (e.repeat) return;
+        if (state.mode === 'title' && (e.key === 'Enter' || e.key === ' ')) {
+          e.preventDefault();
+          startExperience();
+          return;
+        }
+        if (e.key === 'm' || e.key === 'M') {
+          audio.toggleMute();
+          syncMuteUi();
+        } else if (state.mode !== 'title' && (e.key === ' ' || e.key === 'r' || e.key === 'R')) {
+          e.preventDefault();
+          beginGalaxyRotation(true);
+        } else if (e.key === '1') {
+          audio.setTimbre('glass'); syncTimbreUi();
+        } else if (e.key === '2') {
+          audio.setTimbre('celesta'); syncTimbreUi();
+        } else if (e.key === '3') {
+          audio.setTimbre('duo'); syncTimbreUi();
+        }
+      });
+
+      /* ============================================================
+         Simulation Update Loop
+         ============================================================ */
+      function spawnShootingStar() {
+        const fromLeft = Math.random() < 0.6;
+        const startX = fromLeft ? Math.random() * state.viewW * 0.65 : state.viewW * (0.35 + Math.random() * 0.65);
+        const startY = Math.random() * state.viewH * 0.36;
+        const ang = fromLeft ? (0.34 + Math.random() * 0.25) : (Math.PI - 0.34 - Math.random() * 0.25);
+        const speed = 340 + Math.random() * 180;
+        shootingStars.push({
+          x: startX,
+          y: startY,
+          vx: Math.cos(ang) * speed,
+          vy: Math.sin(ang) * speed,
+          life: 0,
+          maxLife: 0.72 + Math.random() * 0.48,
+          len: 75 + Math.random() * 65
+        });
+      }
+
+      function update(dt) {
+        state.elapsed += dt;
+        state.nebulaAngle += dt * 0.008;
+
+        // Smooth ambient parallax drift
+        state.parallaxX = lerp(state.parallaxX, state.targetParallaxX, Math.min(1, dt * 1.8));
+        state.parallaxY = lerp(state.parallaxY, state.targetParallaxY, Math.min(1, dt * 1.8));
+
+        // Gentle caption fade timer
+        if (state.captionTimer > 0) {
+          state.captionTimer -= dt;
+          if (state.captionTimer <= 0) {
+            captionEl.classList.remove('is-visible');
+          }
+        }
+
+        // First-time subtle hint
+        const shouldShowHint = state.mode === 'idle' && !state.firstStringMade && state.elapsed > 1.8;
+        gestureHint.classList.toggle('is-visible', shouldShowHint);
+
+        // Star energy decay
+        for (let i = 0; i < stars.length; i++) {
+          const st = stars[i];
+          st.energy = Math.max(0, st.energy - dt * 1.25);
+          st.activeGlow = Math.max(0, st.activeGlow - dt * 1.8);
+        }
+
+        // String wave physics
+        for (let i = 0; i < strings.length; i++) {
+          const sg = strings[i];
+          sg.waveTime += dt;
+          sg.born = Math.min(1, sg.born + dt * 4.5);
+          sg.shimmer = Math.max(0, sg.shimmer - dt * 1.25);
+          sg.amp *= Math.exp(-sg.damping * dt);
+          if (sg.amp < 0.08) sg.amp = 0;
+        }
+
+        // Phase progression
+        if (state.mode === 'blooming') {
+          state.bloomTimer += dt;
+          if (state.bloomTimer >= CONFIG.bloomDuration) {
+            beginGalaxyRotation(false);
+          }
+        } else if (state.mode === 'rotating') {
+          const prevP = clamp(state.rotateTimer / CONFIG.rotateDuration, 0, 1);
+          state.rotateTimer += dt;
+          const p = clamp(state.rotateTimer / CONFIG.rotateDuration, 0, 1);
+          const rotDeltaStep = state.rotStartDelta * (easeInOutSine(p) - easeInOutSine(prevP));
+          state.nebulaAngle += rotDeltaStep * 0.68;
+          for (let i = 0; i < bgStars.length; i++) {
+            const bs = bgStars[i];
+            const depthMul = bs.layer === 0 ? 0.28 : (bs.layer === 1 ? 0.56 : 0.92);
+            bs.angle += rotDeltaStep * depthMul;
+          }
+          for (let i = 0; i < echoes.length; i++) {
+            echoes[i].angle += rotDeltaStep * 0.72;
+          }
+          if (p >= 1) {
+            finishGalaxyRotation();
+          }
+        } else {
+          // Very slow imperceptible celestial vault drift even at rest
+          for (let i = 0; i < bgStars.length; i++) {
+            const bs = bgStars[i];
+            bs.angle += dt * (0.002 + bs.layer * 0.0014);
+          }
+        }
+
+        // Update screen positions of active stars
+        const tf = getCurrentClusterTransform();
+        updateScreenCoords(stars, tf.angle, tf.scale);
+
+        if (nextHorizonStars) {
+          const itf = getIncomingTransform();
+          updateScreenCoords(nextHorizonStars, itf.angle, itf.scale);
+        }
+
+        // Particles
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.life += dt;
+          if (p.life >= p.maxLife) {
+            particles.splice(i, 1);
+            continue;
+          }
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vx *= 0.96;
+          p.vy *= 0.96;
+        }
+
+        // Ripples
+        for (let i = ripples.length - 1; i >= 0; i--) {
+          const r = ripples[i];
+          r.life += dt;
+          if (r.life >= r.maxLife) {
+            ripples.splice(i, 1);
+            continue;
+          }
+          const t = easeOutCubic(r.life / r.maxLife);
+          r.r = lerp(6, r.maxR, t);
+        }
+
+        // Shooting stars
+        if (state.elapsed >= state.nextShootingStarAt) {
+          spawnShootingStar();
+          state.nextShootingStarAt = state.elapsed + 13 + Math.random() * 14;
+        }
+        for (let i = shootingStars.length - 1; i >= 0; i--) {
+          const ss = shootingStars[i];
+          ss.life += dt;
+          if (ss.life >= ss.maxLife) {
+            shootingStars.splice(i, 1);
+            continue;
+          }
+          ss.x += ss.vx * dt;
+          ss.y += ss.vy * dt;
+        }
+      }
+
+      /* ============================================================
+         HiDPI Canvas 2D Rendering
+         ============================================================ */
+      function drawBackgroundSky() {
+        const w = state.viewW;
+        const h = state.viewH;
+
+        const skyGrad = ctx.createRadialGradient(
+          w * 0.52, h * 0.34, 10,
+          w * 0.5, h * 0.5, Math.max(w, h) * 0.85
+        );
+        skyGrad.addColorStop(0, '#0d1536');
+        skyGrad.addColorStop(0.45, '#070d22');
+        skyGrad.addColorStop(0.85, '#040715');
+        skyGrad.addColorStop(1, '#02040c');
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, w, h);
+
+        // Translucent nebula veils (turquoise, violet, pale gold)
+        const maxSide = Math.max(w, h);
+        for (let i = 0; i < nebulaBlobs.length; i++) {
+          const nb = nebulaBlobs[i];
+          const ang = nb.ang + state.nebulaAngle + state.elapsed * nb.driftSpeed;
+          const bx = state.cx + Math.cos(ang) * maxSide * nb.distRatio + state.parallaxX * 14;
+          const by = state.cy + Math.sin(ang) * maxSide * nb.distRatio * 0.72 + state.parallaxY * 14;
+          const br = maxSide * nb.radRatio;
+          const grad = ctx.createRadialGradient(bx, by, 0, bx, by, br);
+          grad.addColorStop(0, `rgba(${nb.color}, ${nb.alpha})`);
+          grad.addColorStop(0.48, `rgba(${nb.color}, ${nb.alpha * 0.42})`);
+          grad.addColorStop(1, `rgba(${nb.color}, 0)`);
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, w, h);
+        }
+
+        // Faint celestial astrolabe rings for subtle spatial orientation
+        ctx.save();
+        ctx.strokeStyle = 'rgba(220, 228, 248, 0.032)';
+        ctx.lineWidth = 1;
+        const ringBase = Math.min(w, h) * 0.38;
+        ctx.beginPath();
+        ctx.arc(state.cx, state.cy, ringBase, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(243, 213, 165, 0.025)';
+        ctx.beginPath();
+        ctx.arc(state.cx, state.cy, ringBase * 1.38, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawParallaxStars() {
+        const w = state.viewW;
+        const h = state.viewH;
+        for (let i = 0; i < bgStars.length; i++) {
+          const bs = bgStars[i];
+          const par = (bs.layer + 1) * 3.8;
+          const sx = state.cx + Math.cos(bs.angle) * bs.radius + state.parallaxX * par;
+          const sy = state.cy + Math.sin(bs.angle) * bs.radius + state.parallaxY * par;
+          if (sx < -4 || sx > w + 4 || sy < -4 || sy > h + 4) continue;
+          const twinkle = 0.72 + 0.28 * Math.sin(state.elapsed * bs.twinkleSpeed + bs.twinklePhase);
+          ctx.fillStyle = `rgba(${bs.tint}, ${(bs.baseAlpha * twinkle).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(sx, sy, bs.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      function drawShootingStars() {
+        for (let i = 0; i < shootingStars.length; i++) {
+          const ss = shootingStars[i];
+          const p = ss.life / ss.maxLife;
+          const alpha = Math.sin(p * Math.PI) * 0.65;
+          const spd = Math.hypot(ss.vx, ss.vy);
+          const tx = ss.x - (ss.vx / spd) * ss.len;
+          const ty = ss.y - (ss.vy / spd) * ss.len;
+          const grad = ctx.createLinearGradient(ss.x, ss.y, tx, ty);
+          grad.addColorStop(0, `rgba(255, 248, 232, ${alpha})`);
+          grad.addColorStop(0.35, `rgba(176, 236, 238, ${alpha * 0.45})`);
+          grad.addColorStop(1, 'rgba(176, 236, 238, 0)');
+          ctx.strokeStyle = grad;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(ss.x, ss.y);
+          ctx.lineTo(tx, ty);
+          ctx.stroke();
+        }
+      }
+
+      function drawEchoes() {
+        for (let i = 0; i < echoes.length; i++) {
+          const ec = echoes[i];
+          ctx.save();
+          ctx.strokeStyle = `rgba(235, 224, 200, ${ec.alpha * 0.65})`;
+          ctx.lineWidth = 0.85;
+          for (let j = 0; j < ec.strings.length; j++) {
+            const sg = ec.strings[j];
+            const sa = ec.stars.find((s) => s.id === sg.a);
+            const sb = ec.stars.find((s) => s.id === sg.b);
+            if (!sa || !sb) continue;
+            const pa = starWorldPos(sa, ec.angle, ec.scale, true);
+            const pb = starWorldPos(sb, ec.angle, ec.scale, true);
+            ctx.beginPath();
+            ctx.moveTo(pa.x, pa.y);
+            ctx.lineTo(pb.x, pb.y);
+            ctx.stroke();
+          }
+          for (let j = 0; j < ec.stars.length; j++) {
+            const st = ec.stars[j];
+            const p = starWorldPos(st, ec.angle, ec.scale, true);
+            ctx.fillStyle = `rgba(248, 236, 214, ${ec.alpha * 0.9})`;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, Math.max(0.9, st.radius * ec.scale * 0.55), 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+      }
+
+      function drawCompletionHalo(alphaMul) {
+        let haloAlpha = 0;
+        if (state.mode === 'blooming') {
+          const p = clamp(state.bloomTimer / CONFIG.bloomDuration, 0, 1);
+          haloAlpha = Math.sin(clamp(p / 0.55, 0, 1) * Math.PI * 0.5) * 0.88;
+        } else if (state.mode === 'rotating') {
+          const p = clamp(state.rotateTimer / CONFIG.rotateDuration, 0, 1);
+          haloAlpha = (1 - p) * 0.72;
+        }
+        if (haloAlpha <= 0.01) return;
+
+        const pts = stars.filter((st) => activeStarIds.has(st.id));
+        if (pts.length < 2) return;
+
+        const hull = computeConvexHull(pts);
+        let cx = 0, cy = 0;
+        for (let i = 0; i < hull.length; i++) {
+          cx += hull[i].x;
+          cy += hull[i].y;
+        }
+        cx /= hull.length;
+        cy /= hull.length;
+
+        const expanded = hull.map((p) => {
+          const dx = p.x - cx;
+          const dy = p.y - cy;
+          const d = Math.hypot(dx, dy) || 1;
+          return { x: p.x + (dx / d) * 26, y: p.y + (dy / d) * 26 };
+        });
+
+        // Soft glowing nebula fill around silhouette
+        ctx.save();
+        ctx.globalAlpha = haloAlpha * alphaMul;
+
+        let maxD = 60;
+        for (let i = 0; i < expanded.length; i++) {
+          maxD = Math.max(maxD, dist(cx, cy, expanded[i].x, expanded[i].y));
+        }
+        const aura = ctx.createRadialGradient(cx, cy, 8, cx, cy, maxD * 1.45);
+        aura.addColorStop(0, 'rgba(248, 224, 174, 0.22)');
+        aura.addColorStop(0.52, 'rgba(116, 214, 214, 0.11)');
+        aura.addColorStop(1, 'rgba(116, 214, 214, 0)');
+        ctx.fillStyle = aura;
+        ctx.beginPath();
+        ctx.arc(cx, cy, maxD * 1.45, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (expanded.length >= 3) {
+          ctx.beginPath();
+          const last = expanded[expanded.length - 1];
+          const first = expanded[0];
+          ctx.moveTo((last.x + first.x) * 0.5, (last.y + first.y) * 0.5);
+          for (let i = 0; i < expanded.length; i++) {
+            const curr = expanded[i];
+            const nxt = expanded[(i + 1) % expanded.length];
+            ctx.quadraticCurveTo(curr.x, curr.y, (curr.x + nxt.x) * 0.5, (curr.y + nxt.y) * 0.5);
+          }
+          ctx.closePath();
+
+          const veilGrad = ctx.createRadialGradient(cx, cy, 4, cx, cy, maxD);
+          veilGrad.addColorStop(0, 'rgba(255, 244, 216, 0.14)');
+          veilGrad.addColorStop(0.68, 'rgba(148, 228, 226, 0.08)');
+          veilGrad.addColorStop(1, 'rgba(176, 152, 240, 0.03)');
+          ctx.fillStyle = veilGrad;
+          ctx.fill();
+
+          ctx.strokeStyle = 'rgba(248, 232, 198, 0.22)';
+          ctx.lineWidth = 1.25;
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawStrings(alphaMul) {
+        const tfScale = state.mode === 'rotating' ? getCurrentClusterTransform().scale : 1;
+        for (let i = 0; i < strings.length; i++) {
+          const sg = strings[i];
+          const sa = findStarById(sg.a);
+          const sb = findStarById(sg.b);
+          if (!sa || !sb) continue;
+
+          const dx = sb.x - sa.x;
+          const dy = sb.y - sa.y;
+          const len = Math.hypot(dx, dy) || 1;
+          const nx = -dy / len;
+          const ny = dx / len;
+          const steps = 26;
+          const sin1 = Math.sin(sg.waveTime * sg.freq);
+          const sin2 = Math.sin(sg.waveTime * sg.freq * 1.97);
+          const harm2Weight = (sg.pluckU - 0.5) * 1.1;
+
+          const pathPoints = [];
+          for (let s = 0; s <= steps; s++) {
+            const u = s / steps;
+            const env = Math.sin(Math.PI * u);
+            const env2 = Math.sin(2 * Math.PI * u);
+            const disp = sg.amp * tfScale * (env * sin1 + 0.3 * harm2Weight * env2 * sin2);
+            pathPoints.push({
+              x: sa.x + dx * u + nx * disp,
+              y: sa.y + dy * u + ny * disp
+            });
+          }
+
+          const bornAlpha = easeOutCubic(sg.born) * alphaMul;
+          const glowStrength = 0.22 + sg.shimmer * 0.32;
+
+          // Wide pearl/gold luminous aura
+          ctx.save();
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+
+          ctx.beginPath();
+          ctx.moveTo(pathPoints[0].x, pathPoints[0].y);
+          for (let s = 1; s < pathPoints.length; s++) ctx.lineTo(pathPoints[s].x, pathPoints[s].y);
+          ctx.strokeStyle = `rgba(243, 213, 165, ${(glowStrength * bornAlpha).toFixed(3)})`;
+          ctx.lineWidth = (4.6 + sg.shimmer * 3.8) * tfScale;
+          ctx.stroke();
+
+          // Crisp pearlescent golden core string
+          const lineGrad = ctx.createLinearGradient(sa.x, sa.y, sb.x, sb.y);
+          lineGrad.addColorStop(0, `rgba(255, 240, 206, ${(0.82 * bornAlpha).toFixed(3)})`);
+          lineGrad.addColorStop(0.5, `rgba(255, 250, 238, ${((0.88 + sg.shimmer * 0.12) * bornAlpha).toFixed(3)})`);
+          lineGrad.addColorStop(1, `rgba(218, 242, 246, ${(0.82 * bornAlpha).toFixed(3)})`);
+
+          ctx.strokeStyle = lineGrad;
+          ctx.lineWidth = Math.max(0.55, (1.25 + sg.shimmer * 0.65) * tfScale);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      function drawActiveGuideLine() {
+        // Subtle first-visit whisper trail inviting player to link two stars
+        if (state.mode === 'idle' && !state.firstStringMade && state.activePointerId === null && stars.length >= 2) {
+          const hintCycle = (state.elapsed - 1.2) % 3.6;
+          if (state.elapsed > 1.2 && hintCycle < 2.2) {
+            const p = clamp(hintCycle / 1.8, 0, 1);
+            const eased = easeInOutSine(p);
+            const s0 = stars[0];
+            // Pick closest neighbor to star 0
+            let s1 = stars[1];
+            let bestD = Infinity;
+            for (let i = 1; i < stars.length; i++) {
+              const d = dist(s0.x, s0.y, stars[i].x, stars[i].y);
+              if (d < bestD) { bestD = d; s1 = stars[i]; }
+            }
+            const curX = lerp(s0.x, s1.x, eased);
+            const curY = lerp(s0.y, s1.y, eased);
+            const alpha = Math.sin(clamp(hintCycle / 2.2, 0, 1) * Math.PI) * 0.34;
+            const grad = ctx.createLinearGradient(s0.x, s0.y, curX, curY);
+            grad.addColorStop(0, `rgba(243, 213, 165, 0)`);
+            grad.addColorStop(1, `rgba(243, 213, 165, ${alpha.toFixed(3)})`);
+            ctx.save();
+            ctx.strokeStyle = grad;
+            ctx.lineWidth = 1.4;
+            ctx.setLineDash([4, 6]);
+            ctx.beginPath();
+            ctx.moveTo(s0.x, s0.y);
+            ctx.lineTo(curX, curY);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.fillStyle = `rgba(255, 244, 216, ${(alpha * 1.4).toFixed(3)})`;
+            ctx.beginPath();
+            ctx.arc(curX, curY, 2.4, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+        }
+
+        if (state.mode !== 'idle' || state.draggingFromStarId === null) return;
+        const fromStar = findStarById(state.draggingFromStarId);
+        if (!fromStar) return;
+        const snapStar = findStarById(state.snappedStarId);
+        const endX = snapStar ? snapStar.x : state.pointerX;
+        const endY = snapStar ? snapStar.y : state.pointerY;
+
+        ctx.save();
+        const grad = ctx.createLinearGradient(fromStar.x, fromStar.y, endX, endY);
+        grad.addColorStop(0, 'rgba(255, 240, 206, 0.72)');
+        grad.addColorStop(1, snapStar ? 'rgba(182, 242, 240, 0.85)' : 'rgba(243, 213, 165, 0.18)');
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = snapStar ? 1.55 : 1.05;
+        if (!snapStar) ctx.setLineDash([4, 7]);
+        ctx.beginPath();
+        ctx.moveTo(fromStar.x, fromStar.y);
+        ctx.lineTo(endX, endY);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawStarsList(list, alphaMul, interactive = true) {
+        for (let i = 0; i < list.length; i++) {
+          const st = list[i];
+          const pulse = 1 + 0.14 * Math.sin(state.elapsed * st.pulseSpeed + st.pulsePhase);
+          const isTarget = interactive && (st.id === state.snappedStarId || st.id === state.hoveredStarId);
+          const isOrigin = interactive && st.id === state.draggingFromStarId;
+          const energyBoost = 1 + st.energy * 0.48 + (isOrigin ? 0.25 : 0) + (isTarget ? 0.2 : 0);
+
+          const outerR = st.radius * (3.9 + (st.connected ? 0.65 : 0)) * pulse * energyBoost;
+          const haloGrad = ctx.createRadialGradient(st.x, st.y, 0, st.x, st.y, outerR);
+          const coreAlpha = clamp((0.3 + st.energy * 0.35 + (st.connected ? 0.12 : 0)) * alphaMul, 0, 1);
+          haloGrad.addColorStop(0, `rgba(${st.color.halo}, ${coreAlpha.toFixed(3)})`);
+          haloGrad.addColorStop(0.38, `rgba(${st.color.halo}, ${(coreAlpha * 0.36).toFixed(3)})`);
+          haloGrad.addColorStop(1, `rgba(${st.color.halo}, 0)`);
+
+          ctx.fillStyle = haloGrad;
+          ctx.beginPath();
+          ctx.arc(st.x, st.y, outerR, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Subtle magnetic capture indicator ring when approached or active
+          if (isTarget || isOrigin) {
+            ctx.save();
+            ctx.strokeStyle = `rgba(${st.color.halo}, ${(0.42 * alphaMul).toFixed(3)})`;
+            ctx.lineWidth = 1.0;
+            ctx.beginPath();
+            ctx.arc(st.x, st.y, st.radius * 2.55 * (1 + Math.sin(state.elapsed * 5) * 0.05), 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // Delicate 4-point diffraction cross
+          const spikeLen = st.radius * (st.connected ? 2.5 : 1.75) * (0.92 + 0.14 * pulse + st.energy * 0.55);
+          ctx.save();
+          ctx.strokeStyle = `rgba(255, 250, 240, ${(alphaMul * (0.28 + st.energy * 0.35 + (st.connected ? 0.18 : 0))).toFixed(3)})`;
+          ctx.lineWidth = 0.8;
+          ctx.beginPath();
+          ctx.moveTo(st.x - spikeLen, st.y);
+          ctx.lineTo(st.x + spikeLen, st.y);
+          ctx.moveTo(st.x, st.y - spikeLen);
+          ctx.lineTo(st.x, st.y + spikeLen);
+          ctx.stroke();
+          ctx.restore();
+
+          // Luminous inner star core
+          ctx.save();
+          ctx.globalAlpha = clamp(alphaMul * (0.85 + st.energy * 0.15), 0, 1);
+          ctx.fillStyle = st.color.core;
+          ctx.beginPath();
+          ctx.arc(st.x, st.y, st.radius * 0.62 * (1 + st.energy * 0.18), 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      function drawRipplesAndParticles() {
+        for (let i = 0; i < ripples.length; i++) {
+          const r = ripples[i];
+          const p = r.life / r.maxLife;
+          const alpha = Math.pow(1 - p, 1.8) * 0.42;
+          ctx.strokeStyle = `rgba(${r.color}, ${alpha.toFixed(3)})`;
+          ctx.lineWidth = 1.05;
+          ctx.beginPath();
+          ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        for (let i = 0; i < particles.length; i++) {
+          const pt = particles[i];
+          const p = pt.life / pt.maxLife;
+          const alpha = Math.sin(clamp(p / 0.2, 0, 1) * Math.PI * 0.5) * Math.pow(1 - p, 1.6) * 0.85;
+          ctx.fillStyle = `rgba(${pt.color}, ${alpha.toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, pt.size * (1 - p * 0.4), 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      function render() {
+        drawBackgroundSky();
+        drawParallaxStars();
+        drawShootingStars();
+        drawEchoes();
+
+        const tf = getCurrentClusterTransform();
+        drawCompletionHalo(tf.alpha);
+        drawStrings(tf.alpha);
+        drawActiveGuideLine();
+        drawStarsList(stars, tf.alpha, state.mode === 'idle');
+
+        if (nextHorizonStars) {
+          const itf = getIncomingTransform();
+          drawStarsList(nextHorizonStars, itf.alpha, false);
+        }
+
+        drawRipplesAndParticles();
+      }
+
+      /* ============================================================
+         Main Animation Loop & Lifecycle
+         ============================================================ */
+      function loop(now) {
+        if (pageHidden) {
+          rafId = 0;
+          return;
+        }
+        if (lastFrameTime === 0) lastFrameTime = now;
+        const dt = Math.min(Math.max((now - lastFrameTime) / 1000, 0), CONFIG.maxDt);
+        lastFrameTime = now;
+        update(dt);
+        render();
+        rafId = window.requestAnimationFrame(loop);
+      }
+
+      function startLoop() {
+        if (rafId) window.cancelAnimationFrame(rafId);
+        lastFrameTime = 0;
+        rafId = window.requestAnimationFrame(loop);
+      }
+
+      function readSafeAreaInsets() {
+        // Measure env(safe-area-inset-*) subtly via temporary probe
+        const probe = document.createElement('div');
+        probe.style.cssText = 'position:fixed;top:env(safe-area-inset-top,0px);bottom:env(safe-area-inset-bottom,0px);left:0;right:0;pointer-events:none;visibility:hidden;';
+        document.body.appendChild(probe);
+        const cs = window.getComputedStyle(probe);
+        state.safeTop = parseFloat(cs.top) || 0;
+        state.safeBottom = parseFloat(cs.bottom) || 0;
+        document.body.removeChild(probe);
+      }
+
+      function resizeCanvas() {
+        const nextW = Math.max(1, window.innerWidth);
+        const nextH = Math.max(1, window.innerHeight);
+        const nextDpr = Math.min(window.devicePixelRatio || 1, CONFIG.maxDpr);
+        state.viewW = nextW;
+        state.viewH = nextH;
+        state.dpr = nextDpr;
+        canvas.width = Math.round(nextW * nextDpr);
+        canvas.height = Math.round(nextH * nextDpr);
+        ctx.setTransform(nextDpr, 0, 0, nextDpr, 0, 0);
+        readSafeAreaInsets();
+        computePlayArea();
+
+        if (bgStars.length === 0) {
+          initFirstHorizon();
+        } else {
+          // Keep background stars gracefully covering any new aspect ratio
+          const neededR = Math.hypot(nextW, nextH) * 0.65;
+          let maxR = 0;
+          for (let i = 0; i < bgStars.length; i++) maxR = Math.max(maxR, bgStars[i].radius);
+          if (maxR < neededR * 0.85) generateBackground();
+          const tf = getCurrentClusterTransform();
+          updateScreenCoords(stars, tf.angle, tf.scale);
+          if (nextHorizonStars) {
+            const itf = getIncomingTransform();
+            updateScreenCoords(nextHorizonStars, itf.angle, itf.scale);
+          }
+        }
+        render();
+      }
+
+      window.addEventListener('resize', resizeCanvas);
+      window.addEventListener('orientationchange', () => window.setTimeout(resizeCanvas, 80));
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+          pageHidden = true;
+          state.activePointerId = null;
+          state.draggingFromStarId = null;
+          state.snappedStarId = null;
+          audio.setVisibilityDim(true);
+          if (rafId) { window.cancelAnimationFrame(rafId); rafId = 0; }
+        } else {
+          pageHidden = false;
+          audio.setVisibilityDim(false);
+          if (state.mode !== 'title') audio.unlock(state.rootMidi);
+          startLoop();
+        }
+      });
+
+      window.addEventListener('blur', () => {
+        state.activePointerId = null;
+        state.draggingFromStarId = null;
+        state.snappedStarId = null;
+      });
+
+      syncTimbreUi();
+      syncMuteUi();
+      resizeCanvas();
+      startLoop();
+    })();
+  </script>
+</body>
+</html>
